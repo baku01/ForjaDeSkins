@@ -1,4 +1,4 @@
-"""Exemplo do manual: um estouro de brasa na mão, em cinco camadas, escrito do zero e ligado ao ataque.
+"""Exemplo: um estouro de brasa na mão, em cinco camadas, escrito do zero e ligado ao ataque.
 
 Verbo do efeito: ESTALAR. Uma bola de fogo que se rompe na palma no instante em que a mão chega ao fim.
 """

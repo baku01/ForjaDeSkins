@@ -1,6 +1,6 @@
 # Base de conhecimento: como a Riot anima, colore e faz efeitos
 
-Lida direto dos arquivos do jogo instalado (patch 16.24), sem alterar nada. Serve a gente e a agentes. Para usar numa skin, abra antes a skill `comparar-com-a-riot`.
+Lida direto dos arquivos do jogo instalado (patch 16.24), sem alterar nada. Para usar numa skin, abra antes a skill `comparar-com-a-riot`.
 
 ## O que há dentro
 
@@ -32,7 +32,6 @@ Foco de skins: Lendárias, Ultimate, Exaltadas, Transcendentes e Variantes Míti
 | O que o jogo mostra que o arquivo não tem? | [VIDEO.md](VIDEO.md) |
 | Cores, valor e leitura | [COR.md](COR.md) |
 | Como um efeito é montado | [VFX.md](VFX.md) |
-| Nunca animei: por onde começo? | [manual ilustrado](../docs/manual/README.md) |
 | Ciência e fontes | [pesquisa/](pesquisa) |
 
 ## Dez achados

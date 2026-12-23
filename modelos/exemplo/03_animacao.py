@@ -1,4 +1,4 @@
-"""Exemplo do manual: um ataque novo da Annie, escrito à mão em cinco poses.
+"""Exemplo: um ataque novo da Annie, escrito à mão em cinco poses.
 
 Ideia do clipe, numa frase: ela puxa o braço para trás como quem segura uma bola de neve e arremessa com o corpo todo.
 """

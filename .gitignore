@@ -39,5 +39,3 @@ base/dados/lol.sqlite*
 # Imagens com modelos, texturas e efeitos da Riot desenhados: cada um gera as suas
 base/imagens/
 base/exemplos/
-docs/manual/img/*.png
-docs/manual/manual.html

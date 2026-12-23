@@ -1,4 +1,4 @@
-"""Exemplo do manual: só o violeta e o azul da roupa viram brasa. Pele, cabelo e urso ficam como a Riot pintou."""
+"""Exemplo: só o violeta e o azul da roupa viram brasa. Pele, cabelo e urso ficam como a Riot pintou."""
 import numpy as np
 from comum import MODELOS, P
 from forja import efeitos as ef

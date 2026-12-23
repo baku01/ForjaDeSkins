@@ -439,7 +439,7 @@ def _originais(proj, modelo):
     return p, json.loads(p.read_text(encoding='utf8')) if p.exists() else {}
 
 
-SEM_PARES = 'AVISO: nenhuma colisão foi conferida: o skin.toml não tem `pares` em [colisao] (modelo em docs/manual/exemplo/colisao.toml)'
+SEM_PARES = 'AVISO: nenhuma colisão foi conferida: o skin.toml não tem `pares` em [colisao] (modelo em modelos/exemplo/colisao.toml)'
 
 
 def revisar(proj, a):

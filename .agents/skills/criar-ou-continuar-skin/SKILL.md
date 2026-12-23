@@ -31,4 +31,4 @@ malha ou animação: `achar-defeitos-nos-clipes`, com a imagem aberta. Antes de 
 **Lugares esquecidos:** risada, dança, provocação, recall, morte, renascimento; a sombra ou o clone; armas que só aparecem em um
 golpe; adereços da piada; a tela de carregamento.
 
-Exemplo pequeno e completo, explicado passo a passo: `docs/manual/12_do_zero_ao_pacote.md`.
+Exemplo pequeno que roda do começo ao fim, com a API de poses numa tabela: `modelos/exemplo/README.md`.

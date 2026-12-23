@@ -23,7 +23,7 @@ Míssil, âncora, sistema novo, evento no clipe: `references/nascer-e-morrer.md`
 
 - **Confira na cena**, corpo e efeitos juntos: `./f cena NOME spell1_0:0,3,6,7,8,9 --mais Q_Mis@7.5:Buffbone_Glb_Ground_Loc:1700:100 --contra` (`efeito@quadro:osso:rapidez:altura[:à frente]`).
 - **O corpo volta a aparecer logo.** Poça e respingo nos pés duram até ~0,45 s e a trilha do míssil começa com `espera`: com 0,9 s a mancha tapou as pernas durante quase todo o W.
-- Pense no **verbo** da habilidade antes da forma: brota, morde, amarra, varre, empala. Exemplo pequeno e completo: `docs/manual/exemplo/04_efeitos.py`.
+- Pense no **verbo** da habilidade antes da forma: brota, morde, amarra, varre, empala. Exemplo pequeno e completo: `modelos/exemplo/04_efeitos.py`.
 - **Brota e recolhe** por erosão: mapa claro na raiz e escuro na ponta. Quem some tem de sumir para algum lugar.
 - Compare a "leitura" com a importância: sistema permanente ou de troca muito acima do original rouba atenção. Diminua, escureça, encurte.
 

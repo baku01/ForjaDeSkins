@@ -5,6 +5,13 @@ efeitos da própria Riot, por código. Responda no idioma do usuário.
 
 **O dono** é quem pediu a skin: normalmente, a pessoa com quem você fala. Quem julga é ele, no jogo. Seu trabalho é chegar a ele com o defeito já achado e dito.
 
+## Acabou de clonar?
+1. `./preparar.sh` (ambiente, núcleo em Rust, testes e diagnóstico). Se faltar jogo, Rust ou Blender, diga ao dono o que instalar e pare aí.
+2. `./f estado situacao`. Sem skin nenhuma, abra a skill `criar-ou-continuar-skin` e siga dela.
+3. Quem roda os comandos, escreve as etapas e abre as imagens é **você**. Ao dono cabem o pedido, a referência, o julgamento e o teste no jogo: não o mande rodar `./f`.
+
+Exemplo que roda do começo ao fim: `modelos/exemplo/README.md`. O que a Riot faz, medido: `base/README.md`.
+
 ## Regras sem exceção
 1. **Só está pronto quando ele diz.** Você diz "pode olhar", e só depois de `./f estado pode NOME` responder que sim.
 2. **Olhe antes de falar.** Abra a imagem na câmera do jogo, com o original ao lado, e em sequência quando for movimento. Medida verde não aprova: versões com quase tudo na faixa foram rejeitadas.
@@ -60,4 +67,4 @@ efeitos da própria Riot, por código. Responda no idioma do usuário.
 - Nunca versione arquivos da Riot, `.fantome`, fotos pessoais, chaves ou e-mails (`.gitignore` já barra os casos comuns).
 - Não chame serviços pagos ou externos. Usam a rede só `extrair` (uma vez, o dicionário de nomes) e o estudo de vídeo `forja/base/video.py`, que baixa vídeo público e só roda a pedido.
 - Diga o que NÃO foi testado. A prévia de efeitos é aproximada (rastro em voo reto, sem bloom nem chão cortando a malha); nada mostra os materiais nem a física em tempo real do jogo.
-- O método que deu certo é malha, ossos e pintura da Riot mudados por partes. Gerar um modelo inteiro e transferir pesos falhou. Recolorir não é skin nova. Para gente que nunca animou: `docs/manual/`.
+- O método que deu certo é malha, ossos e pintura da Riot mudados por partes. Gerar um modelo inteiro e transferir pesos falhou. Recolorir não é skin nova.
