@@ -404,9 +404,9 @@ def passo_por_quadro(E, T, R, S, peso):
     return (np.linalg.norm(v, axis=-1) @ peso), (np.linalg.norm(np.diff(v, axis=0), axis=-1) @ peso)
 
 
-def fluir(E, T, R, S, regua, peso, ciclo=False, folga=1.2, sigmas=(.5, .7, .9, 1.1, 1.3), ossos=None):
+def fluir(E, T, R, S, regua, peso, ciclo=False, folga=1.2, sigmas=(.5, .7, .9, 1.1, 1.3), ossos=None, *, diagnostico=None):
     """Alisa o clipe no tempo só até o pico e o tranco por quadro ficarem perto dos da `regua` (T, R, S do clipe da Riot). Os quadros das pontas não mudam.
-    -> (T, R, sigma usado). Ver `./f movimento --quadros`."""
+    -> (T, R, sigma usado). diagnostico={} recebe p95 do passo e da segunda diferença, nessa ordem."""
     peso = np.asarray(peso, float) / np.sum(peso)
     p95 = lambda x: np.percentile(x, 95)
     pico0, tranco0 = (p95(x) for x in passo_por_quadro(E, *regua, peso))
@@ -427,7 +427,9 @@ def fluir(E, T, R, S, regua, peso, ciclo=False, folga=1.2, sigmas=(.5, .7, .9, 1
             x = np.where(fora, 2 * a[np.where(i < 0, 0, n - 1)] - a[j], a[j])
         return sum(w * x[d:d + n] for d, w in enumerate(k / k.sum()))
     usado, T1, R1 = 0., T, R
-    for s in (0., *sigmas):
+    limites = (0., *sigmas)
+    meta = [float(folga * pico0 + 2), float(folga * tranco0 + 1.5)]
+    for tentativa, s in enumerate(limites, 1):
         if s:
             T1, R1 = np.array(T, float), np.array(R, float)
             T1[:, ossos] = liso(np.asarray(T, float)[:, ossos], s)
@@ -435,6 +437,12 @@ def fluir(E, T, R, S, regua, peso, ciclo=False, folga=1.2, sigmas=(.5, .7, .9, 1
             R1[:, ossos] = y / np.linalg.norm(y, axis=-1, keepdims=True)
             usado = s
         pico, tranco = (p95(x) for x in passo_por_quadro(E, T1, R1, S, peso))
-        if pico <= folga * pico0 + 2 and tranco <= folga * tranco0 + 1.5:
+        if pico <= meta[0] and tranco <= meta[1]:
             break
+    if diagnostico is not None:
+        final = [float(pico), float(tranco)]
+        residuo = [max(v - m, 0.) for v, m in zip(final, meta)]
+        diagnostico.update(meta=meta, final=final, residuo=residuo, unidades=['cm/quadro', 'cm/quadro²'],
+                           sigmas=list(limites), usado=usado, tentativas=tentativa,
+                           parada='meta' if all(v <= m for v, m in zip(final, meta)) else 'esgotado')
     return T1, R1, usado

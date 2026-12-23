@@ -5,6 +5,9 @@ description: "Responde com número e imagem se a Riot faz assim: quanto dura um 
 
 # Comparar com a Riot
 
+**Consulta antes da edição** — Recupere referências por propriedade antes da edição. Confira amostra, exclusões, patch, empates e cobertura. Verifique se o grupo de origem descreve o movimento atual. Fluxo comum em `docs/DECISAO.md`.
+
+
 Tudo está em `base/`. Comece por `base/README.md`: ele diz qual documento responde qual pergunta.
 
 O banco (`base/dados/lol.sqlite`) não vem no repositório: sem ele, só os resumos e documentos respondem. `./f base tudo` lê o jogo instalado e o cria; leva horas e pode ser interrompido.

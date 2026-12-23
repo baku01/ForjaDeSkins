@@ -10,7 +10,7 @@ import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
-SKINS = RAIZ / 'skins'
+SKINS = Path(os.environ.get('FORJA_SKINS') or RAIZ / 'skins')
 CACHE = RAIZ / '.cache'
 URL_HASHES = 'https://raw.communitydragon.org/data/hashes/lol/'
 JOGO = [
@@ -52,6 +52,15 @@ def hashes(nome='hashes.game.txt', baixar=True):
             o.write(bloco)
     tmp.rename(p)
     return p
+
+
+def wad_do_campeao(nome):
+    """'annie' -> 'Annie', o nome do arquivo no jogo instalado. Campeão que não existe para aqui."""
+    import difflib
+    L = {p.name.split('.')[0].lower(): p.name.split('.')[0] for p in (pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client') if p.name.count('.') == 2}
+    if nome.lower() not in L:
+        raise SystemExit(f'o jogo instalado não tem o campeão {nome!r}. Vale o nome interno (Wukong = monkeyking). Parecidos: ' + (', '.join(difflib.get_close_matches(nome.lower(), L, 6, .5)) or 'nenhum'))
+    return L[nome.lower()]
 
 
 class Projeto:
@@ -96,6 +105,10 @@ class Projeto:
     def anims(self, modelo='principal'):
         d = self.rel(modelo, 'animacoes')
         return {p.stem: f'{d}/{p.name}' for p in sorted(self.orig(d).glob('*.anm'))}
+
+    def mudados(self, modelo='principal'):
+        """Clipes cujo arquivo não é igual, byte a byte, ao da Riot"""
+        return [n for n, rel in self.anims(modelo).items() if (p := self.pacote / rel).exists() and p.read_bytes() != self.orig(rel).read_bytes()]
 
     def nome_anim(self, curto, modelo='principal'):
         """Aceita 'run' ou o nome completo."""
@@ -168,7 +181,7 @@ def extrair(proj):
     """Copia do WAD instalado só o que o projeto usa. O jogo nunca é alterado."""
     from . import formatos as fm
     from PIL import Image
-    fonte = pasta_do_jogo() / f'DATA/FINAL/Champions/{proj.wad}.wad.client'
+    fonte = pasta_do_jogo() / f'DATA/FINAL/Champions/{wad_do_campeao(proj.wad)}.wad.client'
     w = fm.Wad(fonte)
     padroes = [re.compile(x, re.I) for x in proj.cfg['extrair']]
     linhas = []
@@ -201,8 +214,14 @@ def extrair(proj):
             n += 1
         except ValueError as e:
             print('sem prévia:', t.name, e, file=sys.stderr)
+    for h in ('hashes.bintypes.txt', 'hashes.binfields.txt', 'hashes.binhashes.txt'):      # nomes dos eventos em `inspecionar --eventos` (~30 MB)
+        try:
+            hashes(h)
+        except OSError as e:
+            print(f'sem {h} ({e}): os eventos aparecem como números', file=sys.stderr)
     arqs = sum(1 for p in proj.original.rglob('*') if p.is_file())
     print(f'{len(w.blocos)} blocos no WAD, {len(linhas)} com nome; {arqs} arquivos em {proj.original} ({n} prévias PNG)')
+    print(f'próximo: ./f inspecionar {proj.nome} --eventos')
 
 
 def completar(proj):

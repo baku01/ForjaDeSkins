@@ -5,6 +5,9 @@ description: "Esculpe, troca, corta ou acrescenta peças da malha: corpo novo, m
 
 # Malha
 
+**Consulta antes da edição** — Se mudar UV ou pesos, refaça o diagnóstico das regiões afetadas, a visibilidade, as colisões e a leitura da paleta na câmera. Fluxo comum em `docs/DECISAO.md`.
+
+
 Quatro caminhos, do mais seguro ao mais livre:
 
 | Quando | Use |

@@ -6,7 +6,7 @@ VOA a `VOO` unidades por segundo, como um projétil. Serve para comparar leitura
 """
 import numpy as np
 from PIL import Image, ImageDraw
-from . import efeitos as ef, formatos as fm, grafo, inventario as iv
+from . import efeitos as ef, folhas, formatos as fm, grafo, inventario as iv
 from .formas import grade
 from .formatos import H, campo, valor
 from .pintura import ruido
@@ -378,21 +378,17 @@ def cena(proj, a):
     """Corpo, efeitos do grafo e projétil juntos: é onde se vê se o míssil sai da mão ou do meio do corpo."""
     lados = [True, False] if a.contra else [a.original]
     R = [_cena(proj, o, a) for o in lados]
-    n, H0 = len(R[0][0]), a.px + 14
-    col = min(n, a.colunas)
-    lin = -(-n // col)
-    img = Image.new('RGB', (col * a.px, len(R) * lin * H0))
-    d = ImageDraw.Draw(img)
-    for j, (o, (qs, tira, toca)) in enumerate(zip(lados, R)):
+    H0, L = a.px + 14, []
+    for o, (qs, tira, toca) in zip(lados, R):
         print('original:' if o else 'novo:', ', '.join(toca) or 'nenhum efeito no clipe')
-        for i, (q, x) in enumerate(zip(qs, tira)):
-            y = (i // col * len(R) + j) * H0                              # cada quadro novo logo abaixo do mesmo quadro do original
-            img.paste(Image.fromarray(np.uint8(np.clip(x, 0, 1) * 255)), (i % col * a.px, y + 14))
-            d.text((i % col * a.px + 3, y + 1), f'{"original" if o else "novo"} q{q:g}', fill='white')
-    p = a.saida or proj.trabalho / 'previas' / 'cena.png'
-    __import__('pathlib').Path(p).parent.mkdir(parents=True, exist_ok=True)
-    img.save(p)
-    print(p, img.size)
+        L.append([])
+        for q, x in zip(qs, tira):
+            im = Image.new('RGB', (a.px, H0))
+            im.paste(Image.fromarray(np.uint8(np.clip(x, 0, 1) * 255)), (0, 14))
+            ImageDraw.Draw(im).text((3, 1), f'{"original" if o else "novo"} q{q:g}', fill='white')
+            L[-1].append(im)
+    linhas = zip(*(folhas.fatias(x, min(a.colunas, folhas.colunas(a.px))) for x in L))        # cada quadro novo logo abaixo do mesmo quadro do original
+    folhas.gravar(a.saida or proj.trabalho / 'previas' / 'cena.png', [folhas.pilha([folhas.tira(y) for y in x]) for x in linhas])
 
 
 def _leitura(tira, px):
@@ -417,6 +413,10 @@ def _linha(proj, nome, orig, n, px, larg):
 
 def vfx(proj, a):
     from .projeto import paralelo
+    if a.regua:
+        from . import regua, regua_vfx
+        regua.refazer('impacto', regua_vfx._padrao)
+        a.medir = True
     B = Previa(proj)
     nomes = [k for f in a.efeitos or ['BA_tar', 'Q_tar', 'E_cas', 'W_tar', 'R_Tar_pop_Kill'] for k in B.S if f.lower() in k.lower()]
     if not nomes:
@@ -426,9 +426,7 @@ def vfx(proj, a):
         from . import regua_vfx
         return regua_vfx.contra_a_riot(proj, B, nomes)
     R = list(paralelo([(_linha, proj, s, o, a.quadros, a.px, a.largura) for s in nomes for o in (True, False)], 4))
-    H0 = a.px + 14
-    img = Image.new('RGB', (a.quadros * a.px, H0 * len(R)))
-    d = ImageDraw.Draw(img)
+    L = []
     print(f'{"efeito":34s}{"leitura":>16s}{"pico de luz":>16s}      (original -> novo; leitura abaixo de 70 % = o inimigo enxerga pior)')
     fracos = []
     for i in range(0, len(R), 2):
@@ -437,13 +435,12 @@ def vfx(proj, a):
         fracos += [R[i][0]] * ruim
         print(f'{R[i][0]:34s}{l0:7.2f} ->{l1:6.2f} {p0:7.2f} ->{p1:6.2f}{"   FRACO" if ruim else "   maior que o original" if l1 > 1.8 * l0 + .3 else ""}')
     for i, (s, ts, x, fora) in enumerate(R):
-        img.paste(Image.fromarray(np.uint8(x * 255)), (0, i * H0 + 14))
-        d.text((3, i * H0 + 1), f'{s} {"NOVO" if i % 2 else "original"}   ' + ' '.join(f'{t:.2f}s' for t in ts), fill='white')
+        im = Image.new('RGB', (a.quadros * a.px, a.px + 14))
+        im.paste(Image.fromarray(np.uint8(x * 255)), (0, 14))
+        ImageDraw.Draw(im).text((3, 1), f'{s} {"NOVO" if i % 2 else "original"}   ' + ' '.join(f'{t:.2f}s' for t in ts), fill='white')
+        L.append(im)
         if i % 2 and fora:
             print(f'{s}: fora da prévia: {", ".join(fora)}')
-    p = a.saida or proj.trabalho / 'previas' / 'vfx.png'
-    __import__('pathlib').Path(p).parent.mkdir(parents=True, exist_ok=True)
-    img.save(p)
-    print(p, img.size)
+    folhas.gravar(a.saida or proj.trabalho / 'previas' / 'vfx.png', [folhas.pilha(x) for x in folhas.fatias(L, 2)])
     if a.exigir and fracos:
         raise SystemExit('efeitos menos legíveis que os da Riot: ' + ', '.join(fracos))

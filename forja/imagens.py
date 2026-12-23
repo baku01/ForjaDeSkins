@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from . import formatos as fm, grafo, projeto as pj, virada
+from . import folhas, formatos as fm, grafo, projeto as pj, virada
 from .esqueleto import Esqueleto, deformar, para_interno, rot
 
 VISTAS = {'frente': (-1.2, -5, .9), 'costas': (1.6, 5, 1.2), 'lado': (5, -.6, .8), 'jogo': (-1.2, -4, 4.4),
@@ -115,10 +115,25 @@ def _pasta(proj, nome):
     return d
 
 
-def _pedidos(proj, a, padrao):
-    for c in a.clipes or padrao:
+def _vistas(a):
+    v = list(TODAS) if a.vistas == 'todas' else a.vistas.split(',')
+    if fora := [x for x in v if x not in VISTAS]:
+        raise SystemExit(f'vista desconhecida: {", ".join(fora)}. Há: {", ".join(VISTAS)} ou todas')
+    return v
+
+
+def _pedidos(m, pedidos):
+    """'run:0,4,8', 'run:3-12' ou 'run' (amostra espalhada) -> (clipe, quadros)"""
+    for c in pedidos:
         nome, _, q = c.partition(':')
-        yield nome, [int(x) for x in q.split(',')] if q else None
+        n = len(m.matrizes(nome))
+        if q:
+            q = folhas.quadros(q, n, nome)
+        else:
+            q = folhas.espalhados(n)
+            if len(q) < n:
+                print(f'{nome}: {len(q)} de {n} quadros, espalhados. Para outros: {nome}:0,4,8 ou {nome}:0-{min(n - 1, 11)}')
+        yield nome, q
 
 
 def rotulo(im, txt):
@@ -126,8 +141,14 @@ def rotulo(im, txt):
         f = ImageFont.load_default(size=15)
     except TypeError:
         f = ImageFont.load_default()
-    ImageDraw.Draw(im).text((8, 6), txt, fill=(235, 235, 235), font=f)
+    ImageDraw.Draw(im).text((8, 6), folhas.limpo(txt), fill=(235, 235, 235), font=f)
     return im
+
+
+def altura(proj, modelo):
+    """Metros do campeão em repouso, só o que aparece: o enquadramento sai dela, igual para a Riot e para a nossa."""
+    m = Modelo(proj, modelo, True)
+    return float(np.ptp(m.pos[np.unique(m.F[m.visivel])][:, 2]))
 
 
 def _fotos(proj, a, original, vistas):
@@ -135,9 +156,8 @@ def _fotos(proj, a, original, vistas):
     m = Modelo(proj, a.modelo, original)
     d = _pasta(proj, 'folha_o' if original else 'folha')
     P, nomes, V = [], [], []
-    for c, q in _pedidos(proj, a, ['bind']):
-        P.append(m.poses(c, q if q is not None else ([0] if c == 'bind' else None)))
-        q = q if q is not None else range(len(P[-1]))
+    for c, q in _pedidos(m, a.clipes or ['bind']):
+        P.append(m.poses(c, q))
         nomes += [f'{c}:{x}' for x in q]
         V.append(m.mostra(c, q))
     P = np.concatenate(P)
@@ -146,29 +166,23 @@ def _fotos(proj, a, original, vistas):
         k = ((m.ossos == m.E.id(a.foco)) * m.w).sum(1) > .5
         alvos = P[:, k].mean(1).tolist()
     o = m.salvar(d / 'a.npz', P, np.concatenate(V))
-    rodar_blender('render.py', dict(objetos=[o], vistas={v: VISTAS[v] for v in vistas}, px=[a.px, a.px], escala=a.escala or (.7 if a.foco else 2.9), alvos=alvos,
+    rodar_blender('render.py', dict(objetos=[o], vistas={v: VISTAS[v] for v in vistas}, px=[a.px, a.px], escala=a.escala or (.7 if a.foco else 1.45 * altura(proj, a.modelo)), alvos=alvos,
                                     saida=str(d), seguir=True), d)
     acha = lambda i, v: d / (f'{i:04d}_{v}.png' if len(vistas) > 1 else f'{i:04d}.png')
     return nomes, {(i, v): Image.open(acha(i, v)).convert('RGB') for i in range(len(nomes)) for v in vistas}
 
 
 def folha(proj, a):
-    vistas = list(TODAS) if a.vistas == 'todas' else a.vistas.split(',')
+    vistas, cab = _vistas(a), folhas.colunas(a.px)
     nomes, novo = _fotos(proj, a, a.original, vistas)
     if a.contra:                   # por vista: a linha da Riot em cima, a nossa embaixo, mesmos quadros
         _, riot = _fotos(proj, a, True, vistas)
-        ims = [rotulo(f[i, v], f'{quem} {n} {v}') for v in vistas for f, quem in ((riot, 'Riot'), (novo, 'nossa')) for i, n in enumerate(nomes)]
-        col = len(nomes)
-    else:
-        ims = [rotulo(novo[i, v], n) for i, n in enumerate(nomes) for v in vistas]
-        col = min(len(ims), max(len(vistas), 6 // len(vistas) * len(vistas)))
-    lin = -(-len(ims) // col)
-    s = Image.new('RGB', (col * a.px, lin * a.px))
-    for i, im in enumerate(ims):
-        s.paste(im, (i % col * a.px, i // col * a.px))
-    saida = Path(a.saida or proj.trabalho / 'folha.png')
-    s.save(saida)
-    print(saida.resolve())
+        L = [folhas.pilha([folhas.tira([rotulo(f[i, v], f'{quem} {nomes[i]} {v}') for i in q]) for f, quem in ((riot, 'Riot'), (novo, 'nossa'))])
+             for v in vistas for q in folhas.fatias(range(len(nomes)), cab)]
+    else:                          # as vistas de um quadro ficam juntas na mesma linha, se couberem
+        ims = [rotulo(novo[i, v], f'{n} {v}') for i, n in enumerate(nomes) for v in vistas]
+        L = [folhas.tira(x) for x in folhas.fatias(ims, max(1, cab // len(vistas)) * len(vistas) if len(vistas) <= cab else cab)]
+    return folhas.gravar(a.saida or proj.trabalho / 'folha.png', L)
 
 
 def retrato(proj, clipe, quadro=0, vista=(-1.2, -5, .2), px=(924, 1680), escala=2., foco='Head', desloca=(0, 0, 0), modelo='principal'):
@@ -236,10 +250,15 @@ def video(proj, a):
     if not shutil.which('ffmpeg'):
         raise SystemExit('instale o ffmpeg para gerar vídeo')
     A, N = Modelo(proj, a.modelo, True), Modelo(proj, a.modelo)
-    d = _pasta(proj, 'video')
+    d, olhar = _pasta(proj, 'video'), []
     a.ate = a.ate or (10**6 if a.emenda else 120)
-    partes, vistas = [], a.vistas.split(',')
-    for k, (c, _) in enumerate([('sequencia', None)] if a.emenda else _pedidos(proj, a, ['idle1', 'run', 'attack1'])):
+    partes, vistas = [], _vistas(a)
+
+    def reduz(p, i):
+        im = Image.open(p).convert('RGB')
+        ImageDraw.Draw(im).text((8, im.height - 24), f'quadro {i} do mp4, {i / 30 * 1000:.0f} ms', fill=(235, 235, 235), font=ImageFont.load_default(size=15))
+        return im.resize((folhas.LADO // 2, round(im.height * folhas.LADO / 2 / im.width)), Image.LANCZOS)
+    for k, (c, _) in enumerate([('sequencia', None)] if a.emenda else [x.partition(':')[::2] for x in a.clipes or ['idle1', 'run', 'attack1']]):
         obj, larg, nomes = [], [], None
         for m, lado in ((A, 'original'), (N, 'nova')):
             if a.emenda:
@@ -260,10 +279,13 @@ def video(proj, a):
             esq = 1 if VISTAS[v][1] < 0 else -1      # original sempre à esquerda do vídeo
             obj[0]['dx'], obj[1]['dx'] = float(-sep * esq), float(sep * esq)
             q = d / f'{k}_{v}'
-            rodar_blender('render.py', dict(objetos=obj, vistas={v: VISTAS[v]}, px=[1200, 700], escala=float(a.escala or max(5.4, cabe)),
+            rodar_blender('render.py', dict(objetos=obj, vistas={v: VISTAS[v]}, px=[1200, 700], escala=float(a.escala or max(2.7 * altura(proj, a.modelo), cabe)),
                                             saida=str(q), seguir=True, formato='JPEG'), d)
             for i, p in enumerate(sorted(q.glob('*.jpg'))):
                 rotulo(Image.open(p), f"{nomes[i] if nomes else c}   original | nova{f'   {a.lento}x mais lento' if a.lento > 1 else ''}").save(p, quality=93)
+            f = sorted(q.glob('*.jpg'))
+            um = len(f) if a.emenda or 2 * n - 1 != len(f) else n        # clipe curto toca duas vezes: basta olhar a primeira
+            olhar += [reduz(f[i], i) for i in folhas.espalhados(um, 24 if a.emenda else folhas.AMOSTRA)]
             mp4 = d / f'{k}_{v}.mp4'
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', f'{30 / a.lento:g}', '-i', str(q / '%04d.jpg'), '-c:v', 'libx264',
                             '-crf', '20', '-r', '30', '-pix_fmt', 'yuv420p', str(mp4)], check=True)
@@ -275,7 +297,8 @@ def video(proj, a):
     saida = Path(a.saida or proj.trabalho / 'comparacao.mp4')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-i', str(d / 'l.txt'), '-c', 'copy', '-movflags',
                     '+faststart', str(saida)], check=True)
-    print(saida.resolve())
+    print(f'vídeo, para o dono: {saida.resolve()}\no mesmo em quadros, para você:')
+    folhas.gravar(saida.with_suffix('.quadros.png'), [folhas.tira(x) for x in folhas.fatias(olhar, 2)])
 
 
 def colisao(proj, a):

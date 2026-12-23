@@ -84,7 +84,7 @@ def raridade():
 
 
 def campeoes():
-    return {p.name[:-11].lower(): p for p in sorted((pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client')) if '.' not in p.name[:-11]}
+    return {p.name[:-11].lower(): p for p in sorted((pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client')) if '.' not in p.name[:-11] and p.name != 'TFTChampion.wad.client'}
 
 
 def grafo_de(w, ch, skin=0):
@@ -230,8 +230,12 @@ def entre(a, b):
 
 
 def _defasa(a, b, fps, volta=None):
-    """Quanto b chega depois de a: (ms, correlação) no melhor atraso de -200 a +400 ms. volta: quadros de um passo (em ciclo, atraso maior que meio passo não tem sentido)"""
+    """Quanto b chega depois de a em -200 a +400 ms, limitado a meio passo.
+    (None, correlação) para pico fraco ou ambíguo. Sem sinal, (None, 0)."""
     n = min(len(a), len(b))
+    a, b = np.asarray(a, float)[:n], np.asarray(b, float)[:n]
+    if n < 6 or not np.isfinite(fps) or fps <= 0 or not np.isfinite([a, b]).all() or min(np.ptp(a), np.ptp(b)) == 0:
+        return None, 0.
     m = max(0, min(max(2, int(round(.4 * fps))), n - 6))                            # clipe curto: atraso maior que ele não existe
     ini, r = -(m // 2), []
     if volta:
@@ -245,6 +249,11 @@ def _defasa(a, b, fps, volta=None):
         x, y = x - x.mean(), y - y.mean()
         r.append(float((x * y).sum() / max(np.sqrt((x * x).sum() * (y * y).sum()), 1e-9)))
     i = int(np.argmax(r))
+    # Picos distintos com correlações iguais na precisão publicada, inclusive nos limites.
+    if r[i] <= .3 or any(j != i and round(v, 3) == round(r[i], 3)
+                         and (j == 0 or v >= r[j - 1]) and (j == len(r) - 1 or v >= r[j + 1])
+                         for j, v in enumerate(r)):
+        return None, round(r[i], 3)
     f = 0.
     if 0 < i < len(r) - 1 and (d := r[i - 1] - 2 * r[i] + r[i + 1]) < 0:
         f = float(np.clip(.5 * (r[i - 1] - r[i + 1]) / d, -.5, .5))
@@ -865,7 +874,7 @@ def tracos(x, tipos=None):
         if 'cabeca' in e:
             d['cabeca giro amp'] = e['cabeca'][1][2]
         d['quadril sobe'] = x['quadril_sobe']
-        v = [x['defasa'][k] for k in ('peito>maoE', 'peito>maoD') if k in x['defasa'] and x['defasa'][k][1] > .4]
+        v = [x['defasa'][k] for k in ('peito>maoE', 'peito>maoD') if k in x['defasa'] and x['defasa'][k][0] is not None and x['defasa'][k][1] > .4]
         d['ms peito>mao'] = np.mean([y[0] for y in v]) if v else None
         v = x['defasa'].get('quadril>peito')
         d['ms quadril>peito'] = v[0] if v and v[1] > .4 else None
@@ -1044,9 +1053,17 @@ def _nota(v, p):
     return 'dentro' if p[0] <= v <= p[4] else ('abaixo' if v < p[0] else 'acima')
 
 
+def _retrato(q, nome_):
+    arq = PASTA / f'projeto_{q}.json'
+    if not arq.exists() or json.loads(arq.read_text()).get('projeto', nome_) != nome_:
+        raise SystemExit(f'falta o retrato {q!r} do projeto: rode antes ./f estudo medir {nome_}' + ('' if q == 'agora' else f' --saida {q}'))
+    return json.loads(arq.read_text())['clipes']
+
+
 def comparar(nome_, antes='antes', depois='agora', clipes=(), md=None):
     """Tabela por categoria: referência (p10–mediana–p90), original da Riot, antes, depois, desvio residual (em faixas p10–p90 fora dela) e avaliação."""
     G = json.loads(PADROES.read_text())
+    _retrato(depois, nome_)
     A, D, Z = (json.loads((PASTA / f'projeto_{q}.json').read_text())['clipes'] if (PASTA / f'projeto_{q}.json').exists() else {} for q in (antes, depois, 'riot'))
     linhas, resumo = [], {}
     por = collections.defaultdict(list)
@@ -1088,7 +1105,7 @@ def comparar(nome_, antes='antes', depois='agora', clipes=(), md=None):
 def fora_da_faixa(nome_, depois='agora', clipes=()):
     """Clipe a clipe, só o que está fora de p10–p90 da categoria: a lista de trabalho."""
     G = json.loads(PADROES.read_text())
-    D = json.loads((PASTA / f'projeto_{depois}.json').read_text())['clipes']
+    D = _retrato(depois, nome_)
     for k, x in D.items():
         c = categoria(k)
         if c not in G['categorias'] or clipes and not any(k.endswith('_' + q) for q in clipes):
@@ -1234,7 +1251,8 @@ def estudo(a):
         P = Projeto(a.alvo[0])
         r = medir_projeto(P, a.original, [P.nome_anim(c) for c in a.alvo[1:]])
         alvo = PASTA / f"projeto_{a.saida or 'agora'}.json"
-        alvo.write_text(json.dumps(r))
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(json.dumps(dict(r, projeto=a.alvo[0])))
         return print(len(r['clipes']), 'clipes medidos ->', alvo)
     if a.parte == 'viradas':
         return comparar_viradas(a.alvo[0]) if a.alvo else mostrar_viradas()

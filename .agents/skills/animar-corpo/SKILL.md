@@ -5,6 +5,9 @@ description: "Anima o corpo do campeão: andar, corrida, ataque básico, magia, 
 
 # Animar o corpo
 
+**Consulta antes da edição** — Investigue apoios, correlação e giros relativos com `./f decidir corrida NOME --clipe Run --json`. Em trocas ou viradas, confira o grafo e o par real. `decidir sequencias` é uma simulação. Fluxo comum em `docs/DECISAO.md`.
+
+
 O corpo atua; tentáculo, língua e efeito apoiam. Animação é feita à mão. Clipe de outro campeão ensina tempo e pose, nunca se transfere.
 
 ## Armadilhas (cada uma já custou uma versão)

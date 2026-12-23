@@ -5,6 +5,9 @@ description: "Cabeça e rosto: expressividade facial, expressão nas interaçõe
 
 # Rosto e cabeça
 
+**Consulta antes da edição** — Compare a cabeça contra o peito e a raiz no relatório do clipe. Sem tempo do comando, deixe a latência indeterminada. Preserve o rosto aprovado. Fluxo comum em `docs/DECISAO.md`.
+
+
 **Semelhança primeiro, estilo depois.** Rosto que o dono aprovou não se mexe, nem "para ficar mais LoL".
 
 Para parecer com alguém, acerte nesta ordem: proporção (distância entre olhos, altura do nariz, largura do queixo), depois sobrancelha e

@@ -1,0 +1,396 @@
+{
+ "nota": "Um campeão escondido por vez. Erro absoluto médio ao prever as medidas da região pela mediana das referências, em desvios robustos. ganho_pct: quanto menor que prever pela mediana da categoria inteira.",
+ "k": 24,
+ "resultado": {
+  "corre/bracos": {
+   "campeoes": 167,
+   "medidas": 17,
+   "erro_geral": 0.713,
+   "ganho_pct": {
+    "mesma_locomocao": -0.0,
+    "so_corpo": -1.1,
+    "corpo_e_contexto": 1.2,
+    "sem_locomocao": 0.6,
+    "mahalanobis": 1.8,
+    "outra_skin_do_campeao": 27.9
+   }
+  },
+  "corre/tronco": {
+   "campeoes": 167,
+   "medidas": 22,
+   "erro_geral": 0.657,
+   "ganho_pct": {
+    "mesma_locomocao": 2.4,
+    "so_corpo": -0.6,
+    "corpo_e_contexto": 2.5,
+    "sem_locomocao": 1.3,
+    "mahalanobis": 2.9,
+    "outra_skin_do_campeao": 36.6
+   }
+  },
+  "corre/cabeca": {
+   "campeoes": 167,
+   "medidas": 12,
+   "erro_geral": 0.66,
+   "ganho_pct": {
+    "mesma_locomocao": 0.3,
+    "so_corpo": -0.1,
+    "corpo_e_contexto": 3.2,
+    "sem_locomocao": 2.0,
+    "mahalanobis": 3.7,
+    "outra_skin_do_campeao": 35.3
+   }
+  },
+  "corre/pernas": {
+   "campeoes": 167,
+   "medidas": 19,
+   "erro_geral": 0.783,
+   "ganho_pct": {
+    "mesma_locomocao": 3.2,
+    "so_corpo": 7.9,
+    "corpo_e_contexto": 8.5,
+    "sem_locomocao": 5.6,
+    "mahalanobis": 9.4,
+    "outra_skin_do_campeao": 36.6
+   }
+  },
+  "corre/corpo": {
+   "campeoes": 167,
+   "medidas": 38,
+   "erro_geral": 0.732,
+   "ganho_pct": {
+    "mesma_locomocao": 3.1,
+    "so_corpo": 5.3,
+    "corpo_e_contexto": 5.3,
+    "sem_locomocao": 1.3,
+    "mahalanobis": 5.2,
+    "outra_skin_do_campeao": 32.0
+   }
+  },
+  "parado/bracos": {
+   "campeoes": 169,
+   "medidas": 17,
+   "erro_geral": 0.68,
+   "ganho_pct": {
+    "mesma_locomocao": -0.4,
+    "so_corpo": -3.2,
+    "corpo_e_contexto": 5.3,
+    "sem_locomocao": 5.6,
+    "mahalanobis": 5.1,
+    "outra_skin_do_campeao": 37.0
+   }
+  },
+  "parado/tronco": {
+   "campeoes": 169,
+   "medidas": 21,
+   "erro_geral": 0.608,
+   "ganho_pct": {
+    "mesma_locomocao": -0.2,
+    "so_corpo": -2.2,
+    "corpo_e_contexto": 12.6,
+    "sem_locomocao": 13.3,
+    "mahalanobis": 13.3,
+    "outra_skin_do_campeao": 42.1
+   }
+  },
+  "parado/cabeca": {
+   "campeoes": 169,
+   "medidas": 12,
+   "erro_geral": 0.708,
+   "ganho_pct": {
+    "mesma_locomocao": -1.6,
+    "so_corpo": -2.4,
+    "corpo_e_contexto": 13.1,
+    "sem_locomocao": 13.5,
+    "mahalanobis": 13.8,
+    "outra_skin_do_campeao": 45.2
+   }
+  },
+  "parado/pernas": {
+   "campeoes": 169,
+   "medidas": 10,
+   "erro_geral": 0.657,
+   "ganho_pct": {
+    "mesma_locomocao": -0.7,
+    "so_corpo": 6.4,
+    "corpo_e_contexto": 10.2,
+    "sem_locomocao": 10.6,
+    "mahalanobis": 12.0,
+    "outra_skin_do_campeao": 42.2
+   }
+  },
+  "parado/corpo": {
+   "campeoes": 169,
+   "medidas": 38,
+   "erro_geral": 0.663,
+   "ganho_pct": {
+    "mesma_locomocao": -0.8,
+    "so_corpo": 0.1,
+    "corpo_e_contexto": 1.1,
+    "sem_locomocao": 0.4,
+    "mahalanobis": 1.6,
+    "outra_skin_do_campeao": 37.9
+   }
+  },
+  "ataque/bracos": {
+   "campeoes": 169,
+   "medidas": 20,
+   "erro_geral": 0.887,
+   "ganho_pct": {
+    "mesma_locomocao": -0.8,
+    "so_corpo": -1.2,
+    "corpo_e_contexto": 4.4,
+    "sem_locomocao": 4.9,
+    "mahalanobis": 4.3,
+    "outra_skin_do_campeao": 27.0
+   }
+  },
+  "ataque/tronco": {
+   "campeoes": 169,
+   "medidas": 21,
+   "erro_geral": 0.818,
+   "ganho_pct": {
+    "mesma_locomocao": 0.7,
+    "so_corpo": -1.8,
+    "corpo_e_contexto": 6.5,
+    "sem_locomocao": 6.3,
+    "mahalanobis": 7.9,
+    "outra_skin_do_campeao": 32.3
+   }
+  },
+  "ataque/cabeca": {
+   "campeoes": 169,
+   "medidas": 13,
+   "erro_geral": 0.844,
+   "ganho_pct": {
+    "mesma_locomocao": -0.5,
+    "so_corpo": -0.4,
+    "corpo_e_contexto": 7.9,
+    "sem_locomocao": 8.7,
+    "mahalanobis": 7.0,
+    "outra_skin_do_campeao": 29.8
+   }
+  },
+  "ataque/pernas": {
+   "campeoes": 169,
+   "medidas": 10,
+   "erro_geral": 0.874,
+   "ganho_pct": {
+    "mesma_locomocao": -1.7,
+    "so_corpo": -1.0,
+    "corpo_e_contexto": 0.2,
+    "sem_locomocao": 0.6,
+    "mahalanobis": 0.9,
+    "outra_skin_do_campeao": 31.5
+   }
+  },
+  "ataque/corpo": {
+   "campeoes": 169,
+   "medidas": 49,
+   "erro_geral": 0.832,
+   "ganho_pct": {
+    "mesma_locomocao": -0.8,
+    "so_corpo": -1.3,
+    "corpo_e_contexto": 5.3,
+    "sem_locomocao": 5.7,
+    "mahalanobis": 5.0,
+    "outra_skin_do_campeao": 33.2
+   }
+  },
+  "magia/bracos": {
+   "campeoes": 169,
+   "medidas": 19,
+   "erro_geral": 1.002,
+   "ganho_pct": {
+    "mesma_locomocao": -0.2,
+    "so_corpo": 8.1,
+    "corpo_e_contexto": 27.2,
+    "sem_locomocao": 27.8,
+    "mahalanobis": 27.6,
+    "outra_skin_do_campeao": 10.8
+   }
+  },
+  "magia/tronco": {
+   "campeoes": 169,
+   "medidas": 21,
+   "erro_geral": 0.829,
+   "ganho_pct": {
+    "mesma_locomocao": 0.3,
+    "so_corpo": 16.6,
+    "corpo_e_contexto": 37.0,
+    "sem_locomocao": 36.1,
+    "mahalanobis": 36.8,
+    "outra_skin_do_campeao": 10.9
+   }
+  },
+  "magia/cabeca": {
+   "campeoes": 169,
+   "medidas": 12,
+   "erro_geral": 0.873,
+   "ganho_pct": {
+    "mesma_locomocao": -0.1,
+    "so_corpo": 13.4,
+    "corpo_e_contexto": 29.8,
+    "sem_locomocao": 29.7,
+    "mahalanobis": 29.6,
+    "outra_skin_do_campeao": 10.4
+   }
+  },
+  "magia/pernas": {
+   "campeoes": 169,
+   "medidas": 10,
+   "erro_geral": 0.88,
+   "ganho_pct": {
+    "mesma_locomocao": 0.5,
+    "so_corpo": 16.7,
+    "corpo_e_contexto": 0.3,
+    "sem_locomocao": 0.0,
+    "mahalanobis": -1.5,
+    "outra_skin_do_campeao": 16.6
+   }
+  },
+  "magia/corpo": {
+   "campeoes": 169,
+   "medidas": 47,
+   "erro_geral": 0.845,
+   "ganho_pct": {
+    "mesma_locomocao": -0.3,
+    "so_corpo": 9.8,
+    "corpo_e_contexto": 4.3,
+    "sem_locomocao": 4.0,
+    "mahalanobis": 4.2,
+    "outra_skin_do_campeao": 13.2
+   }
+  },
+  "recall/bracos": {
+   "campeoes": 169,
+   "medidas": 15,
+   "erro_geral": 0.893,
+   "ganho_pct": {
+    "mesma_locomocao": -0.3,
+    "so_corpo": -1.2,
+    "corpo_e_contexto": 8.0,
+    "sem_locomocao": 8.9,
+    "mahalanobis": 8.0,
+    "outra_skin_do_campeao": -12.0
+   }
+  },
+  "recall/tronco": {
+   "campeoes": 169,
+   "medidas": 21,
+   "erro_geral": 0.874,
+   "ganho_pct": {
+    "mesma_locomocao": -0.3,
+    "so_corpo": -3.8,
+    "corpo_e_contexto": 10.0,
+    "sem_locomocao": 10.0,
+    "mahalanobis": 9.2,
+    "outra_skin_do_campeao": -0.9
+   }
+  },
+  "recall/cabeca": {
+   "campeoes": 169,
+   "medidas": 13,
+   "erro_geral": 0.867,
+   "ganho_pct": {
+    "mesma_locomocao": -0.6,
+    "so_corpo": -2.2,
+    "corpo_e_contexto": 12.4,
+    "sem_locomocao": 12.9,
+    "mahalanobis": 11.9,
+    "outra_skin_do_campeao": -6.7
+   }
+  },
+  "recall/pernas": {
+   "campeoes": 169,
+   "medidas": 10,
+   "erro_geral": 0.941,
+   "ganho_pct": {
+    "mesma_locomocao": -1.0,
+    "so_corpo": 0.1,
+    "corpo_e_contexto": 0.5,
+    "sem_locomocao": 0.2,
+    "mahalanobis": 0.6,
+    "outra_skin_do_campeao": 1.8
+   }
+  },
+  "recall/corpo": {
+   "campeoes": 169,
+   "medidas": 39,
+   "erro_geral": 0.903,
+   "ganho_pct": {
+    "mesma_locomocao": -0.3,
+    "so_corpo": 0.5,
+    "corpo_e_contexto": 2.1,
+    "sem_locomocao": 1.9,
+    "mahalanobis": 2.4,
+    "outra_skin_do_campeao": 4.2
+   }
+  },
+  "emote/bracos": {
+   "campeoes": 169,
+   "medidas": 20,
+   "erro_geral": 0.783,
+   "ganho_pct": {
+    "mesma_locomocao": -0.4,
+    "so_corpo": -1.5,
+    "corpo_e_contexto": 9.2,
+    "sem_locomocao": 8.5,
+    "mahalanobis": 9.1,
+    "outra_skin_do_campeao": 13.8
+   }
+  },
+  "emote/tronco": {
+   "campeoes": 169,
+   "medidas": 21,
+   "erro_geral": 0.997,
+   "ganho_pct": {
+    "mesma_locomocao": -0.1,
+    "so_corpo": 0.1,
+    "corpo_e_contexto": 11.0,
+    "sem_locomocao": 10.6,
+    "mahalanobis": 10.9,
+    "outra_skin_do_campeao": 18.2
+   }
+  },
+  "emote/cabeca": {
+   "campeoes": 169,
+   "medidas": 12,
+   "erro_geral": 0.878,
+   "ganho_pct": {
+    "mesma_locomocao": -0.0,
+    "so_corpo": -1.4,
+    "corpo_e_contexto": 18.1,
+    "sem_locomocao": 18.9,
+    "mahalanobis": 17.1,
+    "outra_skin_do_campeao": 22.9
+   }
+  },
+  "emote/pernas": {
+   "campeoes": 169,
+   "medidas": 10,
+   "erro_geral": 0.934,
+   "ganho_pct": {
+    "mesma_locomocao": -1.5,
+    "so_corpo": 1.0,
+    "corpo_e_contexto": 0.5,
+    "sem_locomocao": 1.0,
+    "mahalanobis": 0.7,
+    "outra_skin_do_campeao": 20.2
+   }
+  },
+  "emote/corpo": {
+   "campeoes": 169,
+   "medidas": 47,
+   "erro_geral": 0.835,
+   "ganho_pct": {
+    "mesma_locomocao": -0.2,
+    "so_corpo": -1.5,
+    "corpo_e_contexto": 1.6,
+    "sem_locomocao": 1.9,
+    "mahalanobis": 2.3,
+    "outra_skin_do_campeao": 19.5
+   }
+  }
+ }
+}

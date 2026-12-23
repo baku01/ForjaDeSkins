@@ -6,10 +6,11 @@ o tronco varria 59 graus por passo (Riot: 1 a 16), a mão corria num trilho e o 
 import collections, json, re, tempfile
 from pathlib import Path
 import numpy as np
-from . import formatos as fm
+from . import folhas, formatos as fm
 from .esqueleto import Esqueleto, suavizar
+from .projeto import CACHE
 
-REGUA = Path('.cache/arcos.json')
+REGUA = CACHE / 'arcos.json'
 NOMES = dict(quadril=('pelvis', 'c_pelvis', 'hips?', 'c_hips?', 'rootupper', 'c_root', 'root'), pescoco=('neck1?', 'c_neck1?', 'head', 'c_head'), cabeca=('head', 'c_head'),
              ombro=('{}_shoulder', '{}_upperarm', '{}_uparm', '{}_arm'), cotovelo=('{}_elbow', '{}_forearm', '{}_lowerarm'), mao=('{}_hand', '{}_wrist'),
              coxa=('{}_hip', '{}_thigh', '{}_upleg', '{}_upperleg', '{}_leg', '{}_kneeupper'), joelho=('{}_kneelower', '{}_knee', '{}_calf', '{}_lowerleg', '{}_shin'), pe=('{}_foot', '{}_ankle'),
@@ -210,7 +211,7 @@ def folha_dos_pes(proj, clipes, versoes, saida):
     """./f arcos --pes: tabela por quadro e o desenho: em cima o caminho visto de cima, embaixo altura e ângulo da sola. Uma coluna por pé; cada versão com uma cor."""
     from PIL import Image, ImageDraw, ImageFont
     from .percepcao import _modelo
-    COR, L, H, FT = ((255, 196, 70), (90, 190, 255), (255, 120, 200)), 620, (560, 230, 230), lambda k: ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', k)
+    COR, L, H, FT = ((255, 196, 70), (90, 190, 255), (255, 120, 200)), 620, (560, 230, 230), lambda k: ImageFont.load_default(size=k)
     D = []
     for v in versoes:
         rot, _, pasta = v.rpartition('=')
@@ -219,11 +220,12 @@ def folha_dos_pes(proj, clipes, versoes, saida):
         D.append((rot or pasta, pes(m.E, W)))
     im = Image.new('RGB', (2 * L, sum(H) + 46), (26, 30, 34))
     d = ImageDraw.Draw(im)
+    escreve = lambda onde, txt, **k: d.text(onde, folhas.limpo(txt), **k)
     for k, (rot, _) in enumerate(D):
-        d.text((14 + 260 * k, 10), rot, fill=COR[k], font=FT(22))
+        escreve((14 + 260 * k, 10), rot, fill=COR[k], font=FT(22))
     for c, l in enumerate('lr'):
         x0 = c * L
-        d.text((x0 + 14, 50), f'pé {"esquerdo" if l == "l" else "direito"}: visto de cima (cm, número = quadro)', fill=(220, 225, 230), font=FT(16))
+        escreve((x0 + 14, 50), f'pé {"esquerdo" if l == "l" else "direito"}: visto de cima (cm, número = quadro)', fill=(220, 225, 230), font=FT(16))
         A = np.concatenate([x[l]['cima'] for _, x in D] + [[[0, 0]]])
         cx, esc = (A.max(0) + A.min(0)) / 2, min((L - 90) / max(1, np.ptp(A[:, 0])), (H[0] - 110) / max(1, np.ptp(A[:, 1])))
         px = lambda q: (x0 + L / 2 + (q[0] - cx[0]) * esc, 46 + 24 + H[0] / 2 + (q[1] - cx[1]) * esc)
@@ -242,7 +244,7 @@ def folha_dos_pes(proj, clipes, versoes, saida):
             y0 = 46 + H[0] + j * H[1]
             V = np.concatenate([x[l][campo] for _, x in D] + [[0]])
             f = lambda i, v, n: (x0 + 46 + i * (L - 70) / max(1, n - 1), y0 + H[1] - 14 - (v - V.min()) / max(1e-6, np.ptp(V)) * (H[1] - 48))
-            d.text((x0 + 14, y0 + 4), dz, fill=(220, 225, 230), font=FT(16))
+            escreve((x0 + 14, y0 + 4), dz, fill=(220, 225, 230), font=FT(16))
             for t in (V.min(), 0, V.max()):
                 y = f(0, t, 2)[1]
                 d.line((x0 + 46, y, x0 + L - 24, y), fill=(60, 66, 72)); d.text((x0 + 8, y - 8), f'{t:.0f}', fill=(150, 156, 162), font=FT(13))
@@ -255,5 +257,4 @@ def folha_dos_pes(proj, clipes, versoes, saida):
             print(f'{rot:10} pé {"esq" if l == "l" else "dir"}  caminho {y["passo"].sum():4.0f} cm  pico {y["passo"].max():3.0f} cm/quadro (q{y["passo"].argmax()})  sobe {np.ptp(y["alto"]):3.0f} cm  sola {y["sola"].min():4.0f} a {y["sola"].max():3.0f}  gira {np.ptp(y["rumo"]):4.0f}')
             for k in ('alto', 'sola', 'rumo', 'passo'):
                 print(f'    {k:6}', ' '.join(f'{v:4.0f}' for v in y[k][:24]))
-    im.save(saida)
-    print(saida)
+    folhas.gravar(saida, [im])

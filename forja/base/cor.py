@@ -1480,6 +1480,22 @@ def mostrar(r):
         print(f'{k:28}{x["valor"]:9.3g}{x["faixa"][0]:9.3g}{x["faixa"][1]:9.3g}{x["percentil"]:11.0f}{x["desvio"]:+8.2f}')
 
 
+def comando(proj, a):
+    """./f cor NOME"""
+    from . import colorimetria as co
+    Z = co.padroes()
+    if a.contra not in Z['medidas']['jogo_L50']:
+        raise SystemExit(f'grupo {a.contra!r} não existe. Há: ' + ', '.join(k for k in Z['medidas']['jogo_L50']))
+    l = medir_projeto(proj)
+    b = (banco.consultar('SELECT * FROM cores WHERE ch = ? AND skin = 0', l['ch']) or [{}])[0]
+    print(f"{proj.nome} contra {Z['medidas']['jogo_L50'][a.contra]['n']} skins ({a.contra}) e contra a padrão do campeão")
+    for k, n in (('jogo_paleta', 'na câmera do jogo'), ('vfx_paleta', 'dos efeitos')):
+        print(f'paleta {n}: {co.paleta(l.get(k))}\n   padrão da Riot: {co.paleta(b.get(k))}')
+    fora = co.tabela(l, Z, a.contra, ('padrão', b), so_fora=not a.tudo)
+    print(f'{fora} parâmetros fora da faixa' + ('' if a.tudo else '; os de dentro: --tudo') + '. Fora da faixa é convite a olhar, não erro. A prévia não tem o shader nem a luz do jogo')
+    print(f'próximo: ./f estilo {proj.nome} --pose idle1:0   (prancha ao lado dos campeões mais parecidos em cor)')
+
+
 if __name__ == '__main__':
     from . import cor                                          # o mesmo módulo que os processos filhos importam
     o, *resto = sys.argv[1:] or ['']

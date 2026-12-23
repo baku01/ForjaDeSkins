@@ -142,7 +142,7 @@ def pontos_do_pe(m, W):
     pes = [m['C']['pe_l'], m['C']['pe_r']]
     S = [m['massa'].sola(m['E'], p, m['alt']) for p in pes] if m['massa'] else [[], []]
     if not all(S):
-        return W[:, pes, None, :3, 3] / m['alt'] * 100
+        return W[:, pes][:, :, None, :3, 3] / m['alt'] * 100
     return np.stack([np.stack([W[:, o] @ y for o, y in s], 1)[..., :3] for s in S], 1) / m['alt'] * 100
 
 

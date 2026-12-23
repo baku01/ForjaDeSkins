@@ -9,12 +9,11 @@ import tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from . import formatos as fm
+from . import folhas, formatos as fm
 from .esqueleto import para_interno
 
 CHAO = np.array([74, 82, 48]) / 255               # grama e terra do Rift, média
 ALTURA = 150                                      # pixels de um campeão na tela em 1080p
-ESCUROS = 'khazix/0 kindred/0 reksai/0 aatrox/0 kayn/0 velkoz/0 chogath/0 pyke/0 shaco/0 kassadin/0 kogmaw/0 belveth/0 zed/0 zed/11 nocturne/16 kindred/2'.split()
 MEDIDAS = {'valor p5': 'escuros', 'valor p50': 'meio-tom', 'valor p95': 'claros', 'preto %': 'área abaixo de 4 %', 'branco %': 'área acima de 85 %',
            'saturação p50': 'cor da massa', 'saturação p90': 'cor de destaque', 'ruído': 'detalhe miúdo que vira chiado na câmera',
            'topo/base': 'luz de cima: metade alta / metade baixa', 'foco %': 'quanto do claro cabe num só lugar (1/3 da altura)', 'recorte %': 'contorno que se separa do chão'}
@@ -79,8 +78,9 @@ def _ref(chave, saida):
             sub, t = fm.valor(o, 'submesh'), fm.valor(o, 'texture')
             tex[sub.lower()] = t                        # None: só tem material; a peça sai da conta
         base, T, F, M = fm.valor(p, 'texture'), [], [], []
+        so_material = not any(tex.get(s[0].lower(), base) and s[0].lower() not in esconde for s in skn['subs'])      # nenhuma peça diz a textura (Evelynn, Mel): vale a da malha
         for k, (s, v0, nv, i0, ni) in enumerate(skn['subs']):
-            t = tex.get(s.lower(), base)
+            t = tex.get(s.lower(), base) or (base if so_material else None)
             q = d / f'{k}.png'
             if t is None or s.lower() in esconde:
                 Image.new('RGB', (4, 4)).save(q)
@@ -106,19 +106,23 @@ def _ref(chave, saida):
         shutil.rmtree(d, True)
 
 
+def _padrao(nome):
+    """Medidas da skin padrão de um campeão, para a régua"""
+    with tempfile.TemporaryDirectory(prefix='estilo_') as d:
+        q = _ref(nome + '/0', d)
+        return q if q.startswith('!') else {k: round(float(v), 4) for k, v in medir(np.asarray(Image.open(q).convert('RGBA'), float) / 255).items()}
+
+
 def estilo(proj, a):
     from .imagens import Modelo, VISTAS, _pasta, rodar_blender, rotulo
     from .projeto import paralelo
+    from . import regua
+    if a.regua:
+        regua.refazer('estilo', _padrao)
+    TODOS = regua.ler('estilo')
+    R = list(TODOS.values())
     d = _pasta(proj, 'estilo')
-    fotos = paralelo([(_ref, x, str(d)) for x in a.contra or ESCUROS], 4)
-    for x in fotos:
-        if x.startswith('!'):
-            print(x, file=sys.stderr)
-    fotos = [x for x in fotos if not x.startswith('!')]
-    if len(fotos) < 3:
-        raise SystemExit('poucas referências lidas; passe outras com --contra campeao/skin')
     ler = lambda p: np.asarray(Image.open(p).convert('RGBA'), float) / 255
-    R = [medir(ler(x)) for x in fotos]
     nossas = {}
     clipe, _, q = a.pose.partition(':')
     for lado, orig in (('original', True), ('nova', False)):
@@ -140,6 +144,15 @@ def estilo(proj, a):
         fora += bool(lado)
         print(f'{k:15s}{lo:11.1f} a {hi:5.1f}{O[k]:10.1f}{x:8.1f}  {lado:7s}{txt}')
     print(f'{fora} de {len(MEDIDAS)} medidas fora da faixa')
+    # para a prancha: as skins pedidas ou os campeões mais parecidos em cor, que são a comparação mais dura
+    folga = {k: np.ptp(np.percentile([r[k] for r in R], [10, 90])) or 1 for k in MEDIDAS}
+    perto = sorted(TODOS, key=lambda c: sum(abs(TODOS[c][k] - N[k]) / folga[k] for k in MEDIDAS))[:9]
+    print('mais parecidos em cor e valor: ' + ', '.join(perto) + ('' if a.contra else ' (na prancha, ao lado da sua)'))
+    fotos = paralelo([(_ref, x if '/' in x else x + '/0', str(d)) for x in a.contra or perto], 4)
+    for x in fotos:
+        if x.startswith('!'):
+            print(x, file=sys.stderr)
+    fotos = [x for x in fotos if not x.startswith('!')]
     # prancha: todos no tamanho do jogo sobre a cor do Rift, em cor e em cinza
     col, lado_ = min(10, len(fotos) + 1), 170
     itens = [('NOVA', nossas['nova']), ('original', nossas['original'])] + [(Path(x).stem, x) for x in fotos]
@@ -154,8 +167,6 @@ def estilo(proj, a):
         y = i // col * 2 * lado_
         s.paste(rotulo(c.convert('L').convert('RGB'), ''), (i % col * lado_, y + lado_))
         s.paste(rotulo(c, n), (i % col * lado_, y))
-    q = proj.trabalho / 'estilo.png'
-    s.save(q)
-    print(q.resolve())
+    folhas.gravar(proj.trabalho / 'estilo.png', [s])
     if a.exigir and fora:
         sys.exit(1)

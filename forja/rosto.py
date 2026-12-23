@@ -86,6 +86,6 @@ def rosto(proj, a):
         pedir.append(f'{c}:{int(b.argmin())},{int(b.argmax())}')
     print(f'{len(clipes)} clipes, {ruins} com aviso')
     if a.fotos:
-        folha(proj, SimpleNamespace(clipes=pedir[:a.fotos], modelo=a.modelo, original=False, vistas='frente', px=260, escala=.8, foco='Head', saida=str(proj.trabalho / 'rosto.png')))
+        folha(proj, SimpleNamespace(clipes=pedir[:a.fotos], modelo=a.modelo, original=False, contra=False, vistas='frente', px=280, escala=.8, foco='Head', saida=proj.trabalho / 'rosto.png'))
     if a.exigir and ruins:
         sys.exit(1)

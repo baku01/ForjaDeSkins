@@ -21,6 +21,7 @@ import re
 import sys
 import tomllib
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
 SKINS = Path(os.environ.get('FORJA_SKINS') or Path(__file__).resolve().parents[1] / 'skins')
@@ -48,36 +49,118 @@ def fontes(p):
     return r
 
 
-def _digital(p, arquivos):
-    h = hashlib.sha256()
-    for f in arquivos:
-        h.update(f.relative_to(p).as_posix().encode() + b'\0' + hashlib.sha256(f.read_bytes()).digest())
-    return h.hexdigest()[:16]
+RAIZ = Path(__file__).resolve().parents[1]
 
 
-def marca(p):
-    """Impressão digital das fontes da skin: mudou o código, prova e crítica antigas caem."""
-    return _digital(p, fontes(p))
+def _assinatura(arquivos, *metadados):
+    """Inclui o caminho, a ausência e os bytes de cada entrada, sem carregar o pacote em memória."""
+    h = hashlib.sha256(json.dumps(metadados, sort_keys=True).encode())
+    for f in sorted(set(arquivos)):
+        h.update(os.fsencode(f) + b'\0')
+        if f.is_file():
+            with f.open('rb') as entrada:
+                h.update(hashlib.file_digest(entrada, 'sha256').digest())
+        else:
+            h.update(b'ausente')
+    return h.hexdigest()
 
 
-def da_etapa(p, etapa):
-    """Impressão do que uma etapa usa: ela, os módulos da skin que ela importa (e os que eles importam), o skin.toml, os dados e as variáveis FORJA_* de quem a chama."""
+def _arquivos(pasta):
+    return [f for f in pasta.rglob('*') if f.is_file() and not f.name.startswith('.')]
+
+
+@lru_cache(maxsize=256)
+def _importacoes(f, fonte):
+    """Resolve a sintaxe sem executar a etapa, inclusive imports dentro de funções."""
+    try:
+        arvore = ast.parse(fonte)
+    except SyntaxError as x:
+        sys.exit(f'{f}, linha {x.lineno}: erro de sintaxe. Conserte e construa de novo')
+    nomes = []
+    for n in ast.walk(arvore):
+        if isinstance(n, ast.Import):
+            nomes.extend((0, a.name) for a in n.names)
+        elif isinstance(n, ast.ImportFrom):
+            if n.module:
+                nomes.append((n.level, n.module))
+            nomes.extend((n.level, '.'.join(filter(None, (n.module, a.name)))) for a in n.names if a.name != '*')
+    return nomes
+
+
+def _dependencias(p, etapa):
+    # A etapa roda com o diretório dela e o repositório no caminho de busca.
+    # Inclui também módulos locais disponibilizados no caminho do interpretador.
+    locais = [Path(d).resolve() for d in sys.path if d and 'site-packages' not in Path(d).parts
+              and not Path(d).is_relative_to(sys.base_prefix) and not Path(d).is_relative_to(sys.prefix)]
+    raizes = tuple(dict.fromkeys([(p / etapa).parent, p, RAIZ, *locais]))
     vistos, fila = set(), [p / etapa]
     while fila:
         f = fila.pop()
         if f in vistos or not f.is_file():
             continue
         vistos.add(f)
-        try:
-            arvore = ast.parse(f.read_text(encoding='utf8'))
-        except SyntaxError as x:
-            sys.exit(f'{f}, linha {x.lineno}: erro de sintaxe. Conserte e construa de novo')
-        for n in ast.walk(arvore):
-            de = f.parents[n.level - 1] if isinstance(n, ast.ImportFrom) and n.level else p            # `from .peca import K` parte da pasta do arquivo
-            nomes = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or '', *(x for a in n.names for x in (a.name, f'{n.module}.{a.name}' if n.module else a.name))] if isinstance(n, ast.ImportFrom) else []
-            fila += [q for x in nomes for q in (de / f"{x.replace('.', '/')}.py", de / x.replace('.', '/') / '__init__.py')]
-    amb = sorted(f'{k}={v}' for k, v in os.environ.items() if k.startswith('FORJA_') and k not in ('FORJA_PROJETO', 'FORJA_RASCUNHO', 'FORJA_SKINS', 'FORJA_HASHES'))
-    return _digital(p, sorted(vistos | {f for f in fontes(p) if f.suffix != '.py'})) + ''.join(amb)
+        for nivel, nome in _importacoes(f, f.read_bytes()):
+            if not nivel and nome.split('.')[0] in sys.stdlib_module_names:
+                continue
+            for raiz in (f.parents[nivel - 1],) if nivel else raizes:
+                caminho = raiz.joinpath(*nome.split('.'))
+                modulo = caminho / '__init__.py' if caminho.is_dir() else caminho.with_suffix('.py')
+                if modulo.is_file():
+                    fila.append(modulo)
+                    fila.extend(d / '__init__.py' for d in caminho.parents if d != raiz and d.is_relative_to(raiz))
+                    break
+    return vistos
+
+
+def _nucleo():
+    return [f for f in (RAIZ / 'forja').glob('forja_nucleo.*') if f.suffix in ('.so', '.pyd')]
+
+
+def _config(p):
+    try:
+        return tomllib.loads((p / 'skin.toml').read_text(encoding='utf8'))
+    except tomllib.TOMLDecodeError as x:
+        sys.exit(f'{p}/skin.toml com erro de sintaxe: {x}')
+
+
+def da_etapa(p, etapa):
+    """Construção: fontes alcançáveis, entradas originais, extensão usada e dados declarados."""
+    arquivos = _dependencias(p, etapa)
+    if RAIZ / 'forja/formatos.py' in arquivos:
+        arquivos.update(_nucleo())
+    arquivos.update(f for f in fontes(p) if f.suffix != '.py')
+    arquivos.update(_arquivos(p / 'original'))
+    arquivos.update(p / f for f in _config(p).get('dependencias', {}).get(etapa, []))
+    amb = {k: v for k, v in os.environ.items() if k.startswith('FORJA_')
+           and k not in ('FORJA_PROJETO', 'FORJA_RASCUNHO', 'FORJA_SKINS', 'FORJA_HASHES')}
+    return _assinatura(arquivos, amb, sys.version)
+
+
+def _pacote(p):
+    return _assinatura(_arquivos(p / 'trabalho/pacote'))
+
+
+def marca(p):
+    """Aprovação artística vinculada à construção e ao conteúdo exato entregue."""
+    return _assinatura(fontes(p), _pacote(p), _construido(p)['etapas'])
+
+
+def marca_previa(p):
+    """A troca do renderizador exige nova prova visual, sem apagar o histórico artístico."""
+    codigo = RAIZ / 'forja'
+    return _assinatura([*(codigo / 'blender').glob('*.py'), *_nucleo(),
+                        *(codigo / f'{n}.py' for n in ('imagens', 'folhas', 'previa_vfx', 'percepcao',
+                                                      'esqueleto', 'grafo', 'formatos', 'virada'))], marca(p))
+
+
+def marca_diagnostico(p, dados=()):
+    """O chamador fornece os caminhos dos resumos/bancos realmente consultados."""
+    codigo = RAIZ / 'forja'
+    return _assinatura([*(codigo / 'base').glob('*.py'), *(codigo / 'decisao').glob('*.py'),
+                        *codigo.glob('regua*.json'), *_nucleo(), *map(Path, dados),
+                        *(codigo / f'{n}.py' for n in ('qualidade', 'arcos', 'estudo', 'deforma', 'esqueleto',
+                                                      'percepcao', 'ritmo', 'chao', 'dorso', 'trajeto', 'pernas'))],
+                       marca(p))
 
 
 def _construido(p):
@@ -88,7 +171,10 @@ def _construido(p):
 
 def comeca(p, etapa):
     """Antes de rodar a etapa: apaga o carimbo dela e devolve a impressão do código que vai rodar."""
-    d = _construido(p); d['etapas'].pop(etapa, None)
+    d = _construido(p)
+    if d.get('pacote') != _pacote(p):
+        d['etapas'].clear()  # reconstruir só a última não autentica mudanças externas nas anteriores
+    d['etapas'].pop(etapa, None)
     (p / 'trabalho').mkdir(exist_ok=True)
     (p / 'trabalho/construido.json').write_text(json.dumps(d, indent=1))
     return da_etapa(p, etapa)
@@ -99,6 +185,7 @@ def construiu(p, etapa, antes, inteira=True):
     d = _construido(p)
     if inteira and da_etapa(p, etapa) == antes:
         d['etapas'][etapa] = {'marca': antes, 'vez': 1 + max((x['vez'] for x in d['etapas'].values()), default=0)}
+    d['pacote'] = _pacote(p)
     d['arquivos'] = sorted(f.relative_to(p).as_posix() for f in (p / 'trabalho/pacote').rglob('*') if f.is_file() and not f.name.startswith('.'))
     (p / 'trabalho/construido.json').write_text(json.dumps(d, indent=1))
 
@@ -106,12 +193,9 @@ def construiu(p, etapa, antes, inteira=True):
 def desatualizadas(p):
     """Etapas do skin.toml cujo resultado no pacote não é o do código de agora. Uma etapa usa o que as anteriores gravaram: refeita uma, as seguintes envelhecem."""
     d = _construido(p)
-    try:
-        etapas = tomllib.loads((p / 'skin.toml').read_text(encoding='utf8')).get('etapas', [])
-    except tomllib.TOMLDecodeError as x:
-        sys.exit(f'{p}/skin.toml com erro de sintaxe: {x}')
-    if any(not (p / f).exists() for f in d['arquivos']):
-        return etapas                                                          # sumiu arquivo do pacote
+    etapas = _config(p).get('etapas', [])
+    if d.get('pacote') != _pacote(p):
+        return etapas
     r, vez = [], 0
     for e in etapas:
         x = d['etapas'].get(e, {})
@@ -176,11 +260,12 @@ def falta(p, e):
         impede.append('o pacote não é o do código de agora: rode ./f construir ' + p.name + (' --desde ' + velhas[0] if velhas else ''))
     if feito and max(f.stat().st_mtime for f in Path(__file__).parent.glob('*.py')) > feito:
         ressalva.append('a ferramenta (forja/) mudou depois da construção: o resultado pode sair diferente ao construir de novo')
+    previa = marca_previa(p) if abertos else None
     for x in abertos:
         v = x.get('prova')
         if not v:
             impede.append(f"{x['id']}: sem prova. Abra a comparação com o original e registre o que viu")
-        elif v['marca'] != m:
+        elif v['marca'] != m or v.get('previa') != previa:
             impede.append(f"{x['id']}: a prova é de antes da última mudança")
         elif not (p / v['imagem']).exists():
             impede.append(f"{x['id']}: a imagem sumiu ({v['imagem']})")
@@ -191,7 +276,7 @@ def falta(p, e):
     if not abertos:
         return impede, ressalva
     # todas as críticas desta versão contam juntas: pode haver uma por item, e discordância entre críticos é dita
-    C = [c for c in e['criticas'] if c['marca'] == m and datetime.fromisoformat(c['quando']).timestamp() + 1 >= feito]
+    C = [c for c in e['criticas'] if c['marca'] == m and c.get('previa') == previa and datetime.fromisoformat(c['quando']).timestamp() + 1 >= feito]
     if not C:
         impede.append('sem crítica desta versão: skill criticar-antes-de-mostrar')
         return impede, ressalva
@@ -219,7 +304,7 @@ def falta(p, e):
         ruim = [r for r in v if ruim_(r)]
         bom = [r for r in v if r not in ruim and r['resposta'] != 'nao_da_para_ver']
         diz = lambda r: f"{i}/{q}, quadros {r['quadros']}: {r.get('onde', '')}"
-        defesa = next((d for d in reversed(e.get('contestadas', [])) if (d['item'], d['pergunta'], d['marca']) == (i, q, m)), None)
+        defesa = next((d for d in reversed(e.get('contestadas', [])) if (d['item'], d['pergunta'], d['marca'], d.get('previa')) == (i, q, m, previa)), None)
         if ruim and defesa and defesa['quando'] >= ruim[-1]['quando']:         # a defesa responde ao que já foi dito, não ao que ainda virá
             ressalva.append(f"{diz(ruim[-1])} (quem fez discorda: {defesa['vi']})")
         elif ruim and len(ruim) >= len(bom):
@@ -268,7 +353,7 @@ def prova(a):
     citou(a.vi)
     if any((y.get('prova') or {}).get('vi') == a.vi for y in e['pedidos'] if y is not x):
         sys.exit('mesmo texto de outra prova: olhe esta imagem')
-    x['prova'] = {'imagem': str(f.relative_to(p.resolve())), 'vi': a.vi, 'sha': sha(f), 'marca': marca(p), 'quando': agora()}
+    x['prova'] = {'imagem': str(f.relative_to(p.resolve())), 'vi': a.vi, 'sha': sha(f), 'marca': marca(p), 'previa': marca_previa(p), 'quando': agora()}
     gravar(p, e)
 
 
@@ -296,11 +381,11 @@ def critica(a):
         if not str(r.get('quadros', '')).strip():
             sys.exit(f"{r['item']}/{r['pergunta']}: falta dizer os quadros")
     m = marca(p)
-    if any(x['marca'] == m and x['respostas'] == c['respostas'] for x in e['criticas']):
+    previa = marca_previa(p)
+    if any(x['marca'] == m and x.get('previa') == previa and x['respostas'] == c['respostas'] for x in e['criticas']):
         sys.exit('esta crítica já foi registrada')
     e['voltas'] += not e['criticas'] or e['criticas'][-1]['marca'] != m or e['voltas'] == 0       # volta = versão criticada, não crítica
-    e['criticas'].append({'quando': agora(), 'marca': m, 'quem': c.get('quem', '?'), 'respostas': c['respostas'], 'pior': c.get('pior', '')})
-    e['criticas'] = [x for x in e['criticas'][:-12] if x['marca'] == m] + e['criticas'][-12:]
+    e['criticas'].append({'quando': agora(), 'marca': m, 'previa': previa, 'quem': c.get('quem', '?'), 'respostas': c['respostas'], 'pior': c.get('pior', '')})
     gravar(p, e)
     print('registrada; volta', e['voltas'], 'de', VOLTAS)
 
@@ -308,12 +393,13 @@ def critica(a):
 def contesta(a):
     """Crítico reprova até skin oficial da Riot: dá para discordar, com quadro. O dono ouve os dois lados."""
     p = pasta(a.nome); e = ler(p); item(e, a.id); m = marca(p)
-    if not any(r['item'] == a.id and r['pergunta'] == a.pergunta and r['resposta'] in (RUIM.get(a.pergunta, 'nao'), 'igual_ao_original') for c in e['criticas'] if c['marca'] == m for r in c['respostas']):
+    previa = marca_previa(p)
+    if not any(r['item'] == a.id and r['pergunta'] == a.pergunta and r['resposta'] in (RUIM.get(a.pergunta, 'nao'), 'igual_ao_original') for c in e['criticas'] if c['marca'] == m and c.get('previa') == previa for r in c['respostas']):
         sys.exit('nenhuma crítica desta versão reprovou isso')
     citou(a.vi)
     if any(d['vi'] == a.vi and (d['item'], d['pergunta']) != (a.id, a.pergunta) for d in e.get('contestadas', [])):
         sys.exit('mesmo texto de outra defesa: diga o que se vê para esta pergunta')
-    e.setdefault('contestadas', []).append({'item': a.id, 'pergunta': a.pergunta, 'vi': a.vi, 'marca': m, 'quando': agora()})
+    e.setdefault('contestadas', []).append({'item': a.id, 'pergunta': a.pergunta, 'vi': a.vi, 'marca': m, 'previa': previa, 'quando': agora()})
     gravar(p, e)
 
 
@@ -329,7 +415,13 @@ def pode(a):
 
 def veredito(a):
     p = pasta(a.nome); e = ler(p); x = item(e, a.id)
-    e['vereditos'].append({'quando': agora(), 'id': a.id, 'juizo': a.juizo, 'fala': a.fala, 'marca': marca(p)})
+    prova = x.get('prova') or {}
+    atual = marca(p)
+    avaliada = prova.get('marca', atual)
+    e['vereditos'].append({'quando': agora(), 'id': a.id, 'juizo': a.juizo, 'fala': a.fala,
+                           'marca': avaliada, 'prova': prova or None})
+    if avaliada != atual:
+        print('Veredito guardado na versão da prova. A saída atual mudou e exige nova revisão.')
     e['voltas'] = 0
     if a.juizo == 'aprovado':
         x['situacao'] = 'aprovado'

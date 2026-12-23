@@ -1,11 +1,21 @@
 """`./f base ...`: a base de conhecimento das animações da Riot pela linha de comando."""
 import json
 import shutil
+import sqlite3
 import sys
 import time
 from . import BANCO, BASE
 
 ETAPAS = ('catalogo', 'extrair', 'trocas', 'direcao', 'estatistica', 'percepcao', 'dicionario')
+
+
+COMPLETA = ETAPAS + ('cor', 'vfx')
+OUTRAS = ('estado', 'tudo', 'relatorio', 'quadros', 'ver', 'medida', 'sql')
+
+
+def _ajuda():
+    from .consulta import ACOES
+    return 'Consultas prontas:\n' + '\n'.join(f'  ./f base {k} {v[1]}' for k, v in ACOES.items()) + '\n  ./f base medida NOME: o que é e a faixa em cada categoria\n  ./f base ver QUEM CLIPE:0,4,8: imagem   |   ./f base relatorio PROJETO --contra riot:PROJETO   |   ./f base sql "SELECT ..."'
 
 
 def _roda(etapa, a):
@@ -31,29 +41,55 @@ def _roda(etapa, a):
     if etapa == 'percepcao':
         from . import percepcao as m
         return m.rodar()
+    if etapa == 'cor':
+        from . import cor
+        cor.extrair(a.quem, n)
+        return cor.agregar()
+    if etapa == 'vfx':
+        from . import efeitos_censo, efeitos_resumo
+        efeitos_censo.extrair(a.quem, n)
+        return efeitos_resumo.resumir()
     from . import dicionario as m
     return m.gravar()
 
 
 def base(a):
-    if a.acao in ETAPAS or a.acao == 'tudo':
+    from . import consulta
+    if a.completa and (a.acao != 'tudo' or a.quem):
+        raise SystemExit('use ./f base tudo --completa sem limitar campeões')
+    if a.acao in consulta.ACOES:
+        return consulta.responder(a.acao, a.quem)
+    if a.acao not in (*COMPLETA, *OUTRAS):
+        raise SystemExit(f'ação {a.acao!r} não existe. ' + _ajuda())
+    if a.acao in COMPLETA or a.acao == 'tudo':
         if shutil.disk_usage(BASE).free < 1e9:
             raise SystemExit('menos de 1 GB livre: abra espaço antes')
-        for e in ETAPAS if a.acao == 'tudo' else (a.acao,):
+        from . import procedencia
+        etapas = COMPLETA if a.completa else ETAPAS
+        for e in etapas if a.acao == 'tudo' else (a.acao,):
             t = time.time()
             print('==', e, flush=True)
             _roda(e, a)
+            procedencia.registrar(e, parcial=bool(a.quem))
             print(f'   {time.time() - t:.0f} s', flush=True)
         return
     if a.acao == 'relatorio':
         from . import relatorio
         if not a.quem:
             raise SystemExit('diga quem: ./f base relatorio NOME --contra riot:NOME')
-        p, d = relatorio.gravar(a.quem[0], a.quem[1:], a.contra, a.saida)
+        p, d = relatorio.gravar(a.quem[0], a.quem[1:], a.contra, a.saida, slot=a.slot, slot_contra=a.slot_contra)
         print(p, '\n' + str(p.with_suffix('.json')))
+        for aviso in d['avisos']:
+            print('Atenção:', aviso)
+        for k, resumo in d['cobertura'].items():
+            for item in resumo['ignorados']:
+                print(f"{k}: {item['pedido']} ignorado ({item['motivo']})")
         for c in d['clipes']:
-            fora = sorted(((abs(m['posto'] - 50), k, m['posto']) for k, m in c['medidas'].items() if m['posto'] is not None and not 10 <= m['posto'] <= 90 and k not in ('chaves', 'juntas')), reverse=True)[:6]
-            print(f"{c['pedido']:16s}{c['categoria']:14s} mais longe do meio da Riot: " + ', '.join(f'{k} {p:.0f}' for _, k, p in fora))
+            constantes = [k for k, m in c['medidas'].items() if m['posicao'] and not m['posicao']['discrimina']]
+            if constantes:
+                print(c['pedido'], 'faixa constante, sem discriminação:', ', '.join(constantes))
+            fora = sorted(((abs(m['posto'] - 50), k, m['posto']) for k, m in c['medidas'].items() if m['posicao'] and m['posicao']['discrimina'] and (m['posicao']['intervalo'][1] < 10 or m['posicao']['intervalo'][0] > 90) and k not in ('chaves', 'juntas')), reverse=True)[:6]
+            print(f"{c['pedido']:16s}{c['categoria']:14s} mais longe do meio da Riot: " + ', '.join(f'{k} ≈{p:g}' for _, k, p in fora))
         return
     if a.acao == 'quadros':
         from . import relatorio
@@ -76,7 +112,10 @@ def base(a):
     if a.acao == 'sql':
         from .banco import consultar
         for s in a.quem:
-            r = consultar(s)
+            try:
+                r = consultar(s)
+            except sqlite3.Error as e:
+                raise SystemExit(f'SQL recusado: {e}. Colunas: ./f base esquema TABELA')
             if a.saida:
                 import csv
                 with open(a.saida, 'w', newline='') as f:
@@ -87,7 +126,9 @@ def base(a):
                 continue
             print(' | '.join(r[0]) if r else 'nada')
             for l in r[:200]:
-                print(' | '.join('' if v is None else str(v)[:60] for v in l.values()))
+                print(' | '.join('' if v is None else str(v) for v in l.values()))
+            if len(r) > 200:
+                print(f'(mostradas 200 de {len(r)} linhas; todas: --saida x.csv)')
         return
     if a.acao == 'medida':
         d = json.loads((BASE / 'dados/dicionario.json').read_text())
@@ -102,8 +143,10 @@ def base(a):
                     p = y['medidas'][k]['p']
                     print(f"   {c:18s} 10º {p[1]:<10} meio {p[3]:<10} 90º {p[5]:<10} campeões {y['medidas'][k]['campeoes']}")
         return
-    from .banco import abrir, consultar
-    abrir(False).close()                                             # sem banco, para aqui e diz como fazer
+    from .banco import consultar
+    print(_ajuda())
+    if not BANCO.exists():
+        return print('o banco (455 MB) vem na primeira consulta')
     print(BANCO, f'{BANCO.stat().st_size / 1e6:.0f} MB')
     for t in ('campeoes', 'skins', 'grafos', 'clipes', 'misturas', 'anms', 'medidas', 'cadeias', 'leis', 'trocas', 'passagens', 'viradas', 'olhar', 'cores', 'vfx_sistemas', 'vfx_emissores'):
         try:
@@ -116,6 +159,9 @@ def base(a):
 
 
 def registrar(cmd):
-    cmd('base', base, 'base de conhecimento das animações da Riot: estado, ' + ', '.join(ETAPAS) + ', tudo, relatorio, quadros, ver, medida, sql',
+    cmd('base', base, 'métricas originais da Riot (173 campeões, todas as skins): campeao, clipe, faixa, exemplos, parecidos, trocas_de, efeitos, esquema, medida, ver, relatorio, sql',
         ('acao', dict(nargs='?', default='estado')), ('quem', dict(nargs='*', help='relatorio: QUEM [clipes]; quadros: QUEM CLIPE ou HASH; ver: QUEM CLIPE:0,4,8 ou HASH; medida: nome; sql: consulta; extrair/trocas: campeões')),
+        ('--slot', dict(help='relatorio: CAMPEAO/ID dentro de um .fantome')),
+        ('--slot-contra', dict(help='relatorio: CAMPEAO/ID no pacote de comparação')),
+        ('--completa', dict(action='store_true', help='tudo: inclui cor e VFX (horas, requer o jogo)')),
         ('--contra', dict(help='relatorio: com quem comparar (riot:PROJETO, campeão/skin, .fantome)')), ('--saida', dict()), ('--vistas', dict(default='jogo,lado', help='ver: jogo, frente, lado, costas, diagonal')), ('--processos', dict(type=int, default=4)), ('--prioridade', dict(default='baixa', choices=('baixa', 'normal'))), projeto=False)

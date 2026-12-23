@@ -5,6 +5,9 @@ description: "Julga se o resultado está bom com olhos de quem não o fez, compa
 
 # Criticar antes de mostrar
 
+**Consulta antes da edição** — Para alternativas cegas, inspecione os arquivos de `previas.cega` antes das medidas. Registre o parecer do crítico separado do voto humano e mantenha o portão de estado. Fluxo comum em `docs/DECISAO.md`.
+
+
 Quem fez acha bom. Por isso o julgamento é de outro: um agente que **não viu o trabalho nem a sua explicação**.
 
 ## Prepare (quem fez)

@@ -5,6 +5,9 @@ description: "Pinta a textura do personagem: relevo, luz pintada, veias, densida
 
 # Textura
 
+**Consulta antes da edição** — Compare a regra global com a máscara em cópias. Confira a textura reaberta após compressão, o alfa, o foco do rosto e os pixels protegidos em dois fundos. Fluxo comum em `docs/DECISAO.md`.
+
+
 Paleta, valor e quanto detalhe cabe: `escolher-cores-estilo-lol`, antes desta.
 
 **O jogo quase não ilumina personagem.** A luz está pintada. Textura sem luz pintada parece plástico liso, por melhor que seja a malha.

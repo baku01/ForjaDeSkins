@@ -10,7 +10,7 @@ import re
 import tempfile
 from pathlib import Path
 import numpy as np
-from . import formatos as fm
+from . import folhas, formatos as fm
 from .esqueleto import Esqueleto, deformar, para_interno, rot, suavizar
 from .projeto import CACHE
 
@@ -28,7 +28,7 @@ class Alvo:
 
     def __init__(self, E, pos, ossos, w, F, apendices, n=5000, W=None):
         """W: quadros do clipe. A garra cresce o dobro no golpe: espalhados pela área do repouso, os pontos dela ficavam ralos e ela sumia da medida."""
-        from .qualidade import partes
+        from .regua import partes
         self.E = E
         area = lambda q: np.linalg.norm(np.cross(q[F[:, 1]] - q[F[:, 0]], q[F[:, 2]] - q[F[:, 0]]), axis=-1)
         A = area(pos)
@@ -43,7 +43,7 @@ class Alvo:
         self.k, self.b, self.f = k.reshape(f.shape), b, f
         self.pos, self.ossos, self.w = pos[self.V], ossos[self.V], w[self.V]
         dom = ossos[np.arange(len(ossos)), w.argmax(1)][f[np.arange(n), b.argmax(1)]]
-        p = {k: i for k, i in partes(E).items() if i is not None}
+        p = partes(E)
         ap = {i for c in apendices for i in c}
         de = {}
         rot_ = dict(cabeca='cabeca', cotE='bracoE', maoE='bracoE', cotD='bracoD', maoD='bracoD', joeE='pernaE', peE='pernaE', joeD='pernaD', peD='pernaD', ombE='bracoE', ombD='bracoD', coxE='pernaE', coxD='pernaD')
@@ -209,7 +209,7 @@ def _raster(x, y, z, F, extra, L):
     return np.frombuffer(A, '<f4').reshape(L, L, extra.shape[1]), np.frombuffer(dono, '<i4').reshape(L, L)
 
 
-def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, largura=3.6):
+def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, largura=3.6, fundo=None):
     """O personagem no ângulo e no tamanho do jogo, sem Blender: uma imagem por quadro de V (q,v,3). M: submesh de cada triângulo; visivel (q, submeshes); anda: metros já
     andados em cada quadro (o chão corre). Superfície cheia, no dobro do tamanho e reduzida; luz de cima, contraluz fria e sombra redonda no chão. Não são os materiais do jogo."""
     tex = [_menor(np.asarray(t)) for t in tex]
@@ -237,7 +237,10 @@ def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, lar
         f, m = f[o], m[o]
         A, dono = _raster(x, y, z, f, np.c_[uv, luz, borda], L)
         A, dono = A[:2 * alto], dono[:2 * alto]
-        im = _chao(larg, alto, s, rumo, 0 if anda is None else anda[q]).reshape(2 * alto, L, 3).copy()
+        if fundo is None:
+            im = _chao(larg, alto, s, rumo, 0 if anda is None else anda[q]).reshape(2 * alto, L, 3).copy()
+        else:
+            im = np.broadcast_to(np.asarray(fundo,float), (2 * alto,L,3)).copy()
         w = v[np.unique(f)]
         pe = w[w[:, 2] < .35]                                                            # sombra embaixo de quem pisa
         c = (pe if len(pe) else w)[:, :2].mean(0)
@@ -295,7 +298,7 @@ def _versao(proj, rotulo, versao, pedidos, emenda, rumos, px, largura=3.6, video
             c, _, q = ped.partition(':')
             T = m.matrizes(c)
             fps = _ritmo(m, c)
-            q = [int(x) % len(T) for x in q.split(',')] if q else em_trinta(len(T), fps) if video else range(len(T))
+            q = folhas.quadros(q, len(T), c) if q else em_trinta(len(T), fps) if video else folhas.espalhados(len(T))
             passo = ANDA.get(c, 0) / 107. / fps
             L.append((deformar(m.pos, m.ossos, m.w, T[list(q)]), m.mostra(c, q), [f'{c} q{k} {k / fps * 1000:.0f} ms' for k in q], np.array(q) * passo if passo else None))
     for V, vis, nomes, anda in L:
@@ -372,7 +375,7 @@ def faixa(cat):
 
 
 def regua():
-    """Refaz `regua_tela.json` com a skin padrão de cada campeão instalado; retoma do que já está em .cache/percepcao. Leva horas."""
+    """Refaz `regua_tela.json` com a skin padrão de cada campeão instalado; retoma do que já está em .cache/percepcao. Leva horas: pergunte ao dono antes."""
     from . import estudo as e
     from .projeto import paralelo
     list(paralelo([(_riot, ch) for ch in sorted(e.campeoes())], 4))
@@ -422,21 +425,26 @@ def comando(proj, a):
             if any(G):
                 print(f'  {"pose do golpe, ms":27}{POSE_MS[0]:6.0f}{POSE_MS[1]:6.0f}{POSE_MS[2]:6.0f} (p25/75)| ' + ' | '.join(f'{x["pose"] if x else 0:13.0f}' for x in G))
         return
+    if not a.clipes:
+        raise SystemExit(f'diga o clipe e os quadros: ./f tela {proj.nome} run:0,4,8')
     rumos = [int(x) for x in a.rumos.split(',')]
     L = paralelo([(_versao, proj, r, v, a.clipes, a.emenda, rumos, a.px, a.largura, a.video) for r, v in versoes], 3)
     pasta = _pasta(proj, 'tela')
 
     def rotula(im, txt):
         im = Image.fromarray(im)
-        ImageDraw.Draw(im).text((4, 3), txt, fill=(255, 255, 255))
+        ImageDraw.Draw(im).text((4, 3), folhas.limpo(txt), fill=(255, 255, 255))
         return np.array(im)
     if a.video:
+        olhar = []
         n = max(len(r[rumos[0]]) for _, r, _ in L)
         for q in range(n * a.voltas if not a.emenda else n):
             lin = []
             for g in rumos:
                 lin.append(np.hstack([rotula(r[g][q % len(r[g])], f'{rot_}' if g == rumos[0] else '') for rot_, r, _ in L]))
             t = np.vstack(lin)
+            if q < n:
+                olhar.append(rotula(t, f'{versoes[0][0]}   quadro {q}, {q / 30 * 1000:.0f} ms'))
             if a.zoom > 1:
                 t = np.array(Image.fromarray(t).resize((t.shape[1] * a.zoom, t.shape[0] * a.zoom), Image.LANCZOS))
             t = t[:t.shape[0] // 2 * 2, :t.shape[1] // 2 * 2]
@@ -444,12 +452,15 @@ def comando(proj, a):
         saida = Path(a.saida or proj.trabalho / 'tela.mp4')
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', f'{30 / a.lento:g}', '-i', str(pasta / '%04d.png'), '-c:v', 'libx264', '-crf', '17', '-r', '30', '-pix_fmt', 'yuv420p',
                         '-movflags', '+faststart', str(saida)], check=True)
+        print(f'vídeo, para o dono: {saida.resolve()}\no mesmo em quadros, para você:')
+        L = [Image.fromarray(olhar[i]) for i in folhas.espalhados(n, 18 if a.emenda else 9)]
+        folhas.gravar(saida.with_suffix('.quadros.png'), [folhas.tira(x) for x in folhas.fatias(L, folhas.colunas(L[0].width))])
     else:
-        lin = [np.hstack([rotula(x, f'{rot_} {nomes[k]} rumo {g}' if k == 0 else nomes[k] if nomes[k].split()[0] != nomes[k - 1].split()[0] else nomes[k].partition(' ')[2]) for k, x in enumerate(r[g])]) for rot_, r, nomes in L for g in rumos]
-        w = max(x.shape[1] for x in lin)
-        saida = Path(a.saida or proj.trabalho / 'tela.png')
-        Image.fromarray(np.vstack([np.pad(x, ((0, 0), (0, w - x.shape[1]), (0, 0))) for x in lin])).save(saida)
-    print(saida.resolve())
+        B = []                                                         # por rumo: as versões uma embaixo da outra, mesmos quadros
+        for g in rumos:
+            for k in range(0, len(L[0][2]), cabe := folhas.colunas(L[0][1][g][0].shape[1])):
+                B.append(folhas.pilha([folhas.tira([Image.fromarray(rotula(x, f'{rot_} {n} rumo {g}' if not i else n.partition(' ')[2] if n.split()[0] == nomes[k].split()[0] else n)) for i, (x, n) in enumerate(zip(r[g][k:k + cabe], nomes[k:k + cabe]))]) for rot_, r, nomes in L if r[g][k:k + cabe]]))
+        folhas.gravar(a.saida or proj.trabalho / 'tela.png', B)
 
 
 def alvo_da_riot(ch, sk, d):

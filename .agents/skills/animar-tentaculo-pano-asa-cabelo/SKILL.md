@@ -5,6 +5,9 @@ description: "Move, prende e dá vida às partes soltas do personagem: tentácul
 
 # Partes soltas
 
+**Consulta antes da edição** — Use `./f decidir diagnosticar NOME --pedido-id ID --acao run --regiao tentaculos --json`. Separe a fixação da base da resposta da ponta no referencial do tronco. Teste corpo e cadeia isolados e juntos. Fluxo comum em `docs/DECISAO.md`.
+
+
 ## Abra só a página da peça
 | Peça | Leia |
 |---|---|

@@ -1,8 +1,40 @@
 """O banco da base (SQLite): um arquivo, várias tabelas, escrita segura entre processos."""
+import hashlib
+import os
+import shutil
 import sqlite3
+import sys
+import urllib.request
 from . import BANCO
 
 VERSAO = 1
+# O banco inteiro, como saiu da extração: arquivo único, sem compressão. Vem da versão publicada no repositório porque o GitHub não aceita mais de 100 MB num commit
+URL = 'https://github.com/baku01/ForjaDeSkins/releases/download/dados-16.24/lol.sqlite'
+BYTES, SHA256 = 454594560, '7a9ab54dfd7b76fec1a7398a0276e30f3d89a2ab02d60d1c997390be5ec9b2da'
+
+
+def baixar():
+    """Traz o banco uma vez (455 MB) e confere byte a byte antes de pôr no lugar"""
+    if os.environ.get('FORJA_SEM_REDE'):
+        raise SemBanco('o banco não está aqui e FORJA_SEM_REDE está ligado')
+    BANCO.parent.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(BANCO.parent).free < BYTES + 1.5e9:
+        raise SemBanco('sem espaço para o banco: ele tem 455 MB e o disco precisa ficar com 1,5 GB livre')
+    print(f'baixando o banco de métricas da Riot (455 MB, uma vez só): {URL}', file=sys.stderr, flush=True)
+    tmp, h, n = BANCO.with_name(f'{BANCO.name}.{os.getpid()}.parcial'), hashlib.sha256(), 0
+    try:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={'User-Agent': 'forja-de-skins'})) as r, open(tmp, 'wb') as o:
+            while b := r.read(1 << 20):
+                o.write(b)
+                h.update(b)
+                n += len(b)
+        if h.hexdigest() != SHA256:
+            raise SemBanco(f'o banco chegou diferente do publicado ({n} de {BYTES} bytes): rode de novo')
+        tmp.rename(BANCO)
+    except OSError as e:
+        raise SemBanco(f'não deu para baixar o banco ({e}). Sem rede? As faixas por categoria continuam em base/dados/*.json: ./f base faixa ataque')
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 class SemBanco(SystemExit):
@@ -13,7 +45,7 @@ def abrir(escrever=True):
     """Conexão com espera de 60 s: vários processos podem gravar, um de cada vez."""
     if not escrever:
         if not BANCO.exists():
-            raise SemBanco('o banco não existe. Ele sai do seu jogo com `./f base tudo` (horas; retoma de onde parou)')
+            baixar()
         return sqlite3.connect(f'file:{BANCO}?mode=ro', uri=True, timeout=60)
     BANCO.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(BANCO, timeout=60)

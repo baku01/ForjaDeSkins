@@ -92,6 +92,12 @@ def eventos(proj, modelo):
     dic = nomes_bin(*{x.hash for e in b.entradas for x in fm.percorrer(e) if getattr(x, 'hash', None)},
                     *{x.classe for e in b.entradas for x in fm.percorrer(e) if getattr(x, 'classe', None)},
                     *{k for e in b.entradas for k in _chaves(e)})
+    try:                                                               # a chave do efeito vira o nome do sistema de partículas
+        from .previa_vfx import Previa
+        filhos = Previa(proj, True).filhos
+        efeito = lambda k: s if isinstance(s := filhos.get(filhos.get(k), filhos.get(k)), str) else dic.get(k, k)
+    except (KeyError, FileNotFoundError, StopIteration):
+        efeito = lambda k: dic.get(k, k)
     for e in b.entradas:
         mapa = fm.campo(e, 'mClipDataMap')
         if mapa is None:
@@ -100,7 +106,7 @@ def eventos(proj, modelo):
             anm = [t for t in textos(clip) if t.lower().endswith('.anm')]
             print(' ', dic.get(k, k), '|', dic.get(clip.classe, clip.classe), '|', *(t.split('/')[-1] for t in anm))
             for ev_k, ev in fm.valor(clip, 'mEventDataMap', []) or []:
-                nums = {dic.get(c.hash, c.hash): c.dado for c in ev.dado or [] if isinstance(c.dado, (int, float, str)) and c.dado != ''}
+                nums = {dic.get(c.hash, c.hash): efeito(c.dado) if c.hash == fm.H('mEffectKey') else c.dado for c in ev.dado or [] if isinstance(c.dado, (int, float, str)) and c.dado != ''}
                 print('      ', dic.get(ev.classe, ev.classe), nums)
 
 
@@ -119,9 +125,9 @@ def desenhar_uv(proj, modelo, skn):
     d.mkdir(exist_ok=True)
     tx = proj.cfg['modelo'][modelo]['texturas']
     for nome, v0, nv, i0, ni in skn['subs']:
-        im = Image.fromarray(fm.ler_tex(proj.orig(tx.get(nome, tx['*'])))[..., :3]).resize((2048, 2048))
+        im = Image.fromarray(fm.ler_tex(proj.orig(tx.get(nome, tx['*'])))[..., :3]).resize((1536, 1536))
         dr = ImageDraw.Draw(im)
-        for t in (skn['v']['uv'][skn['idx'][i0:i0 + ni]] * 2048).reshape(-1, 3, 2):
+        for t in (skn['v']['uv'][skn['idx'][i0:i0 + ni]] * 1536).reshape(-1, 3, 2):
             dr.line([tuple(p) for p in [*t, t[0]]], fill=(0, 255, 140), width=1)
         im.save(d / f'{modelo}_{nome}.png')
-    print('UV desenhada em', d)
+    print('UV desenhada, uma imagem por submesh. Abra:\n' + '\n'.join(f'  {x.resolve()}' for x in sorted(d.glob(f'{modelo}_*.png'))))

@@ -1,10 +1,15 @@
 """Linha de comando: ./f <comando> <projeto> [opções]. `./f --help` lista tudo."""
 import argparse
+import os
+import re
 import shutil
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 from . import projeto as pj
+
+SO_MEXIDOS = {'arcos', 'dorso', 'trajeto', 'pernas', 'movimento', 'qualidade'}      # sem clipe pedido, medem só o que não é igual ao da Riot
 
 
 def diagnostico(a):
@@ -29,15 +34,16 @@ def diagnostico(a):
 def iniciar(a):
     d = pj.SKINS / a.projeto
     if d.exists():
-        raise SystemExit(f'{d} já existe')
+        raise SystemExit(f'{d} já existe. Para continuar nele: ./f estado situacao {a.projeto}')
+    wad = pj.wad_do_campeao(a.wad or a.campeao)
     shutil.copytree(pj.RAIZ / 'modelos/skin', d)
     pasta = 'base' if a.skin == 0 else f'skin{a.skin:02d}'
     for p in d.rglob('*'):
         if p.is_file():
             p.write_text(p.read_text(encoding='utf8').replace('__CAMPEAO__', a.campeao.lower())
-                         .replace('__WAD__', a.wad or a.campeao.capitalize()).replace('__NOME__', a.projeto)
+                         .replace('__WAD__', wad).replace('__NOME__', a.projeto)
                          .replace('__PASTA__', pasta).replace('__N__', str(a.skin)), encoding='utf8')
-    print('criado', d, '\npróximo: confira skin.toml e rode  ./f extrair', a.projeto)
+    print(f'criado {d}\npróximo: ./f extrair {a.projeto}   (copia do jogo só o que o skin.toml pede)')
 
 
 def construir(a):
@@ -50,17 +56,21 @@ def construir(a):
         if i is None:
             raise SystemExit(f'nenhuma etapa com {a.desde!r} em ' + ', '.join(E))
         E = E[i:]
+    if faltam := [x for x in a.etapa or [] if not any(x in e for e in E)]:
+        raise SystemExit(f'nenhuma etapa com {", ".join(faltam)}. Há: ' + ', '.join(E))
     for e in E:
         if a.etapa and not any(x in e for x in a.etapa):
             continue
         print('==', e, flush=True)
         antes = estado.comeca(p.pasta, e)
         r = subprocess.run([sys.executable, str(p.pasta / e), *a.extra], cwd=pj.RAIZ,
-                           env={**__import__('os').environ, 'PYTHONPATH': str(pj.RAIZ), 'FORJA_PROJETO': str(p.pasta),
+                           stdout=getattr(a, 'log', None),
+                           env={**os.environ, 'PYTHONPATH': str(pj.RAIZ), 'FORJA_PROJETO': str(p.pasta),
                                 'FORJA_RASCUNHO': '1' if a.rascunho else ''})
         if r.returncode:
             raise SystemExit(f'etapa {e} falhou ({r.returncode})')
         estado.construiu(p.pasta, e, antes, not (a.extra or a.rascunho))       # o portão só aceita etapa refeita inteira
+    print(f'próximo: ./f folha {p.nome} CLIPE:0,4,8 --contra   e abra a imagem')
 
 
 def blender(a):
@@ -77,17 +87,55 @@ def blender(a):
 
 
 def testar(a):
+    os.environ['FORJA_SEM_REDE'] = '1'                                                  # prova não baixa nada
     sys.path.insert(0, str(pj.RAIZ / 'testes'))
     import teste_forja
     teste_forja.main()
     import teste_base
     ruins = teste_base.main()
-    for m in ('teste_cor', 'teste_vfx'):                                       # provas soltas: cada uma é uma função que estoura se falhar
+    for m in ('teste_cor', 'teste_vfx', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao'):                                       # provas soltas: cada uma é uma função que estoura se falhar
         for n, g in vars(__import__(m)).items():
             if n.startswith('teste_') and callable(g):
                 ruins += teste_base.uma(('vfx_' if m == 'teste_vfx' else '') + n[6:], g).startswith('REPROVADO')
     if ruins:
         sys.exit(f'{ruins} testes reprovados')
+
+
+def conferir_pedido(p, a):
+    """Clipe ou modelo que não existe para aqui, com os nomes parecidos: nenhuma medida segue calada sem ele."""
+    from . import virada
+    modelo = getattr(a, 'modelo', 'principal')
+    if modelo not in p.modelos():
+        raise SystemExit(f'modelo {modelo!r} não existe no skin.toml. Há: ' + ', '.join(p.modelos()))
+    if not p.anims(modelo):
+        raise SystemExit(f'{p.nome} ainda não tem os arquivos do jogo: rode ./f extrair {p.nome}')
+    pre = getattr(a, 'prefixo', None) or ''
+    for c in [*(getattr(a, 'clipes', None) or ()), *([a.clipe] if getattr(a, 'clipe', None) else ())]:
+        nome = virada.separar(c.partition(':')[0])[0]
+        if nome != 'bind':
+            try:
+                p.nome_anim(nome, modelo)
+            except SystemExit:
+                if not pre or pre + nome not in p.anims(modelo):
+                    raise
+    if a.comando in SO_MEXIDOS and not a.clipes and not pre and getattr(a, 'versao', 'nova') == 'nova' and not any(getattr(a, x, False) for x in ('regua', 'provar', 'refazer', 'original')):
+        M, todos = p.mudados(modelo), len(p.anims(modelo))
+        if not M:
+            print(f'nenhum dos {todos} clipes mudou: são iguais aos da Riot, nada a medir. Para medir mesmo assim, dê o nome do clipe')
+            sys.exit(0)
+        if len(M) < todos:
+            print(f'{todos - len(M)} clipes iguais aos da Riot ficaram de fora; para medir um deles, dê o nome')
+            a.clipes = [c if p.nome_anim(c := n.split('_', 2)[-1], modelo) == n else n for n in M]
+
+
+def quebrou(e):
+    """Defeito da ferramenta, não de quem chamou: uma linha que diz onde, e o rastro inteiro num arquivo."""
+    arq = pj.CACHE / 'erro.txt'
+    arq.parent.mkdir(exist_ok=True)
+    arq.write_text(f'./f {" ".join(sys.argv[1:])}\n\n{traceback.format_exc()}', encoding='utf8')
+    nossos = [(q, n, f) for q, n, f in re.findall(r'File "(.+?)", line (\d+), in (\S+)', ''.join(traceback.format_exception(e.__cause__ or e))) if q.startswith(str(pj.RAIZ)) and '.venv' not in q]
+    onde = f'{Path(nossos[-1][0]).relative_to(pj.RAIZ)}:{nossos[-1][1]}, em {nossos[-1][2]}' if nossos else 'fora da forja'
+    sys.exit(f'ERRO {type(e).__name__}: {e}\n  em {onde}\n  rastro inteiro: {arq}\nSe a entrada está certa, o defeito é da ferramenta: conserte em forja/ e siga')
 
 
 def main():
@@ -100,12 +148,14 @@ def main():
             q.add_argument('projeto')
         for n, k in args:
             q.add_argument(*n.split(), **k)
-        q.set_defaults(f=f)
+        q.set_defaults(f=f, comando=nome)
 
     def tarde(modulo, func):
         def g(a):
             m = __import__(f'forja.{modulo}', fromlist=[func])
-            return getattr(m, func)(pj.Projeto(a.projeto), a)
+            p = pj.Projeto(a.projeto)
+            conferir_pedido(p, a)
+            return getattr(m, func)(p, a)
         return g
 
     cmd('diagnostico', diagnostico, 'confere dependências, jogo, Blender e disco', projeto=False)
@@ -123,20 +173,20 @@ def main():
     cmd('construir', construir, 'executa as etapas do projeto', ('--etapa', dict(nargs='*', help='só estas: 03')), ('--desde', dict(help='desta em diante: 03 roda 03, 04...')),
         ('--rascunho', dict(action='store_true', help='etapas pesadas em meia resolução, para olhar rápido')),
         ('--extra', dict(nargs='*', default=[])))
-    ver = [('clipes', dict(nargs='*', help='run:0,10,20 ou bind')), ('--modelo', dict(default='principal')),
+    ver = [('clipes', dict(nargs='*', help='run:0,10,20, run:3-12, run (amostra) ou bind')), ('--modelo', dict(default='principal')),
            ('--original', dict(action='store_true')), ('--vistas', dict(default='frente,costas', help='frente, costas, lado, cima, jogo... ou todas')),
            ('--px', dict(type=int, default=420)), ('--escala', dict(type=float)), ('--saida', dict()),
            ('--foco', dict(help='osso no centro da imagem (ex.: Head, L_Hand); use com --escala pequena'))]
     cmd('folha', tarde('imagens', 'folha'), 'folha de contato com quadros escolhidos', *ver,
         ('--contra', dict(action='store_true', help='por vista: Riot em cima, a nossa embaixo, mesmos quadros')))
-    cmd('video', tarde('imagens', 'video'), 'vídeo lado a lado original x novo', *ver, ('--ate', dict(type=int, help='limite de quadros (120; na emenda, sem limite)')),
+    cmd('video', tarde('imagens', 'video'), 'original x novo lado a lado: .mp4 para o dono e a folha .quadros.png para você', *ver, ('--ate', dict(type=int, help='limite de quadros (120; na emenda, sem limite)')),
         ('--lento', dict(type=float, default=1, help='câmera lenta: 3 = um terço da velocidade')),
         ('--emenda', dict(action='store_true', help='um clipe depois do outro, com o tempo de mistura do grafo: idle1:0-20 run_in run:0-30 run@90:0-27 idle_enter')))
     cmd('tela', tarde('percepcao', 'comando'), 'o que se VÊ na câmera do jogo (56 graus, todos os rumos, tamanho real): folha, vídeo sincronizado de várias versões, ou --medir contra a Riot',
         ('clipes', dict(nargs='*', help='run:0,4,8 attack1 (com --emenda, a sequência)')), ('--versoes', dict(nargs='*', default=['riot', 'nova'], help='riot, nova ou rótulo=pasta de um pacote ou .fantome')),
-        ('--rumos', dict(default='0,90,180,315', help='graus: 0 = de frente para a câmera')), ('--px', dict(type=int, default=75, help='altura do corpo; 75 = tamanho em 1080p')), ('--largura', dict(type=float, default=3.6, help='quadro em alturas do corpo')),
+        ('--rumos', dict(default='0,90,180,315', help='graus: 0 = de frente para a câmera')), ('--px', dict(type=int, default=75, help='altura do corpo; 75 = tamanho em 1080p')), ('--largura', dict(type=float, default=2.6, help='quadro em alturas do corpo')),
         ('--video', dict(action='store_true')), ('--emenda', dict(action='store_true')), ('--lento', dict(type=float, default=1)), ('--zoom', dict(type=int, default=1)), ('--voltas', dict(type=int, default=3)),
-        ('--medir', dict(action='store_true', help='tabela contra a régua de 170 campeões')), ('--saida', dict()))
+        ('--medir', dict(action='store_true', help='tabela contra a régua de todos os campeões')), ('--saida', dict()))
     cmd('arcos', tarde('arcos', 'comando'), 'tronco, mãos, coxas, joelhos e pés: quanto varrem, velocidade e tranco, contra todos os campeões da Riot na mesma categoria de clipe',
         ('clipes', dict(nargs='*')), ('--versao', dict(default='nova', help='nova, riot ou a pasta de um pacote')), ('--original', dict(action='store_true', help='põe o clipe original ao lado')),
         ('--prefixo', dict(default=None)), ('--mostrar', dict(type=int, default=40)), ('--tudo', dict(action='store_true')), ('--refazer', dict(action='store_true', help='mede a Riot de novo')),
@@ -162,7 +212,7 @@ def main():
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--mostrar', dict(type=int, default=40)),
         ('--fotos', dict(type=int, default=0, help='fotografa os N piores')), ('--exigir', dict(action='store_true', help='falha se sobrar defeito')))
     cmd('ritmo', tarde('ritmo', 'ritmo'), 'os golpes se leem como os da Riot? antecipação, batida, pose segurada, sobreposição',
-        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--contra', dict(nargs='*', help='mede campeões da Riot no jogo instalado, ex.: darius garen; vazio = 18 deles')),
+        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--contra', dict(action='store_true', help='mostra a régua: a faixa de todos os campeões da Riot')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões no jogo instalado')),
         ('--exigir', dict(action='store_true', help='falha se algum clipe ficar fora')))
     cmd('movimento', tarde('movimento', 'movimento'), 'quanto o corpo se mexe e quantas poses diferentes cada clipe tem, contra o da Riot',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algum clipe variar bem menos que o da Riot')),
@@ -176,21 +226,25 @@ def main():
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--fotos', dict(type=int, default=0, help='fotografa a boca fechada e aberta dos N primeiros')),
         ('--exigir', dict(action='store_true')))
     cmd('inventario', tarde('inventario', 'inventario'), 'como a skin e cada efeito são construídos: camadas, tempos, curvas, texturas e o que ainda é da Riot',
-        ('--modelo', dict(default='principal')), ('--contra', dict(nargs='*', help='mede a construção de skins da Riot, ex.: kaisa/14; vazio = 24 delas')),
+        ('--modelo', dict(default='principal')), ('--contra', dict(nargs='*', help='mede a construção de skins da Riot, ex.: kaisa/14; vazio = a skin padrão dos 173 campeões')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões')),
         ('--exigir', dict(action='store_true', help='falha se alguma textura de efeito não tiver forma nova')))
     cmd('vfx', tarde('previa_vfx', 'vfx'), 'prévia de efeitos sem abrir o jogo: original em cima, novo embaixo',
         ('efeitos', dict(nargs='*', help='trecho do nome, ex.: Q_tar E_cas')), ('--quadros', dict(type=int, default=6)), ('--px', dict(type=int, default=220)),
         ('--largura', dict(type=float, help='campo de visão em unidades do jogo')), ('--saida', dict()),
-        ('--medir', dict(action='store_true', help='matéria e tempo de cada efeito (massa, risco, cai…) contra 118 impactos de 12 campeões da Riot')),
+        ('--medir', dict(action='store_true', help='matéria e tempo de cada efeito (massa, risco, cai…) contra os impactos de todos os campeões da Riot')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões (minutos)')),
         ('--exigir', dict(action='store_true', help='falha se algum efeito ficar menos legível que o original')))
     cmd('cena', tarde('previa_vfx', 'cena'), 'o corpo num clipe com os efeitos que ele dispara e o projétil: de onde a habilidade nasce?',
         ('clipe', dict(help='spell1_0:0,2,4,6,7,8,9')), ('--mais', dict(nargs='*', help='efeito@quadro:osso[:rapidez[:altura[:frente]]], ex.: Q_Mis@7.5:Buffbone_Glb_Ground_Loc:1700:100')),
         ('--contra', dict(action='store_true', help='original em cima, novo embaixo')), ('--original', dict(action='store_true')), ('--modelo', dict(default='principal')),
         ('--px', dict(type=int, default=300)), ('--largura', dict(type=float, default=620.)), ('--centro', dict(type=float, nargs=3, default=(0, 90, 60))),
-        ('--colunas', dict(type=int, default=7)), ('--saida', dict()))
-    cmd('estilo', tarde('estilo', 'estilo'), 'a skin parece do jogo? mede valor, cor, ruído e contorno na câmera do jogo contra campeões da Riot',
-        ('--contra', dict(nargs='*', help='campeao/skin, ex.: khazix/0 zed/11; padrão: 16 campeões escuros')), ('--pose', dict(default='bind', help='idle1:0')),
+        ('--colunas', dict(type=int, default=5)), ('--saida', dict()))
+    cmd('estilo', tarde('estilo', 'estilo'), 'a skin parece do jogo? mede valor, cor, ruído e contorno na câmera do jogo contra todos os campeões da Riot',
+        ('--contra', dict(nargs='*', help='skins para pôr ao lado na prancha, ex.: khazix/0 zed/11; sem isto, os 9 campeões mais parecidos')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões (minutos)')), ('--pose', dict(default='bind', help='idle1:0')),
         ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algo ficar fora da faixa')))
+    cmd('cor', tarde('base.cor', 'comando'), 'colorimetria da sua skin contra 413 da Riot: paleta, claridade, croma, contraste, três tons, foco, distância do chão e leitura de longe',
+        ('--contra', dict(default='todas', help='todas, raridade:base, raridade:legendary, classe:mage...')), ('--tudo', dict(action='store_true', help='mostra também o que está dentro da faixa')))
+    from .decisao.comandos import registrar as registrar_decisao
+    registrar_decisao(cmd)
     from .base.comandos import registrar
     registrar(cmd)
     cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas', projeto=False)
@@ -200,4 +254,9 @@ def main():
         from . import estado
         return estado.main(sys.argv[2:])
     a = P.parse_args()
-    a.f(a)
+    try:
+        a.f(a)
+    except BrokenPipeError:
+        sys.stderr.close()
+    except Exception as e:
+        quebrou(e)

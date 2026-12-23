@@ -476,19 +476,17 @@ def revisar(proj, a):
 
 def _fotos(proj, a, linhas):
     from PIL import Image
+    from . import folhas
     from .imagens import Modelo, VISTAS, _pasta, rodar_blender, rotulo
     m, d = Modelo(proj, a.modelo), _pasta(proj, 'revisao')
     P = np.concatenate([m.poses(c, [q]) for _, c, q, *_ in linhas])
     V = np.concatenate([m.mostra(c, [q]) for _, c, q, *_ in linhas])
     vistas = ['frente', 'lado', 'direita']
-    rodar_blender('render.py', dict(objetos=[m.salvar(d / 'a.npz', P, V)], vistas={v: VISTAS[v] for v in vistas}, px=[300, 300], escala=1.7,
+    rodar_blender('render.py', dict(objetos=[m.salvar(d / 'a.npz', P, V)], vistas={v: VISTAS[v] for v in vistas}, px=[280, 280], escala=1.7,
                                     alvos=[list(x[7]) for x in linhas], saida=str(d), seguir=True), d)
-    col = 2
-    s = Image.new('RGB', (300 * 3 * col, 300 * -(-len(linhas) // col)))
+    T = []
     for i, x in enumerate(linhas):
-        for j, v in enumerate(vistas):
-            im = Image.open(d / f'{i:04d}_{v}.png').convert('RGB')
-            s.paste(rotulo(im, f'{x[1][-20:]} q{x[2]} {x[3]}') if j == 0 else im, ((i % col * 3 + j) * 300, i // col * 300))
-    q = proj.trabalho / 'revisao.png'
-    s.save(q)
-    print(q.resolve())
+        ims = [Image.open(d / f'{i:04d}_{v}.png').convert('RGB') for v in vistas]
+        rotulo(ims[0], f'{x[1][-20:]} q{x[2]} {x[3]}')
+        T.append(folhas.tira(ims))
+    folhas.gravar(proj.trabalho / 'revisao.png', [folhas.tira(x) for x in folhas.fatias(T, 2)])

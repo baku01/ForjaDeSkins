@@ -5,6 +5,9 @@ description: "Define paleta, valor, saturação, contraste e foco para a skin pa
 
 # Parecer do League
 
+**Consulta antes da edição** — Consulte `./f cor NOME` e `./f decidir diagnosticar NOME --regiao rosto --pedido-id ID --json` com máscara mapeada. Compare área de destaque, fundos e materiais. Preserve a intenção e os pixels protegidos. Fluxo comum em `docs/DECISAO.md`.
+
+
 **Analise antes de mudar.** Rode `./f estilo NOME --pose idle1:0`, abra `trabalho/estilo.png` e escreva o que destoa. Só então pinte.
 
 ## O que a Riot ensina

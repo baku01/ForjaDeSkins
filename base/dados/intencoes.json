@@ -1,0 +1,1083 @@
+{
+ "versao": 1,
+ "nota": "Percepção -> hipóteses. São pontos de partida para investigar, não regras: a mesma queixa tem causas diferentes, às vezes opostas. direção: sobe, desce, ou faixa (aproximar do meio das referências). ajustes: nomes de forja/decisao/ajuste.py (movimento) e forja/decisao/cores.py (cor). Lista vazia = nenhum botão resolve, é trabalho de pose, malha ou pintura.",
+ "construtos": [
+  {
+   "id": "rigido",
+   "nome": "duro, rígido, travado, sem fluidez",
+   "dominio": "animacao",
+   "palavras": "r[ií]gid|\\bdur[oa]s?\\b|trava|engessad|sem fluidez|nada fluid|flu[ií]d|org[âa]nic|boneco|madeira|est[áa]tua|stiff|rigid|fluid|organic",
+   "hipoteses": [
+    {
+     "id": "bloco",
+     "causa": "tudo acelera e para no mesmo quadro",
+     "regiao": null,
+     "medidas": {
+      "sincronia": "desce",
+      "juntos": "desce",
+      "sobreposicao": "sobe",
+      "pico_espalha_ms": "sobe",
+      "parada_espalha_ms": "sobe"
+     },
+     "ajustes": [
+      "atraso.bracos",
+      "atraso.coluna",
+      "atraso.cabeca"
+     ],
+     "olhe": "./f video NOME CLIPE --lento 3: procure uma parte que já chegou enquanto outra ainda vai",
+     "cuidado": "atraso demais lê como mola solta; no golpe a mão não pode bater depois do dano"
+    },
+    {
+     "id": "tronco_parado",
+     "causa": "o tronco não acompanha as pernas",
+     "regiao": "tronco",
+     "medidas": {
+      "coluna_amp": "sobe",
+      "quadril_amp": "sobe",
+      "torce": "sobe",
+      "coluna_contra": "desce",
+      "coluna_passo": "sobe",
+      "coluna_parte": "sobe"
+     },
+     "ajustes": [
+      "passo.coluna",
+      "passo.quadril",
+      "amplitude.coluna",
+      "amplitude.quadril"
+     ],
+     "olhe": "./f dorso NOME CLIPE --quadros e ./f tela NOME CLIPE --rumos 90",
+     "cuidado": "em golpe e magia a bacia e o peito giram juntos: contra-rotação (coluna_contra) só vale para marcha"
+    },
+    {
+     "id": "bracos_presos",
+     "causa": "os braços mexem pouco ou não respondem às pernas",
+     "regiao": "bracos",
+     "medidas": {
+      "bracos_amp": "sobe",
+      "braco_passo": "sobe",
+      "cotovelo_varia": "sobe",
+      "giro_mao": "sobe"
+     },
+     "ajustes": [
+      "amplitude.bracos",
+      "passo.bracos"
+     ],
+     "olhe": "./f folha NOME CLIPE --contra --vistas jogo,lado",
+     "cuidado": "braço que segura arma balança menos: veja massa_arma nas referências"
+    },
+    {
+     "id": "sem_tempo",
+     "causa": "a velocidade é sempre a mesma: não segura nem estala",
+     "regiao": null,
+     "medidas": {
+      "contraste": "sobe",
+      "estalo": "sobe",
+      "forma_vel": "sobe"
+     },
+     "ajustes": [
+      "tempo.preparo",
+      "tempo.segura"
+     ],
+     "olhe": "./f movimento NOME CLIPE --quadros"
+    },
+    {
+     "id": "excesso",
+     "causa": "amplitude ou tranco DEMAIS: lê como espasmo, que a pessoa também chama de duro",
+     "regiao": null,
+     "medidas": {
+      "tranco_rms": "desce",
+      "giro_acel_p95": "desce",
+      "coluna_amp": "desce",
+      "quebra": "desce"
+     },
+     "ajustes": [
+      "suave.corpo",
+      "amplitude.coluna"
+     ],
+     "olhe": "./f tela NOME CLIPE --rumos 90",
+     "cuidado": "é o contrário das outras hipóteses: não aplique as duas"
+    }
+   ]
+  },
+  {
+   "id": "robotico",
+   "nome": "robótico, mecânico, repetitivo",
+   "dominio": "animacao",
+   "palavras": "rob[ôo]|mec[âa]nic|repetitiv|uniforme|regular demais|esteira|metr[ôo]nomo|robot|mechanic",
+   "hipoteses": [
+    {
+     "id": "velocidade_constante",
+     "causa": "velocidade constante entre poses",
+     "regiao": null,
+     "medidas": {
+      "contraste": "sobe",
+      "forma_vel": "sobe",
+      "estalo": "sobe"
+     },
+     "ajustes": [
+      "tempo.preparo",
+      "tempo.segura"
+     ],
+     "olhe": "./f movimento NOME CLIPE --quadros"
+    },
+    {
+     "id": "simultaneo",
+     "causa": "todas as partes têm o mesmo tempo",
+     "regiao": null,
+     "medidas": {
+      "sincronia": "desce",
+      "sobreposicao": "sobe",
+      "pico_espalha_ms": "sobe"
+     },
+     "ajustes": [
+      "atraso.bracos",
+      "atraso.coluna",
+      "atraso.cabeca"
+     ],
+     "olhe": "./f video NOME CLIPE --lento 3"
+    },
+    {
+     "id": "espelhado",
+     "causa": "um lado é a cópia do outro",
+     "regiao": null,
+     "medidas": {
+      "assimetria": "sobe",
+      "bracos_desiguais": "sobe"
+     },
+     "ajustes": [],
+     "olhe": "./f folha NOME CLIPE --contra",
+     "cuidado": "se escreve em poses: nenhum botão cria assimetria com sentido"
+    },
+    {
+     "id": "trilho_reto",
+     "causa": "as pontas andam em linha reta",
+     "regiao": null,
+     "medidas": {
+      "arco_corda": "sobe"
+     },
+     "ajustes": [
+      "atraso.bracos",
+      "amplitude.bracos"
+     ],
+     "olhe": "./f trajeto NOME CLIPE"
+    }
+   ]
+  },
+  {
+   "id": "sem_peso",
+   "nome": "sem peso, leve demais, flutuando",
+   "dominio": "animacao",
+   "palavras": "sem peso|leve demais|flutu|desliz|sem massa|falta peso|mais peso|mais pesad|weight|float",
+   "hipoteses": [
+    {
+     "id": "bacia_reta",
+     "causa": "a bacia não sobe nem desce",
+     "regiao": "pernas",
+     "medidas": {
+      "quadril_sobe": "sobe",
+      "cm_sobe": "sobe"
+     },
+     "ajustes": [
+      "passo.sobe"
+     ],
+     "olhe": "./f pernas NOME CLIPE --quadros"
+    },
+    {
+     "id": "peso_no_meio",
+     "causa": "o corpo não vai para cima do pé de apoio",
+     "regiao": "corpo",
+     "medidas": {
+      "cm_lado": "sobe",
+      "quadril_tomba": "sobe"
+     },
+     "ajustes": [
+      "amplitude.quadril"
+     ],
+     "olhe": "./f tela NOME CLIPE --rumos 0",
+     "cuidado": "ampliar serve se já há vaivém; se não há, Cena.balancar"
+    },
+    {
+     "id": "pe_patina",
+     "causa": "o pé de apoio escorrega",
+     "regiao": "pernas",
+     "medidas": {
+      "pe_desliza": "desce"
+     },
+     "ajustes": [
+      "passada.comprimento"
+     ],
+     "olhe": "./f arcos NOME CLIPE --pes trabalho/pes.png"
+    },
+    {
+     "id": "sem_recuperacao",
+     "causa": "para seco: não há assentamento depois do esforço",
+     "regiao": null,
+     "medidas": {
+      "assenta_ms": "sobe",
+      "antecipa": "sobe",
+      "passa": "sobe"
+     },
+     "ajustes": [
+      "tempo.segura",
+      "atraso.bracos"
+     ],
+     "olhe": "./f video NOME CLIPE --lento 3"
+    }
+   ]
+  },
+  {
+   "id": "marcha_estranha",
+   "nome": "corrida ou andar estranho",
+   "dominio": "animacao",
+   "palavras": "(corrida|andar|passo|passada|marcha|run|walk)[^.]*(estranh|artificial|esquisit|feia|ruim|errad|weird)|(estranh|artificial)[^.]*(corrida|andar|passo)",
+   "hipoteses": [
+    {
+     "id": "passada",
+     "causa": "passada e cadência não combinam com este corpo",
+     "regiao": "pernas",
+     "medidas": {
+      "passada": "faixa",
+      "cadencia": "faixa",
+      "esteira": "faixa",
+      "pe_altura": "faixa"
+     },
+     "ajustes": [
+      "passada.comprimento",
+      "passada.altura"
+     ],
+     "olhe": "./f pernas NOME CLIPE"
+    },
+    {
+     "id": "sem_apoio",
+     "causa": "tempo de pé no chão fora do comum, ou pé que escorrega",
+     "regiao": "pernas",
+     "medidas": {
+      "apoio": "faixa",
+      "voo": "faixa",
+      "pe_desliza": "desce"
+     },
+     "ajustes": [
+      "passada.altura",
+      "passada.comprimento"
+     ],
+     "olhe": "./f arcos NOME CLIPE --pes trabalho/pes.png"
+    },
+    {
+     "id": "joelho",
+     "causa": "joelho que nunca estica: lê como sentado",
+     "regiao": "pernas",
+     "medidas": {
+      "joelho_min": "desce",
+      "joelho_varia": "sobe"
+     },
+     "ajustes": [
+      "passada.comprimento"
+     ],
+     "olhe": "./f folha NOME CLIPE --vistas lado",
+     "cuidado": "remédio principal à mão: Cena.ergue e perna(macio=(.93, .06))"
+    },
+    {
+     "id": "fase",
+     "causa": "braços e tronco fora da fase das pernas",
+     "regiao": "bracos",
+     "medidas": {
+      "braco_passo": "sobe",
+      "braco_passo_ms": "faixa",
+      "coluna_contra": "desce"
+     },
+     "ajustes": [
+      "passo.bracos",
+      "passo.coluna",
+      "atraso.bracos"
+     ],
+     "olhe": "./f folha NOME CLIPE --contra --vistas frente"
+    }
+   ]
+  },
+  {
+   "id": "gira_em_bloco",
+   "nome": "o corpo todo gira junto",
+   "dominio": "animacao",
+   "palavras": "(corpo|personagem|ele) (todo|inteiro)?[^.]{0,20}(gira|vira)|gira (junto|sem)|em bloco|prato|spins as one",
+   "hipoteses": [
+    {
+     "id": "sem_ordem",
+     "causa": "bacia, peito e cabeça chegam juntos",
+     "regiao": "tronco",
+     "medidas": {
+      "coluna_atraso_ms": "sobe",
+      "atraso_peito": "sobe",
+      "torce": "sobe",
+      "cabeca_antes_ms": "sobe"
+     },
+     "ajustes": [
+      "atraso.coluna",
+      "atraso.cabeca"
+     ],
+     "olhe": "./f dorso NOME CLIPE --quadros",
+     "cuidado": "a bacia puxa com o pé cravado: Cena.fincar"
+    },
+    {
+     "id": "pe_gira",
+     "causa": "os pés giram com o corpo",
+     "regiao": "pernas",
+     "medidas": {
+      "pe_desliza": "desce"
+     },
+     "ajustes": [],
+     "olhe": "./f arcos NOME CLIPE --pes trabalho/pes.png",
+     "cuidado": "Cena.virar e Cena.fincar"
+    }
+   ]
+  },
+  {
+   "id": "sem_impacto",
+   "nome": "golpe fraco, sem impacto",
+   "dominio": "animacao",
+   "palavras": "sem (impacto|for[çc]a)|frac[oa]|n[ãa]o (se )?sente|mole|impact|weak|punch|mais for[çc]a",
+   "hipoteses": [
+    {
+     "id": "sem_preparo",
+     "causa": "recuo pequeno ou curto antes do golpe",
+     "regiao": "bracos",
+     "medidas": {
+      "antecipa": "sobe",
+      "antecipa_ms": "sobe"
+     },
+     "ajustes": [
+      "tempo.preparo",
+      "amplitude.bracos"
+     ],
+     "olhe": "./f folha NOME CLIPE:0,2,4,6,8 --contra --vistas jogo",
+     "cuidado": "o quadro do dano não muda: o preparo começa no quadro 0"
+    },
+    {
+     "id": "golpe_lento",
+     "causa": "a mão não acelera no contato",
+     "regiao": "bracos",
+     "medidas": {
+      "golpe_vel": "sobe",
+      "estalo": "sobe",
+      "golpe_ms": "desce"
+     },
+     "ajustes": [
+      "tempo.preparo",
+      "amplitude.bracos"
+     ],
+     "olhe": "./f movimento NOME CLIPE --quadros"
+    },
+    {
+     "id": "nao_segura",
+     "causa": "a pose do golpe some antes de ser lida",
+     "regiao": null,
+     "medidas": {
+      "segura_depois_ms": "sobe",
+      "assenta_ms": "sobe",
+      "contraste": "sobe"
+     },
+     "ajustes": [
+      "tempo.segura"
+     ],
+     "olhe": "./f video NOME CLIPE"
+    },
+    {
+     "id": "corpo_de_fora",
+     "causa": "só o braço bate",
+     "regiao": "tronco",
+     "medidas": {
+      "coluna_amp": "sobe",
+      "quadril_amp": "sobe",
+      "torce": "sobe",
+      "quadril_parte": "sobe"
+     },
+     "ajustes": [
+      "amplitude.coluna",
+      "amplitude.quadril"
+     ],
+     "olhe": "./f dorso NOME CLIPE --quadros"
+    },
+    {
+     "id": "sem_exagero",
+     "causa": "o corpo não estica no contato",
+     "regiao": null,
+     "medidas": {
+      "strain_max": "sobe",
+      "passa": "sobe"
+     },
+     "ajustes": [
+      "amplitude.bracos"
+     ],
+     "olhe": "./f deforma NOME CLIPE --quadros",
+     "cuidado": "esticar é deforma.esticar, por 1 a 3 quadros no pico"
+    }
+   ]
+  },
+  {
+   "id": "rapido_demais",
+   "nome": "rápido demais, não dá para ver",
+   "dominio": "animacao",
+   "palavras": "r[áa]pid[oa]s?|n[ãa]o (d[áa] pra|consigo|mostra)|pisca|nem vejo|too fast",
+   "hipoteses": [
+    {
+     "id": "falta_pose",
+     "causa": "falta pose parada, não falta tempo de golpe",
+     "regiao": null,
+     "medidas": {
+      "segura_depois_ms": "sobe",
+      "contraste": "sobe",
+      "assenta_ms": "sobe"
+     },
+     "ajustes": [
+      "tempo.segura"
+     ],
+     "olhe": "./f video NOME CLIPE"
+    },
+    {
+     "id": "corpo_corre",
+     "causa": "as partes correm mais que as das referências",
+     "regiao": null,
+     "medidas": {
+      "vel_p95": "desce",
+      "golpe_vel": "desce",
+      "giro_acel_p95": "desce"
+     },
+     "ajustes": [
+      "amplitude.bracos",
+      "suave.bracos"
+     ],
+     "olhe": "./f trajeto NOME CLIPE"
+    },
+    {
+     "id": "silhueta",
+     "causa": "a pose do golpe não abre a silhueta",
+     "regiao": null,
+     "medidas": {
+      "abertura": "sobe",
+      "abertura_varia": "sobe"
+     },
+     "ajustes": [
+      "amplitude.bracos"
+     ],
+     "olhe": "./f tela NOME CLIPE",
+     "cuidado": "a medida vê de frente; confira na câmera do jogo"
+    }
+   ]
+  },
+  {
+   "id": "demora",
+   "nome": "lento, a pose demora a sair",
+   "dominio": "animacao",
+   "palavras": "lent[oa]|demora|permanece|fica muito|arrasta|slow|lingers",
+   "hipoteses": [
+    {
+     "id": "segura_demais",
+     "causa": "a pose fica mais que o costume",
+     "regiao": null,
+     "medidas": {
+      "segura_depois_ms": "desce",
+      "assenta_ms": "desce",
+      "congela": "desce"
+     },
+     "ajustes": [
+      "tempo.segura"
+     ],
+     "olhe": "./f video NOME CLIPE --lento 3",
+     "cuidado": "aqui o ajuste é NEGATIVO"
+    },
+    {
+     "id": "preparo_longo",
+     "causa": "o preparo toma o clipe",
+     "regiao": null,
+     "medidas": {
+      "antecipa_ms": "desce",
+      "segura_ms": "desce"
+     },
+     "ajustes": [
+      "tempo.preparo"
+     ],
+     "olhe": "./f video NOME CLIPE"
+    }
+   ]
+  },
+  {
+   "id": "tremido",
+   "nome": "tremido, nervoso, áspero, agitado",
+   "dominio": "animacao",
+   "palavras": "trem|nervos|[áa]sper|agitad|aos pulos|estala|jitter|shak|suave|smooth|brusc[oa] (o|a)? ?movimento|balan[çc]ar.*suave",
+   "hipoteses": [
+    {
+     "id": "tranco",
+     "causa": "aceleração muda demais entre quadros",
+     "regiao": null,
+     "medidas": {
+      "tranco_rms": "desce",
+      "giro_acel_p95": "desce",
+      "c1_rel": "desce",
+      "quebra": "desce",
+      "liso": "sobe"
+     },
+     "ajustes": [
+      "suave.corpo",
+      "suave.bracos"
+     ],
+     "olhe": "./f movimento NOME CLIPE --quadros",
+     "cuidado": "alisar o corpo inteiro mata o estalo do golpe"
+    },
+    {
+     "id": "amplo_demais",
+     "causa": "arco grande demais para o tempo que tem",
+     "regiao": null,
+     "medidas": {
+      "bracos_amp": "desce",
+      "coluna_amp": "desce",
+      "vel_p95": "desce"
+     },
+     "ajustes": [
+      "amplitude.bracos",
+      "amplitude.coluna"
+     ],
+     "olhe": "./f arcos NOME CLIPE"
+    },
+    {
+     "id": "emenda",
+     "causa": "o ciclo não fecha",
+     "regiao": null,
+     "medidas": {
+      "emenda_rel": "desce",
+      "emenda_c1": "desce"
+     },
+     "ajustes": [
+      "suave.corpo"
+     ],
+     "olhe": "./f video NOME CLIPE"
+    }
+   ]
+  },
+  {
+   "id": "monotono",
+   "nome": "parado demais, sem vida, amador, sem variedade",
+   "dominio": "animacao",
+   "palavras": "sem vida|mort[oa]|parad[oa] demais|mon[óo]ton|amador|sem varia|sempre igual|sem gra[çc]a|lifeless|boring",
+   "hipoteses": [
+    {
+     "id": "pouco",
+     "causa": "o corpo quase não se mexe",
+     "regiao": null,
+     "medidas": {
+      "vel": "sobe",
+      "rom_medio": "sobe",
+      "abertura_varia": "sobe",
+      "parado_vivo": "sobe",
+      "congela": "desce"
+     },
+     "ajustes": [
+      "amplitude.coluna",
+      "amplitude.bracos",
+      "amplitude.quadril",
+      "amplitude.cabeca"
+     ],
+     "olhe": "./f movimento NOME CLIPE",
+     "cuidado": "quantidade não é qualidade: mais do mesmo gesto não cria variedade"
+    },
+    {
+     "id": "uma_pose",
+     "causa": "poucas poses diferentes: precisa de pose nova, não de botão",
+     "regiao": null,
+     "medidas": {
+      "gestos_por_s": "sobe",
+      "abertura_varia": "sobe",
+      "contraste": "sobe"
+     },
+     "ajustes": [],
+     "olhe": "./f folha NOME CLIPE --contra"
+    }
+   ]
+  },
+  {
+   "id": "cabeca_presa",
+   "nome": "cabeça congelada, sem olhar",
+   "dominio": "animacao",
+   "palavras": "cabe[çc]a|olhar|pesco[çc]o|head|neck|gaze",
+   "hipoteses": [
+    {
+     "id": "nao_olha",
+     "causa": "a cabeça não se move contra o peito",
+     "regiao": "cabeca",
+     "medidas": {
+      "cabeca_amp": "sobe",
+      "olhar_giro": "sobe",
+      "olhar_alto": "sobe",
+      "cabeca_parte": "sobe"
+     },
+     "ajustes": [
+      "amplitude.cabeca"
+     ],
+     "olhe": "./f tela NOME CLIPE --rumos 0"
+    },
+    {
+     "id": "nao_antecipa",
+     "causa": "a cabeça chega com o corpo",
+     "regiao": "cabeca",
+     "medidas": {
+      "cabeca_atraso_ms": "faixa",
+      "cabeca_antes_ms": "sobe"
+     },
+     "ajustes": [
+      "atraso.cabeca"
+     ],
+     "olhe": "./f video NOME CLIPE --lento 3",
+     "cuidado": "na Riot o olhar para o alvo é o corpo inteiro: base/OLHAR.md"
+    },
+    {
+     "id": "solta_demais",
+     "causa": "a cabeça balança mais que o peito",
+     "regiao": "cabeca",
+     "medidas": {
+      "cabeca_estavel": "desce",
+      "cabeca_amp": "desce"
+     },
+     "ajustes": [
+      "amplitude.cabeca",
+      "suave.corpo"
+     ],
+     "olhe": "./f tela NOME CLIPE"
+    }
+   ]
+  },
+  {
+   "id": "soltas_desconectadas",
+   "nome": "tentáculo, capa, cabelo ou cauda alheios ao corpo",
+   "dominio": "soltas",
+   "palavras": "(tent[áa]cul|capa|saia|cabel|cauda|asa|faixa|pano|l[íi]ngua|cape|hair|tail|tentacle)[^.]*(alhei|desconect|grud|coexist|n[ãa]o (segue|acompanh|interag)|solt|ignor|dur|r[ií]gid|madeira|papel)",
+   "hipoteses": [
+    {
+     "id": "nao_segue",
+     "causa": "não responde ao corpo",
+     "regiao": "soltas",
+     "medidas": {
+      "cadeia.segue_corr": "sobe",
+      "cadeia.leva_ponta": "sobe",
+      "cadeia.propria": "desce"
+     },
+     "ajustes": [
+      "soltas.segue",
+      "soltas.propria"
+     ],
+     "olhe": "./f tela NOME CLIPE --rumos 180,100",
+     "cuidado": "corpo parado não tem o que propagar: veja o tronco antes"
+    },
+    {
+     "id": "raiz_dura",
+     "causa": "a raiz não dobra: lê como grudado nas costas",
+     "regiao": "soltas",
+     "medidas": {
+      "cadeia.giro_raiz": "sobe",
+      "cadeia.dobra": "sobe",
+      "cadeia.amp_raiz": "sobe"
+     },
+     "ajustes": [
+      "soltas.segue",
+      "soltas.propria"
+     ],
+     "olhe": "./f tela NOME CLIPE --rumos 180,100",
+     "cuidado": "a base sai de pé do corpo: tecido.serpentear(nasce=...)"
+    },
+    {
+     "id": "sem_onda",
+     "causa": "todos os gomos mexem juntos",
+     "regiao": "soltas",
+     "medidas": {
+      "cadeia.atraso_gomo_ms": "sobe",
+      "cadeia.onda": "sobe",
+      "cadeia.dobra": "sobe"
+     },
+     "ajustes": [
+      "soltas.segue"
+     ],
+     "olhe": "./f video NOME CLIPE --lento 3",
+     "cuidado": "na Riot, asa e tentáculo mexem quase em bloco; cabelo e pano propagam"
+    },
+    {
+     "id": "barulho",
+     "causa": "ondula demais por conta própria",
+     "regiao": "soltas",
+     "medidas": {
+      "cadeia.propria": "desce",
+      "cadeia.ponta_tranco": "desce",
+      "cadeia.ponta_vel": "desce"
+     },
+     "ajustes": [
+      "soltas.propria"
+     ],
+     "olhe": "./f qualidade NOME CLIPE (linha mando)"
+    }
+   ]
+  },
+  {
+   "id": "virada_artificial",
+   "nome": "virada ou mudança de direção artificial",
+   "dominio": "virada",
+   "palavras": "virada|curva|mudan[çc]a de dire|vira (dur|sec)|turn",
+   "hipoteses": [
+    {
+     "id": "sem_inclinacao",
+     "causa": "o corpo não tomba para dentro da curva",
+     "regiao": "tronco",
+     "medidas": {
+      "quadril_tomba": "sobe",
+      "peito_tomba": "sobe"
+     },
+     "ajustes": [
+      "amplitude.coluna"
+     ],
+     "olhe": "./f folha NOME run@-90:3,4,6,8,12",
+     "cuidado": "o motor gira o boneco em 0,1 s; o clipe de virada é o gesto que vem depois: base/VIRADAS.md"
+    },
+    {
+     "id": "sem_antecipacao",
+     "causa": "cabeça e peito viram junto com a bacia",
+     "regiao": "cabeca",
+     "medidas": {
+      "cabeca_antes_ms": "sobe",
+      "torce": "sobe"
+     },
+     "ajustes": [
+      "atraso.cabeca",
+      "atraso.coluna"
+     ],
+     "olhe": "./f video NOME --emenda run:0-20 run@90:0-27"
+    }
+   ]
+  },
+  {
+   "id": "transicao_brusca",
+   "nome": "troca de clipe brusca, salto",
+   "dominio": "troca",
+   "palavras": "transi[çc]|troca de|salto|pulo entre|emenda|corte seco|transition|pop",
+   "hipoteses": [
+    {
+     "id": "pose_longe",
+     "causa": "a pose de saída está longe da de entrada: a mistura de 200 ms não cobre",
+     "regiao": null,
+     "medidas": {
+      "troca.dif_media": "desce",
+      "troca.vel_pico": "desce"
+     },
+     "ajustes": [],
+     "olhe": "./f video NOME --emenda CLIPE_A:0-20 CLIPE_B:0-20",
+     "cuidado": "desenhe passagem (animacao.pose_final, entrar_no_ciclo) ou mude o tempo no grafo: base/TRANSICOES.md"
+    },
+    {
+     "id": "fase_errada",
+     "causa": "a corrida entra no pé errado",
+     "regiao": "pernas",
+     "medidas": {
+      "troca.pe_escorrega": "desce"
+     },
+     "ajustes": [],
+     "olhe": "./f video NOME --emenda attack1 run",
+     "cuidado": "animacao.entrar_no_ciclo"
+    }
+   ]
+  },
+  {
+   "id": "sem_expressao",
+   "nome": "rosto sem expressão",
+   "dominio": "rosto",
+   "palavras": "express[ãa]o|expressiv|rosto|boca|sem emo|face|neutr",
+   "hipoteses": [
+    {
+     "id": "boca_parada",
+     "causa": "a boca e o queixo não atuam",
+     "regiao": "cabeca",
+     "medidas": {
+      "cabeca_amp": "sobe",
+      "olhar_alto": "sobe",
+      "olhar_giro": "sobe"
+     },
+     "ajustes": [
+      "amplitude.cabeca"
+     ],
+     "olhe": "./f rosto NOME --fotos 6",
+     "cuidado": "a base não mede osso de rosto: use ./f rosto e a imagem. Rosto aprovado não se mexe"
+    }
+   ]
+  },
+  {
+   "id": "apagada",
+   "nome": "apagada, sem vida, lavada",
+   "dominio": "cor",
+   "palavras": "apagad|lavad|sem cor|cinza|opac|dull|washed",
+   "hipoteses": [
+    {
+     "id": "pouco_croma",
+     "causa": "falta cor viva",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_C90": "sobe",
+      "jogo_C50": "sobe",
+      "jogo_S90": "sobe"
+     },
+     "ajustes": [
+      "croma",
+      "croma_acento"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "pouco_contraste",
+     "causa": "as massas têm o mesmo valor",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_contraste": "sobe",
+      "jogo_L95": "sobe",
+      "jogo_L5": "desce"
+     },
+     "ajustes": [
+      "contraste",
+      "luz_alta"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "sem_acento",
+     "causa": "não há um ponto de destaque",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_destaque_dE": "sobe",
+      "foco_claro_junto": "sobe"
+     },
+     "ajustes": [
+      "croma_acento"
+     ],
+     "olhe": "./f cor NOME",
+     "cuidado": "acento é escolha de lugar: arma, símbolo ou olho"
+    }
+   ]
+  },
+  {
+   "id": "colorida_demais",
+   "nome": "colorida demais, berrante, poluída",
+   "dominio": "cor",
+   "palavras": "colorid|berrant|satura|carnaval|polu[ií]d|garish|too many colors",
+   "hipoteses": [
+    {
+     "id": "croma_alto",
+     "causa": "a massa grande está viva",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_C50": "desce",
+      "jogo_S50": "desce",
+      "jogo_C90": "desce"
+     },
+     "ajustes": [
+      "croma"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "muitas_cores",
+     "causa": "cores demais sem hierarquia",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_pct1": "sobe",
+      "jogo_destaque_pct": "desce"
+     },
+     "ajustes": [
+      "croma"
+     ],
+     "olhe": "./f cor NOME",
+     "cuidado": "tirar uma cor é repintar uma região"
+    }
+   ]
+  },
+  {
+   "id": "escura",
+   "nome": "escura demais, some no mapa",
+   "dominio": "cor",
+   "palavras": "escur|some no (mapa|ch[ãa]o)|n[ãa]o (se )?v[êe]|legib|silhueta|dark|readab",
+   "hipoteses": [
+    {
+     "id": "valor_baixo",
+     "causa": "o meio-tom está baixo",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_L50": "sobe",
+      "jogo_L95": "sobe",
+      "rift_dL": "sobe"
+     },
+     "ajustes": [
+      "luz",
+      "luz_alta"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "contorno",
+     "causa": "a borda tem o valor do chão",
+     "regiao": "cor",
+     "medidas": {
+      "rift_recorte": "sobe",
+      "rift_dE": "sobe",
+      "jogo_contraste": "sobe"
+     },
+     "ajustes": [
+      "degrade",
+      "luz_alta",
+      "contraste"
+     ],
+     "olhe": "./f tela NOME idle1"
+    },
+    {
+     "id": "preto_puro",
+     "causa": "sombra sem cor",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_L5": "sobe",
+      "jogo_neutro": "desce"
+     },
+     "ajustes": [
+      "sombra_L",
+      "sombra_croma"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    }
+   ]
+  },
+  {
+   "id": "sombria",
+   "nome": "quer mais sombria",
+   "dominio": "cor",
+   "palavras": "sombri|g[óo]tic|noturn|mais escur|moody|darker",
+   "hipoteses": [
+    {
+     "id": "descer_massa",
+     "causa": "baixar a massa guardando poucos claros",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_L50": "desce",
+      "jogo_contraste": "sobe",
+      "foco_claro_junto": "sobe"
+     },
+     "ajustes": [
+      "luz",
+      "contraste",
+      "degrade"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0",
+     "cuidado": "baixar tudo por igual apaga a silhueta: confira rift_recorte"
+    }
+   ]
+  },
+  {
+   "id": "clara",
+   "nome": "clara demais, estourada",
+   "dominio": "cor",
+   "palavras": "clar[oa] demais|estourad|branc[oa] demais|too bright",
+   "hipoteses": [
+    {
+     "id": "valor_alto",
+     "causa": "o claro ocupa área grande",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_L50": "desce",
+      "jogo_L95": "desce",
+      "jogo_tom_claro_pct": "desce"
+     },
+     "ajustes": [
+      "luz",
+      "luz_alta"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    }
+   ]
+  },
+  {
+   "id": "nao_parece_lol",
+   "nome": "não parece do LoL, realista ou de outro jogo",
+   "dominio": "cor",
+   "palavras": "n[ãa]o parece (do |de |uma skin )?(lol|league|skin)|destoa|realista|outro jogo|gen[ée]ric|doesn.t look like",
+   "hipoteses": [
+    {
+     "id": "ruido",
+     "causa": "detalhe miúdo no lugar de massa pintada",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_ruido": "desce",
+      "px40_resta": "sobe",
+      "tex_fino_pct": "desce"
+     },
+     "ajustes": [
+      "ruido"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "luz_nao_pintada",
+     "causa": "falta o degradê de cima para baixo e a sombra pintada",
+     "regiao": "cor",
+     "medidas": {
+      "luz_vertical": "sobe",
+      "oclusao_dL": "sobe",
+      "jogo_L_alto_baixo": "sobe"
+     },
+     "ajustes": [
+      "degrade",
+      "sombra_L"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "tons",
+     "causa": "os três tons não se separam",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_contraste": "faixa",
+      "jogo_tom_medio_pct": "faixa"
+     },
+     "ajustes": [
+      "contraste"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    }
+   ]
+  },
+  {
+   "id": "sem_foco",
+   "nome": "sem foco, o olho não sabe onde parar",
+   "dominio": "cor",
+   "palavras": "foco|confus|hierarqui|contraste|focus|separa[çc]",
+   "hipoteses": [
+    {
+     "id": "claro_espalhado",
+     "causa": "o claro está em toda parte",
+     "regiao": "cor",
+     "medidas": {
+      "foco_claro_junto": "sobe",
+      "foco_claro_cabeca": "sobe",
+      "jogo_tom_claro_pct": "desce"
+     },
+     "ajustes": [
+      "degrade",
+      "luz_alta"
+     ],
+     "olhe": "./f estilo NOME --pose idle1:0"
+    },
+    {
+     "id": "materiais_iguais",
+     "causa": "as peças não se separam",
+     "regiao": "cor",
+     "medidas": {
+      "jogo_paleta_dE": "sobe",
+      "jogo_contraste": "sobe",
+      "subs_dE": "sobe"
+     },
+     "ajustes": [
+      "contraste"
+     ],
+     "olhe": "./f cor NOME"
+    }
+   ]
+  }
+ ]
+}

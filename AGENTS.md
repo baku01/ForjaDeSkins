@@ -24,7 +24,10 @@ Exemplo que roda do começo ao fim: `modelos/exemplo/README.md`. O que a Riot fa
 
 ## Volta de trabalho
 1. `./f estado situacao`: o que está aberto, aprovado e rejeitado. Queixa nova dele entra **literal** (`pedido`).
-2. Abra **uma** skill pela tabela abaixo. Uma segunda só se ela mandar.
+2. Abra a skill de edição pela tabela. Consulte também o diagnóstico comum em `docs/DECISAO.md` antes de editar, mesmo sem pedido explícito de comparação. Cruze skills quando a hipótese envolver outra parte.
+   - Recupere `./f decidir preferencias NOME --contexto run --json` e confira o estado, a ação e as proteções.
+   - Use `./f decidir diagnosticar NOME --pedido-id ID --acao run --regiao tentaculos --json` ou o perfil adequado. Sem mapeamento, use relatório, cor ou corrida como descrito no manual. Não adivinhe ossos, máscara ou intenção.
+   - Compare com o original e a versão aprovada disponível. Em cópias, meça o efeito exportado e descarte regressões. `decidir avaliar` registra comparação, nunca libera a entrega.
 3. Mude uma coisa. `./f construir NOME --etapa 03 --extra CLIPE`.
 4. Olhe: `./f folha`, `./f tela`, `./f video`. Depois meça, sempre contra o original da mesma skin. O original também tem defeito: ele é a régua, não o zero.
 5. Gostou do que viu? Refaça inteiro da etapa mexida em diante (`./f construir NOME --desde 03`): construção parcial não vale no portão, e refazer depois derruba imagem e crítica.

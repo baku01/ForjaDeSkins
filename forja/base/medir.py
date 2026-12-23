@@ -217,7 +217,7 @@ def _seg(v, fps, piso):
     return r
 
 
-def marcha(pes, fps, unidade=1.):
+def marcha(pes, fps, unidade=1., *, contatos=None):
     """pes: (n,2,3) ou (n,2,k,3): k pontos da sola de cada pé (ponta, calcanhar...), alturas e posições em % da altura -> dict da marcha na esteira (o clipe corre parado: o pé de apoio é levado para trás na velocidade do chão). None se não há esteira.
     O pé está no chão enquanto ALGUM ponto dele está: só com o tornozelo, que sobe muito antes de a ponta sair, até caminhada de gente parecia corrida."""
     pes = pes[:, :, None] if pes.ndim == 3 else pes
@@ -242,6 +242,8 @@ def marcha(pes, fps, unidade=1.):
         return None
     ponto = baixo & (_norma(vh - esteira) < .35 * V)
     apoio = ponto.any(2)
+    if contatos is not None:
+        contatos.update(esquerdo=apoio[:, 0], direito=apoio[:, 1])
     F = np.abs(np.fft.rfft((m[..., 1] - m[..., 1].mean(0)), axis=0)).sum(1)
     voltas = int(np.argmax(F[1:max(3, n // 6)]) + 1)
     T = n / fps / voltas
@@ -479,7 +481,7 @@ def _coordena(E, W, X, C, fps, ciclo, n):
         for k, z in w.items():
             if k != 'quadril' and w['quadril'].max() > 5 and z.max() > 5:
                 ms, c = es._defasa(w['quadril'], z, fps)
-                if c > .3:
+                if ms is not None and c > .3:
                     lag[k] = (ms, c)
     for k in ('peito', 'cabeca', 'mao', 'pe'):
         y = [v for x, v in lag.items() if x.startswith(k)]
@@ -506,7 +508,7 @@ def _coordena(E, W, X, C, fps, ciclo, n):
         a, b = np.abs(np.gradient(A['cabeca'][:, 2])), np.abs(np.gradient(A['peito'][:, 2]))
         if n >= 8 and min(np.ptp(A['cabeca'][:, 2]), np.ptp(A['peito'][:, 2])) > 8:
             ms, c = es._defasa(b, a, fps)
-            r['cabeca_antes_ms'] = -ms if c > .5 else None                         # + = a cabeça vira antes do peito
+            r['cabeca_antes_ms'] = -ms if ms is not None and c > .5 else None      # + = a cabeça vira antes do peito
     return r
 
 

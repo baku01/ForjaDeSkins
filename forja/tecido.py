@@ -436,9 +436,10 @@ def mando_do_corpo(R, p, lados, fps=30., ciclo=False, rumo=None, carrega=(1., 1.
 
 def serpentear(E, W, cadeias, alvos=(), golpes=(), capsulas=(), ciclo=False, forca=1., semente=1, periodo=40, atraso=3.,
                arrasto=1.3, antecede=.8, vento=(0., 0., 0.), chao=.04, amplitude=(4, 11, 16, 21, 24, 27), enrola=(0, 0, 0, 10, 26, 44), frente=None,
-               dobra_max=110, passo_max=(42, 27), corpo=None, abre=.5, nasce=None):
+               dobra_max=110, passo_max=(42, 27), corpo=None, abre=.5, nasce=None, *, diagnostico=None):
     """Tentáculo que muda de FORMA o tempo todo: dobra junta por junta, sem mola e sem esticar. Substitui `viver`+`simular`.
 
+    diagnostico=[] recebe o erro final por cadeia com alvo. Só peso 1 exige contato.
     W já traz a cadeia na base que segue o corpo (o repouso girado junto). Para cada junta, da raiz à ponta:
       onda     dobra em dois eixos que chega `atraso` quadros depois na junta seguinte (serpenteia em espiral)
       arco     o arco do repouso abre e fecha, em vez de ser sempre o mesmo
@@ -605,10 +606,12 @@ def serpentear(E, W, cadeias, alvos=(), golpes=(), capsulas=(), ciclo=False, for
                 qs.append(qs[j] + np.einsum('nij,j->ni', Gs[j + 1], r[j]) * L[j])
             return Gs, qs
         meta, com = p[:, -1], np.flatnonzero(peso > 0)
+        tentativas = 0
         if len(com):                                                   # junta que bateu no limite tirou a ponta do alvo: as outras dividem o que falta
             for _ in range(40):
                 if np.linalg.norm(anda(loc)[1][-1] - meta, axis=1)[com].max() < .008:
                     break
+                tentativas += 1
                 for j in range(k - 1, -1, -1):
                     Gs, qs = anda(loc)
                     falta = giro_entre(qs[-1] - qs[j], meta - qs[j])
@@ -617,6 +620,25 @@ def serpentear(E, W, cadeias, alvos=(), golpes=(), capsulas=(), ciclo=False, for
                     loc[j] = _corta(unit(loc[j] * (1 - w) + novo * w), r[j], lim[j])
         loc = [_junta_viva(loc[j], r[j], lim[j], passo_max[j > 0], ciclo) for j in range(k)]
         Gs, qs = anda(loc)
+        if diagnostico is not None and al is not None:
+            alvo = np.asarray(al[0])[com]
+            final = qs[-1][com]
+            erro = np.linalg.norm(final - alvo, axis=1)
+            contato = peso[com] >= 1.
+            longe = np.linalg.norm(alvo - p0[com], axis=1) > L.sum() + 1e-9
+            if not contato.any():
+                parada = 'sem_contato_exigido'
+            elif (longe & contato).any():
+                parada = 'fora_do_alcance'
+            elif np.all(erro[contato] <= .008):
+                parada = 'meta'
+            else:
+                parada = 'esgotado' if tentativas == 40 else 'residuo_apos_limites'
+            diagnostico.append(dict(cadeia=ic, quadros=com.tolist(), peso=peso[com].tolist(),
+                                    meta_m=alvo.tolist(), final_m=final.tolist(), residuo_m=erro.tolist(),
+                                    alcance_m=float(L.sum()), tolerancia_m=.008, fora_do_alcance=com[longe].tolist(),
+                                    dobra_graus=lim, passo_graus=list(passo_max), iteracoes=tentativas,
+                                    max_iteracoes=40, parada=parada))
         for j, osso in enumerate(o):
             W[:, osso, :3, :3] = Gs[j + 1] @ E.bind[osso][:3, :3]
             W[:, osso, :3, 3] = qs[j]

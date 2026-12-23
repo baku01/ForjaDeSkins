@@ -109,6 +109,10 @@ Se você tem fotos de referência, ponha em `skins/NOME/referencias/`. Quando el
 instale o `.fantome` de `skins/NOME/entrega/` e teste na ferramenta de treino: parado, correndo, cada
 habilidade, morte e emotes.
 
+## Edição guiada por evidências
+
+O [manual de decisão](docs/DECISAO.md) liga pedido, medidas, ensaios em cópias e preferências. `./f decidir --help` lista as operações. A [Taskboard](Taskboard.md) separa testes locais, simulação e validação artística.
+
 ## Como funciona
 
 ```mermaid

@@ -25,7 +25,6 @@ from .esqueleto import Esqueleto, orto
 from .movimento import _barras
 
 REGUA = Path(__file__).with_name('regua_qualidade.json')          # só percentis: nenhum dado da Riot
-CAMPEOES = 'evelynn illaoi belveth aatrox nilah kaisa akali irelia yone viego kayn rakan ahri'.split()
 CAMPOS = ('corpo', 'mando', 'segue', 'liso', 'quebra', 'contraste', 'estalo', 'juntos', 'batida', 'pé')
 PESO = dict(corpo=2, mando=2, segue=1, liso=2, quebra=1.5, contraste=1, estalo=1.5, juntos=1, batida=1, pé=1)
 RUIM = dict(corpo='menos', mando='menos', segue='menos', liso='menos', quebra='mais', contraste='ambos', estalo='ambos', juntos='mais', batida='menos', pé='mais')
@@ -35,7 +34,15 @@ PARTES = dict(quadril=('RootUpper', 'Pelvis', 'C_Pelvis', 'Hip', 'Pevis', 'C_Hip
 _BASES = ('Attack', 'Attack1', 'Attack2', 'Attack3', 'Attack4', 'Attack5', 'Crit', 'Crit1', *(f'Spell{i}{x}' for i in range(1, 5) for x in ('', 'A', 'B', 'C', '_Cast', '_Hit', '_Dash', '_Channel', '_1', '_2')),
           *(x + y for x in ('Run', 'Idle', 'Run_Fast', 'Run_Homeguard', 'Run_Haste', 'Channel') for y in ('', '1', '2', '3', '4', '_Base', '_Normal')),
           'Joke', 'Joke_Loop', 'Dance', 'Dance_Loop', 'Laugh', 'Laugh_Loop', 'Taunt', 'Taunt_Loop', 'Recall', 'Death', 'Respawn', 'Winddown')
-NOMES = {fm.H(b + s): b + s for b in _BASES for s in ('', '_Into', '_In', '_To_Idle', '_ToIdle', '_To_Run', '_ToRun', '_Windup', '_Winddown', '_Leadin')}    # o BIN só guarda o hash do nome
+
+
+def __getattr__(nome):
+    # O dicionário de hashes BIN só precisa existir para quem lê o grafo.
+    if nome != 'NOMES':
+        raise AttributeError(nome)
+    global NOMES
+    NOMES = {fm.H(b + s): b + s for b in _BASES for s in ('', '_Into', '_In', '_To_Idle', '_ToIdle', '_To_Run', '_ToRun', '_Windup', '_Winddown', '_Leadin')}    # o BIN só guarda o hash do nome
+    return NOMES
 
 
 def tipo(nome):
@@ -91,7 +98,8 @@ def _liso(P, fps):
 
 def medir(E, W, fps, cadeias, contra=None):
     """W (n,J,4,4) em metros. -> ({medida: valor}, energia do corpo por quadro). contra: energia do mesmo clipe da Riot."""
-    p = {k: i for k, i in partes(E).items() if i is not None}
+    from . import regua
+    p = regua.partes(E)
     q = p.get('quadril')
     if q is None or len(p) < 7 or len(W) < 8:
         return None
@@ -150,52 +158,45 @@ def medir(E, W, fps, cadeias, contra=None):
     return {k: float(x) for k, x in r.items()}, energia
 
 
+TIPO = dict(ataque='golpe', critico='golpe', magia='golpe', corre='ciclo', anda='ciclo', corre_rapido='ciclo', parado='ciclo', parado_variante='ciclo',
+            entra_na_corrida='passagem', sai_da_corrida='passagem', sai_do_ataque='passagem', sai_da_magia='passagem', virada='passagem')
+
+
 def _campeao(nome, contra=None):
-    """Todos os clipes de um campeão da Riot, lidos do jogo instalado e jogados fora. -> [(tipo, medidas, clipe)] ou o motivo de não dar
+    """Todos os clipes da skin padrão de um campeão. -> (nome, partes soltas, [(tipo, medidas, clipe)]) ou o motivo de não dar
     contra: {hash do clipe: (energia, ...)} para medir também a batida."""
-    import tempfile
-    from .projeto import pasta_do_jogo
-    with tempfile.TemporaryDirectory(prefix='qualidade_') as d:
+    from . import regua
+    try:
+        E, L = regua.clipes(nome)
+    except (KeyError, StopIteration, ValueError, AttributeError, TypeError, IndexError) as e:
+        return f'{type(e).__name__} {str(e)[:80]}'
+    cad, r = soltas(E), []
+    for cat, clipe, T, R, S, fps in L:
         try:
-            w = fm.Wad(next(p for p in (pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client') if p.name.lower() == nome + '.wad.client'))
-
-            def pega(rel, arq):
-                (Path(d) / arq).write_bytes(w.ler(rel if isinstance(rel, int) else rel.lower()))
-                return Path(d) / arq
-            b = fm.ler_bin(pega(f'data/characters/{nome}/skins/skin0.bin', 'a.bin'))
-            p = next(f for e in b.entradas for f in fm.percorrer(e) if f.hash == fm.H('skinMeshProperties'))
-            E = Esqueleto(pega(fm.valor(p, 'skeleton'), 'a.skl'))
-            g = fm.ler_bin(pega(f'data/characters/{nome}/animations/skin0.bin', 'g.bin'))
-            arqs = {fm.valor(fm.campo(c, 'mAnimationResourceData'), 'mAnimationFilePath'): NOMES[k] for e in g.entradas for k, c in fm.valor(e, 'mClipDataMap', []) or []
-                    if k in NOMES and fm.campo(c, 'mAnimationResourceData') is not None}
-        except (KeyError, StopIteration, ValueError, AttributeError, TypeError, IndexError) as e:
-            return f'! {nome}: {type(e).__name__} {str(e)[:80]}'
-        cad, r = soltas(E), []
-        for a, clipe in arqs.items():
-            try:
-                T, R, S, fps, _ = fm.ler_anm(pega(a, 'a.anm'), E.sk)
-                x = medir(E, E.fk(T, R, S), fps, cad, (contra or {}).get(fm.H(clipe))) if 8 <= len(T) <= 400 else None
-            except (KeyError, ValueError, IndexError, AttributeError):
-                continue
-            if x:
-                r.append((tipo(clipe), x[0], clipe))
-        return nome, len(cad), r
+            x = medir(E, E.fk(T, R, S), fps, cad, (contra or {}).get(fm.H(clipe))) if 8 <= len(T) <= 400 else None
+        except (KeyError, ValueError, IndexError, AttributeError):
+            continue
+        if x:
+            r.append((TIPO.get(cat, 'gesto'), x[0], clipe))
+    return (nome, len(cad), r) if r else 'nenhum clipe com corpo reconhecido'
 
 
-def regua(nomes=CAMPEOES):
+def regua():
+    """Percentis de TODOS os campeões do jogo instalado."""
+    from .estudo import campeoes
     from .projeto import paralelo
-    junto, vale = {}, 0
-    for x in paralelo([(_campeao, n) for n in nomes], 3):
+    junto, vale, fora = {}, 0, []
+    for n, x in zip(C := sorted(campeoes()), paralelo([(_campeao, n) for n in C], 4)):
         if isinstance(x, str):
-            print(x)
+            fora.append(f'{n} ({x})')
             continue
         vale += 1
-        print(f'{x[0]}: {x[1]} partes soltas, {len(x[2])} clipes')
         for t, m, _ in x[2]:
             for k, v in m.items():
                 if np.isfinite(v):
                     junto.setdefault(t, {}).setdefault(k, []).append(v)
-    REGUA.write_text(json.dumps({'campeoes': vale, **{t: {k: [round(float(y), 4) for y in np.percentile(v, (10, 50, 90))] for k, v in m.items()} for t, m in junto.items()}}, indent=1))
+    REGUA.write_text(json.dumps({'campeoes': vale, **{t: {k: [float(y) for y in np.percentile(v, (10, 50, 90))] for k, v in m.items()} for t, m in junto.items()}}, indent=1, ensure_ascii=False), encoding='utf8')
+    print(f'{vale} de {len(C)} campeões, {sum(max(map(len, m.values())) for m in junto.values())} clipes' + (f'; sem medida: {", ".join(fora)}' if fora else ''))
     for t, m in junto.items():
         print(f'\n{t}: ' + '  '.join(f'{k} {"/".join(f"{y:.2f}" for y in np.percentile(v, (10, 50, 90)))}' for k, v in m.items()))
 

@@ -27,6 +27,48 @@ FORMA = dict(peito=(.85, .92, .90, .86, .77, .68, .56, .44, .34, .26, .20, .15, 
 MEIA_VOLTA = 1.35           # o atraso em 180° é 1 a 1,8 vez o de 90° (mediana 1,35), não o dobro
 
 
+PROVENIENCIA = dict(versao='virada-1', fonte='estudo viradas', campeoes=33, clipes=104,
+                    amplitude='graus para 90°', forma='fração do pico a cada 1/30 s')
+
+
+def comparar_forma(linhas, parte):
+    """Valida uma curva por parte e lado, deixando cada campeão de fora.
+    Recebe 16 amostras em fase por curva. O sinal é relativo ao próprio pico."""
+    import json
+    base = np.asarray(FORMA[parte])
+    padrao = np.interp(np.linspace(0, 1, 16), np.linspace(0, 1, len(base)), base)
+    padrao /= np.max(np.abs(padrao))
+    por = {}
+    for x in linhas:
+        c = x['curva']
+        y = np.asarray(json.loads(c) if isinstance(c, str) else c, float)
+        if y.shape != (16,) or not np.isfinite(y).all() or not np.any(y):
+            continue
+        por.setdefault(x['ch'], set()).add(tuple(y / y[np.argmax(np.abs(y))]))
+    r = dict(campeoes=len(por), escolha='constante', origem=PROVENIENCIA, parte=parte)
+    if len(por) < 5:
+        return dict(r, motivo='menos de cinco campeões')
+    Y = np.array([np.median(list(v), axis=0) for v in por.values()])
+    fora = np.stack([np.median(np.delete(Y, i, axis=0), axis=0) for i in range(len(Y))])
+    a, b = (float(np.abs(Y - p).mean()) for p in (padrao, fora))
+    r.update(erro_constante=a, erro_contexto=b, unidade='erro absoluto médio em fração do pico')
+    if b + 1e-9 < a:
+        r.update(escolha='contexto', forma_em_fase=np.median(Y, axis=0).tolist())
+    return r
+
+
+def referencia(parte, valor, excluir=None):
+    """Consulta do banco. Nunca altera o gesto padrão ou decide sua amplitude."""
+    from .base import banco
+    if parte not in ('peito', 'raiz', 'ponta') or abs(valor) != 90:
+        raise ValueError('comparação só para peito, raiz ou ponta em ±90°')
+    linhas = banco.consultar("""SELECT DISTINCT ch, curva FROM viradas
+        WHERE motor IN ('TurnAngle','TotalTurnAngle') AND aditivo=1 AND valor=?
+        AND parte LIKE ? AND abs(pico)>3 AND ch<>?""",
+        valor, 'peito' if parte == 'peito' else 'solta:%:' + parte, excluir or '')
+    return dict(comparar_forma(linhas, parte), valor=valor, fonte='viradas/aditivo/v1', excluido=excluir)
+
+
 def _forma(q, t, atraso=0.):
     y = np.array(FORMA[q], float)
     r = np.interp(t - atraso, np.arange(len(y)), y, right=0)

@@ -84,6 +84,13 @@ def teste_wad():
         assert len(w.blocos) == 2 and all(w.ler(k) == x for k, x in arqs.items())
 
 
+def originais_do_jogo():
+    """Projetos sintéticos não têm o grafo BIN do jogo e são exercitados em teste_decisao."""
+    for pasta in sorted(pj.SKINS.glob('*/original')):
+        if not pj.Projeto(pasta.parent).cfg.get('sintetico'):
+            yield pasta
+
+
 def ida_e_volta(proj):
     """Arquivos reais: lê, grava, relê."""
     with tempfile.TemporaryDirectory() as d:
@@ -270,7 +277,7 @@ def teste_entre_quadros_e_novo_pai():
         E.pai = np.array([-1, 0, pai])
         d = entre_quadros(E, *E.para_local(W))
         assert (d[:, 2].max() < 1e-3) == bom
-    for k in sorted(pj.SKINS.glob('*/original')):
+    for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)
         rel = P.rel('principal', 'skl')
         A = Esqueleto(P.orig(rel))
@@ -287,7 +294,7 @@ def teste_calar_efeitos():
     """Tirar partículas de um clipe: só as chaves pedidas, só naquele .anm; o resto dos eventos fica."""
     from forja import grafo
     particula = fm.H('ParticleEventData')
-    for k in sorted(pj.SKINS.glob('*/original')):
+    for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)
         b = fm.ler_bin(P.orig(P.rel('principal', 'bin_anim')))
         eventos = lambda: [x for e in b.entradas for _, c in fm.valor(e, 'mClipDataMap', []) or [] for _, x in fm.valor(c, 'mEventDataMap', []) or []]
@@ -304,7 +311,7 @@ def teste_calar_efeitos():
 def teste_noutro_lugar():
     """A ficha da skin N levada à padrão: nomes trocados, o resto do BIN idêntico, e o jogo acha a ficha e a tabela de efeitos."""
     from forja.empacotar import noutro_lugar
-    for k in sorted(pj.SKINS.glob('*/original')):
+    for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)
         for m in P.modelos():
             rel = P.rel(m, 'bin')
@@ -323,7 +330,7 @@ def teste_noutro_lugar():
 def teste_clipe_sem_arquivo():
     """Grafo que toca .anm ausente do pacote e do jogo tem de ser apontado antes de empacotar."""
     from forja.empacotar import sem_arquivo
-    for k in sorted(pj.SKINS.glob('*/original')):
+    for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)
         rel = P.rel('principal', 'bin_anim')
         arqs = {rel: P.orig(rel).read_bytes()}
@@ -401,7 +408,7 @@ def main():
     for n, f in testes:
         f()
         print('ok  ', n[6:].replace('_', ' '))
-    for d in sorted(pj.SKINS.glob('*/original')):
+    for d in originais_do_jogo():
         ida_e_volta(pj.Projeto(d.parent.name))
         for x in list(d.rglob('*.scb'))[:6]:
             with tempfile.TemporaryDirectory() as t:

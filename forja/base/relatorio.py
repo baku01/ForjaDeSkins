@@ -5,6 +5,8 @@ da categoria (posição entre os campeões, não nota). Estar fora da faixa é u
 """
 import collections
 import json
+import sqlite3
+import tempfile
 import zipfile
 from pathlib import Path
 import numpy as np
@@ -39,24 +41,66 @@ class Camadas:
         return self.riot.ler(k) if x is None else x.read_bytes() if isinstance(x, Path) else x
 
 
+def _catalogo_slots():
+    """O catálogo inclui formas cujo nome difere do WAD. Não baixe o banco para abrir um pacote."""
+    focos = BASE / 'dados/skins_foco.json'
+    slots = {(x['ch'], x['ch'], x['skin']) for x in json.loads(focos.read_text())} if focos.exists() else set()
+    if banco.BANCO.exists():
+        try:
+            slots.update((x['wad'], x['ch'], x['skin']) for x in banco.consultar(
+                'SELECT wad, ch, skin FROM skins JOIN campeoes USING(ch)'))
+        except sqlite3.OperationalError as e:
+            if 'no such table' not in str(e):
+                raise
+    return slots
+
+
+def _pacote(q, slot=None):
+    """Resolve pelo BIN da skin ou do grafo. Uma escolha explícita também aceita pacotes só de textura."""
+    catalogo = _catalogo_slots()
+    escolha = None
+    if slot:
+        ch, _, numero = slot.lower().partition('/')
+        if not ch or not numero.isdecimal():
+            raise SystemExit('use --slot CAMPEAO/ID')
+        escolha = ch, int(numero)
+        catalogo.add((ch, *escolha))
+    with zipfile.ZipFile(q) as z, tempfile.TemporaryDirectory() as pasta:
+        wads, candidatos = {}, []
+        for i, info in enumerate(z.infolist()):
+            if not info.filename.lower().endswith('.wad.client'):
+                continue
+            wad = Path(info.filename).name.split('.')[0].lower()
+            if wad in wads:
+                raise SystemExit(f'WAD duplicado no pacote: {wad}')
+            tmp = Path(pasta) / str(i)
+            tmp.write_bytes(z.read(info))
+            wads[wad] = w = fm.Wad(tmp)
+            catalogo.add((wad, wad, 0))
+            for dono, ch, n in catalogo:
+                if dono == wad and any(fm.hash_caminho(f'data/characters/{ch}/{tipo}/skin{n}.bin') in w.blocos
+                                       for tipo in ('skins', 'animations')):
+                    candidatos.append((wad, ch, n))
+        possiveis = candidatos or [x for x in catalogo if x[0] in wads]
+        opcoes = [x for x in possiveis if x[1:] == escolha] if escolha else candidatos
+        if len(opcoes) != 1:
+            nomes = ', '.join(sorted(f'{ch}/{n}' for _, ch, n in candidatos))
+            raise SystemExit(f'Slot sem correspondência única ({nomes or "sem BIN reconhecido"}). '
+                             'Informe --slot CAMPEAO/ID ou --slot-contra CAMPEAO/ID.')
+        wad, ch, n = opcoes[0]
+        w = wads[wad]
+        return wad, ch, n, {k: w.ler(k) for k in w.blocos}
+
+
 class Fonte:
-    def __init__(self, quem):
+    def __init__(self, quem, slot=None):
         riot = quem.startswith('riot:')
         q = quem.removeprefix('riot:')
         self.quem, self.novos = quem, None
+        if slot and not q.endswith('.fantome'):
+            raise SystemExit('--slot só vale para .fantome')
         if q.endswith('.fantome'):
-            with zipfile.ZipFile(q) as z:
-                n = next(x for x in z.namelist() if x.lower().endswith('.wad.client'))
-                tmp = ex.LOCAL / f'relatorio_{Path(q).stem}.wad.client'
-                tmp.parent.mkdir(parents=True, exist_ok=True)
-                tmp.write_bytes(z.read(n))
-            try:
-                w = fm.Wad(str(tmp))
-                dados = {k: w.ler(k) for k in w.blocos}
-            finally:
-                tmp.unlink(missing_ok=True)
-            wad = Path(n).name.split('.')[0].lower()
-            ch, skin = next(((c, s) for s in range(100) for c in (wad,) if fm.hash_caminho(f'data/characters/{c}/animations/skin{s}.bin') in dados and s), (wad, 0))
+            wad, ch, skin, dados = _pacote(q, slot)
             self._monta(Camadas(wad, dados=dados), ch, skin)
         elif (SKINS / Path(q).name / 'skin.toml').exists():
             p = Projeto(q)
@@ -88,9 +132,14 @@ class Fonte:
                     pass
         meu = [x for _, x in L if x.hash == alvo]
         if not meu:                                                               # a skin usa o grafo de outra
-            r = banco.consultar('SELECT grafo FROM skins WHERE ch=? AND skin=?', ch, skin)
-            n = r[0]['grafo'].split('/') if r and r[0]['grafo'] else (ch, '0')
-            meu = [x for x in fm.Bin(w.ler(f'data/characters/{n[0]}/animations/skin{n[1]}.bin')).entradas if fm.valor(x, 'mClipDataMap')]
+            r = banco.consultar('SELECT grafo FROM skins WHERE ch=? AND skin=?', ch, skin) if banco.BANCO.exists() else []
+            if not r or not r[0]['grafo']:
+                raise SystemExit(f'grafo de {ch}/{skin} indisponível no pacote e no catálogo local')
+            n = r[0]['grafo'].split('/')
+            meu = [x for x in fm.Bin(w.ler(f'data/characters/{n[0]}/animations/skin{n[1]}.bin')).entradas
+                   if fm.valor(x, 'mClipDataMap') and (alvo is None or x.hash == alvo)]
+            if not meu:
+                raise SystemExit(f'grafo de {ch}/{skin} incompatível com o catálogo local')
         self.G = trocas.Graf.do_bin(f'{ch}/{skin}', [x for s, x in L if s == 0 and x.hash != alvo][:1] + meu[:1])
         self._c = {}
 
@@ -107,33 +156,65 @@ class Fonte:
             self._c[f] = dict(nome=f, T=T, R=R, S=S, W=W, fps=1 / c['tique'] if c['tique'] else 30., soma=soma, categoria=c['categoria'], tamanho=len(d))
         return self._c[f]
 
-    def escolher(self, pedidos=()):
-        """clipes pedidos; sem pedido, o primeiro de cada categoria principal"""
-        if pedidos:
-            return [(p, self.clipe(p)) for p in pedidos]
+    def escolher(self, pedidos=(), cobertura=None):
+        """Com cobertura, registre também os clipes indisponíveis e os descartes da seleção automática."""
+        nomes = list(pedidos)
+        if not pedidos:
+            for cat in PEDIDOS:
+                opcoes = self.G.candidatos(cat) if cat in trocas.QUEM else sorted(
+                    n for n, c in self.G.C.items() if c['categoria'] == cat and c['anm'])
+                nomes.extend(opcoes[:3 if cat == 'magia' else 1])
+        if cobertura is not None:
+            cobertura['solicitados'].extend(nomes)
         r, vistos = [], set()
-        for cat in PEDIDOS:
-            for n in (self.G.candidatos(cat) if cat in trocas.QUEM else sorted(n for n, c in self.G.C.items() if c['categoria'] == cat and c['anm']))[:3 if cat == 'magia' else 1]:
-                try:
-                    c = self.clipe(n)
-                except (KeyError, ValueError, SystemExit):
-                    continue
-                if c['nome'] not in vistos and len(c['R']) >= 6:
-                    vistos.add(c['nome'])
-                    r.append((n, c))
+        for n in nomes:
+            try:
+                c = self.clipe(n)
+                if not pedidos and (c['nome'] in vistos or len(c['R']) < 6):
+                    raise ValueError('duplicado' if c['nome'] in vistos else 'menos de seis quadros')
+                vistos.add(c['nome'])
+                r.append((n, c))
+            except FALHAS as e:
+                if cobertura is not None:
+                    _ignorar(cobertura, n, e)
+                elif pedidos:
+                    raise
         return r
 
 
-def _posto(v, p):
-    """valor -> posição (0-100) entre os campeões da Riot, pelos percentis 5..95 guardados; fora deles, 0-5 ou 95-100 conforme a distância"""
+FALHAS = (KeyError, ValueError, IndexError, SystemExit, OSError, ZeroDivisionError)
+
+
+def _ignorar(cobertura, pedido, erro):
+    cobertura['ignorados'].append(dict(pedido=pedido, motivo=f'{type(erro).__name__}: {erro}'))
+
+
+def _posicao(v, p):
+    """Cortes repetidos delimitam posições possíveis. Entre cortes distintos use os vizinhos mais próximos."""
     from .estatistica import P
-    if v is None or p is None:
+    if v is None or p is None or len(p) != len(P) or not np.isfinite(v) or any(x is None or not np.isfinite(x) for x in p):
         return None
     if v < p[0]:
-        return round(5 / (1 + (p[0] - v) / max(p[3] - p[0], 1e-9) * 4), 1)
-    if v > p[-1]:
-        return round(100 - 5 / (1 + (v - p[-1]) / max(p[-1] - p[3], 1e-9) * 4), 1)
-    return round(float(np.interp(v, np.maximum.accumulate(np.array(p, float) + np.arange(len(p)) * 1e-12), P)), 1)
+        posto = 5 / (1 + (p[0] - v) / max(p[3] - p[0], 1e-9) * 4)
+    elif v > p[-1]:
+        posto = 100 - 5 / (1 + (v - p[-1]) / max(p[-1] - p[3], 1e-9) * 4)
+    else:
+        iguais = [i for i, x in zip(P, p) if x == v]
+        if iguais:
+            return dict(centro=(iguais[0] + iguais[-1]) / 2, intervalo=[iguais[0], iguais[-1]], discrimina=bool(p[0] != p[-1]))
+        posto = float(np.interp(v, p, P))
+    posto = round(posto, 1)
+    return dict(centro=posto, intervalo=[posto, posto], discrimina=bool(p[0] != p[-1]))
+
+
+def _posto(v, p):
+    return (_posicao(v, p) or {}).get('centro')
+
+
+def _regua(v, contra, p, aditivo=False):
+    a = _posicao(v, p) if not aditivo else None
+    b = _posicao(contra, p) if not aditivo else None
+    return dict(riot=p, posto=a and a['centro'], posto_contra=b and b['centro'], posicao=a, posicao_contra=b)
 
 
 def _curvas(F, c, ossos=None):
@@ -255,51 +336,66 @@ def mistura(F, a, b, etapa='', saida=None):
                 falta_para_a_pose={k: np.round(falta[:, i], 1).tolist() for k, i in partes.items()}, velocidade={k: np.round(np.r_[v[:1, i], v[:, i]], 1).tolist() for k, i in partes.items()})
 
 
-def dados(quem, clipes=(), contra=None, pares=None):
+def dados(quem, clipes=(), contra=None, pares=None, *, slot=None, slot_contra=None):
     """Tudo que a página mostra, já calculado"""
-    F = Fonte(quem)
-    O = Fonte(contra) if contra else None
+    from .procedencia import conjuntos
+    F = Fonte(quem, slot) if isinstance(quem, str) else quem
+    O = Fonte(contra, slot_contra) if isinstance(contra, str) else contra
+    quem = quem if isinstance(quem, str) else F.quem
+    contra = contra if O is None or isinstance(contra, str) else O.quem
+    cobertura = {k: dict(solicitados=[], processados=[], ignorados=[]) for k in ('clipes', 'comparacoes', 'pares')}
+    clips, comparacoes, transicoes = cobertura.values()
+    fontes, avisos = conjuntos()
     est = json.loads((BASE / 'dados/estatistica.json').read_text()) if (BASE / 'dados/estatistica.json').exists() else {}
     fx = est.get('categorias', {})
     L = []
-    for pedido, c in F.escolher(clipes):
-        a, cad, _ = medir_clipe(F, c)
-        meu, o = _curvas(F, c), None
+    for pedido, c in F.escolher(clipes, clips):
+        try:
+            a, cad, _ = medir_clipe(F, c)
+            meu, o = _curvas(F, c), None
+        except FALHAS as e:
+            _ignorar(clips, pedido, e)
+            continue
+        clips['processados'].append(pedido)
         if O is not None:
+            comparacoes['solicitados'].append(pedido)
             try:
                 x = O.clipe(pedido)
                 o = dict(medidas=medir_clipe(O, x)[0], **_curvas(O, x, meu['calor']['ossos']))
-            except (SystemExit, KeyError, ValueError):
-                pass
+                comparacoes['processados'].append(pedido)
+            except FALHAS as e:
+                _ignorar(comparacoes, pedido, e)
         f = fx.get(c['categoria'], {}).get('medidas', {})
         nat = est.get('natural', {}).get(c['categoria'], {})                       # só quando há grupos de verdade (na corrida: comum, saltadora, deslizante)
         g = next((g for g in nat['grupos'] if F.ch in g['campeoes']), None) if nat.get('existe') else None
         if g and (len(g['campeoes']) < 8 or c['soma']):
             g = None
-        L.append(dict(pedido=pedido, clipe=c['nome'], categoria=c['categoria'], aditivo=bool(c['soma']), medidas={k: dict(valor=v, riot=f[k]['p'] if k in f else None, posto=_posto(v, f[k]['p']) if k in f and not c['soma'] else None, contra=(q := (o or {}).get('medidas', {}).get(k)), posto_contra=_posto(q, f[k]['p']) if k in f and not c['soma'] else None) for k, v in a.items() if v is not None},
+        L.append(dict(pedido=pedido, clipe=c['nome'], categoria=c['categoria'], aditivo=bool(c['soma']), medidas={k: dict(valor=v, contra=(q := (o or {}).get('medidas', {}).get(k)), **_regua(v, q, f.get(k, {}).get('p'), c['soma'])) for k, v in a.items() if v is not None},
                       tipo=dict(campeao=F.ch, n=len(g['campeoes']), de=len(nat['grupos']), exemplos=[x for x in g['campeoes'] if x != F.ch][:4]) if g else None,
                       cadeias=cad, curvas=meu, contra={k: v for k, v in o.items() if k != 'medidas'} if o else None, alinhamento=alinhar(meu, o) if o and o.get('caminho') else None))
         for k, m in L[-1]['medidas'].items() if g else ():
             if k in g['medidas']:
                 q = g['medidas'][k]
-                m['tipo'] = dict(riot=q, posto=_posto(m['valor'], q), posto_contra=_posto(m['contra'], q))
+                m['tipo'] = _regua(m['valor'], m['contra'], q)
     nomes = {c['categoria']: c['pedido'] for c in reversed(L)}
     if pares is None:
         pares = [(nomes[a], nomes[b]) for a, b in (t.split('>') for t in ('parado>corre', 'corre>parado', 'parado>ataque', 'ataque>corre', 'corre>ataque', 'corre>magia', 'magia>corre')) if a in nomes and b in nomes]
     T = []
     for a, b in pares:
         try:
+            transicoes['solicitados'].append([a, b])
             T += misturas(F, a, b)
-        except (KeyError, ValueError, IndexError):
-            continue
+            transicoes['processados'].append([a, b])
+        except FALHAS as e:
+            _ignorar(transicoes, [a, b], e)
     V = []
     for n, c in F.G.C.items():
         k = (c['motor'] or '').replace('ParametricUpdater', '')
         if k in direcao.VIRA + direcao.RUMO + direcao.OLHA:
             V += direcao._clipe(F.m, F.w, F.G, n, c, {})
     U = {k: d for k, d in dicionario.MEDIDAS.items() if any(k in l['medidas'] for l in L)}
-    return dict(quem=quem, contra=contra, campeao=F.ch, skin=F.skin, altura_m=round(F.m['alt'], 3), ossos=len(F.m['E']), clipes=L, trocas=T, viradas=[dict(v, curva=json.loads(v['curva'])) for v in V if v['mexe']], temas=TEMAS, dicionario=U,
-                notas=['Posição: 50 = o campeão do meio da Riot na mesma categoria. Não é nota de qualidade.', 'Origem de cada medida (extraída, calculada, estimada) no dicionário.', 'Mistura simulada: peso linear, giro pelo caminho curto, 0,2 s quando a tabela não diz (comunidade; o jogo não foi instrumentado).', 'Física em tempo real (molas, pano, olhar procedural) não aparece aqui.'])
+    return dict(cobertura=cobertura, conjuntos=fontes, avisos=avisos, quem=quem, contra=contra, campeao=F.ch, skin=F.skin, altura_m=round(F.m['alt'], 3), ossos=len(F.m['E']), clipes=L, trocas=T, viradas=[dict(v, curva=json.loads(v['curva'])) for v in V if v['mexe']], temas=TEMAS, dicionario=U,
+                notas=['Posição aproximada, centro do intervalo em empates. Faixa constante não discrimina. 50 = o campeão do meio da Riot na mesma categoria. Não é nota de qualidade.', 'Origem de cada medida (extraída, calculada, estimada) no dicionário.', 'Mistura simulada: peso linear, giro pelo caminho curto, 0,2 s quando a tabela não diz (comunidade; o jogo não foi instrumentado).', 'Física em tempo real (molas, pano, olhar procedural) não aparece aqui.'])
 
 
 def quadros(quem, clipe, destino):
@@ -319,8 +415,8 @@ def quadros(quem, clipe, destino):
     return len(X) * len(E)
 
 
-def gravar(quem, clipes=(), contra=None, saida=None, pares=None):
-    d = dados(quem, clipes, contra, pares)
+def gravar(quem, clipes=(), contra=None, saida=None, pares=None, *, slot=None, slot_contra=None):
+    d = dados(quem, clipes, contra, pares, slot=slot, slot_contra=slot_contra)
     p = Path(saida) if saida else BASE / 'exemplos' / (quem.replace(':', '_').replace('/', '_').removesuffix('.fantome').split('/')[-1] + '.html')
     p.parent.mkdir(parents=True, exist_ok=True)
     t = json.dumps(d, ensure_ascii=False, separators=(',', ':'), default=float)

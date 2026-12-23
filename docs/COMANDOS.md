@@ -4,6 +4,7 @@
 
 | Comando | Para quê |
 |---|---|
+| `./f decidir --help` | [Diagnóstico, edição em cópias e preferências](DECISAO.md) |
 | `./preparar.sh` | depois de clonar: ambiente, núcleo Rust, testes |
 | `./f diagnostico` | jogo, Blender, disco |
 | `./f iniciar NOME --campeao annie --skin 0` | cria o projeto |

@@ -5,14 +5,27 @@ arrays. Tudo em coordenadas do JOGO: metros e Z para cima ficam em `forja.esquel
 """
 from __future__ import annotations
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 import numpy as np
-try:
-    from . import forja_nucleo as nu
-except ImportError as e:
-    raise SystemExit(f'núcleo Rust não compilado ({e}). Rode ./preparar.sh') from e
 
-Campo = nu.Campo
+
+@cache
+def _nucleo():
+    """Só exige a extensão ao operar um formato ou acessar uma primitiva nativa."""
+    try:
+        from . import forja_nucleo
+    except ImportError as e:
+        raise SystemExit(f'núcleo Rust não compilado ({e}). Rode ./preparar.sh') from e
+    return forja_nucleo
+
+
+def __getattr__(nome):
+    if nome == 'nu':
+        return _nucleo()
+    if nome == 'Campo':
+        return _nucleo().Campo
+    raise AttributeError(nome)
 
 
 def _gravar(caminho, dados):
@@ -43,7 +56,7 @@ def ler_skn(caminho):
             ossos[d[x] & 127] = np.frombuffer(d, '<u2', d[x + 1], x + 2)
             x += 2 + 2 * d[x + 1]
         d = d[:o] + d[fim:]
-    subs, flags, tipo, tam, idx, v, cauda = nu.skn_ler(d)
+    subs, flags, tipo, tam, idx, v, cauda = _nucleo().skn_ler(d)
     idx, v = np.frombuffer(idx, '<u2').copy(), np.frombuffer(v, VERTICE[tam]).copy()
     if flags & 2:
         idx = idx.astype('<u4')
@@ -72,7 +85,7 @@ def gravar_skn(caminho, subs, idx, v, flags=0, tipo=0, cauda=b'\0' * 12):
     if flags & 2:                                                                 # devolve a contagem que o arquivo tinha
         for _, v0, _, i0, ni in subs:
             idx[i0:i0 + ni] -= v0
-    _gravar(caminho, nu.skn_gravar([(n, *map(int, f)) for n, *f in subs], flags, tipo, v.dtype.itemsize,
+    _gravar(caminho, _nucleo().skn_gravar([(n, *map(int, f)) for n, *f in subs], flags, tipo, v.dtype.itemsize,
                                    idx.astype('<u2').tobytes(), v.tobytes(), cauda))
 
 
@@ -98,7 +111,7 @@ class Skl:
 
 
 def ler_skl(caminho):
-    o, i = nu.skl_ler(caminho if isinstance(caminho, bytes) else Path(caminho).read_bytes())
+    o, i = _nucleo().skl_ler(caminho if isinstance(caminho, bytes) else Path(caminho).read_bytes())
     return Skl([Osso(n, p, h, np.array(l), np.array(v)) for n, p, h, l, v in o], np.array(i, int))
 
 
@@ -129,7 +142,7 @@ def acrescentar_ossos(origem, destino, novos, liberar=()):
         G.append(np.asarray(M, float))
         x = [np.concatenate([(d := decompor(m))[0], d[2], d[1]]).tolist() for m in (np.linalg.inv(G[pai]) @ G[-1], np.linalg.inv(G[-1]))]
         r.append((nome, pai, *x))
-    _gravar(destino, nu.skl_acrescentar(raw, r, [int(x) for x in liberar]))
+    _gravar(destino, _nucleo().skl_acrescentar(raw, r, [int(x) for x in liberar]))
     return ler_skl(destino)
 
 
@@ -162,7 +175,7 @@ def ler_anm(caminho, sk, reta=False):
 
     Clipe comprimido guarda poucas chaves, e o jogo as liga por Catmull-Rom (LeagueToolkit, `CurveSampler`). `reta=True` liga por reta, como a ferramenta fazia: só para medir o erro."""
     d = caminho if isinstance(caminho, bytes) else Path(caminho).read_bytes()
-    n, fps, t, r, s, tem = nu.anm_ler(d, [(o.hash, o.local.tolist()) for o in sk.ossos], reta)
+    n, fps, t, r, s, tem = _nucleo().anm_ler(d, [(o.hash, o.local.tolist()) for o in sk.ossos], reta)
     f = lambda b, c: np.frombuffer(b, '<f4').reshape(n, len(sk.ossos), c).astype(float)
     return f(t, 3), f(r, 4), f(s, 3), fps, np.array(tem)
 
@@ -170,7 +183,7 @@ def ler_anm(caminho, sk, reta=False):
 def chaves_anm(caminho):
     """Chaves cruas de um ANM comprimido -> dict(versao, marcas, s, fps, erros, hashes, osso, tipo (0 R, 1 T, 2 S), t em segundos) ou None (clipe denso: um valor por quadro)."""
     d = caminho if isinstance(caminho, bytes) else Path(caminho).read_bytes()
-    k = nu.anm_chaves(d)
+    k = _nucleo().anm_chaves(d)
     if k is None:
         return None
     return dict(zip(('versao', 'marcas', 's', 'fps', 'erros', 'hashes', 'osso', 'tipo', 't'), (*k[:6], *(np.frombuffer(x, 'u1') if isinstance(x, bytes) else np.array(x) for x in k[6:]))))
@@ -181,13 +194,13 @@ def gravar_anm(caminho, T, R, S, sk, fps=30.):
     if R.shape[1] != len(sk.ossos):
         raise ValueError(f'{R.shape[1]} ossos na animação, {len(sk.ossos)} no SKL')
     b = lambda a: np.asarray(a).astype('<f4').tobytes()
-    _gravar(caminho, nu.anm_gravar(len(R), fps, [o.hash for o in sk.ossos], b(T), b(R), b(S)))
+    _gravar(caminho, _nucleo().anm_gravar(len(R), fps, [o.hash for o in sk.ossos], b(T), b(R), b(S)))
 
 
 # ------------------------------------------------------------------ TEX
 def ler_tex(caminho):
     """-> uint8 (h, w, 3) quando não há alfa no formato, senão (h, w, 4)."""
-    w, h, cod, d = nu.tex_ler(Path(caminho).read_bytes())
+    w, h, cod, d = _nucleo().tex_ler(Path(caminho).read_bytes())
     a = np.frombuffer(d, np.uint8).reshape(h, w, 4).copy()
     return a[..., :3] if cod in (10, 11) else a
 
@@ -197,7 +210,7 @@ def gravar_tex(caminho, img, modelo):
     a = np.uint8(np.clip(np.rint(np.asarray(img, float)), 0, 255))
     if a.shape[2] == 3:
         a = np.dstack([a, np.full(a.shape[:2], 255, np.uint8)])
-    _gravar(caminho, nu.tex_gravar(a.tobytes(), a.shape[1], a.shape[0], Path(modelo).read_bytes()))
+    _gravar(caminho, _nucleo().tex_gravar(a.tobytes(), a.shape[1], a.shape[0], Path(modelo).read_bytes()))
 
 
 # ------------------------------------------------------------------ WAD
@@ -253,13 +266,13 @@ class Wad:
         with open(caminho, 'rb') as f:
             cab = f.read(272)
             cab += f.read(32 * int.from_bytes(cab[268:272], 'little'))
-        self.blocos = {b[0]: b for b in nu.wad_indice(cab)}
+        self.blocos = {b[0]: b for b in _nucleo().wad_indice(cab)}
 
     def ler(self, chave):
         b = self.blocos[chave if isinstance(chave, int) else hash_caminho(chave)]
         with open(self.caminho, 'rb') as f:
             f.seek(b[1])
-            return nu.wad_abrir(b, f.read(b[2]))
+            return _nucleo().wad_abrir(b, f.read(b[2]))
 
 
 def hash_caminho(p):
@@ -270,12 +283,12 @@ def hash_caminho(p):
             return int(base, 16)
         except ValueError:
             pass
-    return nu.hash_caminho(p)
+    return _nucleo().hash_caminho(p)
 
 
 def montar_wad(arquivos):
     """{caminho interno: bytes} -> bytes do WAD."""
-    return nu.wad_montar([(hash_caminho(p), d) for p, d in arquivos.items()])
+    return _nucleo().wad_montar([(hash_caminho(p), d) for p, d in arquivos.items()])
 
 
 # ------------------------------------------------------------------ BIN
@@ -288,11 +301,11 @@ class Entrada:
 
 class Bin:
     def __init__(self, dados):
-        self.versao, self.links, e, self.cauda = nu.bin_ler(dados)
+        self.versao, self.links, e, self.cauda = _nucleo().bin_ler(dados)
         self.entradas = [Entrada(*x) for x in e]
 
     def bytes(self):
-        return nu.bin_gravar(self.versao, self.links, [(e.hash, e.classe, e.dado) for e in self.entradas], self.cauda)
+        return _nucleo().bin_gravar(self.versao, self.links, [(e.hash, e.classe, e.dado) for e in self.entradas], self.cauda)
 
 
 def ler_bin(caminho):
@@ -308,7 +321,8 @@ def gravar_bin(caminho, b):
     _gravar(caminho, b.bytes())
 
 
-H = nu.fnv1a
+def H(nome):
+    return _nucleo().fnv1a(nome)
 
 
 def campo(o, nome):
@@ -328,5 +342,5 @@ def percorrer(o):
     d = o.dado
     for x in d if isinstance(d, list) else (d,):
         for y in x if isinstance(x, tuple) else (x,):
-            if isinstance(y, Campo):
+            if isinstance(y, _nucleo().Campo):
                 yield from percorrer(y)

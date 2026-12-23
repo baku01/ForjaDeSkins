@@ -5,6 +5,8 @@ Refaz com `./f base percepcao`; dados em `dados/percepcao.json` e `dados/pesos.j
 
 ## Teste 1: estragar de propósito
 
+**Revisão de 23/12/2026.** A tabela abaixo preserva o levantamento histórico, cuja normalização usava também os originais dos campeões reservados. A [nova avaliação por campeão](../docs/audit_medidas.md) separa a normalização por dobra e obteve AUC média de 0,784 em 2.649 casos, incluindo os 247 originais. Use os intervalos por defeito dessa avaliação.
+
 Pegamos 247 clipes de 70 campeões e estragamos cada um de onze jeitos, quando o defeito cabia: emenda ruim só em clipe que repete (109), "uma reta" só onde havia atraso para tirar (103), parte solta só em quem tem (214). São 2.649 clipes estragados. Uma régua simples (regressão logística) tentou separar o clipe da Riot do estragado, sempre em **campeões que ela não viu**. O número é a área sob a curva (AUC): sorteados um clipe da Riot e um estragado, em quantos % das vezes a régua põe o estragado do lado certo. 50 % é chute; 100 % é perfeito. **Não é taxa de acerto.**
 
 | Defeito | AUC | Medida que mais denuncia sozinha |

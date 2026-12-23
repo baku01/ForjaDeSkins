@@ -16,8 +16,6 @@ from .formatos import campo, percorrer, valor
 # campo ausente = valor de fábrica; a Riot o usa com faíscas de fundo preto sem alfa, então se comporta como luz
 MISTURA = {None: 'padrão', 0: 'padrão', 1: 'alfa', 2: 'mult', 3: 'alfa+', 4: 'soma', 5: 'subtrai'}
 TEXTURAS = ('texture', 'particleColorTexture', 'erosionMapName', 'textureMult', 'paletteTexture', 'normalMapTexture', 'mSimpleMeshName', 'mMeshName', 'meshName')
-CONTRA = ('aatrox/0 aatrox/7 yasuo/9 yasuo/18 yone/0 yone/10 kayn/0 kayn/2 pyke/0 pyke/9 khazix/0 khazix/11 velkoz/0 belveth/0 kaisa/0 kaisa/14 '
-          'reksai/0 nocturne/0 talon/0 talon/12 akali/9 rengar/0 viego/0 naafiri/0').split()
 
 
 def _val(e, nome):
@@ -167,6 +165,15 @@ def _riot(alvo):
         shutil.rmtree(d, ignore_errors=True)
 
 
+ORDEM = ('ataque', 'passiva', 'Q', 'W', 'E', 'R', 'emote', 'outro', 'todas')
+
+
+def _padrao(nome):
+    """Construção da skin padrão de um campeão, para a régua"""
+    x = _riot(nome + '/0')
+    return x if isinstance(x, str) else {**{k: v for k, v in x[0].items()}, **{' · '.join(k): v for k, v in x[1].items()}}
+
+
 def _tabela(junto, nossa):
     print(f'\n{"":34s}{"10 %":>9s}{"metade":>9s}{"90 %":>9s}{"nossa":>9s}')
     for k, v in junto.items():
@@ -176,7 +183,16 @@ def _tabela(junto, nossa):
 
 
 def contra(nomes, minhas):
+    """Sem nomes: a régua guardada, com a skin padrão dos 173 campeões. Com nomes (kaisa/14): só essas, lidas do jogo."""
+    from . import regua
     from .projeto import paralelo
+    if not nomes:
+        J = regua.junta(regua.ler('construcao'))
+        ficha = {k: v for k, v in J.items() if ' · ' not in k}
+        print(f'\n{len(regua.ler("construcao"))} campeões da Riot, skin padrão')
+        _tabela(ficha, minhas[0])
+        L = {tuple(k.split(' · ')): v for k, v in J.items() if ' · ' in k}
+        return _tabela(dict(sorted(L.items(), key=lambda x: (ORDEM.index(x[0][0]), x[0][1]))), minhas[1])
     S, M, n = {}, {}, 0
     for x in paralelo([(_riot, a) for a in nomes], 4):
         if isinstance(x, str):
@@ -188,8 +204,7 @@ def contra(nomes, minhas):
                 onde.setdefault(k, []).extend(v if isinstance(v, list) else [v])
     print(f'\n{n} skins da Riot')
     _tabela(S, minhas[0])
-    ordem = ('ataque', 'passiva', 'Q', 'W', 'E', 'R', 'emote', 'outro', 'todas')
-    _tabela(dict(sorted(M.items(), key=lambda x: (ordem.index(x[0][0]), x[0][1]))), minhas[1])
+    _tabela(dict(sorted(M.items(), key=lambda x: (ORDEM.index(x[0][0]), x[0][1]))), minhas[1])
 
 
 def bins(proj, original=False, modelo='principal'):
@@ -233,8 +248,11 @@ def inventario(proj, a):
     ficha = skin(B[0][1], fm.ler_skn(proj.novo(proj.rel(a.modelo, 'skn'))), fm.ler_skl(proj.novo(proj.rel(a.modelo, 'skl'))), fm.ler_bin(proj.novo(proj.rel(a.modelo, 'bin_anim'))))
     antes = skin(O[B[0][0]], fm.ler_skn(proj.orig(proj.rel(a.modelo, 'skn'))), fm.ler_skl(proj.orig(proj.rel(a.modelo, 'skl'))), fm.ler_bin(proj.orig(proj.rel(a.modelo, 'bin_anim'))))
     ficha['sistemas de efeito'] = antes['sistemas de efeito'] = len(F)
-    if a.contra is not None:
-        return contra(a.contra or CONTRA, ({k: [v] for k, v in ficha.items()}, medidas(F)))
+    if a.regua:
+        from . import regua
+        regua.refazer('construcao', _padrao)
+    if a.contra is not None or a.regua:
+        return contra(a.contra, ({k: [v] for k, v in ficha.items()}, medidas(F)))
     usos = {}
     for s, em in F.items():
         for e in em:

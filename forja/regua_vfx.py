@@ -18,8 +18,14 @@ from .formatos import H, valor
 from .previa_vfx import CHAO, Previa
 
 MEDIDAS = ('massa', 'risco', 'muda', 'escuro', 'pico', 'cai', 'area')
-# 118 impactos de 12 campeões (zed kaisa belveth velkoz aatrox pyke illaoi evelynn nocturne khazix viego briar), 23/12/2026
-RIOT = dict(massa=(0.486, 0.681, 0.801), risco=(0.019, 0.059, 0.147), muda=(0.052, 0.351, 0.629), escuro=(0.0, 0.05, 0.77), pico=(0.021, 0.106, 0.487), cai=(0.0, 0.234, 0.937), area=(0.025, 0.072, 0.321))      # p10, p50, p90
+
+
+def riot():
+    """{medida: (p10, p50, p90)} de todos os impactos da skin padrão de todos os campeões (`regua_impacto.json`)"""
+    from . import regua
+    return {k: np.percentile([m[k] for c in regua.ler('impacto').values() for m in c.values()], (10, 50, 90)).tolist() for k in MEDIDAS}
+
+
 IMPACTO = r'_(ba|aa|q|w|e|r)\d*_.*(tar|hit|imp|cas|pop|kill|explo|burst|swipe|slash)'
 FORA = r'indic|range|warn|trail|mis(?!s)|buf|idle|sound|child|glow|shield|ready|tell|telegraph|self_loop'
 
@@ -106,7 +112,7 @@ def medir(v, nome, px=150):
                 pico=float(ts[A.argmax()] / ts[-1]), cai=float(np.interp(.6 * ts[-1], ts, A) / A.max()), area=float(A.max()))
 
 
-def do_campeao(nome, skin=0, w=None, extra=(), quantos=10):
+def do_campeao(nome, skin=0, w=None, extra=(), quantos=None):
     """-> (nome, {sistema: medidas}) dos impactos e golpes de um campeão instalado (ou de um mod: w)."""
     from . import estudo as e
     d = tempfile.mkdtemp(prefix='regua_vfx_')
@@ -121,7 +127,7 @@ def do_campeao(nome, skin=0, w=None, extra=(), quantos=10):
                 pass
         v, r = DoWad(w, B, d), {}
         for s in sorted(v.S):
-            if len(r) >= quantos:
+            if quantos and len(r) >= quantos:
                 break
             if s and re.search(IMPACTO, s.lower()) and not re.search(FORA, s.lower()):
                 m = medir(v, s)
@@ -134,12 +140,21 @@ def do_campeao(nome, skin=0, w=None, extra=(), quantos=10):
         shutil.rmtree(d, ignore_errors=True)
 
 
+def _padrao(nome):
+    """Impactos da skin padrão de um campeão, para a régua: {efeito: medidas}"""
+    r = do_campeao(nome)[1]
+    return r.get('erro') or {s: {k: round(v, 4) for k, v in m.items()} for s, m in r.items()} or 'nenhum impacto com nome conhecido'
+
+
 def _um(proj, nome):
     return nome, medir(Previa(proj), nome)
 
 
 def contra_a_riot(proj, v, nomes):
+    from . import regua
     from .projeto import paralelo
+    RIOT, C = riot(), regua.ler('impacto')
+    print(f'régua: {sum(map(len, C.values()))} impactos de {len(C)} campeões')
     print(f'{"efeito":36}' + ''.join(f'{m:>9}' for m in MEDIDAS))
     for i, q in enumerate(('p10', 'p50', 'p90')):
         print(f'{"Riot " + q:36}' + ''.join(f'{RIOT[m][i]:8.2f} ' for m in MEDIDAS))

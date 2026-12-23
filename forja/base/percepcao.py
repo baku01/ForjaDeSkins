@@ -132,6 +132,85 @@ def _logistica(X, y, l2=3., voltas=60):
     return w
 
 
+def _normalizar(X, cat, orig, treino):
+    """Estima centro, escala e disponibilidade só nos originais de treino."""
+    Z = np.zeros_like(X, dtype=float)
+    for c in CATS:
+        i = cat == c
+        ref = X[i & orig & treino]
+        for j in range(X.shape[1]):
+            v = ref[np.isfinite(ref[:, j]), j]
+            if len(v) >= 10:
+                esc = max(np.subtract(*np.percentile(v, (75, 25))) / 1.35, 1e-9)
+                Z[i, j] = np.where(np.isfinite(X[i, j]), np.clip((X[i, j] - np.median(v)) / esc, -8, 8), 0)
+    return Z
+
+
+def _intervalos(nota, ch, dfe, defeitos, repeticoes=500):
+    """Bootstrap por campeão das notas já reservadas. Cada sorteio leva todos os seus clipes."""
+    g = np.random.default_rng(14)
+    blocos = [np.flatnonzero(ch == c) for c in np.unique(ch)]
+    valores = {d: [] for d in defeitos}
+    for _ in range(repeticoes):
+        i = np.concatenate([blocos[j] for j in g.integers(len(blocos), size=len(blocos))])
+        bom = nota[i[dfe[i] == 'nada']]
+        for d in defeitos:
+            ruim = nota[i[dfe[i] == d]]
+            if len(bom) and len(ruim):
+                valores[d].append(auc(bom, ruim))
+    return {d: np.percentile(v, (2.5, 97.5)).round(3).tolist() for d, v in valores.items() if v}
+
+
+def _avaliar(X, cat, dfe, ch, med):
+    grupos = np.array([hash_estavel(c) % 5 for c in ch])
+    orig = dfe == 'nada'
+    Z, nota, anterior = np.zeros_like(X), np.zeros(len(X)), np.zeros(len(X))
+    # Só para medir a diferença frente ao procedimento antigo. Nunca alimenta a decisão.
+    global_ = _normalizar(X, cat, orig, np.ones(len(X), bool))
+    F0 = np.c_[np.abs(global_), global_] / 3
+    dobras = []
+    for k in np.unique(grupos):
+        t = grupos != k
+        if not t.any() or len(np.unique(orig[t])) != 2:
+            raise ValueError('treino insuficiente para reservar campeões')
+        z = _normalizar(X, cat, orig, t)
+        Z[~t] = z[~t]
+        F = np.c_[np.abs(z), z] / 3
+        y = (~orig[t]).astype(float)
+        w = _logistica(F[t], y)
+        nota[~t] = F[~t] @ w[:-1] + w[-1]
+        dobras.append((~t, F[~t], w))
+        w0 = _logistica(F0[t], y)
+        anterior[~t] = F0[~t] @ w0[:-1] + w0[-1]
+
+    defeitos = [d for d in DEFEITOS if (dfe == d).sum() >= 20]
+    if not defeitos:
+        raise ValueError('nenhum defeito com 20 exemplos')
+    def acertos(n):
+        return {d: auc(n[orig], n[dfe == d]) for d in defeitos}
+
+    conj = acertos(nota)
+    base = float(np.mean(list(conj.values())))
+    g, cai = np.random.default_rng(1), {}
+    # Permuta em cada validação separadamente. As colunas escolhidas só dependem do treino local.
+    permutadas = np.tile(nota, (len(med), 1))
+    for i, F, w in dobras:
+        peso = np.abs(w[:len(med)]) + np.abs(w[len(med):-1])
+        for j in np.argsort(-peso)[:60]:
+            col = [j, j + len(med)]
+            efeito = F[:, col] @ w[col]
+            permutadas[j, i] += g.permutation(efeito) - efeito
+    for j, n in enumerate(permutadas):
+        cai[med[j]] = base - np.mean(list(acertos(n).values()))
+    tot = sum(max(v, 0) for v in cai.values()) or 1
+    peso = {k: round(float(v / tot), 4) for k, v in sorted(cai.items(), key=lambda x: -x[1]) if v > 0}
+    auditoria = dict(metodo='treino_por_campeao_v2', dobras=len(dobras),
+                     ic95_por_campeao=_intervalos(nota, ch, dfe, defeitos),
+                     anterior_com_vazamento={d: round(v, 3) for d, v in acertos(anterior).items()},
+                     acerto_por_defeito={d: round(v, 3) for d, v in conj.items()}, acerto_medio=round(base, 3))
+    return Z, auditoria, peso
+
+
 def estrago(n_campeoes=70, processos=4):
     from ..projeto import paralelo
     q = banco.consultar(f"""SELECT x.conteudo, x.anm, x.categoria, x.fps, x.ch, x.skl, k.wad, s.skn, x.n FROM medidas x JOIN campeoes k ON k.ch=x.ch JOIN skins s ON s.ch=x.ch AND s.skin=0 AND s.skl=x.skl
@@ -144,53 +223,19 @@ def estrago(n_campeoes=70, processos=4):
     med = [m for m in st.MEDIDAS + [f'cadeia_{q}' for q in ('ponta_vel', 'giro_ponta', 'propria', 'onda', 'forma', 'congela')]]
     X = np.array([[np.nan if l.get(k) is None else float(l[k]) for k in med] for l in L], float)
     cat, dfe, ch = (np.array([l[k] for l in L]) for k in ('categoria', 'defeito', 'ch'))
-    # cada medida vira posto dentro da categoria, contra os clipes INTEIROS; o que conta é a distância do meio (fora da faixa para qualquer lado)
-    Z = np.zeros_like(X)
-    for c in CATS:
-        i = cat == c
-        ref = X[i & (dfe == 'nada')]
-        for j in range(X.shape[1]):
-            v = np.sort(ref[np.isfinite(ref[:, j]), j])
-            if len(v) >= 10:
-                esc = max(np.subtract(*np.percentile(v, (75, 25))) / 1.35, 1e-9)
-                Z[i, j] = np.where(np.isfinite(X[i, j]), np.clip((X[i, j] - np.median(v)) / esc, -8, 8), 0)
-    A = np.abs(Z)
-    sozinha, conj = {}, {}
-    pares = {(l['conteudo'], l['defeito']): i for i, l in enumerate(L)}
+    Z, auditoria, peso = _avaliar(X, cat, dfe, ch, med)
+    sozinha = {}
+    pares = {(l['ch'], l['conteudo'], l['defeito']): i for i, l in enumerate(L)}
     for d in DEFEITOS:
         i = dfe == d
         if i.sum() < 20:
             continue
         s = [(max(auc(Z[dfe == 'nada', j], Z[i, j]), auc(-Z[dfe == 'nada', j], -Z[i, j])), j) for j in range(len(med))]
-        P = [(k, pares[l['conteudo'], 'nada']) for k, l in enumerate(L) if l['defeito'] == d and (l['conteudo'], 'nada') in pares]
+        P = [(k, pares[l['ch'], l['conteudo'], 'nada']) for k, l in enumerate(L) if l['defeito'] == d and (l['ch'], l['conteudo'], 'nada') in pares]
         par = [(np.mean([np.sign(Z[a, j] - Z[b, j]) for a, b in P]), j) for j in range(len(med))]
         sozinha[d] = dict(clipes=int(i.sum()), sem_referencia=[[med[j], round(v, 3)] for v, j in sorted(s, reverse=True)[:6]], contra_o_proprio_original=[[med[j], round(abs(v), 3), 'sobe' if v > 0 else 'desce'] for v, j in sorted(par, key=lambda x: -abs(x[0]))[:6]])
-    # todos os defeitos juntos, com campeões de fora
-    grupos = np.array([hash_estavel(c) % 5 for c in ch])
-    F = np.c_[A, Z]
-    nota = np.zeros(len(L))
-    for k in range(5):
-        t = grupos != k
-        w = _logistica(F[t] / 3, (dfe[t] != 'nada').astype(float))
-        nota[~t] = F[~t] / 3 @ w[:-1] + w[-1]
-    conj = {d: round(auc(nota[dfe == 'nada'], nota[dfe == d]), 3) for d in DEFEITOS if (dfe == d).sum() >= 20}
-    w = _logistica(F / 3, (dfe != 'nada').astype(float))[:-1]
-    peso = np.abs(w[:len(med)]) + np.abs(w[len(med):])
-    # importância honesta: quanto a nota cai quando a medida é embaralhada
-    base = np.mean(list(conj.values()))
-    g, cai = np.random.default_rng(1), {}
-    W = {k: _logistica(F[grupos != k] / 3, (dfe[grupos != k] != 'nada').astype(float)) for k in range(5)}
-    for j in np.argsort(-peso)[:60]:
-        n2 = np.zeros(len(L))
-        F2 = F.copy()
-        o = g.permutation(len(F))
-        F2[:, [j, j + len(med)]] = F[o][:, [j, j + len(med)]]
-        for k in range(5):
-            i = grupos == k
-            n2[i] = F2[i] / 3 @ W[k][:-1] + W[k][-1]
-        cai[med[j]] = base - np.mean([auc(n2[dfe == 'nada'], n2[dfe == d]) for d in conj])
-    tot = sum(max(v, 0) for v in cai.values()) or 1
-    return dict(campeoes=len(quais), clipes=int((dfe == 'nada').sum()), casos=len(L), acerto_por_defeito=conj, acerto_medio=round(float(base), 3), por_defeito=sozinha), {k: round(max(v, 0) / tot, 4) for k, v in sorted(cai.items(), key=lambda x: -x[1]) if v > 0}
+    return dict(campeoes=len(set(ch)), clipes=int((dfe == 'nada').sum()), casos=len(L),
+                por_defeito=sozinha, **auditoria), peso
 
 
 def hash_estavel(s):

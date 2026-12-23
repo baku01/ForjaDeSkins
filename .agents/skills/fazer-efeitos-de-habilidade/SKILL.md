@@ -5,6 +5,9 @@ description: "Cria e corrige efeitos visuais: partículas de Q, W, E, R, ataque,
 
 # Efeitos
 
+**Consulta antes da edição** — Se mudar cor, compare paleta do corpo e VFX em `./f cor NOME` e na cena do clipe. Verifique o momento de impacto e não confunda cor de emissor com iluminação renderizada. Fluxo comum em `docs/DECISAO.md`.
+
+
 Recolorir não é efeito novo. Vestir as camadas da Riot com forma nova (`fo.vestir`, mesma massa e mesmo histograma) **ainda parece a Riot**. Habilidade, ataque, passiva, clone e morte se escrevem **do zero** (`references/construcao.md`).
 `vestir` fica só para camada miúda de apoio (clarão, faísca, erosão). **Toda** textura de efeito ganha desenho da skin: habilidade, ataque, passiva, clone, morte, chamado, emotes.
 

@@ -5,6 +5,9 @@ description: "Caça defeito pequeno em TODOS os clipes: mão dentro da coxa, lí
 
 # Procure o defeito, não a confirmação
 
+**Consulta antes da edição** — Cruze os intervalos do diagnóstico com chão, contatos, continuidade e eventos no arquivo reaberto. Ausência de pares de colisão deixa a cobertura incompleta. Fluxo comum em `docs/DECISAO.md`.
+
+
 O usuário vê o detalhe em um segundo; olhar três quadros bonitos não prova nada. **Parta do princípio de que há defeito** e prove o contrário.
 
 ## Volta obrigatória
