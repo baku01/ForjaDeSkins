@@ -218,7 +218,20 @@ consultar qualquer clipe: `./f base ver garen Run:0,4,8`.
 ### Manual
 
 Quinze capítulos com desenhos, de "o que é um osso" a um ataque completo:
-[comece aqui](docs/manual/README.md). As figuras com modelos do jogo você gera na sua máquina.
+[comece aqui](docs/manual/README.md). Oito dos 43 desenhos:
+
+| **As quatro poses da corrida** · [cap. 5](docs/manual/05_receitas.md) | **A linha de ação** · [cap. 4](docs/manual/04_peso_e_leitura.md) |
+|---|---|
+| <img src="docs/manual/img/ciclo_corrida.svg" alt="Contato, descida, passagem e subida, com a altura da bacia em cada uma" width="440"> | <img src="docs/manual/img/linha_acao.svg" alt="Quatro bonecos: reto, em C fechado, em C aberto e em S" width="440"> |
+| **O tempo de um ataque** · [cap. 5](docs/manual/05_receitas.md) | **Cada parte na sua hora** · [cap. 3](docs/manual/03_doze_principios.md) |
+| <img src="docs/manual/img/tempo_ataque.svg" alt="Preparo, golpe, passagem, espera e volta, com a velocidade da mão" width="440"> | <img src="docs/manual/img/sobreposicao.svg" alt="Quadril, peito, ombro, cotovelo e mão começando juntos e começando em sequência" width="440"> |
+| **O que há dentro de uma skin** · [cap. 1](docs/manual/01_como_uma_skin_e_feita.md) | **Como a malha segue o osso** · [cap. 1](docs/manual/01_como_uma_skin_e_feita.md) |
+| <img src="docs/manual/img/pecas.svg" alt="Malha, esqueleto, textura, clipes e BINs, e quem aponta para quem" width="440"> | <img src="docs/manual/img/pesos.svg" alt="Peso duro e peso repartido perto da junta" width="440"> |
+| **Como nasce uma partícula** · [cap. 10](docs/manual/10_efeitos.md) | **Fumaça e fogo que se desfazem** · [cap. 10](docs/manual/10_efeitos.md) |
+| <img src="docs/manual/img/particula.svg" alt="Emissor com tamanho, opacidade, velocidade e cor ao longo da vida" width="440"> | <img src="docs/manual/img/erosao.svg" alt="O mesmo mapa de cinzas cortado em quatro alturas" width="440"> |
+
+As figuras com modelos do jogo ficam fora do repositório: você gera as suas com
+`.venv/bin/python docs/manual/figuras_riot.py`.
 
 ## Segurança e privacidade
 
