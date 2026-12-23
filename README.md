@@ -1,0 +1,297 @@
+<div align="center">
+
+<img src="docs/img/icone.svg" alt="Ícone da Forja de Skins: um F dourado diante de um anel azul" width="128" height="128">
+
+# Forja de Skins
+
+**Um framework para criar skins de League of Legends por código.**<br>
+Malha, textura, animação e efeitos, do arquivo do jogo ao pacote `.fantome`, à mão ou com um agente.
+
+![Plataforma](https://img.shields.io/badge/plataforma-macOS-555)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-n%C3%BAcleo-b7410e?logo=rust)
+![Claude Code](https://img.shields.io/badge/Claude%20Code-skills-d97757)
+![Codex](https://img.shields.io/badge/Codex-AGENTS.md-444)
+
+[Instalação](#instalação) · [Primeiros passos](#primeiros-passos) · [Como funciona](#como-funciona) · [Recursos](#recursos-em-detalhe) · [Configuração](#configuração) · [Desenvolvimento](#desenvolvimento)
+
+<br>
+
+<img src="docs/img/capa.png" alt="Os quatro comandos que levam uma skin da Annie do jogo ao pacote, a etapa de animação em código e a pasta do projeto" width="900">
+
+<sub>Saída real, com as etapas de exemplo do <a href="docs/manual/12_do_zero_ao_pacote.md">capítulo 12</a> já copiadas para o projeto.</sub>
+
+</div>
+
+## Visão geral
+
+A Forja copia do jogo instalado os arquivos de uma skin, refaz a skin em **quatro etapas em Python** e
+gera o pacote que os gerenciadores de mod instalam. Um núcleo em Rust lê e grava os formatos do jogo.
+Você escreve as etapas, ou pede a um agente de código, que encontra no repositório as instruções de
+cada tarefa.
+
+- **Etapas independentes:** malha, textura, animação e efeitos. Mudou uma, roda de novo dela em diante.
+- **Parte da skin da Riot:** você muda a malha, os ossos, a pintura e os clipes por partes, sem gerar
+  um personagem do zero.
+- **Prévia sem abrir o jogo:** folhas de quadros, vídeos e efeitos na câmera do jogo, com o original ao lado.
+- **Conferência contra o original:** ritmo do golpe, pé no chão, peça que atravessa, textura esticada, cor.
+- **13 skills para agentes** e um crítico que julga as imagens sem saber o que mudou.
+- **Base de conhecimento** com 28.133 animações e 33.516 efeitos da Riot medidos.
+- **Manual ilustrado** em 15 capítulos, para quem nunca animou.
+
+**O que ela não faz:** não cria um personagem a partir de um texto e não diz se a skin ficou bonita.
+Quem julga é você.
+
+## Capturas
+
+Trechos da saída real, com a skin de exemplo do manual.
+
+| Ler o campeão | Conferir contra o original |
+|---|---|
+| <img src="docs/img/ossos.png" alt="A árvore de ossos da Annie no terminal" width="440"> | <img src="docs/img/conferir.png" alt="Ritmo do golpe e um defeito encontrado: a perna entra na saia" width="440"> |
+| **O portão antes de mostrar** | **O manual ilustrado** |
+| <img src="docs/img/portao.png" alt="O portão recusa a versão e diz o que falta" width="440"> | <img src="docs/img/manual.png" alt="Página do manual com as quatro poses da corrida" width="440"> |
+
+## Instalação
+
+```sh
+git clone https://github.com/baku01/ForjaDeSkins.git
+cd ForjaDeSkins
+./preparar.sh        # ambiente, dependências, núcleo em Rust, testes e diagnóstico
+```
+
+O `preparar.sh` pode ser repetido sem medo. Os testes que dependem do banco de medidas aparecem como
+"pulado" num clone novo.
+
+### Requisitos
+
+| Precisa | Para quê |
+|---|---|
+| macOS | os caminhos de Windows e Linux existem, mas ninguém os testou |
+| Python 3.11 ou mais novo | se ele vier sem `pip`, instale também o [uv](https://docs.astral.sh/uv) |
+| [Rust](https://rustup.rs) | compila o núcleo |
+| League of Legends instalado | é de onde saem os arquivos |
+| [Blender](https://www.blender.org) | desenha folhas e vídeos, sem abrir janela |
+| ffmpeg (opcional) | vídeos |
+| 1 GB livre no disco | abaixo disso a Forja se recusa a rodar |
+
+Para jogar com a skin, você também precisa de um gerenciador de mods, como o
+[cslol-manager](https://github.com/LeagueToolkit/cslol-manager) ou o
+[LTK Manager](https://github.com/LeagueToolkit/ltk-manager).
+
+## Primeiros passos
+
+1. **Crie o projeto.** Ele nasce em `skins/minha_skin/`, com a ficha `skin.toml` e as quatro etapas.
+
+   ```sh
+   ./f iniciar minha_skin --campeao annie --skin 0
+   ```
+
+2. **Extraia do jogo.** Na primeira vez, baixa cerca de 235 MB de nomes de arquivo.
+
+   ```sh
+   ./f extrair minha_skin
+   ./f inspecionar minha_skin --ossos --eventos
+   ```
+
+3. **Construa.** O modelo já sai recolorido. Daqui em diante, você muda as etapas.
+
+   ```sh
+   ./f construir minha_skin
+   ```
+
+4. **Olhe.** Abra a imagem que o comando indica: em cima a Riot, embaixo a sua.
+
+   ```sh
+   ./f folha minha_skin run:0,5,10 --contra --vistas jogo,lado
+   ```
+
+5. **Confira e empacote.** O `.fantome` sai em `skins/minha_skin/entrega/`.
+
+   ```sh
+   ./f revisar minha_skin --fotos 12
+   ./f empacotar minha_skin
+   ```
+
+6. **Teste no jogo**, na ferramenta de treino: parado, correndo, cada habilidade, morte e emotes.
+
+Para fazer um ataque inteiro, explicado linha por linha, siga o
+[capítulo 12 do manual](docs/manual/12_do_zero_ao_pacote.md). Para uma skin completa, o
+[passo a passo](docs/PASSO_A_PASSO.md).
+
+### Com um agente
+
+Abra a pasta no Claude Code, no Codex ou em outro agente que leia o `AGENTS.md`, e peça com as suas
+palavras: "faz uma skin de lobisomem para o Warwick", "a corrida está dura". O `AGENTS.md` diz qual
+skill abrir para cada pedido, e manda o agente registrar o que você pediu, mostrar a comparação com o
+original e só dizer que terminou quando você aprovar.
+
+As skills orientam, mas não garantem gosto: conte com algumas voltas até a skin ficar do seu jeito.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    JOGO["Jogo instalado<br>(só leitura)"] -->|"./f extrair"| ORIG["original/"]
+    subgraph Etapas["O que você escreve"]
+        direction TB
+        E1["01_malha.py"] --> E2["02_textura.py"] --> E3["03_animacao.py"] --> E4["04_efeitos.py"]
+    end
+    ORIG --> E1
+    E4 -->|"./f construir"| PAC["trabalho/pacote"]
+    PAC --> VER["folha · tela · video<br>revisar · ritmo · conferir"]
+    VER -->|"ainda não"| E1
+    VER -->|"./f empacotar"| FAN["entrega/*.fantome"]
+```
+
+1. **`extrair`** copia do jogo só o que a ficha pede. O jogo nunca é alterado.
+2. **`construir`** roda as etapas em ordem. Cada uma lê o original, muda e grava em `trabalho/pacote`.
+   Uma etapa refeita envelhece as seguintes: use `--desde 03` para refazer dali em diante.
+3. **`folha`, `tela` e `video`** desenham a sua versão e a da Riot, nos mesmos quadros e na câmera do jogo.
+4. **`revisar`, `ritmo` e `conferir`** procuram defeito. Elas não dão nota: estar na faixa da Riot não
+   quer dizer que ficou bom.
+5. **`empacotar`** põe no `.fantome` só o que mudou, reabre o arquivo e compara byte a byte.
+
+## Recursos em detalhe
+
+Todo comando explica as próprias opções com `./f COMANDO --help`. A lista completa está em
+[COMANDOS.md](docs/COMANDOS.md).
+
+### Olhar
+
+| Quero ver | Comando |
+|---|---|
+| a minha e a original, em todos os ângulos | `./f folha NOME run:0,8 --contra --vistas todas` |
+| o que aparece na câmera do jogo | `./f tela NOME run:0,4,8` |
+| vídeo lado a lado, em câmera lenta | `./f video NOME run --lento 3` |
+| a troca entre dois clipes | `./f video NOME --emenda idle1:0-20 run:0-40` |
+| um efeito, original em cima e novo embaixo | `./f vfx NOME Q_tar` (os das habilidades pedem `ligados` no `skin.toml`) |
+| corpo e efeito juntos | `./f cena NOME attack1:0,4,8 --contra` |
+
+### Conferir
+
+| Quero saber | Comando |
+|---|---|
+| pequenos defeitos em todos os clipes, com fotos | `./f revisar NOME --fotos 12` |
+| se o golpe prepara, bate e segura | `./f ritmo NOME` |
+| se o movimento é suave | `./f arcos NOME run` |
+| se alguma peça atravessa outra, ou a textura estica | `./f colisao NOME` · `./f esticamento NOME` |
+| se a cor se lê no mapa | `./f estilo NOME --pose idle1:0` |
+| do que cada efeito é feito | `./f inventario NOME` |
+
+### Skills para agentes
+
+Ficam em `.agents/skills/`, e servem também para gente.
+
+| Tarefa | Skill |
+|---|---|
+| começar ou continuar uma skin | `criar-ou-continuar-skin` |
+| ler malha, ossos, clipes e efeitos | `entender-arquivos-do-campeao` |
+| esculpir, cortar, acertar pesos | `modelar-malha-e-pesos` |
+| pintar | `pintar-textura-e-uv` · `escolher-cores-estilo-lol` |
+| animar | `animar-corpo` · `animar-rosto-e-semelhanca` · `animar-tentaculo-pano-asa-cabelo` |
+| criar efeitos | `fazer-efeitos-de-habilidade` |
+| julgar | `achar-defeitos-nos-clipes` · `criticar-antes-de-mostrar` · `comparar-com-a-riot` |
+| entregar | `conferir-e-empacotar` |
+
+O **portão** (`./f estado pode NOME`) recusa a versão enquanto faltar comparação com o original,
+crítica de outro agente ou etapa refeita. Ele não prova que alguém enxergou a imagem.
+
+### Base de conhecimento
+
+`base/` guarda o que foi medido nos arquivos do jogo (patch 16.24), com a origem de cada número.
+
+| Dúvida | Onde |
+|---|---|
+| visão geral e índice | [base/README.md](base/README.md) |
+| o que o motor faz com um clipe | [MOTOR.md](base/MOTOR.md) · [TRANSICOES.md](base/TRANSICOES.md) |
+| como o corpo se move | [PRINCIPIOS.md](base/PRINCIPIOS.md) · [VIRADAS.md](base/VIRADAS.md) · [DEFORMACAO.md](base/DEFORMACAO.md) |
+| cabelo, capa, cauda e asa | [SECUNDARIOS.md](base/SECUNDARIOS.md) |
+| como um efeito é montado | [VFX.md](base/VFX.md) |
+| cor e contraste com o mapa | [COR.md](base/COR.md) |
+| quanto confiar nos números | [PERCEPCAO.md](base/PERCEPCAO.md) |
+
+Os documentos e resumos já vêm prontos. O banco completo, de cerca de 470 MB, sai do seu jogo com
+`./f base tudo`: demora horas, pode ser interrompido e continua de onde parou. Com ele, dá para
+consultar qualquer clipe: `./f base ver garen Run:0,4,8`.
+
+### Manual
+
+Quinze capítulos com desenhos, de "o que é um osso" a um ataque completo:
+[comece aqui](docs/manual/README.md). As figuras com modelos do jogo você gera na sua máquina.
+
+## Segurança e privacidade
+
+- **O jogo nunca é alterado.** A Forja só lê a pasta dele. Não toca no processo, na memória nem no anticheat.
+- **Nenhum arquivo da Riot está aqui.** Cada pessoa extrai do próprio jogo. O `.gitignore` barra malhas,
+  texturas, animações, o banco e os pacotes prontos.
+- **Tudo roda na sua máquina.** A rede só é usada para instalar as dependências, para baixar o
+  dicionário de nomes do [CommunityDragon](https://raw.communitydragon.org/data/hashes/lol/) e, se você
+  pedir, no estudo de vídeos públicos (`forja/base/video.py`).
+- **Fotos de referência** ficam em `skins/NOME/referencias/`, que o git ignora. Se você usa um agente, o
+  que ele abrir vai para o serviço dele.
+
+## Configuração
+
+Cada skin tem o seu `skin.toml`:
+
+| Campo | O que define |
+|---|---|
+| `titulo`, `versao`, `autor`, `descricao` | o que aparece no gerenciador de mods |
+| `campeao`, `wad` | de onde extrair |
+| `extrair`, `ligados` | quais arquivos copiar; `ligados` traz os BINs onde costumam estar as partículas |
+| `etapas` | a ordem de `./f construir` |
+| `[modelo.*]` | malha, esqueleto, clipes e texturas de cada corpo (campeão, sombra, invocação) |
+| `[colisao]` | que partes não podem atravessar quais |
+| `tambem_em` | leva a mesma skin a outro slot, para quem não tem a original |
+
+Variáveis de ambiente:
+
+| Variável | Para quê |
+|---|---|
+| `LOL_GAME` | pasta `Game` do League of Legends, se não for achada sozinha |
+| `BLENDER` | executável do Blender, se não for achado sozinho |
+| `FORJA_HASHES` | pasta do dicionário de nomes, se você já o tem (o que faltar é baixado para lá) |
+| `PYTHON` | qual Python o `preparar.sh` usa |
+
+## Desenvolvimento
+
+```sh
+./f testar                 # provas da ferramenta e das contas da base
+./construir_nucleo.sh      # recompila o núcleo em Rust
+./f diagnostico            # jogo, Blender, ffmpeg e disco
+```
+
+| Pasta | Conteúdo |
+|---|---|
+| `nucleo/` | Rust: formatos do jogo (WAD, SKN, SKL, ANM, TEX, BIN), física de cadeias, desenho |
+| `forja/` | Python: malha, pintura, animação, efeitos, medidas, imagens; `forja/base/` mede o jogo inteiro |
+| `modelos/skin/` | o ponto de partida que `./f iniciar` copia |
+| `skins/` | os seus projetos |
+| `base/` | documentos, resumos em JSON e pesquisa |
+| `docs/` | passo a passo, comandos, formatos e o manual |
+| `.agents/skills/` | instruções por tarefa; `.claude/skills` é um atalho para cá |
+| `.claude/agents/`, `.codex/agents/` | o crítico |
+| `testes/` | as provas |
+
+Em cada projeto, `original/`, `trabalho/` e `entrega/` são gerados e ficam fora do git, assim como as
+imagens e o `estado.json`, que guarda as falas do dono. O que vai para o git são o `skin.toml` e os `.py`.
+
+### Limites conhecidos
+
+- **A prévia não é o jogo.** Faltam a luz do mapa, o bloom, os materiais especiais e a física em tempo
+  real de capas e caudas.
+- **As medidas não julgam qualidade.** Elas acham defeito.
+- `arcos`, `qualidade`, `ritmo` e `movimento` usam a velocidade gravada no arquivo. Em clipe com ritmo
+  próprio no grafo, o tempo que mostram é outro; `tela` e `video` seguem o ritmo do jogo.
+- 255 ossos no total, 256 influências e 65.535 vértices por malha.
+- Um patch do jogo pode quebrar uma skin: extraia e construa de novo.
+- O pacote de exemplo do manual não foi testado dentro do jogo.
+
+## Licença e aviso
+
+Este repositório é público, mas **não tem licença**: dá para ler e usar o botão de fork do GitHub, e os
+demais direitos sobre o código ficam reservados.
+
+Projeto de fã, sem vínculo com a Riot Games nem aprovação dela. League of Legends e seus personagens
+pertencem à Riot Games. Skin personalizada só aparece para quem a instala, e o uso é por sua conta e risco.

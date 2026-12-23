@@ -1,0 +1,43 @@
+# Ambiente
+.venv
+.cache
+__pycache__/
+.DS_Store
+# Arquivos da Riot e derivados: nunca versionar nem redistribuir
+skins/*/original/
+skins/*/trabalho/
+skins/*/entrega/
+*.wad
+*.wad.client
+*.bin
+*.fantome
+*.modpkg
+*.skn
+*.skl
+*.anm
+*.tex
+*.dds
+*.bnk
+# Referências pessoais (fotos) e segredos
+skins/*/referencias/
+skins/**/*.png
+skins/**/*.jpg
+skins/**/*.jpeg
+skins/**/*.webp
+skins/**/*.heic
+# O que foi dito sobre a skin, palavra por palavra (./f estado)
+skins/*/estado.json
+.env
+.env.*
+*.key
+*.pem
+.claude/settings.local.json
+nucleo/target/
+/forja/forja_nucleo.*
+# Base derivada dos arquivos do jogo (470 MB): refaz com ./f base tudo
+base/dados/lol.sqlite*
+# Imagens com modelos, texturas e efeitos da Riot desenhados: cada um gera as suas
+base/imagens/
+base/exemplos/
+docs/manual/img/*.png
+docs/manual/manual.html

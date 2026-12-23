@@ -1,0 +1,87 @@
+{
+ "nota": "Duas coisas diferentes; não some. estatistico: parte do acerto que se perde ao embaralhar a medida, em separar clipe da Riot de clipe estragado (campeões de fora). perceptual: evidência com gente.",
+ "estatistico": {
+  "liso": 0.1893,
+  "congela": 0.0964,
+  "giro_acel_p95": 0.093,
+  "c1_salto": 0.0589,
+  "no_ar": 0.0539,
+  "emenda_c0": 0.0444,
+  "peito_gira": 0.0318,
+  "c0_salto": 0.0311,
+  "snap_p95": 0.0288,
+  "giro_pe": 0.0287,
+  "emenda_giro": 0.0232,
+  "giro_medio": 0.0222,
+  "giro_peito": 0.0189,
+  "parada_espalha_ms": 0.0179,
+  "cadeia_onda": 0.0158,
+  "peito_balanca": 0.015,
+  "sobreposicao": 0.014,
+  "tronco_inclina": 0.014,
+  "desloca": 0.0128,
+  "c1_rel": 0.0125,
+  "quadril_alto": 0.0115,
+  "golpe_ms": 0.0112,
+  "cabeca_gira": 0.0102,
+  "pe_altura": 0.0101,
+  "emenda_c1": 0.0094,
+  "atraso_mao": 0.0092,
+  "cabeca_estavel": 0.0091,
+  "sola_alta": 0.009,
+  "cotovelo_min": 0.009,
+  "largura_passo": 0.0083,
+  "cotovelo_varia": 0.0082,
+  "olhar_alto": 0.0079,
+  "tronco_varre": 0.0079,
+  "cadeia_propria": 0.007,
+  "estalo": 0.0066,
+  "assenta_ms": 0.0059,
+  "abertura_varia": 0.0052,
+  "cadeia_giro_ponta": 0.0051,
+  "strain_vel_pico": 0.0046,
+  "cm_fora_apoio": 0.0041,
+  "joelho_max": 0.0033,
+  "vel_mundo": 0.0032,
+  "pe_desliza": 0.0031,
+  "juntos": 0.0031,
+  "emenda_rel": 0.0022,
+  "parado_vivo": 0.0021,
+  "strain_tempo": 0.0006,
+  "cadencia": 0.0002
+ },
+ "perceptual": {
+  "estudos": [
+   {
+    "metrica": "tranco (jerk)",
+    "acerto_em_pares": 0.6548,
+    "fonte": "MotionCritic, arXiv 2407.02272, tabela conferida"
+   },
+   {
+    "metrica": "contato com o chão",
+    "acerto_em_pares": 0.7178,
+    "fonte": "MotionCritic"
+   },
+   {
+    "metrica": "aceleração",
+    "acerto_em_pares": 0.6426,
+    "fonte": "MotionCritic"
+   },
+   {
+    "metrica": "rede treinada em 52 mil julgamentos",
+    "acerto_em_pares": 0.8507,
+    "fonte": "MotionCritic"
+   },
+   {
+    "metrica": "LDLJ",
+    "spearman": 0.267,
+    "fonte": "arXiv 2505.23301, tabela conferida"
+   },
+   {
+    "metrica": "contato do pé",
+    "spearman": 0.14,
+    "fonte": "arXiv 2505.23301"
+   }
+  ]
+ }
+}

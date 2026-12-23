@@ -1,0 +1,159 @@
+[
+ {
+  "principio": "Squash and stretch",
+  "observar": "Corpo e partes moles esticam na aceleração e achatam no impacto; o volume aparente se mantém.",
+  "extrair": "Escala por osso em cada quadro e comprimento de cada elo (distância pai-filho) em relação ao repouso.",
+  "representar": "Série por quadro de alongamento lambda e do produto de escalas.",
+  "formula": "lambda_i(t)=||p_i(t)-p_pai(t)||/||p_i0-p_pai0||; volume V(t)=s_x s_y s_z (≈1 se conservado; com eixo longo s, os outros ≈1/sqrt(s))",
+  "quantificavel": "sim",
+  "limite": "Harrison: 3 % já é visível com atenção total e >20 % pode passar sem atenção; volume de malha com pele não sai só dos ossos.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1145/1015706.1015761",
+   "https://doi.org/10.1109/tvcg.2011.48"
+  ]
+ },
+ {
+  "principio": "Antecipação",
+  "observar": "Movimento contrário curto antes da ação principal.",
+  "extrair": "Velocidade da mão/quadril projetada na direção do movimento principal; último intervalo negativo antes do pico.",
+  "representar": "Amplitude do recuo (% da altura) e duração (ms).",
+  "formula": "A=max recuo de -(p(t)-p(t_i))·d_hat, t<t_pico; T_a=t_pico-t_i",
+  "quantificavel": "sim",
+  "limite": "Em jogo a antecipação atrasa a resposta; o valor certo depende do tempo da habilidade, não da percepção.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/"
+  ]
+ },
+ {
+  "principio": "Staging (encenação)",
+  "observar": "A ideia da pose se lê de imediato na câmera do jogo.",
+  "extrair": "Projetar as juntas/malha pela câmera isométrica e medir área, separação de membros e mudança entre poses-chave.",
+  "representar": "Silhueta binária por quadro.",
+  "formula": "L(t)=área(silhueta)/área(fecho convexo); delta_S=1-IoU(S_chave1,S_chave2)",
+  "quantificavel": "parcial",
+  "limite": "Nenhum estudo aberto valida essas razões como medida de leitura; Riot só afirma que a silhueta é o principal para reconhecer.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/"
+  ]
+ },
+ {
+  "principio": "Straight ahead e pose to pose",
+  "observar": "Poses-chave claras com intervalos (pose to pose) contra fluxo contínuo (straight ahead).",
+  "extrair": "Mínimos locais da velocidade do corpo inteiro (candidatos a pose-chave) e sua regularidade.",
+  "representar": "Lista de quadros-chave e durações.",
+  "formula": "E(t)=sum_i m_i ||v_i(t)||^2; chaves = mínimos locais de E",
+  "quantificavel": "não",
+  "limite": "É método de produção; o arquivo cozido não diz como foi feito. Só se vê o resultado.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf"
+  ]
+ },
+ {
+  "principio": "Follow through e overlapping action",
+  "observar": "Partes continuam e chegam em tempos diferentes; a ponta atrasa em relação à raiz.",
+  "extrair": "Velocidade angular por elo da cadeia; atraso por correlação cruzada com o pai; sobra após a parada.",
+  "representar": "Atraso tau_i (ms), ganho ponta/raiz, duração da sobra.",
+  "formula": "tau_i=argmax_tau sum_t w_pai(t) w_i(t+tau); overshoot=max (p(t)-p_final)·d_hat",
+  "quantificavel": "sim",
+  "limite": "A 30 fps a resolução é 33 ms (interpolar o pico). Putnam trata de chute/arremesso. O estudo interno mostra que uma mola única explica só 1 a 2 % das caudas da Riot.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1016/0021-9290(93)90084-r"
+  ]
+ },
+ {
+  "principio": "Slow in e slow out",
+  "observar": "Aceleração e freada nas pontas do movimento.",
+  "extrair": "Perfil de velocidade de cada segmento entre chaves.",
+  "representar": "Posição do pico (0 a 1) e razão pico/média.",
+  "formula": "r=v_max/v_med (minimum jerk: 1,875); s(u)=10u^3-15u^4+6u^5",
+  "quantificavel": "sim",
+  "limite": "Golpes e impactos devem ter parada seca; sino simétrico não é meta para tudo.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1523/jneurosci.05-07-01688.1985"
+  ]
+ },
+ {
+  "principio": "Arcos",
+  "observar": "Extremidades descrevem curvas, sem quinas.",
+  "extrair": "Trajetória 3D de mão, pé, cabeça e ponta; curvatura e desvio da reta; também projetada na câmera.",
+  "representar": "Curvatura kappa(t), torção, relação velocidade-curvatura.",
+  "formula": "kappa=||v×a||/||v||^3; velocidade angular A=K kappa^(2/3)",
+  "quantificavel": "sim",
+  "limite": "A lei de potência foi vista em desenho e em trajetória do corpo, não em cada osso de um personagem estilizado.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1037//0096-1523.18.3.603",
+   "https://doi.org/10.1016/0001-6918(83)90027-6"
+  ]
+ },
+ {
+  "principio": "Ação secundária",
+  "observar": "Gestos subordinados que apoiam a ação principal sem roubar a atenção.",
+  "extrair": "Energia de apêndices e partes soltas em relação à do corpo, e correlação com ele.",
+  "representar": "Razão de energia e correlação.",
+  "formula": "R=E_apendice/E_corpo; rho=corr(|w_apendice|,|w_tronco|) com atraso",
+  "quantificavel": "parcial",
+  "limite": "Qual ação é a principal é decisão de arte; os números só mostram dominância.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf"
+  ]
+ },
+ {
+  "principio": "Timing",
+  "observar": "Número de quadros dá peso, tamanho e emoção.",
+  "extrair": "Durações de fases (antecipação, golpe, recuperação, apoio, balanço) e velocidades de pico.",
+  "representar": "Linha do tempo em ms.",
+  "formula": "T_fase=(q_fim-q_ini)/30; duty=T_apoio/T_ciclo",
+  "quantificavel": "sim",
+  "limite": "Limiares de timing dependem da ação; Pollick liga velocidade à ativação percebida só em braço.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1016/s0010-0277(01)00147-0"
+  ]
+ },
+ {
+  "principio": "Exagero",
+  "observar": "Amplitudes e poses além do fisicamente plausível, coerentes.",
+  "extrair": "Razão entre amplitudes do clipe e uma referência da mesma categoria (Riot).",
+  "representar": "Ganho por canal.",
+  "formula": "g_c=amp_c(clipe)/mediana_c(referência)",
+  "quantificavel": "parcial",
+  "limite": "Não há limiar publicado de exagero ótimo; métricas treinadas em mocap punem exagero.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1109/tvcg.2011.48",
+   "https://doi.org/10.1145/1179352.1142010"
+  ]
+ },
+ {
+  "principio": "Solid drawing (volume e peso em 3D)",
+  "observar": "Poses sem gêmeos, sem membro atravessando, com peso sobre o apoio.",
+  "extrair": "Simetria esquerda/direita da pose, centro de massa contra o apoio, interpenetração.",
+  "representar": "Índice de simetria e margem do centro de massa.",
+  "formula": "T=1-||q_E-espelho(q_D)||/norma; d_com=dist(proj_chao(com),poligono_apoio)",
+  "quantificavel": "parcial",
+  "limite": "Na corrida o com fica fora do apoio por natureza; Lasseter não lista este princípio; o nome vem de Thomas e Johnston (livro não aberto).",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1016/0021-9290(95)00178-6"
+  ]
+ },
+ {
+  "principio": "Appeal (apelo)",
+  "observar": "Desenho e movimento que agradam e têm personalidade.",
+  "extrair": "Só por julgamento humano (comparação em pares).",
+  "representar": "Preferência em pares.",
+  "formula": "P(A>B) via modelo de Bradley-Terry sobre escolhas",
+  "quantificavel": "não",
+  "limite": "Nenhuma fonte aberta reduz apelo a número; qualquer proxy é hipótese.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://arxiv.org/pdf/2407.02272"
+  ]
+ }
+]

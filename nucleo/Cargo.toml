@@ -1,0 +1,29 @@
+[package]
+name = "forja-nucleo"
+version = "1.0.0"
+edition = "2021"
+description = "Formatos binários, pose e física para skins de League of Legends"
+publish = false
+
+[lib]
+name = "forja_nucleo"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "forja-nucleo"
+path = "src/main.rs"
+
+[features]
+python = ["dep:pyo3"]
+
+[dependencies]
+flate2 = "1"
+pyo3 = { version = "0.29", features = ["abi3-py311", "extension-module"], optional = true }
+rayon = "1"
+xxhash-rust = { version = "0.8", features = ["xxh3", "xxh64"] }
+zstd = "0.13"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

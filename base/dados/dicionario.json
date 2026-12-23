@@ -1,0 +1,972 @@
+{
+ "origens": {
+  "E": "extraído",
+  "C": "calculado",
+  "S": "estimado",
+  "I": "inferido"
+ },
+ "medidas": {
+  "n": {
+   "unidade": "quadros",
+   "origem": "extraído",
+   "e": "quadros do clipe"
+  },
+  "fps": {
+   "unidade": "1/s",
+   "origem": "extraído",
+   "e": "quadros por segundo com que o jogo toca o clipe (1/mTickDuration; 30 se o grafo não diz). Toda velocidade da base usa este"
+  },
+  "fps_arquivo": {
+   "unidade": "1/s",
+   "origem": "extraído",
+   "e": "taxa escrita no .anm: o jogo a ignora (comunidade)"
+  },
+  "ritmos": {
+   "unidade": "n",
+   "origem": "extraído",
+   "e": "quantos ritmos diferentes os grafos dão a esta animação"
+  },
+  "modo_trilha": {
+   "unidade": "0-2",
+   "origem": "extraído",
+   "e": "mBlendMode da trilha: 0 normal, 1 aditivo, 2 aditivo múltiplo"
+  },
+  "s": {
+   "unidade": "s",
+   "origem": "calculado",
+   "e": "duração no jogo"
+  },
+  "ciclo": {
+   "unidade": "0/1",
+   "origem": "calculado",
+   "e": "o fim emenda no começo: vão entre a última e a primeira pose abaixo de 1% da altura (e 95% dos giros < 3°), ou menor que 0,4 do passo normal entre quadros"
+  },
+  "sem_repetir": {
+   "unidade": "0/1",
+   "origem": "calculado",
+   "e": "ciclo gravado sem repetir o primeiro quadro no fim (raro); vazio = medido antes da regra, já era ciclo ou claramente aberto"
+  },
+  "pes_fecham": {
+   "unidade": "0/1",
+   "origem": "calculado",
+   "e": "em marcha: os dois pés voltam ao começo, mesmo que cabelo ou arma não voltem; vazio = igual a `ciclo`"
+  },
+  "juntas": {
+   "unidade": "n",
+   "origem": "extraído",
+   "e": "ossos que movem a malha"
+  },
+  "juntas_mexem": {
+   "unidade": "n",
+   "origem": "calculado",
+   "e": "ossos da malha que giram mais de 0,5° no clipe"
+  },
+  "altura": {
+   "unidade": "m",
+   "origem": "calculado",
+   "e": "tamanho do corpo. Quem anda com dois pés: soma dos ossos do pé à cabeça, que não muda com a pose de repouso, ou 80% do topo da cabeça, se for mais (yordle). Os outros: do pé à cabeça em repouso, ou 80% do topo da malha se a cabeça fica abaixo de 55% dele. A regra é uma por campeão, decidida na skin padrão"
+  },
+  "corpo_ok": {
+   "unidade": "0/1",
+   "origem": "calculado",
+   "e": "achou bacia e pelo menos 4 pontas (cabeça, mãos, pés, cotovelos, joelhos); 0 = as medidas de corpo usam os 40 primeiros ossos"
+  },
+  "aditivo": {
+   "unidade": "0/1",
+   "origem": "extraído",
+   "e": "o arquivo guarda só a diferença (translação zero): medido sobre a pose de repouso"
+  },
+  "ossos_do_clipe": {
+   "unidade": "n",
+   "origem": "extraído",
+   "e": "ossos que o arquivo anima"
+  },
+  "denso": {
+   "unidade": "0/1",
+   "origem": "extraído",
+   "e": "1 = um valor por quadro; 0 = chaves comprimidas ligadas por Catmull-Rom"
+  },
+  "curva_pesada": {
+   "unidade": "0/1",
+   "origem": "extraído",
+   "e": "a tangente da curva leva em conta a distância entre as chaves (bit 4 do cabeçalho)"
+  },
+  "erro_giro": {
+   "unidade": "°",
+   "origem": "extraído",
+   "e": "erro de giro que a compressão aceitou, escrito no cabeçalho"
+  },
+  "erro_reta": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "maior erro de quem liga as chaves por reta em vez de Catmull-Rom"
+  },
+  "chaves": {
+   "unidade": "n",
+   "origem": "extraído",
+   "e": "chaves guardadas"
+  },
+  "chaves_por_s": {
+   "unidade": "1/s",
+   "origem": "calculado",
+   "e": "chaves de giro por osso por segundo (média dos ossos): onde a compressão, e antes dela o animador, precisou de pose"
+  },
+  "chaves_max_s": {
+   "unidade": "1/s",
+   "origem": "calculado",
+   "e": "o mesmo, no osso com mais chaves"
+  },
+  "chaves_desigual": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "desvio ÷ média do intervalo entre chaves: 0 = chaves a passo igual; alto = juntas em volta dos acentos"
+  },
+  "giro_medio": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "velocidade de giro local, média dos ossos da malha"
+  },
+  "giro_p95": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "o mesmo, percentil 95"
+  },
+  "giro_acel_p95": {
+   "unidade": "°/s²",
+   "origem": "calculado",
+   "e": "aceleração angular local, percentil 95"
+  },
+  "rom_medio": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "amplitude de cada junta (maior afastamento entre duas poses), média dos ossos da malha"
+  },
+  "vel": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "velocidade das pontas vista da bacia (girar ou levar o boneco inteiro não conta)"
+  },
+  "vel_p95": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "o mesmo, percentil 95"
+  },
+  "vel_mundo": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "velocidade das pontas e da bacia no mundo"
+  },
+  "acel_p95": {
+   "unidade": "%/s²",
+   "origem": "calculado",
+   "e": "aceleração das pontas, percentil 95"
+  },
+  "tranco_rms": {
+   "unidade": "%/s³",
+   "origem": "calculado",
+   "e": "tranco (jerk) das pontas, valor eficaz"
+  },
+  "tranco_p95": {
+   "unidade": "%/s³",
+   "origem": "calculado",
+   "e": "tranco, percentil 95"
+  },
+  "snap_p95": {
+   "unidade": "%/s⁴",
+   "origem": "calculado",
+   "e": "estalido (snap), a quarta derivada, percentil 95"
+  },
+  "snap_rms": {
+   "unidade": "%/s⁴",
+   "origem": "calculado",
+   "e": "estalido, valor eficaz"
+  },
+  "liso": {
+   "unidade": "ln",
+   "origem": "calculado",
+   "e": "LDLJ: tranco sem dimensão em janelas de 0,5 s (Balasubramanian 2015); perto de zero é mais liso"
+  },
+  "contraste": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "Gini da energia: 0 = tudo igual o tempo todo"
+  },
+  "estalo": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "pico ÷ média da energia"
+  },
+  "parado_vivo": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "fração do tempo quase parado, mas não morto (1 a 20% do pico): \"moving hold\""
+  },
+  "congela": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "fração dos quadros em que nada anda mais que 0,02% da altura"
+  },
+  "abertura": {
+   "unidade": "altura²",
+   "origem": "calculado",
+   "e": "área do retângulo que as pontas ocupam de frente: tamanho da silhueta"
+  },
+  "abertura_varia": {
+   "unidade": "altura²",
+   "origem": "calculado",
+   "e": "quanto essa área muda no clipe"
+  },
+  "c0_salto": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "maior passo de uma ponta entre dois quadros: descontinuidade de posição se destoa da velocidade"
+  },
+  "c1_salto": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "maior degrau de velocidade entre quadros vizinhos"
+  },
+  "c2_salto": {
+   "unidade": "%/s²",
+   "origem": "calculado",
+   "e": "maior degrau de aceleração entre quadros vizinhos"
+  },
+  "c1_rel": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "c1_salto ÷ velocidade p95"
+  },
+  "emenda_c0": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "distância entre a primeira e a última pose (pior osso)"
+  },
+  "emenda_c1": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "degrau de velocidade na emenda do ciclo"
+  },
+  "emenda_rel": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "degrau da emenda ÷ p95 dos degraus de dentro do clipe: acima de 1 a emenda aparece mais que o resto"
+  },
+  "emenda_giro": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "diferença de giro na emenda, percentil 95 dos ossos"
+  },
+  "freq_dominante": {
+   "unidade": "Hz",
+   "origem": "calculado",
+   "e": "frequência com mais energia no movimento das pontas"
+  },
+  "freq_95": {
+   "unidade": "Hz",
+   "origem": "calculado",
+   "e": "frequência abaixo da qual estão 95% da energia"
+  },
+  "entra_suave": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "em que fração do gesto cai o pico de velocidade: 0,5 = simétrico, menos = arranca rápido e freia devagar"
+  },
+  "forma_vel": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "pico ÷ média da velocidade do gesto: reta 1,0; smoothstep 1,5; tranco mínimo 1,875; acima, estalo"
+  },
+  "gesto_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "duração de um gesto (de parada a parada), média pesada pelo pico"
+  },
+  "gestos_por_s": {
+   "unidade": "1/s",
+   "origem": "calculado",
+   "e": "gestos por ponta por segundo"
+  },
+  "arco_corda": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "caminho ÷ distância em linha reta do gesto: 1 = trilho reto; 1,57 = meia-volta"
+  },
+  "quebra": {
+   "unidade": "°/quadro",
+   "origem": "calculado",
+   "e": "quanto a trajetória das pontas vira de um quadro (1/30 s) para o outro, pesado pela rapidez"
+  },
+  "curvatura": {
+   "unidade": "1/%",
+   "origem": "calculado",
+   "e": "curvatura média das trajetórias, pesada pela rapidez"
+  },
+  "giro_quadril": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "velocidade média de giro da bacia"
+  },
+  "giro_peito": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "do peito"
+  },
+  "giro_cabeca": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "da cabeça"
+  },
+  "giro_mao": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "das mãos"
+  },
+  "giro_pe": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "dos pés"
+  },
+  "atraso_peito": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "quanto o peito chega depois da bacia (melhor correlação dos giros)"
+  },
+  "atraso_cabeca": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "cabeça depois da bacia"
+  },
+  "atraso_mao": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "mãos depois da bacia"
+  },
+  "atraso_pe": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "pés depois da bacia"
+  },
+  "sobreposicao": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "média dos atrasos em módulo: 0 = tudo junto"
+  },
+  "ordem": {
+   "unidade": "-1 a 1",
+   "origem": "calculado",
+   "e": "1 = a onda sai da bacia e chega à mão; -1 = o contrário"
+  },
+  "parada_espalha_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "desvio da hora em que cada parte para: 0 = tudo para junto"
+  },
+  "juntos": {
+   "unidade": "-1 a 1",
+   "origem": "calculado",
+   "e": "correlação média entre a rapidez das pontas"
+  },
+  "quadril_inclina": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "inclinação média da bacia para a frente"
+  },
+  "quadril_balanca": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "quanto ela balança para a frente e para trás"
+  },
+  "quadril_tomba": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "para os lados"
+  },
+  "quadril_gira": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "em volta do eixo vertical"
+  },
+  "peito_inclina": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "inclinação média do peito para a frente"
+  },
+  "peito_balanca": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "balanço do peito"
+  },
+  "peito_tomba": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "tombo lateral do peito"
+  },
+  "peito_gira": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "giro do peito"
+  },
+  "cabeca_inclina": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "inclinação média da cabeça para a frente"
+  },
+  "cabeca_balanca": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "balanço da cabeça"
+  },
+  "cabeca_tomba": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "tombo lateral da cabeça"
+  },
+  "cabeca_gira": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "giro da cabeça"
+  },
+  "contra": {
+   "unidade": "-1 a 1",
+   "origem": "calculado",
+   "e": "correlação do giro do peito com o da bacia: -1 = contra-rotação de quem corre"
+  },
+  "torce": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "torção máxima entre peito e bacia"
+  },
+  "cabeca_estavel": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "giro da cabeça ÷ giro do peito: menos de 1 = a cabeça se segura"
+  },
+  "olhar_giro": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "quanto a cabeça gira em relação ao peito"
+  },
+  "olhar_alto": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "quanto ela sobe e desce em relação ao peito"
+  },
+  "cabeca_antes_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "quanto a cabeça vira antes do peito (só com giro > 8° e correlação > 0,5)"
+  },
+  "assimetria": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "diferença média entre a pose e o espelho dela"
+  },
+  "tronco_inclina": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "linha bacia-pescoço, mediana, + para a frente"
+  },
+  "tronco_varre": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "quanto essa linha varre de perfil"
+  },
+  "tronco_lado": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "e de frente"
+  },
+  "joelho_min": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "joelho mais esticado (0 = reto)"
+  },
+  "joelho_max": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "joelho mais dobrado"
+  },
+  "joelho_varia": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "amplitude do joelho"
+  },
+  "cotovelo_min": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "cotovelo mais esticado"
+  },
+  "cotovelo_max": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "mais dobrado"
+  },
+  "cotovelo_varia": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "amplitude"
+  },
+  "quadril_sobe": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "sobe e desce da bacia"
+  },
+  "quadril_alto": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "altura média da bacia ÷ altura em repouso: abaixo de 1 = agachado"
+  },
+  "gira_total": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "quanto a bacia girou do começo ao fim"
+  },
+  "desloca": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "maior afastamento da bacia no chão"
+  },
+  "golpe_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "duração do golpe: a mão anda no rumo dele a mais de 15 % do pico"
+  },
+  "bate_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "hora do pico de velocidade da mão que manda, desde o começo do clipe"
+  },
+  "golpe_em": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "a mesma hora em fração do clipe"
+  },
+  "golpe_vel": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "velocidade da mão no pico"
+  },
+  "antecipa": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "quanto a mão recua, na direção contrária ao golpe, antes dele"
+  },
+  "antecipa_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "do começo do recuo ao começo do golpe"
+  },
+  "antecipa_rel": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "recuo ÷ curso do golpe"
+  },
+  "avanca": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "curso do golpe, do recuo ao fim"
+  },
+  "passa": {
+   "unidade": "% alt",
+   "origem": "calculado",
+   "e": "do ponto mais longe até a primeira parada de 3 quadros; vazio se a mão não para"
+  },
+  "segura_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "maior trecho quase parado ANTES do golpe (energia abaixo de 15 % do pico)"
+  },
+  "segura_depois_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "maior trecho quase parado DEPOIS do golpe, seguido de mais movimento"
+  },
+  "assenta_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "do pico até a energia cair abaixo de 15%"
+  },
+  "pico_dura_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "tempo acima da metade da velocidade máxima"
+  },
+  "passada": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "comprimento de uma passada inteira (dois passos): velocidade da esteira x período"
+  },
+  "cadencia": {
+   "unidade": "passos/s",
+   "origem": "calculado",
+   "e": "passos por segundo"
+  },
+  "esteira": {
+   "unidade": "%/s",
+   "origem": "calculado",
+   "e": "velocidade com que o pé de apoio é levado para trás"
+  },
+  "esteira_ms": {
+   "unidade": "u/s",
+   "origem": "calculado",
+   "e": "a mesma, em unidades do jogo por segundo (com a escala da skin): a velocidade em que o pé não escorrega"
+  },
+  "esteira_dir": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "direção para onde o chão corre: 0 = para trás"
+  },
+  "apoio": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "fração do tempo com o pé no chão. Apoio = pé baixo (35% de baixo da subida) e na velocidade da esteira (até 35% de diferença)"
+  },
+  "duplo_apoio": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "os dois pés no chão"
+  },
+  "voo": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "nenhum pé no chão"
+  },
+  "largura_passo": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "distância lateral entre as linhas dos dois pés"
+  },
+  "pe_altura": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "quanto o tornozelo sobe"
+  },
+  "pe_desliza": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "variação da velocidade do pé apoiado ÷ velocidade da esteira: 0 = cravado"
+  },
+  "simetria_passo": {
+   "unidade": "-1 a 1",
+   "origem": "calculado",
+   "e": "um pé repete o outro meia passada depois"
+  },
+  "passos_no_clipe": {
+   "unidade": "n",
+   "origem": "calculado",
+   "e": "passos dentro do clipe"
+  },
+  "cm_alto": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "altura média do centro de massa. Massa = área da malha de cada osso (casca, densidade igual)"
+  },
+  "cm_sobe": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "sobe e desce do centro de massa"
+  },
+  "cm_lado": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "vai de lado"
+  },
+  "cm_frente": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "vai para a frente e para trás"
+  },
+  "cm_vel": {
+   "unidade": "%/s",
+   "origem": "estimado",
+   "e": "velocidade média"
+  },
+  "cm_acel_p95": {
+   "unidade": "%/s²",
+   "origem": "estimado",
+   "e": "aceleração, percentil 95"
+  },
+  "cm_fora_apoio": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "distância no chão entre o centro de massa e a linha dos pés de apoio, percentil 95: alto = em desequilíbrio, a cair ou a pular"
+  },
+  "no_ar": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "fração do tempo com os dois pés mais de 5% acima do chão"
+  },
+  "volume_varia": {
+   "unidade": "razão",
+   "origem": "estimado",
+   "e": "quanto muda o volume dado pela ESCALA dos ossos (não vê a malha esticada entre juntas)"
+  },
+  "tronco_comprido": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "comprimento do tronco no quadro mais esticado ÷ mediana do clipe"
+  },
+  "tronco_volume": {
+   "unidade": "razão",
+   "origem": "estimado",
+   "e": "volume da malha do tronco nesse mesmo quadro ÷ mediana (pela nuvem de vértices deformada)"
+  },
+  "raio_giro": {
+   "unidade": "% alt",
+   "origem": "estimado",
+   "e": "distância típica da massa ao eixo vertical do corpo: quanto custa girá-lo (inércia = quadrado)"
+  },
+  "mao_no_chao": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "em clipe de andar ou correr, fração do tempo em que a palma desce tão fundo quanto o pé (até 8% da altura acima dele): acha CANDIDATO a galope; lâmina arrastada e voo também dão alto (ver `galope`)"
+  },
+  "galope": {
+   "unidade": "0/1",
+   "origem": "inferido",
+   "e": "1 = campeão de dois pés correndo com mão no chão a cada passo; lista feita olhando a imagem (`catalogo.GALOPES`)"
+  },
+  "sola_alta": {
+   "unidade": "% alt",
+   "origem": "calculado",
+   "e": "altura do ponto mais baixo da sola no clipe de andar ou correr; 10 ou mais = não toca o chão, e a passada não é calculada"
+  },
+  "pe_por": {
+   "unidade": "0/1",
+   "origem": "calculado",
+   "e": "1 = marcha medida em quatro pontos da sola; 0 = só no osso do pé"
+  },
+  "esconde": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "fração da malha em ossos encolhidos a zero: peça escondida"
+  },
+  "strain_max": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "maior esticão de um membro (comprimento ÷ repouso - 1)"
+  },
+  "strain_min": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "maior encolhimento (negativo)"
+  },
+  "strain_onde": {
+   "unidade": "nome",
+   "origem": "calculado",
+   "e": "qual membro"
+  },
+  "strain_tempo": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "fração do tempo com algum membro fora de ±5%"
+  },
+  "strain_recupera_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "do pico do esticão até voltar a 25% dele"
+  },
+  "strain_entra_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "de 25% até o pico"
+  },
+  "strain_vel": {
+   "unidade": "-1 a 1",
+   "origem": "calculado",
+   "e": "correlação do esticão com a velocidade da ponta do membro: alto = o esticão serve ao movimento"
+  },
+  "strain_vel_pico": {
+   "unidade": "cm/s",
+   "origem": "calculado",
+   "e": "velocidade da ponta no pico do esticão"
+  }
+ },
+ "cadeias": {
+  "tipo": {
+   "unidade": "nome",
+   "origem": "inferido",
+   "e": "cauda, asa, tentáculo, cabelo, pano ou outro, pelo nome do osso"
+  },
+  "gomos": {
+   "unidade": "n",
+   "origem": "extraído",
+   "e": "ossos da cadeia"
+  },
+  "comp": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "comprimento ÷ altura do personagem"
+  },
+  "freq_hz": {
+   "unidade": "Hz",
+   "origem": "calculado",
+   "e": "frequência com mais energia na ponta, vista da base"
+  },
+  "freq_95": {
+   "unidade": "Hz",
+   "origem": "calculado",
+   "e": "frequência que contém 95% da energia"
+  },
+  "curvatura": {
+   "unidade": "°/%",
+   "origem": "calculado",
+   "e": "dobra total ÷ comprimento"
+  },
+  "dobra": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "dobra média por junta"
+  },
+  "dobra_max": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "percentil 95"
+  },
+  "torcao": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "giro médio de cada gomo em torno do próprio eixo, contra o gomo anterior e o repouso"
+  },
+  "torcao_max": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "percentil 95 da torção: o máximo que a Riot usa, não um limite escrito"
+  },
+  "giro_raiz": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "giro do primeiro gomo visto da base"
+  },
+  "giro_meio": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "do meio"
+  },
+  "giro_ponta": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "do último"
+  },
+  "amp_raiz": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "amplitude do primeiro gomo"
+  },
+  "amp_ponta": {
+   "unidade": "°",
+   "origem": "calculado",
+   "e": "do último"
+  },
+  "ponta_vel": {
+   "unidade": "comprimentos/s",
+   "origem": "calculado",
+   "e": "velocidade da ponta sem a carona do corpo"
+  },
+  "ponta_vel95": {
+   "unidade": "comprimentos/s",
+   "origem": "calculado",
+   "e": "percentil 95"
+  },
+  "ponta_tranco": {
+   "unidade": "%/s³",
+   "origem": "calculado",
+   "e": "tranco da ponta"
+  },
+  "atraso_gomo_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "quanto cada gomo atrasa do anterior: a onda descendo a cadeia"
+  },
+  "onda": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "fração das juntas em que essa onda existe (correlação > 0,4)"
+  },
+  "forma": {
+   "unidade": "%",
+   "origem": "calculado",
+   "e": "quanto a forma muda, já alinhada"
+  },
+  "segue_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "atraso da ponta contra o arrasto da base"
+  },
+  "segue_corr": {
+   "unidade": "-1 a 1",
+   "origem": "calculado",
+   "e": "correlação desse atraso"
+  },
+  "propria": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "movimento próprio ÷ (próprio + carona)"
+  },
+  "persiste_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "quanto a ponta ainda se mexe depois que a base parou"
+  },
+  "base_giro": {
+   "unidade": "°/s",
+   "origem": "calculado",
+   "e": "giro da parte do corpo que a segura"
+  },
+  "estica": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "quanto o comprimento varia"
+  },
+  "congela": {
+   "unidade": "0-1",
+   "origem": "calculado",
+   "e": "fração do tempo em que a ponta não anda, vista da base"
+  },
+  "leva_raiz": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "quanto do giro do corpo a raiz leva no mundo: 1 = colada"
+  },
+  "leva_raiz_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "com que atraso"
+  },
+  "leva_meio": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "o meio"
+  },
+  "leva_meio_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "atraso"
+  },
+  "leva_ponta": {
+   "unidade": "razão",
+   "origem": "calculado",
+   "e": "a ponta"
+  },
+  "leva_ponta_ms": {
+   "unidade": "ms",
+   "origem": "calculado",
+   "e": "atraso"
+  },
+  "penetra": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "quanto entra no corpo. Corpo = cápsulas (eixo do osso, grossura mediana da malha)"
+  },
+  "penetra_tempo": {
+   "unidade": "0-1",
+   "origem": "estimado",
+   "e": "fração do tempo com mais de 1% para dentro"
+  },
+  "penetra_repouso": {
+   "unidade": "%",
+   "origem": "estimado",
+   "e": "quanto já entra na pose de repouso"
+  }
+ }
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Forja de Skins">
+<!-- Desenho próprio: um F dourado, com a ponta de uma lâmina, diante de um anel azul e uma faísca de forja. -->
+<defs>
+<linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2733"/><stop offset="1" stop-color="#010a13"/></linearGradient>
+<radialGradient id="brilho" cx=".56" cy=".46" r=".5"><stop offset="0" stop-color="#0ac8b9" stop-opacity=".34"/><stop offset="1" stop-color="#0ac8b9" stop-opacity="0"/></radialGradient>
+<linearGradient id="anel" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#2fe0d2"/><stop offset=".5" stop-color="#0397ab"/><stop offset="1" stop-color="#054a63"/></linearGradient>
+<linearGradient id="claro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf3dd"/><stop offset=".55" stop-color="#d9bd7c"/><stop offset="1" stop-color="#a77c35"/></linearGradient>
+<linearGradient id="escuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c99f50"/><stop offset="1" stop-color="#6b4818"/></linearGradient>
+<linearGradient id="borda" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8aa6e"/><stop offset="1" stop-color="#5a3f14"/></linearGradient>
+</defs>
+<rect x="51" y="51" width="410" height="410" rx="96" fill="url(#fundo)" stroke="url(#borda)" stroke-width="5"/>
+<rect x="51" y="51" width="410" height="410" rx="96" fill="url(#brilho)"/>
+<!-- anel aberto onde o F passa -->
+<path d="M 250 122 A 134 134 0 1 1 262 389.900" transform="rotate(4 256 256)" fill="none" stroke="url(#anel)" stroke-width="22"/>
+<path d="M 262 152 A 104 104 0 1 1 266 359.500" transform="rotate(4 256 256)" fill="none" stroke="#c8aa6e" stroke-opacity=".5" stroke-width="3"/>
+<path d="M 178 170 A 134 134 0 0 0 176 340" fill="none" stroke="url(#anel)" stroke-width="22"/>
+<!-- contorno escuro do F: solta a letra do anel -->
+<path d="M 168 112 H 372 L 346 176 H 256 V 226 H 336 L 312 284 H 256 V 352 L 220 418 L 184 352 V 150 Z" fill="#010a13" stroke="#010a13" stroke-width="20" stroke-linejoin="miter"/>
+<!-- faces de cima (claras) e de baixo (escuras) -->
+<path d="M 168 112 H 372 L 359 144 H 220 Z" fill="url(#claro)"/>
+<path d="M 359 144 L 346 176 H 256 L 220 144 Z" fill="url(#escuro)"/>
+<path d="M 256 226 H 336 L 324 255 H 220 Z" fill="url(#claro)"/>
+<path d="M 324 255 L 312 284 H 256 L 220 255 Z" fill="url(#escuro)"/>
+<path d="M 168 112 L 220 144 V 418 L 184 352 V 150 Z" fill="url(#claro)"/>
+<path d="M 220 144 L 256 176 V 226 L 220 255 Z M 220 255 L 256 284 V 352 L 220 418 Z" fill="url(#escuro)"/>
+<!-- faísca -->
+<path d="M 330 304 Q 335 335 366 340 Q 335 345 330 376 Q 325 345 294 340 Q 325 335 330 304 Z" fill="#f4fffd"/>
+</svg>

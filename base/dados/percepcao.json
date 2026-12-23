@@ -1,0 +1,729 @@
+{
+ "testes": {
+  "estrago": {
+   "campeoes": 70,
+   "clipes": 247,
+   "casos": 2649,
+   "acerto_por_defeito": {
+    "tremido": 0.872,
+    "pouco": 0.774,
+    "demais": 0.636,
+    "mole": 0.793,
+    "aos_degraus": 0.798,
+    "tronco_preso": 0.794,
+    "solta_presa": 0.694,
+    "pose_segurada": 0.898,
+    "emenda_ruim": 0.778,
+    "salto": 0.75,
+    "sem_atraso": 0.898
+   },
+   "acerto_medio": 0.79,
+   "por_defeito": {
+    "tremido": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "liso",
+       0.949
+      ],
+      [
+       "giro_cabeca",
+       0.894
+      ],
+      [
+       "giro_pe",
+       0.87
+      ],
+      [
+       "giro_peito",
+       0.838
+      ],
+      [
+       "giro_quadril",
+       0.831
+      ],
+      [
+       "giro_medio",
+       0.817
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "sobe"
+      ],
+      [
+       "rom_medio",
+       1.0,
+       "sobe"
+      ],
+      [
+       "liso",
+       0.996,
+       "desce"
+      ],
+      [
+       "giro_cabeca",
+       0.996,
+       "sobe"
+      ],
+      [
+       "vel",
+       0.992,
+       "sobe"
+      ],
+      [
+       "giro_quadril",
+       0.992,
+       "sobe"
+      ]
+     ]
+    },
+    "pouco": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "rom_medio",
+       0.795
+      ],
+      [
+       "joelho_varia",
+       0.763
+      ],
+      [
+       "joelho_min",
+       0.759
+      ],
+      [
+       "giro_p95",
+       0.746
+      ],
+      [
+       "cotovelo_varia",
+       0.746
+      ],
+      [
+       "curvatura",
+       0.739
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "rom_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "giro_p95",
+       0.996,
+       "desce"
+      ],
+      [
+       "vel",
+       0.984,
+       "desce"
+      ],
+      [
+       "giro_acel_p95",
+       0.98,
+       "desce"
+      ],
+      [
+       "vel_p95",
+       0.98,
+       "desce"
+      ]
+     ]
+    },
+    "demais": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "no_ar",
+       0.687
+      ],
+      [
+       "rom_medio",
+       0.681
+      ],
+      [
+       "giro_p95",
+       0.661
+      ],
+      [
+       "giro_pe",
+       0.66
+      ],
+      [
+       "giro_acel_p95",
+       0.65
+      ],
+      [
+       "vel_p95",
+       0.646
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "sobe"
+      ],
+      [
+       "rom_medio",
+       1.0,
+       "sobe"
+      ],
+      [
+       "giro_acel_p95",
+       0.988,
+       "sobe"
+      ],
+      [
+       "vel",
+       0.988,
+       "sobe"
+      ],
+      [
+       "giro_cabeca",
+       0.988,
+       "sobe"
+      ],
+      [
+       "giro_p95",
+       0.984,
+       "sobe"
+      ]
+     ]
+    },
+    "mole": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "giro_acel_p95",
+       0.838
+      ],
+      [
+       "giro_p95",
+       0.797
+      ],
+      [
+       "quebra",
+       0.765
+      ],
+      [
+       "snap_rms",
+       0.762
+      ],
+      [
+       "snap_p95",
+       0.758
+      ],
+      [
+       "tranco_p95",
+       0.755
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "rom_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "giro_p95",
+       0.996,
+       "desce"
+      ],
+      [
+       "vel",
+       0.988,
+       "desce"
+      ],
+      [
+       "giro_acel_p95",
+       0.976,
+       "desce"
+      ],
+      [
+       "giro_quadril",
+       0.968,
+       "desce"
+      ]
+     ]
+    },
+    "aos_degraus": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "giro_acel_p95",
+       0.769
+      ],
+      [
+       "giro_p95",
+       0.705
+      ],
+      [
+       "quebra",
+       0.701
+      ],
+      [
+       "no_ar",
+       0.685
+      ],
+      [
+       "giro_medio",
+       0.673
+      ],
+      [
+       "tranco_p95",
+       0.659
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "rom_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "giro_p95",
+       0.964,
+       "desce"
+      ],
+      [
+       "vel",
+       0.955,
+       "desce"
+      ],
+      [
+       "giro_peito",
+       0.947,
+       "desce"
+      ],
+      [
+       "giro_quadril",
+       0.935,
+       "desce"
+      ]
+     ]
+    },
+    "tronco_preso": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "olhar_alto",
+       0.933
+      ],
+      [
+       "peito_balanca",
+       0.897
+      ],
+      [
+       "olhar_giro",
+       0.891
+      ],
+      [
+       "peito_tomba",
+       0.883
+      ],
+      [
+       "giro_peito",
+       0.869
+      ],
+      [
+       "peito_gira",
+       0.856
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "rom_medio",
+       0.996,
+       "desce"
+      ],
+      [
+       "juntas_mexem",
+       0.984,
+       "desce"
+      ],
+      [
+       "giro_medio",
+       0.984,
+       "desce"
+      ],
+      [
+       "olhar_giro",
+       0.964,
+       "desce"
+      ],
+      [
+       "olhar_alto",
+       0.964,
+       "desce"
+      ],
+      [
+       "giro_peito",
+       0.903,
+       "desce"
+      ]
+     ]
+    },
+    "solta_presa": {
+     "clipes": 214,
+     "sem_referencia": [
+      [
+       "cadeia_giro_ponta",
+       0.857
+      ],
+      [
+       "cadeia_propria",
+       0.829
+      ],
+      [
+       "cadeia_ponta_vel",
+       0.772
+      ],
+      [
+       "cadeia_congela",
+       0.759
+      ],
+      [
+       "cadeia_onda",
+       0.713
+      ],
+      [
+       "cadeia_forma",
+       0.685
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "rom_medio",
+       0.981,
+       "desce"
+      ],
+      [
+       "juntas_mexem",
+       0.977,
+       "desce"
+      ],
+      [
+       "giro_medio",
+       0.977,
+       "desce"
+      ],
+      [
+       "giro_p95",
+       0.888,
+       "desce"
+      ],
+      [
+       "giro_acel_p95",
+       0.883,
+       "desce"
+      ],
+      [
+       "cadeia_giro_ponta",
+       0.869,
+       "desce"
+      ]
+     ]
+    },
+    "pose_segurada": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "congela",
+       0.994
+      ],
+      [
+       "cadeia_congela",
+       0.862
+      ],
+      [
+       "liso",
+       0.79
+      ],
+      [
+       "c1_rel",
+       0.756
+      ],
+      [
+       "sobreposicao",
+       0.755
+      ],
+      [
+       "forma_vel",
+       0.735
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "congela",
+       0.988,
+       "sobe"
+      ],
+      [
+       "rom_medio",
+       0.96,
+       "desce"
+      ],
+      [
+       "giro_pe",
+       0.96,
+       "desce"
+      ],
+      [
+       "contraste",
+       0.947,
+       "sobe"
+      ],
+      [
+       "giro_cabeca",
+       0.947,
+       "desce"
+      ]
+     ]
+    },
+    "emenda_ruim": {
+     "clipes": 109,
+     "sem_referencia": [
+      [
+       "emenda_c0",
+       0.955
+      ],
+      [
+       "parada_espalha_ms",
+       0.719
+      ],
+      [
+       "gestos_por_s",
+       0.611
+      ],
+      [
+       "curvatura",
+       0.61
+      ],
+      [
+       "freq_95",
+       0.583
+      ],
+      [
+       "s",
+       0.581
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "s",
+       1.0,
+       "desce"
+      ],
+      [
+       "emenda_c0",
+       0.844,
+       "sobe"
+      ],
+      [
+       "curvatura",
+       0.697,
+       "desce"
+      ],
+      [
+       "freq_dominante",
+       0.679,
+       "sobe"
+      ],
+      [
+       "c1_rel",
+       0.596,
+       "desce"
+      ],
+      [
+       "rom_medio",
+       0.587,
+       "desce"
+      ]
+     ]
+    },
+    "salto": {
+     "clipes": 247,
+     "sem_referencia": [
+      [
+       "liso",
+       0.848
+      ],
+      [
+       "c1_rel",
+       0.8
+      ],
+      [
+       "c1_salto",
+       0.758
+      ],
+      [
+       "c2_salto",
+       0.756
+      ],
+      [
+       "sobreposicao",
+       0.723
+      ],
+      [
+       "emenda_rel",
+       0.665
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       0.984,
+       "sobe"
+      ],
+      [
+       "giro_p95",
+       0.964,
+       "sobe"
+      ],
+      [
+       "liso",
+       0.951,
+       "desce"
+      ],
+      [
+       "giro_mao",
+       0.935,
+       "sobe"
+      ],
+      [
+       "giro_peito",
+       0.931,
+       "sobe"
+      ],
+      [
+       "giro_pe",
+       0.931,
+       "sobe"
+      ]
+     ]
+    },
+    "sem_atraso": {
+     "clipes": 103,
+     "sem_referencia": [
+      [
+       "giro_acel_p95",
+       0.923
+      ],
+      [
+       "giro_medio",
+       0.911
+      ],
+      [
+       "giro_p95",
+       0.902
+      ],
+      [
+       "sobreposicao",
+       0.876
+      ],
+      [
+       "no_ar",
+       0.851
+      ],
+      [
+       "cadeia_giro_ponta",
+       0.845
+      ]
+     ],
+     "contra_o_proprio_original": [
+      [
+       "giro_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "giro_p95",
+       1.0,
+       "desce"
+      ],
+      [
+       "giro_acel_p95",
+       1.0,
+       "desce"
+      ],
+      [
+       "rom_medio",
+       1.0,
+       "desce"
+      ],
+      [
+       "tranco_p95",
+       0.99,
+       "desce"
+      ],
+      [
+       "vel",
+       0.981,
+       "desce"
+      ]
+     ]
+    }
+   }
+  },
+  "estudos": [
+   {
+    "metrica": "tranco (jerk)",
+    "acerto_em_pares": 0.6548,
+    "fonte": "MotionCritic, arXiv 2407.02272, tabela conferida"
+   },
+   {
+    "metrica": "contato com o chão",
+    "acerto_em_pares": 0.7178,
+    "fonte": "MotionCritic"
+   },
+   {
+    "metrica": "aceleração",
+    "acerto_em_pares": 0.6426,
+    "fonte": "MotionCritic"
+   },
+   {
+    "metrica": "rede treinada em 52 mil julgamentos",
+    "acerto_em_pares": 0.8507,
+    "fonte": "MotionCritic"
+   },
+   {
+    "metrica": "LDLJ",
+    "spearman": 0.267,
+    "fonte": "arXiv 2505.23301, tabela conferida"
+   },
+   {
+    "metrica": "contato do pé",
+    "spearman": 0.14,
+    "fonte": "arXiv 2505.23301"
+   }
+  ]
+ },
+ "nota": "estrago prova que a medida VÊ um defeito, não que um clipe sem defeito é bom; estudos usaram corpos humanos, de perto."
+}

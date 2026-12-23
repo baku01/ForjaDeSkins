@@ -1,0 +1,29 @@
+---
+name: animar-tentaculo-pano-asa-cabelo
+description: "Move, prende e dá vida às partes soltas do personagem: tentáculo, cauda, língua, garra das costas, saia, capa, manga, faixa, asa, cabelo, franja e mecha. Use quando os tentáculos estiverem duros, grudados nas costas, alheios ao corpo ou só coexistindo; quando pano, asa ou cabelo não balançar, atravessar perna, costas ou rosto, parecer papelão, borracha ou madeira; e ao acrescentar uma dessas peças. Para o corpo em si, use animar-corpo."
+---
+
+# Partes soltas
+
+## Abra só a página da peça
+| Peça | Leia |
+|---|---|
+| tentáculo, cauda, língua, garra ou braço extra | `references/tentaculos.md` |
+| saia, capa, manga, barra, faixa, laço | `references/pano.md` |
+| asa | `references/asas.md` |
+| cabelo, franja, mecha | `references/cabelo.md` (e a tabela de diagnóstico de `pano.md`) |
+
+## Vale para todas
+- **O jogo toca ossos gravados no ANM.** Peça solta = ossos ao longo dela + pesos + movimento calculado fora do jogo. Ao vivo, só a física da virada (`grafo.seguir_caminho`), que a prévia não mostra.
+- **O corpo manda; a peça responde atrasada**, da raiz para a ponta. Onda própria é pequena: grande, vira ruído que disputa com o corpo.
+- **A raiz também se move.** Só a ponta mexendo lê como "duro, grudado nas costas".
+- **Nunca congela, nunca para tudo junto.** Fases diferentes entre peças vizinhas; volta inteira em clipe que repete.
+- **Junta tem limite** (45 a 80°). Perto de 180° o osso dá a volta pelo outro lado e estala ENTRE os quadros: só `./f conferir` vê.
+- **Ordem:** pose do corpo → movimento da peça → colisão → separar uma da outra por último. Nada alisa depois disso.
+- **Primeiro o corpo.** Se o corpo está duro, peça solta por cima só disfarça.
+
+## Só acaba quando
+1. Você viu a peça **por trás e de lado**, além da câmera do jogo: `./f tela NOME run --rumos 180,100`. De frente, "grudado" não aparece.
+2. Sabe dizer, por clipe, o que cada tentáculo FAZ (finca, bate, reage, descansa).
+3. `./f colisao NOME run idle1 attack1 --passo 5` e `./f revisar NOME --fotos 12` rodaram, um de cada vez, e a imagem foi aberta.
+4. Registrou a prova e passou pela skill `criticar-antes-de-mostrar`.

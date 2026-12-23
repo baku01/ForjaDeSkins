@@ -1,0 +1,28 @@
+---
+name: conferir-e-empacotar
+description: "Valida a skin e gera o pacote .fantome para testar no jogo. Use quando pedirem o fantome, o pacote ou a versão para instalar, perguntarem se está pronto ou se já dá para jogar, ou para a skin funcionar em quem não tem a original."
+---
+
+# Conferir e empacotar
+
+**Um comando pesado por vez.** A máquina trava com vários.
+
+1. `./f estado pode NOME`. Recusou? Resolva o que ele lista, ou diga ao dono, com as palavras do portão, o que falta.
+2. `./f conferir N`, `./f colisao N run idle1 attack1 --passo 5`, `./f esticamento N --passo 12`, `./f folha …`.
+3. `./f revisar N --fotos 12`, `./f ritmo N`, `./f estilo N --pose idle1:0` (skills `achar-defeitos-nos-clipes`, `animar-corpo`, `escolher-cores-estilo-lol`).
+4. `./f empacotar N`.
+
+- **conferir:** 0 erros é obrigatório. Aviso de giro: abra os quadros vizinhos e decida; golpe rápido é legítimo.
+- **colisao:** leia "média de pares". Menos de ~10 é roçar; dezenas em muitos quadros é defeito. Configure os pares em `[colisao]`.
+- **folha:** todas as famílias de clipe, a sombra ou clone, e `--vistas jogo`.
+- **video:** original × novo. Tremor e pé escorregando só aparecem em movimento.
+
+`./f empacotar N` põe só o que mudou, reabre o pacote e compara byte a byte. Recusa pacote em que o grafo cita `.anm` que não existe no jogo nem no pacote. `entrega/capa.png`, se existir, vira a imagem do mod.
+
+**Quem não tem a skin:** `tambem_em = [0]` no topo do `skin.toml` leva a mesma ficha à skin padrão (campeão e sombra); outros números servem para outras skins.
+Antes, confira se a tabela de efeitos (`…/Resources`) da skin usada tem todas as chaves da de destino: chave que falta = efeito invisível.
+
+**Diga ao entregar:** qual skin precisa estar equipada, se chromas funcionam (UV nova = não), o que não foi testado no jogo
+(partículas, materiais, física nas curvas).
+
+No jogo, na ferramenta de treino: parado 20 s, correr em círculos e zigue-zague, cada habilidade nos 4 lados, sombra, morte, recall, risada e dança.

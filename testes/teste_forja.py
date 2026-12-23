@@ -1,0 +1,813 @@
+"""Provas sem nenhum arquivo da Riot + idas e voltas em toda skin já extraída. Uso: ./f testar"""
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+import numpy as np
+from forja import formatos as fm, malha as ml, projeto as pj, tecido as tc
+from forja.esqueleto import em_torno, giro_entre, mover, quat, rot, trs
+
+
+def boneco(aneis_ou_curva=None, novos=()):
+    """Esqueleto falso: tronco, coxa e joelho esquerdos e direitos + ossos novos."""
+    pos = [(0, 0, 1), (.1, 0, .95), (.1, 0, .5), (-.1, 0, .95), (-.1, 0, .5)]
+    B = np.array([mover(np.array(p, float)) for p in pos] + [m for _, _, m in novos])
+    return SimpleNamespace(bind=B, inv=np.linalg.inv(B), __len__=None)
+
+
+def saia():
+    a = np.arange(12) * np.pi / 6
+    return np.stack([np.c_[r * np.sin(a), -r * np.cos(a), np.full(12, z)] for r, z in ((.17, 1.), (.24, .8), (.30, .6))])
+
+
+def teste_saia_nao_atravessa_a_perna_e_fecha_o_ciclo():
+    A = saia()
+    novos, ids = tc.criar_aneis(range(5), 0, A, 'Saia')
+    E, n = boneco(novos=novos), 41
+    W = np.tile(E.bind, (n, 1, 1, 1))
+    t = np.linspace(0, 2 * np.pi, n)
+    for q, k, s in ((1, 2, 1), (3, 4, -1)):                  # corrida: coxas em oposição, 40 graus
+        G = em_torno(rot((1, 0, 0), s * 40 * np.sin(t)), E.bind[q, :3, 3])
+        W[:, q], W[:, k] = G @ W[:, q], G @ W[:, k]
+    caps = [(1, 2, .11), (3, 4, .11)]
+    V = tc.simular_aneis(E, W, ids, A, 0, caps, ciclo=True, pernas=(1, 3, (.34, .46)), ar=(0, 1.7, 0))
+    P = V[:, ids][..., :3, 3]
+    for a, b, r in caps:
+        x, y = W[:, a, :3, 3], W[:, b, :3, 3]
+        ab = y - x
+        u = np.clip(np.einsum('nakj,nj->nak', P - x[:, None, None], ab) / (ab ** 2).sum(1)[:, None, None], 0, 1)
+        d = np.linalg.norm(P - x[:, None, None] - u[..., None] * ab[:, None, None], axis=-1)
+        assert d.min() > r - .02, d.min()
+    assert np.abs(P[0] - P[-1]).max() < 1e-6
+    q = np.linalg.norm(P[:, 1] - P[:, 0], axis=-1)
+    assert np.abs(q / np.linalg.norm(A[2] - A[1], axis=-1) - 1).max() < .12
+    assert tc.tranco(P.reshape(n, -1, 3)) < .06
+
+
+def teste_pesos_do_pano():
+    A = saia()
+    _, ids = tc.criar_aneis(range(5), 0, A, 'Saia')
+    p, f, uv, b, w = tc.malha_aneis(A, ids, 0)
+    assert np.allclose(w.sum(1), 1) and f.max() < len(p) and (b[uv[:, 1] == 0] == 0)[w[uv[:, 1] == 0] > 0].all()
+    assert np.abs(p[0] - A[0, 0]).max() < 1e-9
+
+
+def teste_cadeia_guarda_comprimento_e_vida_propria_fecha():
+    curva = np.array([[0, .1, 1.2], [.1, .3, 1.3], [.3, .4, 1.3], [.5, .4, 1.2], [.6, .3, 1.]])
+    novos = tc.criar_cadeia(range(5), 0, curva, 'T')
+    E, n = boneco(novos=novos), 61
+    W = np.tile(E.bind, (n, 1, 1, 1))
+    c = [tc.Cadeia([5, 6, 7, 8], curva[-1], tc.VISCOSO)]
+    V = tc.viver(E, W, c, True, 1.)
+    L = np.linalg.norm(np.diff(V[:, 5:9, :3, 3], axis=1), axis=-1)
+    assert np.abs(L - L[0]).max() < 1e-9 and np.abs(V[0] - V[-1]).max() < 1e-9
+    assert np.ptp(V[:, 8, :3, 3], axis=0).max() > .05
+    S = tc.simular(E, V, c, 0, ciclo=True)
+    assert np.isfinite(S).all() and np.abs(S[0, 5:, :3, 3] - S[-1, 5:, :3, 3]).max() < .01
+
+
+def teste_tentaculo_e_rotacao():
+    p, f, uv, s = ml.tentaculo([[0, 0, 0], [0, .2, .5], [0, .6, .6], [0, 1, 0]], ([0, 1], [.1, .001]), 10, 31, serra=8, dobras=3)
+    assert f.max() < len(p) == len(uv) == len(s) and 0 <= s.min() and s.max() <= 1 and uv.min() > -.01 and uv.max() < 1.01
+    R = rot(np.random.default_rng(1).normal(size=(50, 3)), np.linspace(-180, 180, 50))
+    assert np.abs(trs(np.zeros((50, 3)), quat(R), np.ones((50, 3)))[:, :3, :3] - R).max() < 1e-9
+    a, b = np.random.default_rng(2).normal(size=(2, 40, 3))
+    v = np.einsum('nij,nj->ni', giro_entre(a, b), a / np.linalg.norm(a, axis=1, keepdims=True))
+    assert np.abs(v - b / np.linalg.norm(b, axis=1, keepdims=True)).max() < 1e-9
+
+
+def teste_wad():
+    arqs = {'data/x.bin': b'PROP' + bytes(500), 'assets/a.tex': bytes(range(256)) * 40}
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d) / 'a.wad'
+        t.write_bytes(fm.montar_wad(arqs))
+        w = fm.Wad(t)
+        assert len(w.blocos) == 2 and all(w.ler(k) == x for k, x in arqs.items())
+
+
+def ida_e_volta(proj):
+    """Arquivos reais: lê, grava, relê."""
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d) / 'x'
+        for m in proj.modelos():
+            k = fm.ler_skn(proj.orig(proj.rel(m, 'skn')))
+            fm.gravar_skn(t, k['subs'], k['idx'], k['v'], k['flags'], k['tipo'], k['cauda'])
+            r = fm.ler_skn(t)
+            assert r['subs'] == k['subs'] and (r['idx'] == k['idx']).all() and r['v'].tobytes() == k['v'].tobytes()
+            sk = fm.ler_skl(proj.orig(proj.rel(m, 'skl')))
+            for a in list(proj.anims(m).values())[::12]:
+                T, R, S, fps, _ = fm.ler_anm(proj.orig(a), sk)
+                fm.gravar_anm(t, T, R, S, sk, fps)
+                T2, R2, S2, _, _ = fm.ler_anm(t, sk)
+                assert max(np.abs(T - T2).max(), np.abs(S - S2).max(), (1 - np.abs((R * R2).sum(-1))).max()) < 2e-3, a
+        for b in proj.original.rglob('*.bin'):
+            fm.gravar_bin(t, fm.ler_bin(b))
+            assert t.read_bytes() == b.read_bytes(), b
+
+
+def teste_animacao_por_poses():
+    """A spline passa pelas poses escritas, segura onde foi pedido e fecha o ciclo sem salto de velocidade."""
+    import numpy as np
+    from forja.atuacao import spline, spline_rotacao
+    from forja.esqueleto import quat, rot
+    x = np.array([0, 5, 8, 20.])
+    q = quat(rot((0, 0, 1), np.array([0, 80, -60, 0.])))
+    r = spline_rotacao(x, q, x)
+    assert np.abs((r * q).sum(1)).min() > 1 - 1e-6
+    t = np.arange(0, 20, .1)
+    y = spline(x, [0, 1, -1, 0], t, ciclo=True)[:, 0]
+    v = np.diff(np.r_[y, y[:2]])
+    assert abs(v[-1] - v[-2]) < .02 and abs(v[-2] - v[-3]) < .02
+    y = spline([0, 10, 20], [0, 1, 5], np.array([9.99, 10, 10.01]), segura=[0, 1, 0])[:, 0]
+    assert np.ptp(y) < 1e-3
+
+
+def teste_mistura_rigida_nao_achata():
+    """Ir de uma pose à oposta passa por rotações de verdade, nunca por escala zero."""
+    from forja.esqueleto import misturar
+    A = np.tile(np.eye(4), (9, 1, 1))
+    B = np.tile(np.block([[rot((0, 0, 1), 179.), np.ones((3, 1))], [np.zeros((1, 3)), np.ones((1, 1))]]), (9, 1, 1))
+    M = misturar(A, B, np.linspace(0, 1, 9))
+    assert np.abs(np.linalg.det(M[:, :3, :3]) - 1).max() < 1e-6
+    assert np.abs(M[0] - A[0]).max() < 1e-6 and np.abs(M[-1] - B[0]).max() < 1e-6
+
+
+def teste_formas_de_efeito_guardam_o_molde():
+    """Desenho novo, mesma quantidade de cheio e vazio; matéria emendada em x; malha nunca cresce."""
+    from forja import formas as fo
+    y, x = np.mgrid[0:64, 0:64] / 32 - 1
+    a = np.clip(1.4 - 2 * np.hypot(x, y), 0, 1) * 255
+    molde = np.uint8(np.dstack([a, a, a, a]))
+    f = fo.coroa(128, 128)
+    t = fo.vestir(f, molde)
+    assert t.shape == molde.shape and abs(t[..., 3].mean() - a.mean()) < 6
+    assert np.abs(np.corrcoef(t[..., 3].ravel(), a.ravel())[0, 1]) < .95
+    d = fo.dado(f, molde)
+    assert abs(d.mean() - molde.mean()) < 3
+    r = fo.trama(64, 128, 3)
+    assert np.abs(r[:, 0] - r[:, -1]).max() < 3 * np.abs(np.diff(r, axis=1)).max()
+    V = np.random.default_rng(1).normal(size=(200, 3))
+    assert (np.linalg.norm(fo.ondular(V), axis=1) <= np.linalg.norm(V, axis=1) + 1e-9).all()
+
+
+def teste_curvas_de_efeito():
+    """A ficha do inventário lê tempo e lugar do efeito."""
+    from forja import inventario as iv
+    assert [iv.lugar(x) for x in ('Zed_Skin13_Q_tar', 'Zed_Skin13_BA_cas_1', 'Yone_Base_R_Hit', 'Zed_Skin13_Z_Recall_Spin')] == ['Q', 'ataque', 'R', 'emote']
+
+
+def teste_simplificar_guarda_forma_borda_e_pesos():
+    """Tira vértice de onde é liso; a borda e a dobra ficam, e todo vértice que sobra é um original."""
+    n = 41
+    y, x = np.mgrid[0:n, 0:n] / (n - 1.)
+    p = np.c_[x.ravel(), y.ravel(), .1 * np.maximum(0, x.ravel() - .5)]          # duas placas com um vinco no meio
+    i = np.arange(n * n).reshape(n, n)
+    a, b, c, d = (v.ravel() for v in (i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]))
+    F = np.r_[np.c_[a, b, c], np.c_[a, c, d]]
+    m = SimpleNamespace(nomes=['Placa'], F=[F], p=p, uv=p[:, :2] * 0, w=np.ones((n * n, 1)), b=np.zeros((n * n, 1), int),
+                        E=SimpleNamespace(bind=np.eye(4)[None]))
+    antes, depois = ml.Malha.simplificar(m, 'Placa', .001)
+    u = np.unique(m.F[0])
+    assert antes == len(F) and depois < antes / 3
+    borda = np.unique(np.r_[i[0], i[-1], i[:, 0], i[:, -1]])
+    assert np.isin(borda, u).all() and u.max() < n * n
+    A = p[m.F[0]]
+    N = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0])
+    assert (N[:, 2] > 0).all() and abs(N[:, 2].sum() / 2 - 1) < 1e-6              # nada virou do avesso, nada furou
+    g = np.abs(A[..., 2] - .1 * np.maximum(0, A[..., 0] - .5)).max()
+    assert g < 1e-9
+
+
+def teste_profundidade_e_fundo():
+    """Quem está dentro da esfera é medido em metros; um vértice solto não vira defeito."""
+    from forja import contato as ct
+    r = np.random.default_rng(2).normal(size=(3000, 3))
+    N = r / np.linalg.norm(r, axis=1, keepdims=True)
+    P = np.array([[[.07, 0, 0], [.2, 0, 0]]])
+    _, d = ct.profundidade(P, N[None] * .1, N[None])
+    assert abs(d[0, 0] - .03) < .008 and d[0, 1] <= 0
+    assert ct.fundo(np.r_[.06, np.zeros(50)][None])[0] < .0101
+
+
+def _braco_e_bola():
+    """Boneco mínimo para contato: tronco-esfera (r = 0,10) e um braço de 60 cm. -> pele, ids do braço, ids da bola."""
+    from forja import contato as ct
+    from forja.esqueleto import Esqueleto
+    r = np.random.default_rng(3).normal(size=(2500, 3))
+    N = r / np.linalg.norm(r, axis=1, keepdims=True)
+    x, a = np.meshgrid(np.linspace(0, .6, 40), np.arange(8) * np.pi / 4)
+    braco = np.c_[.3 - x.ravel(), .02 * np.cos(a).ravel(), .02 * np.sin(a).ravel()]
+    E = object.__new__(Esqueleto)
+    E.nomes, E.pai, E.ordem = ['Spine3', 'Shoulder'], np.array([-1, 0]), [0, 1]
+    E.bind = np.array([mover(np.zeros(3)), mover(np.array([.3, 0, 0]))])
+    E.inv = np.linalg.inv(E.bind)
+    P = object.__new__(ct.Pele)
+    nb, nc = len(braco), len(N)
+    dom = np.r_[np.ones(nb, int), np.zeros(nc, int)]
+    P.E, P.n, P.sub, P.usado = E, np.r_[np.tile([0., 0, 1], (nb, 1)), N], np.zeros(nb + nc, int), np.ones(nb + nc, bool)
+    P.m = SimpleNamespace(pos=np.r_[braco, .1 * N], dom=dom, ossos=np.stack([dom, 0 * dom, 0 * dom, 0 * dom], 1), w=np.tile([1., 0, 0, 0], (nb + nc, 1)), nomes=['Suit_MAT'], E=E)
+    return P, np.arange(nb), np.arange(nb, nb + nc)
+
+
+def teste_desviar_tira_braco_que_atravessa():
+    """O braço vara a bola de lado a lado por 5 quadros: o desvio limpa, não toca nos quadros longe e não estica o osso."""
+    from forja import contato as ct
+    P, braco, bola = _braco_e_bola()
+    n = 30
+    ang = np.interp(np.arange(n), [0, 10, 12, 16, 18, 29], [50, 50, 0, 0, 50, 50])
+    W = np.tile(P.E.bind, (n, 1, 1, 1))
+    W[:, 1, :3, :3] = rot((0, 0, 1), ang)
+    fundo = lambda X: ct.fundo(ct.Corpo(P, X, bola).medir(P.posar(X, braco))[1])
+    assert fundo(W).max() > .05
+    V = ct.desviar(P, W, [(braco, [1])], bola)
+    V = ct.desviar(P, V, [(braco, [1])], bola, graus=(3, 6, 10, 15), melhora=.93)
+    assert fundo(V).max() < .015
+    assert np.abs(V[:3] - W[:3]).max() < 1e-9 and np.abs(V[-3:] - W[-3:]).max() < 1e-9
+    assert np.abs(np.linalg.det(V[:, 1, :3, :3]) - 1).max() < 1e-6 and np.abs(V[:, 1, :3, 3] - W[:, 1, :3, 3]).max() < 1e-9
+    volumes = ct.Corpo(P, W, [bola, bola[:200]]).medir(P.posar(W, braco))[1]
+    assert (volumes >= ct.Corpo(P, W, bola).medir(P.posar(W, braco))[1] - 1e-6).all()          # vários volumes: vale o mais fundo
+
+
+def teste_chicote_enrola_e_volta():
+    """Curvatura não estica o tentáculo, a ponta se move mais que a raiz, e as pontas do clipe ficam intactas."""
+    B = np.array([mover(np.array([0, 0, 1 + .2 * i])) @ np.eye(4) for i in range(6)])
+    B[:, 1, 3] = -.1 * np.arange(6)
+    E = SimpleNamespace(bind=B, inv=np.linalg.inv(B))
+    c = tc.Cadeia(list(range(6)), np.array([0, -.6, 2.2]), tc.Material((170, 85), (13, 8), 0., .03, .8, limite=55), (.1, .04))
+    W = np.tile(B, (40, 1, 1, 1))
+    V = tc.chicotear(E, W, c, 6, 12, 22, 36)
+    L = np.linalg.norm(np.diff(V[:, :, :3, 3], axis=1), axis=-1)
+    assert np.abs(L - L[0]).max() < 1e-6
+    anda = np.linalg.norm(V[:, :, :3, 3] - W[:, :, :3, 3], axis=-1).max(0)
+    assert anda[0] < 1e-9 and anda[5] > .15 and (np.diff(anda) > 0).all()
+    assert np.abs(V[0] - W[0]).max() < 1e-9 and np.abs(V[-1] - W[-1]).max() < 1e-9
+
+
+def teste_malha_e_emissor_de_efeito_novos():
+    """SCB escrito do zero volta igual; emissor sai com os campos que o jogo lê."""
+    from forja import vfx
+    V, F, U = vfx.tubo(np.array([[0, 0, 0], [0, 50, 10], [0, 90, 60.]]), [(0, 10), (1, .5)], 12, 6)
+    with tempfile.TemporaryDirectory() as t:
+        fm.gravar_scb(Path(t) / 'a.scb', V, F, U)
+        v, f, u = fm.ler_scb(Path(t) / 'a.scb')
+    assert np.abs(v - V).max() < 1e-4 and (f == F).all() and np.abs(u - U).max() < 1e-6
+    e = vfx.emissor('Teste', 'a.tex', malha='a.scb', quantos=3, vida=.5, some=('m.tex', [(0, 1), (1, 0)], .2))
+    assert fm.valor(e, 'emitterName') == 'Teste' and fm.valor(e, 'isSingleParticle') and fm.campo(e, 'alphaErosionDefinition') is not None
+    s = vfx.emissor('Solta', 'a.tex', taxa=10)
+    assert not fm.valor(s, 'isSingleParticle')
+
+
+def teste_entre_quadros_e_novo_pai():
+    """Peça que fica parada no mundo presa a um braço que gira: os quadros estão certos e o meio deles não. Com o pai certo, some."""
+    from forja.conferir import entre_quadros
+    from forja.esqueleto import Esqueleto
+    E = object.__new__(Esqueleto)
+    E.nomes, E.ordem = ['Tronco', 'Braco', 'Olho'], [0, 1, 2]
+    E.bind = np.array([mover(np.zeros(3)), mover(np.array([.2, 0, 1.])), mover(np.array([0, -.1, 2.]))])
+    E.inv = np.linalg.inv(E.bind)
+    W = np.tile(E.bind, (9, 1, 1, 1))
+    W[:, 1, :3, :3] = rot((0, 1, 0), np.linspace(0, 480, 9))
+    for pai, bom in ((1, False), (0, True)):
+        E.pai = np.array([-1, 0, pai])
+        d = entre_quadros(E, *E.para_local(W))
+        assert (d[:, 2].max() < 1e-3) == bom
+    for k in sorted(pj.SKINS.glob('*/original')):
+        P = pj.Projeto(k.parent.name)
+        rel = P.rel('principal', 'skl')
+        A = Esqueleto(P.orig(rel))
+        i = next(i for i in range(9, len(A)) if A.pai[i] > 3)
+        with tempfile.TemporaryDirectory() as t:
+            fm.reparentar(P.orig(rel), Path(t) / 'a.skl', {i: 2})
+            B = Esqueleto(Path(t) / 'a.skl')
+        assert B.pai[i] == 2 and np.abs(A.bind - B.bind).max() < 1e-6 and (np.delete(A.pai, i) == np.delete(B.pai, i)).all()
+        L = np.linalg.inv(fm.matriz_do_osso(B.sk.ossos[2])) @ fm.matriz_do_osso(B.sk.ossos[i])
+        assert np.abs(np.concatenate(fm.decompor(L))[:3] - np.array(B.sk.ossos[i].local[:3])).max() < 1e-3
+
+
+def teste_calar_efeitos():
+    """Tirar partículas de um clipe: só as chaves pedidas, só naquele .anm; o resto dos eventos fica."""
+    from forja import grafo
+    particula = fm.H('ParticleEventData')
+    for k in sorted(pj.SKINS.glob('*/original')):
+        P = pj.Projeto(k.parent.name)
+        b = fm.ler_bin(P.orig(P.rel('principal', 'bin_anim')))
+        eventos = lambda: [x for e in b.entradas for _, c in fm.valor(e, 'mClipDataMap', []) or [] for _, x in fm.valor(c, 'mEventDataMap', []) or []]
+        achados = [(a, fm.valor(x, 'mEffectKey')) for _, c, a in grafo.clipes(P, 'principal', True) if a
+                   for _, x in fm.valor(c, 'mEventDataMap', []) or [] if x.classe == particula]
+        if not achados:
+            continue
+        anm, chave = achados[0]
+        antes = len(eventos())
+        n = grafo.calar_efeitos(P, b, anm, (chave,))
+        assert n >= 1 and len(eventos()) == antes - n and grafo.calar_efeitos(P, b, anm, ('nao_existe',)) == 0
+
+
+def teste_noutro_lugar():
+    """A ficha da skin N levada à padrão: nomes trocados, o resto do BIN idêntico, e o jogo acha a ficha e a tabela de efeitos."""
+    from forja.empacotar import noutro_lugar
+    for k in sorted(pj.SKINS.glob('*/original')):
+        P = pj.Projeto(k.parent.name)
+        for m in P.modelos():
+            rel = P.rel(m, 'bin')
+            a, b = fm.ler_bin(P.orig(rel)), fm.ler_bin(P.orig(rel))
+            c, z = rel.split('/')[2], int(rel.endswith('/skin0.bin'))                       # quem já é a padrão vai para a 1
+            novo = noutro_lugar(b, rel, z)
+            assert novo == f'data/characters/{c}/skins/skin{z}.bin'
+            raiz, tab = fm.H(f'Characters/{c}/Skins/Skin{z}'), fm.H(f'Characters/{c}/Skins/Skin{z}/Resources')
+            b = fm.Bin(b.bytes())
+            r = next(e for e in b.entradas if e.hash == raiz)
+            assert fm.valor(r, 'mResourceResolver') == tab and any(e.hash == tab for e in b.entradas)
+            assert fm.valor(r, 'championSkinId', z) % 1000 == z and b.links == a.links
+            assert sum(x.hash != y.hash for x, y in zip(a.entradas, b.entradas)) == 2 and len(a.entradas) == len(b.entradas)
+
+
+def teste_clipe_sem_arquivo():
+    """Grafo que toca .anm ausente do pacote e do jogo tem de ser apontado antes de empacotar."""
+    from forja.empacotar import sem_arquivo
+    for k in sorted(pj.SKINS.glob('*/original')):
+        P = pj.Projeto(k.parent.name)
+        rel = P.rel('principal', 'bin_anim')
+        arqs = {rel: P.orig(rel).read_bytes()}
+        falta = sem_arquivo(arqs, ())
+        assert falta and not sem_arquivo(arqs, {h for _, h in falta})
+
+
+def teste_batida_e_pose_do_golpe():
+    """Deslizar sempre igual dá contraste 1; correr com batida, mais. Golpe que volta na hora não segura pose; o que congela, segura."""
+    from forja import percepcao as p
+    t = np.arange(60) / 30
+    liso = np.stack([t, 0 * t, 0 * t], -1)[:, None]
+    batida = np.stack([t + .12 * np.sin(2 * np.pi * 3 * t), 0 * t, 0 * t], -1)[:, None]
+    assert abs(p.contraste(liso, 30) - 1) < .01 and p.contraste(batida, 30) > 1.4
+
+    def mao(volta):
+        x = np.interp(np.arange(40), [0, 8, 11, 11 + volta, 14 + volta], [0, 0, 1, 1, 0])
+        return np.stack([x, 0 * x, 0 * x], -1)[:, None]
+    a, b = (p.pose_do_golpe(mao(k), 30, 1.8) for k in (1, 14))
+    assert a['pose'] < 120 and b['pose'] > 400 and a['varrida'] == b['varrida']
+    assert p.pose_do_golpe(np.zeros((40, 1, 3)), 30, 1.8) is None
+
+
+def teste_separar_descruza_os_apendices():
+    """Duas cadeias que se atravessam deixam de se atravessar, com o mesmo comprimento e a raiz no lugar."""
+    from forja import tecido as tc
+    k = 8
+    B, C = [np.eye(4)], []
+    for l in (-1, 1):
+        o = range(len(B), len(B) + k)
+        for j in range(k):
+            m = np.eye(4)
+            m[:3, 3] = l * .15, .1 + .2 * j, 1.
+            B.append(m)
+        C.append(SimpleNamespace(ossos=list(o), ponta=np.array([l * .15, .1 + .2 * k, 1.]), pai=0))
+    B = np.array(B)
+    pai = [-1] + [0 if (i - 1) % k == 0 else i - 1 for i in range(1, len(B))]
+    E = SimpleNamespace(bind=B, inv=np.linalg.inv(B), pai=np.array(pai), nomes=[f'o{i}' for i in range(len(B))])
+    W = np.tile(B, (12, 1, 1, 1))
+    for c, l in zip(C, (-1, 1)):                                                     # viradas uma para a outra: cruzam em X
+        g = em_torno(rot((0, 0, 1), l * 22)[:3, :3], B[c.ossos[0], :3, 3])
+        W[:, c.ossos] = g @ W[:, c.ossos]
+    gr = ([0, 1], [.05, .05])
+    assert tc.cruzamento(E, W, C, gr).max() > .03
+    V = tc.separar(E, W, C, gr)
+    assert tc.cruzamento(E, V, C, gr).max() < .015
+    comp = lambda X, c: np.linalg.norm(np.diff(X[:, c.ossos][:, :, :3, 3], axis=1), axis=-1)
+    for c in C:
+        assert np.allclose(comp(V, c), comp(W, c), atol=.004) and np.allclose(V[:, c.ossos[0], :3, 3], W[:, c.ossos[0], :3, 3], atol=1e-3)
+
+
+def teste_previa_da_tela_sem_buracos():
+    """A prévia da câmera do jogo desenha superfície cheia (a de pontos saía granulada) e respeita a peça escondida."""
+    from forja import percepcao as p
+    V = np.array([[[-.5, 0, .2], [.5, 0, .2], [.5, 0, 1.6], [-.5, 0, 1.6]]], float)
+    F, M = np.array([[0, 1, 2], [0, 2, 3]]), np.array([0, 0])
+    uv, tex = np.array([[0, 1], [1, 1], [1, 0], [0, 0.]]), [np.full((8, 8, 3), 230, np.uint8)]
+    a = p.pintar(V, F, M, uv, tex, 0, px=60)[0].min(-1) > 125
+    x, y = np.flatnonzero(a.any(0)), np.flatnonzero(a.any(1))
+    assert len(x) > 20 and a[y[1]:y[-1], x[1]:x[-1]].all()
+    assert not (p.pintar(V, F, M, uv, tex, 0, px=60, visivel=np.zeros((1, 1), bool))[0].min(-1) > 125).any()
+
+
+def teste_regua_de_efeito():
+    """Bloco cheio sobrevive à erosão; feixe de fios, não."""
+    from forja.regua_vfx import _erode
+    cheio, fios = np.zeros((60, 60), bool), np.zeros((60, 60), bool)
+    cheio[15:45, 15:45] = True
+    fios[15:45, 15:45:4] = True
+    assert _erode(cheio, 2).sum() / cheio.sum() > .7 and _erode(fios, 2).sum() == 0
+
+
+def main():
+    testes = [(n, f) for n, f in globals().items() if n.startswith('teste_')]
+    for n, f in testes:
+        f()
+        print('ok  ', n[6:].replace('_', ' '))
+    for d in sorted(pj.SKINS.glob('*/original')):
+        ida_e_volta(pj.Projeto(d.parent.name))
+        for x in list(d.rglob('*.scb'))[:6]:
+            with tempfile.TemporaryDirectory() as t:
+                fm.mover_scb(x, Path(t) / 'a.scb', fm.ler_scb(x)[0])
+                assert (Path(t) / 'a.scb').read_bytes() == x.read_bytes()
+        print('ok   ida e volta dos arquivos de', d.parent.name)
+
+
+def teste_fisica_do_jogo_fica_na_malha_e_so_liga_onde_marcado():
+    from types import SimpleNamespace as NS
+    from forja import grafo
+    C, H = fm.nu.Campo, fm.H
+    skin = NS(entradas=[fm.Entrada(1, H('SkinCharacterDataProperties'), [C(H('skinMeshProperties'), 131, [], H('SkinMeshDataProperties'))])])
+    for _ in range(2):                                      # duas vezes não duplica
+        assert grafo.seguir_caminho(skin, [('T_2', 'T_3', dict(maximo=30))], so_nas_curvas=True) == 1
+    topo = skin.entradas[0].dado
+    assert [f.hash for f in topo] == [H('skinMeshProperties')]          # na raiz da ficha o jogo ignora
+    m = fm.campo(topo[0], 'rigPoseModifierData').dado[0]
+    assert fm.valor(m, 'mDefaultMaskName') == H('forja_parado') and fm.valor(m, 'mMaxBoneAngle') == 30
+    nomes = ['Root', 'Peito', 'T_1', 'T_2', 'T_3']
+    E = NS(pai=np.array([-1, 0, 1, 2, 3]), id=nomes.index, __len__=lambda: 5)
+    E = type('E', (), {'pai': E.pai, 'id': staticmethod(nomes.index), '__len__': lambda s: 5})()
+    cima = C(0, 131, [C(H('mWeightList'), 128, [0., 1.], item=10)], H('MaskData'))
+    clipe = C(0, 131, [C(H('mAnimationResourceData'), 131, [C(H('mAnimationFilePath'), 16, 'a/x_run.anm')], H('AnimationResourceData'))], H('AtomicClipData'))
+    anim = NS(entradas=[fm.Entrada(2, H('animationGraphData'), [C(H('mClipDataMap'), 134, [(H('Run'), clipe)], chave=17, item=130),
+                                                               C(H('mMaskDataMap'), 134, [(H('cima'), cima)], chave=17, item=131)])])
+    proj = NS(original=None)
+    antes, grafo.caminhos = grafo.caminhos, lambda p: {}
+    try:
+        for _ in range(2):
+            assert grafo.trilha(proj, anim, E, [('T_2', 'T_3')], ('run',)) == 1
+    finally:
+        grafo.caminhos = antes
+    mascaras = {k: fm.valor(v, 'mWeightList') for k, v in fm.valor(anim.entradas[0], 'mMaskDataMap')}
+    assert mascaras[H('cima')] == [0, 1, 1, 1, 1]                    # o osso novo herda do pai
+    assert mascaras[H('forja_parado')] == [0] * 5 and [round(x, 2) for x in mascaras[H('forja_trilha')]] == [0, 0, 0, .2, .6]
+    assert len(fm.valor(clipe, 'mEventDataMap')) == 1
+
+
+def teste_efeito_novo_solto_por_clipe_e_evento_do_pai():
+    """Sistema novo + chave + evento no clipe-pai: o filho herda; rodar de novo troca, não repete. Ossos de efeito ficam onde a Riot pôs."""
+    from forja import efeitos as ef, grafo, vfx
+    from forja.animacao import Animador
+    C, H, NS = fm.nu.Campo, fm.H, SimpleNamespace
+    mapa = C(H('resourceMap'), 134, [(H('Outro'), 7)], chave=17, item=132)
+    skin = NS(entradas=[fm.Entrada(1, H('ResourceResolver'), [mapa])])
+    for _ in range(2):
+        caminho = vfx.criar(skin, 'X_Forma', [vfx.emissor('A', 'a.tex')], 'Characters/X/Particles')
+        assert vfx.chave(skin, 'Forma', caminho) == 1
+    assert [fm.valor(x, 'particleName') for x in ef.sistemas(skin)] == ['X_Forma']
+    assert dict(mapa.dado) == {H('Outro'): 7, H('Forma'): H('characters/x/particles/x_forma')} and ef.sistemas(skin)[0].hash == H('characters/x/particles/x_forma')
+    filho = C(0, 130, [], H('AtomicClipData'))
+    pai = C(0, 130, [C(H('mClipNameList'), 128, [H('Filho')], item=17)], H('ParallelClipData'))
+    anim = NS(entradas=[fm.Entrada(2, H('animationGraphData'), [C(H('mClipDataMap'), 134, [(H('Pai'), pai), (H('Filho'), filho)], chave=17, item=130)])])
+    for _ in range(2):
+        assert grafo.soltar_efeito(anim, 'Pai', 'Forma', 'Mao', 3) == 1
+    ler, fm.ler_bin = fm.ler_bin, lambda p: anim
+    try:
+        pais = grafo.eventos_dos_pais(NS(rel=lambda *a: '', orig=str, novo=str))
+    finally:
+        fm.ler_bin = ler
+    assert list(pais) == [H('Filho')] and [(fm.valor(e, 'mEffectKey'), fm.valor(e, 'mStartFrame')) for _, e in pais[H('Filho')]] == [(H('Forma'), 3.)]
+    B = np.array([mover(np.array(p, float)) for p in ((0, 0, 1), (0, -1, 0))])
+    E = NS(bind=B, inv=np.linalg.inv(B), nomes=['Quadril', 'Buffbone_Glb_Ground_Loc'], pai=np.array([-1, -1]), id=lambda x: x, descendentes=lambda i: [i], fk=lambda *b: np.tile(B, (4, 1, 1, 1)))
+    a = Animador(E, (np.zeros((4, 2, 3)),) * 3).corpo_todo(graus=90., efeitos=False)
+    assert np.allclose(a.W[:, 1], B[1]) and not np.allclose(a.W[:, 0], B[0])
+
+
+def teste_coluna_de_duas_vertebras_gira_tudo():
+    """Campeão antigo tem duas vértebras: o giro pedido é o que chega ao peito, com duas ou com três"""
+    from forja.animacao import Animador
+    for k in (2, 3):
+        B = np.array([mover(np.array([0, 0, 1 + .2 * i])) for i in range(k)])
+        E = SimpleNamespace(bind=B, inv=np.linalg.inv(B), nomes=[str(i) for i in range(k)], pai=np.arange(k) - 1, id=lambda x: x, descendentes=lambda i, k=k: list(range(i, k)), fk=lambda *b, B=B, k=k: np.tile(B, (2, 1, 1, 1)))
+        a = Animador(E, (np.zeros((2, k, 3)),) * 3, dict(coluna=list(range(k)), quadril=[0, 0]))
+        a._frente = lambda: np.tile(np.eye(3), (2, 1, 1))
+        a.coluna(gira=30.)
+        assert np.allclose(np.degrees(np.arctan2(a.W[:, -1, 1, 0], a.W[:, -1, 0, 0])), 30.)
+
+
+def teste_portao_antes_de_mostrar():
+    """`./f estado`: cada jeito conhecido de passar sem merecer fica barrado, e o caminho certo passa"""
+    import contextlib, io, json, os, tempfile
+    from forja import estado
+    antes = estado.SKINS
+
+    def roda(*a):
+        s = io.StringIO()
+        with contextlib.redirect_stdout(s):
+            try:
+                estado.main(list(a))
+            except SystemExit as e:
+                return (e.code or 0) if not isinstance(e.code, str) else 1, s.getvalue() + str(e.code)
+        return 0, s.getvalue()
+
+    @contextlib.contextmanager
+    def skin(fala='todo duro'):
+        """Skin de duas etapas, construída, com pedido `andar` e prova registrada. -> (pasta, critica(...), constroi(...), põe(...))"""
+        with tempfile.TemporaryDirectory() as t:
+            estado.SKINS = Path(t)
+            p = Path(t) / 'x'; (p / 'trabalho/pacote').mkdir(parents=True)
+            (p / 'skin.toml').write_text('etapas = ["01.py", "03.py"]'); (p / '01.py').write_text('import comum'); (p / '03.py').write_text('import clipes'); (p / 'clipes.py').write_text(''); (p / 'comum.py').write_text('')
+            hora = [(p / 'comum.py').stat().st_mtime]
+
+            def poe(f, dado=b'\x89PNG....'):
+                hora[0] += 1; f.write_bytes(dado); os.utime(f, (hora[0], hora[0]))
+
+            def constroi(*etapas, inteira=True):
+                poe(p / 'trabalho/pacote/a.anm')
+                for e in etapas or ('01.py', '03.py'):
+                    estado.construiu(p, e, estado.comeca(p, e), inteira)
+                hora[0] += 1; os.utime(p / 'trabalho/pacote/a.anm', (hora[0] - 60, hora[0] - 60))      # a crítica é de agora: o pacote tem de ser mais velho
+
+            def critica(*r, item='andar', cru=None):
+                (p / 'trabalho/c.json').write_text(cru or json.dumps({'respostas': [dict(item=item, pergunta=q, resposta=x, quadros='6', onde=o) for q, x, o in r]}))
+                k = roda('critica', 'x', str(p / 'trabalho/c.json')); (p / 'trabalho/c.json').unlink(); return k
+            constroi(); roda('iniciar', 'x'); roda('pedido', 'x', 'andar', fala)
+            poe(p / 'trabalho/i.png'); assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0]
+            yield p, critica, constroi, poe
+    vi = 'quadro 6: o quadril já virou e o peito ficou para trás; quadro 10: a mão chega por último'
+    pode = lambda: roda('pode', 'x')
+    sim, nao = ('em_partes', 'sim', 'a'), ('em_partes', 'nao', 'b')
+    try:
+        with skin() as (p, critica, constroi, poe):
+            assert 'sem crítica' in pode()[1]
+            assert not critica(sim)[0] and not pode()[0], pode()
+            assert 'já foi registrada' in critica(sim)[1]                                   # a mesma crítica não conta de novo
+            assert not critica(nao)[0] and pode()[0]                                        # um contra um: trava
+            assert roda('contesta', 'x', 'andar', 'em_partes', '--vi', 'está bom')[0] and roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[0]
+            critica(('em_partes', 'sim', 'c')); assert not pode()[0] and 'discordam' in pode()[1]
+            critica(('em_partes', 'nao', 'd')); assert pode()[0] and not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0] and 'quem fez discorda' in pode()[1]
+            assert not roda('veredito', 'x', 'andar', 'rejeitado', 'continua duro')[0] and 'sem prova' in pode()[1] and 'continua duro' in roda('situacao', 'x')[1]
+            for f, txt in (('v.png', 'ficou bom'), ('texto.png', vi)):
+                poe(p / 'trabalho' / f, b'oi' if f == 'texto.png' else b'\x89PNG'); assert roda('prova', 'x', 'andar', str(p / 'trabalho' / f), '--vi', txt)[0]
+        with skin() as (p, critica, constroi, poe):
+            critica(('em_partes', 'nao_da_para_ver', 'escuro')); assert 'não conseguiu julgar' in pode()[1] and pode()[0]
+            assert 'desconhecida' in critica(('pior_que_anterior', 'sim', ''))[1] and critica(cru='[1]')[0] and critica(cru='{"respostas": ["x"]}')[0]
+            assert not critica(cru='```json\n' + json.dumps({'respostas': [dict(item='andar', pergunta='pior_que_antes', resposta='sim', quadros='2')]}) + '\n```')[0] and 'pior_que_antes' in pode()[1]
+        with skin() as (p, critica, constroi, poe):
+            critica(('bracos', 'igual_ao_original', '')); assert not pode()[0] and 'o original faz igual' in pode()[1]
+            poe(p / 'trabalho/i.png', b'\x89PNG outra'); assert 'trocada' in pode()[1]
+        with skin('os efeitos parecem a skin original') as (p, critica, constroi, poe):
+            critica(('defeito_do_pedido', 'igual_ao_original', '')); assert pode()[0]        # aqui ser igual é o defeito
+        with skin() as (p, critica, constroi, poe):
+            critica(sim); (p / 'trabalho/pacote/.DS_Store').write_text(''); assert not pode()[0]
+            (p / 'NOTAS.md').write_text('anotação'); assert not pode()[0]                        # anotação não é código
+            (p / 'comum.py').write_text('a=1'); constroi('03.py'); s = pode()[1]
+            assert 'antes da última mudança' in s and '--desde 01.py' in s, s                    # `comum` é da 01
+            constroi('01.py', inteira=False); assert '--desde 01.py' in pode()[1]
+            constroi('01.py'); assert '--desde 03.py' in pode()[1]                               # a 03 usa o que a 01 gravou
+            constroi('03.py'); assert 'pacote não é' not in pode()[1]
+            m = estado.comeca(p, '03.py'); assert '--desde 03.py' in pode()[1]                   # quebrou no meio: sem carimbo
+            (p / 'clipes.py').write_text('c=1'); estado.construiu(p, '03.py', m); assert '--desde 03.py' in pode()[1]      # código mudou enquanto rodava
+            constroi('03.py'); (p / 'trabalho/pacote/a.anm').unlink(); assert 'pacote não é' in pode()[1]
+            constroi(); (p / 'dados').mkdir(); (p / 'dados/x.json').write_text('1'); assert 'pacote não é' in pode()[1]
+            (p / '01.py').write_text('def ('); assert 'sintaxe' in pode()[1]
+        with skin() as (p, critica, constroi, poe):                                             # um crítico, um voto: vale a pior resposta dele
+            critica(nao, ('em_partes', 'sim', 'c'), ('em_partes', 'sim', 'd')); assert pode()[0]
+            assert 'reprovou' in roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[1]
+            assert not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0] and 'queixa em si' in pode()[1]
+            critica(('rosto', 'nao', 'e')); assert 'mesmo texto' in roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[1]
+            for k in range(13):
+                critica(('pes', 'sim', str(k)))
+            assert 'rosto' in pode()[1] and pode()[0]                                            # o `nao` não some com críticas novas
+            assert critica(cru='{"respostas": [{"item": "andar", "pergunta": ["pes"], "resposta": "sim", "quadros": "1"}]}')[0]
+        with skin() as (p, critica, constroi, poe):
+            roda('veredito', 'x', 'andar', 'aprovado', 'gostei'); assert not pode()[0]
+            (p / 'clipes.py').write_text('b=1'); constroi(); assert 'depois da aprovação' in pode()[1]
+        with skin() as (p, critica, constroi, poe):
+            for k in range(3):                                                              # três VERSÕES criticadas: o defeito vira ressalva
+                (p / 'clipes.py').write_text(f'k={k}'); constroi(); poe(p / 'trabalho/i.png', b'\x89PNG%d' % k)
+                assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0] and not critica(nao)[0]
+                assert bool(pode()[0]) == (k < 2), (k, pode())
+        with tempfile.TemporaryDirectory() as t:
+            estado.SKINS = Path(t); assert 'Nenhuma skin' in roda('situacao')[1]
+        assert all(map(estado.diz_pronto, ('Pronto! A skin já pode ser instalada', 'A skin está pronta.', 'Terminei a corrida.')))
+        assert not any(map(estado.diz_pronto, ('A skin não está pronta', 'A corrida da skin ainda não está pronta.', 'Nenhum clipe está pronto.', 'já dá para ver, mas falta a corrida')))
+        assert all(map(estado.SER_IGUAL.search, ('os efeitos parecem a skin original', 'parece o Zed original', 'ainda são os da Riot', 'só pintou')))
+        assert not any(map(estado.SER_IGUAL.search, ('o rosto não está igual à foto', 'todo duro')))
+    finally:
+        estado.SKINS = antes
+
+
+def teste_ritmo_do_jogo():
+    """O tempo vem do mTickDuration do grafo, não do arquivo nem de 30 fixo; vídeo a 30 dobra ou pula quadro conforme o ritmo"""
+    from forja import grafo
+    assert grafo.em_trinta(5, 30.) == [0, 1, 2, 3, 4] and grafo.em_trinta(3, 15.) == [0, 0, 1, 2, 2] and grafo.em_trinta(11, 50.)[-1] == 10 and len(grafo.em_trinta(11, 50.)) == 7
+
+
+def teste_sem_pares_de_colisao_nao_aprova():
+    """Projeto sem `pares`: "0 defeitos" não pode passar por aprovação"""
+    import contextlib, io
+    from forja import contato, imagens
+    P = SimpleNamespace(cfg={'colisao': {'pares': [], 'partes': {}}}, anims=lambda m: {}, pasta='.')
+    antes, contato._originais = contato._originais, lambda *a: (None, {})
+    try:
+        for f in (contato.revisar, imagens.colisao):
+            s = io.StringIO()
+            with contextlib.redirect_stdout(s):
+                try:
+                    f(P, SimpleNamespace(clipes=[], modelo='x', mostrar=5, fotos=0, exigir=True))
+                    raise AssertionError('passou')
+                except SystemExit as e:
+                    s.write(str(e.code))
+            assert contato.SEM_PARES in s.getvalue()
+    finally:
+        contato._originais = antes
+
+
+def teste_serpentear_acerta_o_alvo_sem_esticar():
+    E = type('E', (), {})()
+    E.bind = np.tile(np.eye(4), (6, 1, 1))
+    E.bind[:, :3, 3] = [[0, 0, 1 + .5 * i] if i < 3 else [0, .5 * (i - 2), 2] for i in range(6)]
+    E.inv = np.linalg.inv(E.bind)
+    n, c = 30, tc.Cadeia(list(range(6)), np.array([0, 2., 2.]))
+    W, T = np.tile(E.bind, (n, 1, 1, 1)), np.tile([.4, -1.5, .8], (n, 1))
+    V = tc.serpentear(E, W, [c], [(T, np.clip(np.arange(n) / 5, 0, 1))], ciclo=False, chao=None)
+    ponta = (V[:, 5] @ E.inv[5] @ np.r_[c.ponta, 1])[:, :3]
+    X = np.concatenate([V[:, :, :3, 3], ponta[:, None]], 1)
+    assert np.abs(ponta[10:20] - T[0]).max() < .02
+    assert np.allclose(np.linalg.norm(np.diff(X, axis=1), axis=-1), .5) and np.allclose(X[:, 0], [0, 0, 1])
+    assert tc.medir_forma(X)['forma'] > 2
+
+
+def teste_qualidade_do_movimento():
+    """Golpe que segura e estala tem mais `estalo`; tremor piora suavidade e arco; tentáculo agitado tira o mando do corpo; ponta cravada não conta."""
+    from forja import qualidade as Q
+    nomes = ['RootUpper', 'Spine3', 'Head', 'L_Elbow', 'L_Hand', 'R_Elbow', 'R_Hand', 'L_KneeLower', 'R_KneeLower', 'L_Foot', 'R_Foot', 'Cauda_1', 'Cauda_2', 'Cauda_3']
+    p0 = np.array([(0, 0, 1), (0, 0, 1.4), (0, 0, 1.8), (.3, 0, 1.2), (.4, 0, 1), (-.3, 0, 1.2), (-.4, 0, 1), (.1, 0, .5), (-.1, 0, .5), (.1, 0, 0), (-.1, 0, 0), (0, .3, 1.4), (0, .6, 1.4), (0, .9, 1.4)], float)
+
+    class E:
+        pai, bind = [-1, 0, 1, 1, 3, 1, 5, 0, 0, 7, 8, 1, 11, 12], np.tile(np.eye(4), (14, 1, 1))
+        __len__ = lambda s: 14
+    E.nomes, E.bind[:, :3, 3] = nomes, p0
+    e, n = E(), 40
+    assert Q.soltas(e) == [[11, 12, 13]]
+
+    def clipe(curva, cauda=0., ruido=0.):
+        W = np.tile(np.eye(4), (n, 14, 1, 1))
+        W[..., :3, 3] = p0
+        for o, k in ((2, .3), (4, 1.), (6, .7), (3, .5)):
+            a = np.pi * curva
+            W[:, o, :3, 3] += k * np.stack([.3 * np.sin(a), -np.sin(a / 2), .3 * np.cos(a)], -1)
+        W[:, 11:, 2, 3] += cauda * np.sin(np.arange(n))[:, None]
+        W[:, :7, :3, 3] += np.random.default_rng(1).normal(0, ruido, (n, 7, 3))
+        return Q.medir(e, W, 30, [[11, 12, 13]])[0]
+    t = np.arange(n, dtype=float)
+    s = lambda a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((t - a) / (b - a), 0, 1))
+    estala, morno = clipe(s(8, 14)), clipe(s(0, 39))
+    assert estala['estalo'] > 2 * morno['estalo'] and estala['contraste'] > morno['contraste']
+    treme = clipe(s(8, 14), ruido=.02)
+    assert treme['liso'] < estala['liso'] - .5 and treme['quebra'] > estala['quebra'] + 15
+    assert clipe(s(8, 14), cauda=.3)['mando'] < .4 < estala['mando']
+    faixa = {'golpe': {k: (.4 * abs(v), v, 1.5 * abs(v)) for k, v in estala.items()}}
+    assert Q.nota(estala, estala, 'golpe', faixa)[0] > 95 > 80 > Q.nota(treme, estala, 'golpe', faixa)[0]
+
+
+def teste_virar_com_peso():
+    """O clipe Turn: contraria o giro no começo, some no fim, a cabeça sai quase no destino, e entra no grafo como trilha aditiva."""
+    from types import SimpleNamespace as NS
+    from forja import virada
+    from forja.esqueleto import base_interna, rot, trs
+    C, H = fm.nu.Campo, fm.H
+
+    class E:
+        bind, nomes = np.tile(rot((1, 0, 0), 30), (4, 1, 1)), ['Raiz', 'Cabeca', 'Cauda_1', 'Cauda_2']
+        id = nomes.index
+        __len__ = lambda s: 4
+    E.bind = np.tile(np.eye(4), (4, 1, 1)); E.bind[:, :3, :3] = rot((1, 0, 0), 30)
+    guina = lambda R: np.degrees(np.arctan2(R[1, 0] - R[0, 1], R[0, 0] + R[1, 1]))
+    for v in (-90, 90):
+        Tr, q, S = virada.diferenca(E(), v, 'Raiz', [('Cabeca', 1.)], [['Cauda_1', 'Cauda_2']])
+        B = E.bind[0, :3, :3]
+        G = B @ base_interna(trs(Tr, q, S))[..., :3, :3] @ B.T
+        fica = virada.MEDIDO['peito'] * virada.FORMA['peito'][0] * np.sign(v)                    # valor negativo = curva para a esquerda (+X): o corpo fica em -Z
+        assert abs(guina(G[0, 0]) - fica) < .5 and abs(guina(G[0, 0] @ G[0, 1])) < .5
+        assert abs(guina(G[1, 0] @ G[1, 2] @ G[1, 3])) > abs(guina(G[1, 0])) + 30                # a ponta do que pende atrasa mais que o corpo
+        assert np.allclose(G[-1], np.eye(3), atol=1e-6) and np.sign(guina(G[4, 3])) == np.sign(v) and not Tr.any()
+        assert np.allclose(G[:, 0, 2, 2], 1)                                                      # não deita sem pedir...
+        G = B @ base_interna(trs(*virada.diferenca(E(), v, 'Raiz', inclina=16.)))[..., :3, :3] @ B.T
+        assert abs(np.degrees(np.arccos(G[:, 0, 2, 2].min())) - 16) < .5 and G[3, 0, 0, 2] * v < 0      # ...e, pedindo, deita para DENTRO da curva
+    _, q, _ = virada.diferenca(E(), 0, 'Raiz', [('Cabeca', 1.)], [['Cauda_1', 'Cauda_2']])
+    assert np.allclose(q, [0, 0, 0, 1])
+    arq = C(H('mAnimationResourceData'), 131, [C(H('mAnimationFilePath'), 18, 1)], 1)
+    par = C(0, 130, [C(H('mTrackDataName'), 17, 5), arq], H('AtomicClipData'))
+    b = NS(entradas=[fm.Entrada(2, H('animationGraphData'), [C(H('mClipDataMap'), 134, [(H('Parado'), par)], chave=17, item=130),
+                                                             C(H('mTrackDataMap'), 134, [], chave=17, item=131)])])
+    assert virada.por_no_grafo(b, {v: virada.arquivo(v) for v in (-90, 0, 90)}, 'Parado') == 3
+    m, t = (dict(fm.valor(b.entradas[0], k)) for k in ('mClipDataMap', 'mTrackDataMap'))
+    assert fm.valor(t[H('Turn')], 'mBlendMode') == 2 and [fm.valor(p, 'mValue') for p in fm.valor(m[H('Turn')], 'mParametricPairDataList')] == [-90, None, 90]
+    assert virada.separar('run@-90') == ('run', -90) and virada.separar('spell1_-90') == ('spell1_-90', 0)      # o Q tem clipe com ângulo no nome
+
+
+def teste_passagens_na_fase():
+    """Entrar num ciclo e trocar de ciclo: acaba no quadro 0 do destino, sem tranco, com a passada contínua."""
+    from forja.animacao import entrar_no_ciclo, entre_ciclos
+    from forja.esqueleto import quat, rot
+
+    def ciclo(n, amp, k=3):
+        a = amp * np.sin(2 * np.pi * np.arange(n) / (n - 1))
+        R = quat(np.stack([rot((1, 0, 0), a * (j + 1) / k) for j in range(k)], 1)[..., :3, :3])
+        return np.zeros((n, k, 3)), R, np.ones((n, k, 3))
+    ang = lambda R: np.degrees(2 * np.arctan2(R[..., 0], R[..., 3]))
+    A, B = ciclo(29, 30), ciclo(21, 45)
+    x, fim = ang(entre_ciclos(A, B, 35)[1])[:, 2], ang(B[1])[:, 2]
+    assert abs(x[-1] - fim[0]) < .01 and abs((x[-1] - x[-2]) - (fim[-1] - fim[-2])) < .6            # chega no quadro 0 e já na velocidade dele
+    assert np.abs(np.diff(x)).max() < 1.1 * np.abs(np.diff(fim)).max()                              # nenhum quadro pula mais que a própria corrida
+    parado = np.zeros((20, 3, 3)), np.tile([0, 0, 0, 1.], (20, 3, 1)), np.ones((20, 3, 3))
+    _, R, _ = entrar_no_ciclo(*parado, B, 4, 14, [0])
+    assert np.allclose(R[:4], [0, 0, 0, 1]) and np.allclose(ang(R)[-6:, 2], fim[-6:], atol=.01) and np.allclose(ang(R)[-6:, 0], ang(B[1])[-6:, 0], atol=.01)
+
+
+def teste_mando_do_corpo():
+    """O apêndice obedece ao peito: gira o que o peito gira, a raiz antes da ponta; peito parado, só a vontade própria."""
+    from forja import tecido as tc
+    from forja.esqueleto import rot
+    n = 61
+    g = 20 * np.sin(2 * np.pi * np.arange(n) / (n - 1))
+    R, p = rot((0, 0, 1), g)[:, :3, :3], np.zeros((n, 3))
+    m = tc.mando_do_corpo(R, p, [1, -1], ciclo=True, carrega=(1., 1.5), chega=(33, 200), vontade=0.)
+    assert np.allclose(np.degrees(m['giro'][:, 2]), g, atol=1.) and np.allclose(m['chega'], (1, 6), atol=.1)
+    assert np.corrcoef(m['vivo'][0][:, 1], m['vivo'][1][:, 1])[0, 1] < 0                             # lados opostos se espelham
+    quieto = tc.mando_do_corpo(np.tile(np.eye(3), (n, 1, 1)), p, [1], ciclo=True, vontade=0.)
+    assert np.abs(quieto['giro']).max() < 1e-6 and np.abs(quieto['vivo'][0]).max() < 1e-6
+
+
+def teste_estudo():
+    """As contas do estudo: percentil com peso, tempo que escorrega, categoria pelo nome e cadeia contada em letras."""
+    from forja import estudo as e
+    assert abs(e.percentis([1, 2, 3, 100], [1, 1, 1, 0.001], (50,))[0] - 2) < .1
+    a = np.sin(np.linspace(0, 6, 32)) + 1
+    assert e.dtw(a, a) == 0 and e.dtw(a, np.roll(a, 2)) < np.abs(a - np.roll(a, 2)).mean() and e.dtw(a, a[::-1]) > .05
+    assert [e.categoria(x) for x in ('Run_Haste_In', 'Attack1_To_Run', 'idle3', 'run_homeguard_idlein', 'Spell3', 'Turn')] == ['entra_na_corrida', 'sai_do_ataque', 'parado_variante', 'sai_da_corrida', 'magia', 'virada']
+
+    k = 'peito: atraso (°)'
+    r = e._por_angulo({-90: {k: 40.}, 90: {k: 40.}, 180: {k: 54.}})                   # entre dois clipes o motor mistura em linha reta; sem clipe de 180 para um lado, vale o outro
+    assert abs(r[45][k] - 20) < 1e-6 and abs(r[135][k] - 47) < 1e-6 and abs(r[180][k] - 54) < 1e-6
+
+    class E:
+        nomes, pai = ['Root', 'pelvis', 'tail', 'tail_b', 'tail_c', 'tail_d'], [-1, 0, 1, 2, 3, 4]
+        bind = np.tile(np.eye(4), (6, 1, 1))
+        __len__ = lambda s: 6
+    E.bind[:, 1, 3] = np.arange(6) * .2
+    assert e.correntes(E()) == [([2, 3, 4, 5], 1)]
+
+
+def teste_dorso_de_lado():
+    """Inclinação das costas vista de lado: ângulo, arco e velocidade de um balanço conhecido (30 +- 5 graus, 2 por segundo)."""
+    from forja import percepcao as p
+    f = 2 * np.pi * np.arange(61) / 30
+    a = np.radians(30 + 5 * np.sin(2 * f / 2))
+    r = p.dorso(np.zeros((61, 3)), np.stack([0 * a, -np.sin(a), np.cos(a)], -1), 30.)
+    assert abs(r['media'] - 30) < .3 and abs(r['arco'] - 10) < .5 and abs(r['vel'] - 5 * 2 * np.pi) < 2
+
+
+def teste_esticar():
+    """O membro estica o que foi pedido no quadro pedido, volta a 100% e não mexe nos outros."""
+    from forja import deforma as df
+    nomes = ['Root', 'RootUpper', 'Spine1', 'Spine2', 'Spine3', 'Neck', 'Head'] + [f'{l}_{x}' for l in 'LR' for x in ('Shoulder', 'Elbow', 'Hand', 'Hip', 'KneeLower', 'Foot', 'Toe')]
+    pai = [-1, 0, 1, 2, 3, 4, 5] + [4, 7, 8, 1, 10, 11, 12] + [4, 14, 15, 1, 17, 18, 19]
+    n, loc = 12, np.random.default_rng(1).uniform(.1, .3, (len(nomes), 3))
+
+    class E:
+        bind = np.tile(np.eye(4), (len(nomes), 1, 1))
+        id = staticmethod(nomes.index)
+    E.nomes, E.pai = nomes, np.array(pai)
+
+    def mundo(T):
+        W = np.tile(np.eye(4), (len(T), len(nomes), 1, 1))
+        for i, p in enumerate(pai):
+            W[:, i, :3, 3] = T[:, i] + (W[:, p, :3, 3] if p >= 0 else 0)
+        return W
+    E.bind = mundo(loc[None])[0]
+    T = np.repeat(loc[None], n, 0)
+    m = df.medir(E, mundo(df.esticar(E, T, {'braco_r': [(3, 1.), (5, 1.5), (7, 1.)], 'perna_l': [(1, 1.), (4, 1.3), (6, 1.)], 'tronco': [(2, 1.), (5, 1.2), (8, 1.)]})))
+    assert abs(m['braco_r'][5] - 1.5) < 1e-6 and abs(m['braco_r'][8] - 1) < 1e-6 and abs(m['antebraco_r'] - 1).max() < 1e-6 and abs(m['braco_l'] - 1).max() < 1e-6
+    assert abs(m['coxa_l'][4] - 1.3) < 1e-6 and abs(m['canela_l'][4] - 1.3) < 1e-6 and abs(m['tronco'][5] - 1.2) < 1e-6
+
+
+def teste_dorso_por_quadro():
+    """Bacia a 20 e peito a -30 graus: o arco dá -50, e o sinal é + para a frente."""
+    from forja import dorso
+    from forja.esqueleto import rot
+    nomes = ['RootUpper', 'Spine1', 'Spine2', 'Spine3', 'Neck']
+
+    class E:
+        id = staticmethod(nomes.index)
+        inv = bind = np.tile(np.eye(4), (5, 1, 1))
+    E.nomes = nomes
+    E.bind = E.bind.copy()
+    E.bind[:, 2, 3] = np.arange(5) * .1
+    E.inv = np.linalg.inv(E.bind)
+    W = np.repeat(E.bind[None], 4, 0)
+    W[:, 0, :3, :3], W[:, 3, :3, :3] = rot((1, 0, 0), np.full(4, 20.)), rot((1, 0, 0), np.full(4, -30.))
+    r = dorso.curvas(E, W)
+    assert abs(r['bacia'] - 20).max() < 1e-6 and abs(r['arco'] + 50).max() < 1e-6 and abs(r['comprimento'] - 100).max() < 1e-6
+    E.nomes = ['Root', 'Spine1', 'Spine2', 'Neck']                              # Annie: sem RootUpper nem Spine3
+    assert dorso.costas(E) == (['Root', 'Spine1', 'Spine2', 'Neck'], 'Spine2')
+    assert (-r['peito'] > 0).all() and (rot((1, 0, 0), np.array([20.]))[0] @ [0, 0, 1])[1] < 0
+
+
+def teste_arcos():
+    """Direção que balança 20 graus: o arco e a velocidade saem certos, e parado dá zero."""
+    from forja import arcos as ar
+    t = np.arange(61) / 30
+    a = np.radians(10 * np.sin(2 * np.pi * t))
+    r = ar._passa(np.stack([0 * a, np.sin(a), np.cos(a)], -1), 30., True)
+    assert abs(r['arco'] - 20) < 1 and abs(r['vel'] - 10 * 2 * np.pi) < 4
+    assert ar._passa(np.tile([0., 0, 1], (20, 1)), 30., False)['arco'] < 1e-3

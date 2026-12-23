@@ -1,0 +1,39 @@
+# Projeto de skin. Caminhos são os internos do WAD, em minúsculas.
+titulo = "__NOME__"
+versao = "0.1.0"
+autor = "Forja de Skins"
+descricao = "Skin personalizada."
+campeao = "__CAMPEAO__"
+wad = "__WAD__"
+
+# O que copiar do jogo (expressões regulares sobre o caminho interno)
+extrair = [
+  '^assets/characters/__CAMPEAO__/skins/__PASTA__/',
+  '^data/characters/__CAMPEAO__/(skins|animations)/skin__N__\.bin$',
+]
+
+# BINs ligados a extrair (regex). É onde costumam estar as partículas. CUIDADO: um BIN com vários "SkinN" no nome
+# é partilhado; mudar nele muda também aquelas skins. Prefira os que citam só a sua e os chromas dela.
+ligados = []
+
+# Etapas de `./f construir`, em ordem. Crie os arquivos a partir das skills.
+etapas = ["01_malha.py", "02_textura.py", "03_animacao.py", "04_efeitos.py"]
+
+# Um bloco por malha (ex.: campeão, sombra, invocação).
+# Nomes reais: original/conteudo_do_wad.csv, criado por `./f extrair`.
+[modelo.principal]
+skn = "assets/characters/__CAMPEAO__/skins/__PASTA__/__CAMPEAO___PASTA__.skn"
+skl = "assets/characters/__CAMPEAO__/skins/__PASTA__/__CAMPEAO___PASTA__.skl"
+animacoes = "assets/characters/__CAMPEAO__/skins/__PASTA__/animations"
+bin = "data/characters/__CAMPEAO__/skins/skin__N__.bin"
+bin_anim = "data/characters/__CAMPEAO__/animations/skin__N__.bin"
+ocultar = []                       # submeshes que o jogo começa escondendo (veja `inspecionar`)
+
+[modelo.principal.texturas]        # submesh = .tex; "*" é o padrão
+"*" = "assets/characters/__CAMPEAO__/skins/__PASTA__/TEXTURA_tx_cm.tex"
+
+# Partes para `./f colisao`: regex de osso dominante e, se quiser, submesh.
+# [colisao.partes.tronco]
+# ossos = "spine|chest|pelvis"
+# [colisao]
+# pares = [["tronco", "capa"]]

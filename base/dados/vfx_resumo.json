@@ -1,0 +1,6032 @@
+{
+ "versao": 1,
+ "escopo": {
+  "skins_previstas": 413,
+  "skins_medidas": 413,
+  "campeoes": 173,
+  "por_raridade": {
+   "base": 173,
+   "legendary": 129,
+   "mythic": 91,
+   "transcendent": 6,
+   "ultimate": 9,
+   "exalted": 5
+  },
+  "sistemas_lidos": 33516,
+  "camadas_lidas": 212867,
+  "sistemas_analisados": 31478,
+  "camadas_analisadas": 206784,
+  "chaves_sem_sistema_no_wad": 119,
+  "skins_sem_cor_do_corpo": 0,
+  "regra": "análises usam os sistemas próprios de cada skin (os que a skin 0 não usa) e todos os da skin 0"
+ },
+ "papeis": {
+  "por_papel": {
+   "morte": {
+    "sistemas": 731,
+    "campeoes": 129,
+    "persistentes_pct": 8.21,
+    "por": {
+     "nome": 715,
+     "animação": 12,
+     "pai": 4
+    },
+    "disparo": {
+     "animação": 71.1,
+     "script": 19.4,
+     "filho": 9.44
+    }
+   },
+   "recall": {
+    "sistemas": 2448,
+    "campeoes": 139,
+    "persistentes_pct": 10.8,
+    "por": {
+     "nome": 2328,
+     "animação": 105,
+     "pai": 15
+    },
+    "disparo": {
+     "animação": 80.7,
+     "script": 11.4,
+     "filho": 7.88
+    }
+   },
+   "renasce": {
+    "sistemas": 237,
+    "campeoes": 63,
+    "persistentes_pct": 2.53,
+    "por": {
+     "nome": 237
+    },
+    "disparo": {
+     "animação": 90.7,
+     "script": 5.06,
+     "filho": 4.22
+    }
+   },
+   "emote": {
+    "sistemas": 2664,
+    "campeoes": 130,
+    "persistentes_pct": 28.9,
+    "por": {
+     "nome": 2612,
+     "animação": 49,
+     "pai": 3
+    },
+    "disparo": {
+     "animação": 78.8,
+     "script": 13.3,
+     "filho": 7.92
+    }
+   },
+   "corrida": {
+    "sistemas": 237,
+    "campeoes": 49,
+    "persistentes_pct": 57.0,
+    "por": {
+     "nome": 236,
+     "pai": 1
+    },
+    "disparo": {
+     "animação": 65.4,
+     "script": 21.9,
+     "filho": 12.7
+    }
+   },
+   "indicador": {
+    "sistemas": 1362,
+    "campeoes": 130,
+    "persistentes_pct": 24.0,
+    "por": {
+     "nome": 1348,
+     "pai": 14
+    },
+    "disparo": {
+     "script": 91.0,
+     "filho": 7.71,
+     "animação": 1.25
+    }
+   },
+   "missil": {
+    "sistemas": 2440,
+    "campeoes": 165,
+    "persistentes_pct": 34.8,
+    "por": {
+     "referência": 1523,
+     "nome": 874,
+     "pai": 43
+    },
+    "disparo": {
+     "feitiço": 62.4,
+     "script": 22.5,
+     "filho": 13.9,
+     "animação": 1.19
+    }
+   },
+   "rastro": {
+    "sistemas": 731,
+    "campeoes": 110,
+    "persistentes_pct": 14.8,
+    "por": {
+     "nome": 729,
+     "pai": 2
+    },
+    "disparo": {
+     "animação": 54.2,
+     "script": 30.4,
+     "filho": 15.5
+    }
+   },
+   "golpe": {
+    "sistemas": 859,
+    "campeoes": 95,
+    "persistentes_pct": 2.79,
+    "por": {
+     "nome": 851,
+     "pai": 5,
+     "animação": 3
+    },
+    "disparo": {
+     "animação": 66.2,
+     "script": 26.5,
+     "filho": 7.22
+    }
+   },
+   "impacto": {
+    "sistemas": 5110,
+    "campeoes": 173,
+    "persistentes_pct": 3.29,
+    "por": {
+     "nome": 4029,
+     "referência": 1050,
+     "pai": 31
+    },
+    "disparo": {
+     "script": 71.9,
+     "feitiço": 20.5,
+     "filho": 5.77,
+     "animação": 1.8
+    }
+   },
+   "conjuracao": {
+    "sistemas": 2831,
+    "campeoes": 171,
+    "persistentes_pct": 9.61,
+    "por": {
+     "nome": 2634,
+     "animação": 161,
+     "pai": 36
+    },
+    "disparo": {
+     "script": 59.1,
+     "animação": 34.2,
+     "filho": 6.78
+    }
+   },
+   "area": {
+    "sistemas": 822,
+    "campeoes": 122,
+    "persistentes_pct": 21.9,
+    "por": {
+     "nome": 797,
+     "pai": 25
+    },
+    "disparo": {
+     "script": 76.4,
+     "filho": 15.3,
+     "animação": 8.27
+    }
+   },
+   "arma": {
+    "sistemas": 450,
+    "campeoes": 64,
+    "persistentes_pct": 41.8,
+    "por": {
+     "nome": 450
+    },
+    "disparo": {
+     "script": 71.8,
+     "animação": 20.7,
+     "filho": 7.56
+    }
+   },
+   "aura": {
+    "sistemas": 4051,
+    "campeoes": 172,
+    "persistentes_pct": 59.4,
+    "por": {
+     "nome": 2729,
+     "referência": 1292,
+     "pai": 27,
+     "animação": 3
+    },
+    "disparo": {
+     "script": 56.5,
+     "persistente": 30.4,
+     "animação": 7.8,
+     "filho": 5.33
+    }
+   },
+   "outro": {
+    "sistemas": 2496,
+    "campeoes": 166,
+    "persistentes_pct": 21.1,
+    "por": {
+     "nome": 2496
+    },
+    "disparo": {
+     "script": 87.5,
+     "filho": 7.45,
+     "animação": 5.09
+    }
+   },
+   "som": {
+    "sistemas": 1190,
+    "campeoes": 120,
+    "persistentes_pct": 0.0,
+    "por": {
+     "conteúdo": 1190
+    },
+    "disparo": {
+     "script": 76.1,
+     "animação": 22.5,
+     "feitiço": 1.01,
+     "persistente": 0.252,
+     "filho": 0.168
+    }
+   },
+   "vazio": {
+    "sistemas": 2819,
+    "campeoes": 161,
+    "persistentes_pct": 0.0,
+    "por": {
+     "conteúdo": 2819
+    },
+    "disparo": {
+     "script": 73.5,
+     "animação": 15.1,
+     "persistente": 4.65,
+     "filho": 3.62,
+     "feitiço": 3.05
+    }
+   }
+  },
+  "conferencia_nome_x_feitico": {
+   "n": 2672,
+   "concorda_pct": 89.8,
+   "pares": {
+    "missil -> missil": 1412,
+    "impacto -> impacto": 964,
+    "impacto -> golpe": 68,
+    "missil -> outro": 66,
+    "missil -> rastro": 24,
+    "impacto -> aura": 23,
+    "missil -> aura": 19,
+    "missil -> indicador": 19,
+    "missil -> conjuracao": 17,
+    "impacto -> missil": 12,
+    "missil -> golpe": 10,
+    "impacto -> outro": 9,
+    "missil -> impacto": 8,
+    "missil -> area": 6
+   }
+  }
+ },
+ "anatomia": {
+  "por_papel": {
+   "morte": {
+    "sistemas": 729,
+    "camadas": [
+     1.0,
+     4.0,
+     12.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     12.0
+    ],
+    "raio_u": [
+     35.0,
+     180.0,
+     506.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     3.0,
+     8.0
+    ],
+    "mistura_pct": {
+     "soma": 43.9,
+     "fabrica": 10.5,
+     "alfa": 40.8,
+     "outra": 4.8
+    },
+    "sistemas_com_pct": {
+     "malhas": 53.6,
+     "erosao": 50.2,
+     "distorce": 9.05,
+     "chao": 33.9,
+     "preso": 74.8,
+     "filhos": 9.33,
+     "soma_e_alfa": 60.4
+    },
+    "primitiva_pct": {
+     "quad de frente": 51.6,
+     "malha": 15.7,
+     "quad solto": 14.6,
+     "malha no corpo": 11.7,
+     "raio": 4.1,
+     "rastro de frente": 1.25,
+     "feixe": 0.471,
+     "rastro solto": 0.306
+    },
+    "tipo_pct": {
+     "partículas": 26.4,
+     "marca no chão": 14.9,
+     "forma em malha": 12.6,
+     "malha no corpo": 11.7,
+     "brilho": 10.1,
+     "cartão pintado": 8.78,
+     "clarão": 7.32,
+     "feixe ou raio": 4.57,
+     "distorção": 2.0,
+     "rastro": 1.55
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 9.71,
+     "malha no corpo": 25.3,
+     "rastro": 4.92,
+     "feixe ou raio": 15.6,
+     "forma em malha": 33.5,
+     "marca no chão": 33.2,
+     "partículas": 64.2,
+     "clarão": 24.4,
+     "brilho": 34.9,
+     "cartão pintado": 29.1
+    }
+   },
+   "recall": {
+    "sistemas": 2433,
+    "camadas": [
+     1.0,
+     5.0,
+     15.0
+    ],
+    "texturas": [
+     1.0,
+     5.0,
+     15.0
+    ],
+    "raio_u": [
+     40.6,
+     210.0,
+     800.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     4.0,
+     11.0
+    ],
+    "mistura_pct": {
+     "soma": 53.2,
+     "fabrica": 8.86,
+     "alfa": 35.4,
+     "outra": 2.54
+    },
+    "sistemas_com_pct": {
+     "malhas": 58.5,
+     "erosao": 55.3,
+     "distorce": 11.5,
+     "chao": 38.2,
+     "preso": 76.3,
+     "filhos": 9.12,
+     "soma_e_alfa": 67.0
+    },
+    "primitiva_pct": {
+     "quad de frente": 44.8,
+     "malha": 20.5,
+     "quad solto": 17.0,
+     "malha no corpo": 7.88,
+     "raio": 5.51,
+     "rastro de frente": 2.93,
+     "rastro solto": 0.953,
+     "feixe": 0.325
+    },
+    "tipo_pct": {
+     "partículas": 20.1,
+     "marca no chão": 19.6,
+     "forma em malha": 14.8,
+     "brilho": 10.9,
+     "clarão": 8.02,
+     "malha no corpo": 7.84,
+     "cartão pintado": 6.84,
+     "feixe ou raio": 5.83,
+     "rastro": 3.88,
+     "distorção": 2.1
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 11.6,
+     "malha no corpo": 24.4,
+     "rastro": 13.2,
+     "feixe ou raio": 19.7,
+     "forma em malha": 38.9,
+     "marca no chão": 36.7,
+     "partículas": 58.1,
+     "clarão": 29.0,
+     "brilho": 41.2,
+     "cartão pintado": 27.2
+    }
+   },
+   "renasce": {
+    "sistemas": 237,
+    "camadas": [
+     2.0,
+     5.0,
+     16.0
+    ],
+    "texturas": [
+     2.0,
+     5.0,
+     17.0
+    ],
+    "raio_u": [
+     54.0,
+     250.0,
+     1520.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     4.0,
+     12.0
+    ],
+    "mistura_pct": {
+     "soma": 53.9,
+     "fabrica": 6.36,
+     "alfa": 38.1,
+     "outra": 1.64
+    },
+    "sistemas_com_pct": {
+     "malhas": 64.6,
+     "erosao": 63.7,
+     "distorce": 16.5,
+     "chao": 43.9,
+     "preso": 82.3,
+     "filhos": 6.75,
+     "soma_e_alfa": 63.3
+    },
+    "primitiva_pct": {
+     "quad de frente": 44.0,
+     "quad solto": 17.7,
+     "malha": 17.2,
+     "malha no corpo": 11.2,
+     "raio": 6.56,
+     "rastro de frente": 1.95,
+     "rastro solto": 0.813,
+     "feixe": 0.434
+    },
+    "tipo_pct": {
+     "partículas": 20.3,
+     "marca no chão": 17.9,
+     "forma em malha": 13.0,
+     "malha no corpo": 11.2,
+     "brilho": 9.82,
+     "clarão": 8.95,
+     "feixe ou raio": 7.0,
+     "cartão pintado": 5.8,
+     "distorção": 3.31,
+     "rastro": 2.77
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 16.5,
+     "malha no corpo": 40.1,
+     "rastro": 11.4,
+     "feixe ou raio": 25.3,
+     "forma em malha": 35.4,
+     "marca no chão": 41.8,
+     "partículas": 67.5,
+     "clarão": 34.2,
+     "brilho": 40.5,
+     "cartão pintado": 27.0
+    }
+   },
+   "emote": {
+    "sistemas": 2638,
+    "camadas": [
+     1.0,
+     4.0,
+     11.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     11.0
+    ],
+    "raio_u": [
+     29.2,
+     150.0,
+     612.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     3.0,
+     9.0
+    ],
+    "mistura_pct": {
+     "soma": 53.7,
+     "fabrica": 9.3,
+     "alfa": 34.7,
+     "outra": 2.35
+    },
+    "sistemas_com_pct": {
+     "malhas": 45.2,
+     "erosao": 44.2,
+     "distorce": 7.05,
+     "chao": 37.9,
+     "preso": 73.4,
+     "filhos": 8.11,
+     "soma_e_alfa": 55.4
+    },
+    "primitiva_pct": {
+     "quad de frente": 48.6,
+     "quad solto": 18.9,
+     "malha": 16.8,
+     "raio": 5.9,
+     "malha no corpo": 5.59,
+     "rastro de frente": 2.63,
+     "rastro solto": 1.14,
+     "feixe": 0.191
+    },
+    "tipo_pct": {
+     "marca no chão": 20.4,
+     "partículas": 19.8,
+     "brilho": 13.2,
+     "forma em malha": 12.5,
+     "clarão": 8.79,
+     "cartão pintado": 8.22,
+     "feixe ou raio": 6.09,
+     "malha no corpo": 5.58,
+     "rastro": 3.77,
+     "distorção": 1.61
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 7.17,
+     "malha no corpo": 15.4,
+     "rastro": 10.9,
+     "feixe ou raio": 17.2,
+     "forma em malha": 29.6,
+     "marca no chão": 36.0,
+     "partículas": 52.3,
+     "clarão": 24.3,
+     "brilho": 37.5,
+     "cartão pintado": 24.4
+    }
+   },
+   "corrida": {
+    "sistemas": 233,
+    "camadas": [
+     1.0,
+     4.0,
+     10.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     11.0
+    ],
+    "raio_u": [
+     49.0,
+     124.0,
+     356.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     3.0,
+     8.0
+    ],
+    "mistura_pct": {
+     "soma": 56.2,
+     "fabrica": 9.24,
+     "alfa": 34.6,
+     "outra": 0.0
+    },
+    "sistemas_com_pct": {
+     "malhas": 42.9,
+     "erosao": 51.1,
+     "distorce": 6.01,
+     "chao": 40.3,
+     "preso": 68.7,
+     "filhos": 10.3,
+     "soma_e_alfa": 58.8
+    },
+    "primitiva_pct": {
+     "quad de frente": 36.1,
+     "quad solto": 24.4,
+     "malha": 13.2,
+     "rastro de frente": 12.8,
+     "rastro solto": 6.32,
+     "malha no corpo": 5.48,
+     "raio": 1.6,
+     "sem desenho": 0.0842
+    },
+    "tipo_pct": {
+     "partículas": 24.3,
+     "marca no chão": 22.2,
+     "rastro": 19.1,
+     "forma em malha": 9.86,
+     "brilho": 9.44,
+     "malha no corpo": 5.39,
+     "cartão pintado": 3.2,
+     "clarão": 3.2,
+     "distorção": 1.6,
+     "feixe ou raio": 1.6
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 6.33,
+     "malha no corpo": 9.7,
+     "rastro": 32.1,
+     "feixe ou raio": 5.49,
+     "forma em malha": 24.5,
+     "marca no chão": 38.4,
+     "partículas": 57.0,
+     "clarão": 13.9,
+     "brilho": 27.0,
+     "cartão pintado": 12.7
+    }
+   },
+   "indicador": {
+    "sistemas": 1339,
+    "camadas": [
+     1.0,
+     5.0,
+     18.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     16.0
+    ],
+    "raio_u": [
+     52.5,
+     311.0,
+     1000.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     4.0,
+     15.0
+    ],
+    "mistura_pct": {
+     "soma": 48.3,
+     "fabrica": 11.9,
+     "alfa": 35.2,
+     "outra": 4.58
+    },
+    "sistemas_com_pct": {
+     "malhas": 60.1,
+     "erosao": 39.2,
+     "distorce": 5.53,
+     "chao": 61.0,
+     "preso": 88.5,
+     "filhos": 14.0,
+     "soma_e_alfa": 61.7
+    },
+    "primitiva_pct": {
+     "malha": 36.0,
+     "quad solto": 31.0,
+     "quad de frente": 23.9,
+     "raio": 4.08,
+     "feixe": 1.47,
+     "malha no corpo": 1.21,
+     "rastro de frente": 0.945,
+     "rastro solto": 0.766
+    },
+    "tipo_pct": {
+     "marca no chão": 44.1,
+     "forma em malha": 16.8,
+     "brilho": 10.6,
+     "partículas": 9.16,
+     "cartão pintado": 5.92,
+     "feixe ou raio": 5.55,
+     "clarão": 4.0,
+     "rastro": 1.71,
+     "malha no corpo": 1.21,
+     "distorção": 0.916
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 5.58,
+     "malha no corpo": 4.26,
+     "rastro": 3.89,
+     "feixe ou raio": 15.7,
+     "forma em malha": 42.6,
+     "marca no chão": 58.4,
+     "partículas": 32.3,
+     "clarão": 15.3,
+     "brilho": 34.8,
+     "cartão pintado": 22.6
+    }
+   },
+   "missil": {
+    "sistemas": 2423,
+    "camadas": [
+     2.0,
+     8.0,
+     22.0
+    ],
+    "texturas": [
+     2.0,
+     7.0,
+     22.0
+    ],
+    "raio_u": [
+     60.0,
+     210.0,
+     595.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     6.0,
+     17.0
+    ],
+    "mistura_pct": {
+     "soma": 44.7,
+     "fabrica": 12.7,
+     "alfa": 38.8,
+     "outra": 3.79
+    },
+    "sistemas_com_pct": {
+     "malhas": 64.8,
+     "erosao": 49.8,
+     "distorce": 9.04,
+     "chao": 40.2,
+     "preso": 89.5,
+     "filhos": 17.5,
+     "soma_e_alfa": 79.4
+    },
+    "primitiva_pct": {
+     "quad de frente": 29.6,
+     "quad solto": 26.7,
+     "malha": 21.2,
+     "rastro de frente": 10.5,
+     "rastro solto": 8.44,
+     "raio": 1.71,
+     "feixe": 1.56,
+     "malha no corpo": 0.271
+    },
+    "tipo_pct": {
+     "rastro": 18.9,
+     "forma em malha": 18.9,
+     "partículas": 17.0,
+     "brilho": 14.0,
+     "marca no chão": 11.5,
+     "cartão pintado": 9.55,
+     "clarão": 5.65,
+     "feixe ou raio": 3.22,
+     "distorção": 1.03,
+     "malha no corpo": 0.271
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 9.26,
+     "malha no corpo": 2.09,
+     "rastro": 61.3,
+     "feixe ou raio": 13.8,
+     "forma em malha": 61.6,
+     "marca no chão": 36.8,
+     "partículas": 67.0,
+     "clarão": 32.1,
+     "brilho": 63.6,
+     "cartão pintado": 46.8
+    }
+   },
+   "rastro": {
+    "sistemas": 729,
+    "camadas": [
+     1.0,
+     3.0,
+     8.0
+    ],
+    "texturas": [
+     1.0,
+     3.0,
+     8.0
+    ],
+    "raio_u": [
+     40.0,
+     199.0,
+     360.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     2.0,
+     7.0
+    ],
+    "mistura_pct": {
+     "soma": 49.5,
+     "fabrica": 6.04,
+     "alfa": 41.9,
+     "outra": 2.52
+    },
+    "sistemas_com_pct": {
+     "malhas": 57.6,
+     "erosao": 35.3,
+     "distorce": 1.23,
+     "chao": 16.3,
+     "preso": 47.1,
+     "filhos": 4.25,
+     "soma_e_alfa": 53.4
+    },
+    "primitiva_pct": {
+     "malha": 38.4,
+     "quad de frente": 23.8,
+     "rastro de frente": 11.5,
+     "rastro solto": 10.8,
+     "quad solto": 10.5,
+     "malha no corpo": 3.72,
+     "raio": 1.19,
+     "feixe": 0.0682
+    },
+    "tipo_pct": {
+     "forma em malha": 37.5,
+     "rastro": 22.3,
+     "partículas": 10.7,
+     "marca no chão": 8.83,
+     "brilho": 7.94,
+     "clarão": 3.78,
+     "malha no corpo": 3.72,
+     "cartão pintado": 3.58,
+     "feixe ou raio": 1.26,
+     "distorção": 0.341
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 1.23,
+     "malha no corpo": 6.43,
+     "rastro": 35.7,
+     "feixe ou raio": 2.46,
+     "forma em malha": 53.5,
+     "marca no chão": 12.4,
+     "partículas": 24.9,
+     "clarão": 10.7,
+     "brilho": 18.1,
+     "cartão pintado": 9.03
+    }
+   },
+   "golpe": {
+    "sistemas": 858,
+    "camadas": [
+     1.0,
+     3.0,
+     9.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     11.0
+    ],
+    "raio_u": [
+     120.0,
+     250.0,
+     480.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     3.0,
+     8.0
+    ],
+    "mistura_pct": {
+     "soma": 48.2,
+     "fabrica": 8.28,
+     "alfa": 40.7,
+     "outra": 2.87
+    },
+    "sistemas_com_pct": {
+     "malhas": 81.9,
+     "erosao": 49.0,
+     "distorce": 6.64,
+     "chao": 16.2,
+     "preso": 57.1,
+     "filhos": 4.66,
+     "soma_e_alfa": 69.3
+    },
+    "primitiva_pct": {
+     "malha": 56.9,
+     "quad de frente": 19.5,
+     "quad solto": 17.3,
+     "malha no corpo": 1.91,
+     "raio": 1.64,
+     "rastro de frente": 1.3,
+     "feixe": 0.922,
+     "rastro solto": 0.427
+    },
+    "tipo_pct": {
+     "forma em malha": 50.7,
+     "marca no chão": 14.1,
+     "partículas": 10.6,
+     "clarão": 6.97,
+     "cartão pintado": 5.24,
+     "brilho": 4.72,
+     "feixe ou raio": 2.56,
+     "malha no corpo": 1.91,
+     "rastro": 1.73,
+     "distorção": 1.48
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 6.87,
+     "malha no corpo": 6.64,
+     "rastro": 4.54,
+     "feixe ou raio": 6.17,
+     "forma em malha": 76.6,
+     "marca no chão": 15.9,
+     "partículas": 26.4,
+     "clarão": 18.2,
+     "brilho": 13.3,
+     "cartão pintado": 14.2
+    }
+   },
+   "impacto": {
+    "sistemas": 5058,
+    "camadas": [
+     2.0,
+     7.0,
+     18.0
+    ],
+    "texturas": [
+     2.0,
+     7.0,
+     18.0
+    ],
+    "raio_u": [
+     120.0,
+     300.0,
+     800.0
+    ],
+    "camadas_no_pico": [
+     2.0,
+     6.0,
+     14.0
+    ],
+    "mistura_pct": {
+     "soma": 46.6,
+     "fabrica": 16.8,
+     "alfa": 34.2,
+     "outra": 2.46
+    },
+    "sistemas_com_pct": {
+     "malhas": 48.1,
+     "erosao": 53.3,
+     "distorce": 15.0,
+     "chao": 36.8,
+     "preso": 88.8,
+     "filhos": 7.24,
+     "soma_e_alfa": 78.4
+    },
+    "primitiva_pct": {
+     "quad de frente": 54.0,
+     "quad solto": 19.4,
+     "malha": 18.0,
+     "raio": 6.32,
+     "malha no corpo": 1.24,
+     "rastro de frente": 0.357,
+     "rastro solto": 0.31,
+     "projecao": 0.168
+    },
+    "tipo_pct": {
+     "partículas": 19.8,
+     "clarão": 19.4,
+     "marca no chão": 16.4,
+     "forma em malha": 13.4,
+     "cartão pintado": 12.3,
+     "brilho": 8.21,
+     "feixe ou raio": 6.38,
+     "distorção": 2.2,
+     "malha no corpo": 1.24,
+     "rastro": 0.665
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 15.0,
+     "malha no corpo": 7.73,
+     "rastro": 2.94,
+     "feixe ou raio": 29.2,
+     "forma em malha": 40.6,
+     "marca no chão": 36.0,
+     "partículas": 72.4,
+     "clarão": 71.6,
+     "brilho": 40.6,
+     "cartão pintado": 55.2
+    }
+   },
+   "conjuracao": {
+    "sistemas": 2813,
+    "camadas": [
+     1.0,
+     5.0,
+     15.0
+    ],
+    "texturas": [
+     1.0,
+     5.0,
+     14.0
+    ],
+    "raio_u": [
+     75.0,
+     259.0,
+     800.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     4.0,
+     12.0
+    ],
+    "mistura_pct": {
+     "soma": 47.6,
+     "fabrica": 14.1,
+     "alfa": 35.9,
+     "outra": 2.38
+    },
+    "sistemas_com_pct": {
+     "malhas": 62.0,
+     "erosao": 44.2,
+     "distorce": 14.1,
+     "chao": 40.0,
+     "preso": 79.3,
+     "filhos": 9.78,
+     "soma_e_alfa": 63.9
+    },
+    "primitiva_pct": {
+     "quad de frente": 38.7,
+     "malha": 26.4,
+     "quad solto": 21.3,
+     "malha no corpo": 5.21,
+     "raio": 4.86,
+     "rastro de frente": 1.77,
+     "rastro solto": 1.08,
+     "feixe": 0.582
+    },
+    "tipo_pct": {
+     "marca no chão": 21.3,
+     "forma em malha": 19.8,
+     "partículas": 16.7,
+     "brilho": 10.2,
+     "clarão": 9.61,
+     "cartão pintado": 6.4,
+     "feixe ou raio": 5.42,
+     "malha no corpo": 5.21,
+     "rastro": 2.85,
+     "distorção": 2.53
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 14.8,
+     "malha no corpo": 19.6,
+     "rastro": 8.12,
+     "feixe ou raio": 19.0,
+     "forma em malha": 46.7,
+     "marca no chão": 38.6,
+     "partículas": 53.9,
+     "clarão": 38.1,
+     "brilho": 38.5,
+     "cartão pintado": 29.0
+    }
+   },
+   "area": {
+    "sistemas": 822,
+    "camadas": [
+     1.0,
+     6.0,
+     22.0
+    ],
+    "texturas": [
+     1.0,
+     6.0,
+     22.9
+    ],
+    "raio_u": [
+     70.0,
+     356.0,
+     900.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     5.0,
+     18.0
+    ],
+    "mistura_pct": {
+     "soma": 43.1,
+     "fabrica": 10.4,
+     "alfa": 42.7,
+     "outra": 3.79
+    },
+    "sistemas_com_pct": {
+     "malhas": 68.9,
+     "erosao": 53.2,
+     "distorce": 18.9,
+     "chao": 68.6,
+     "preso": 83.1,
+     "filhos": 11.6,
+     "soma_e_alfa": 70.4
+    },
+    "primitiva_pct": {
+     "malha": 38.6,
+     "quad solto": 31.6,
+     "quad de frente": 22.7,
+     "raio": 3.33,
+     "malha no corpo": 1.52,
+     "feixe": 0.956,
+     "rastro solto": 0.554,
+     "rastro de frente": 0.531
+    },
+    "tipo_pct": {
+     "marca no chão": 49.6,
+     "forma em malha": 14.9,
+     "partículas": 12.0,
+     "brilho": 6.65,
+     "feixe ou raio": 4.28,
+     "cartão pintado": 4.09,
+     "clarão": 3.2,
+     "distorção": 2.65,
+     "malha no corpo": 1.52,
+     "rastro": 1.09
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 19.2,
+     "malha no corpo": 5.96,
+     "rastro": 5.23,
+     "feixe ou raio": 19.5,
+     "forma em malha": 47.7,
+     "marca no chão": 66.5,
+     "partículas": 49.6,
+     "clarão": 19.5,
+     "brilho": 34.4,
+     "cartão pintado": 22.5
+    }
+   },
+   "arma": {
+    "sistemas": 450,
+    "camadas": [
+     1.0,
+     4.0,
+     10.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     9.1
+    ],
+    "raio_u": [
+     40.2,
+     150.0,
+     400.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     3.0,
+     8.0
+    ],
+    "mistura_pct": {
+     "soma": 53.9,
+     "fabrica": 15.3,
+     "alfa": 28.5,
+     "outra": 2.35
+    },
+    "sistemas_com_pct": {
+     "malhas": 57.3,
+     "erosao": 28.9,
+     "distorce": 7.11,
+     "chao": 16.9,
+     "preso": 89.8,
+     "filhos": 6.89,
+     "soma_e_alfa": 54.7
+    },
+    "primitiva_pct": {
+     "quad de frente": 39.8,
+     "malha": 22.4,
+     "quad solto": 17.9,
+     "malha no corpo": 9.5,
+     "raio": 4.24,
+     "rastro solto": 3.14,
+     "rastro de frente": 2.59,
+     "feixe": 0.297
+    },
+    "tipo_pct": {
+     "forma em malha": 21.2,
+     "brilho": 19.1,
+     "partículas": 15.8,
+     "cartão pintado": 9.5,
+     "malha no corpo": 9.5,
+     "clarão": 7.47,
+     "rastro": 5.73,
+     "marca no chão": 5.73,
+     "feixe ou raio": 4.54,
+     "distorção": 1.4
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 7.11,
+     "malha no corpo": 22.4,
+     "rastro": 16.2,
+     "feixe ou raio": 14.2,
+     "forma em malha": 37.1,
+     "marca no chão": 15.8,
+     "partículas": 38.4,
+     "clarão": 22.7,
+     "brilho": 51.3,
+     "cartão pintado": 26.9
+    }
+   },
+   "aura": {
+    "sistemas": 4028,
+    "camadas": [
+     1.0,
+     4.0,
+     12.0
+    ],
+    "texturas": [
+     1.0,
+     4.0,
+     12.0
+    ],
+    "raio_u": [
+     30.0,
+     125.0,
+     420.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     4.0,
+     10.0
+    ],
+    "mistura_pct": {
+     "soma": 54.4,
+     "fabrica": 12.7,
+     "alfa": 30.9,
+     "outra": 2.01
+    },
+    "sistemas_com_pct": {
+     "malhas": 52.2,
+     "erosao": 36.6,
+     "distorce": 5.36,
+     "chao": 29.3,
+     "preso": 92.6,
+     "filhos": 4.84,
+     "soma_e_alfa": 57.3
+    },
+    "primitiva_pct": {
+     "quad de frente": 44.7,
+     "malha": 20.4,
+     "quad solto": 15.6,
+     "malha no corpo": 9.28,
+     "raio": 3.93,
+     "rastro solto": 2.81,
+     "rastro de frente": 2.67,
+     "feixe": 0.448
+    },
+    "tipo_pct": {
+     "brilho": 18.6,
+     "forma em malha": 16.1,
+     "partículas": 16.1,
+     "marca no chão": 15.0,
+     "malha no corpo": 9.28,
+     "cartão pintado": 8.76,
+     "rastro": 5.49,
+     "clarão": 5.27,
+     "feixe ou raio": 4.38,
+     "distorção": 1.14
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 5.46,
+     "malha no corpo": 21.9,
+     "rastro": 13.8,
+     "feixe ou raio": 12.6,
+     "forma em malha": 34.8,
+     "marca no chão": 27.6,
+     "partículas": 45.4,
+     "clarão": 19.5,
+     "brilho": 53.1,
+     "cartão pintado": 27.6
+    }
+   },
+   "outro": {
+    "sistemas": 2469,
+    "camadas": [
+     1.0,
+     5.0,
+     17.0
+    ],
+    "texturas": [
+     1.0,
+     5.0,
+     16.0
+    ],
+    "raio_u": [
+     35.0,
+     200.0,
+     720.0
+    ],
+    "camadas_no_pico": [
+     1.0,
+     4.0,
+     14.0
+    ],
+    "mistura_pct": {
+     "soma": 44.5,
+     "fabrica": 12.1,
+     "alfa": 40.7,
+     "outra": 2.75
+    },
+    "sistemas_com_pct": {
+     "malhas": 58.8,
+     "erosao": 42.5,
+     "distorce": 9.23,
+     "chao": 40.1,
+     "preso": 84.4,
+     "filhos": 13.7,
+     "soma_e_alfa": 63.2
+    },
+    "primitiva_pct": {
+     "quad de frente": 34.5,
+     "malha": 28.9,
+     "quad solto": 20.0,
+     "feixe": 6.69,
+     "raio": 4.16,
+     "malha no corpo": 3.41,
+     "rastro de frente": 1.16,
+     "rastro solto": 1.04
+    },
+    "tipo_pct": {
+     "marca no chão": 24.4,
+     "forma em malha": 20.3,
+     "partículas": 13.9,
+     "feixe ou raio": 10.8,
+     "brilho": 9.72,
+     "cartão pintado": 7.88,
+     "clarão": 5.81,
+     "malha no corpo": 3.41,
+     "rastro": 2.18,
+     "distorção": 1.55
+    },
+    "sistemas_com_tipo_pct": {
+     "distorção": 9.38,
+     "malha no corpo": 12.3,
+     "rastro": 7.73,
+     "feixe ou raio": 23.7,
+     "forma em malha": 45.8,
+     "marca no chão": 36.3,
+     "partículas": 45.4,
+     "clarão": 24.1,
+     "brilho": 38.4,
+     "cartão pintado": 31.5
+    }
+   }
+  },
+  "tipos_de_camada": {
+   "distorção": {
+    "o_que": "dobra o que está atrás, sem cor",
+    "n": 3600,
+    "passe": [
+     0.0,
+     2.0,
+     1000.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.3
+    ],
+    "vida_s": [
+     0.18,
+     0.4,
+     1.25
+    ],
+    "raio": [
+     85.0,
+     250.0,
+     600.0
+    ],
+    "soma_pct": 1.08
+   },
+   "malha no corpo": {
+    "o_que": "textura sobre o próprio boneco",
+    "n": 8454,
+    "passe": [
+     -1.0,
+     3.0,
+     201.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.5
+    ],
+    "vida_s": [
+     0.2,
+     1.0,
+     7.0
+    ],
+    "raio": [
+     9.3,
+     145.0,
+     358.0
+    ],
+    "soma_pct": 60.5
+   },
+   "rastro": {
+    "o_que": "fita atrás do que anda",
+    "n": 10313,
+    "passe": [
+     -10.0,
+     3.0,
+     240.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.01
+    ],
+    "vida_s": [
+     0.2,
+     0.4,
+     1.0
+    ],
+    "raio": [
+     12.0,
+     50.0,
+     120.0
+    ],
+    "soma_pct": 49.5
+   },
+   "feixe ou raio": {
+    "o_que": "liga dois pontos",
+    "n": 11601,
+    "passe": [
+     -5.0,
+     4.0,
+     300.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.3
+    ],
+    "vida_s": [
+     0.2,
+     0.55,
+     3.5
+    ],
+    "raio": [
+     40.0,
+     284.0,
+     1440.0
+    ],
+    "soma_pct": 63.1
+   },
+   "forma em malha": {
+    "o_que": "anel, lâmina, cone, casca",
+    "n": 35361,
+    "passe": [
+     -1.0,
+     5.0,
+     500.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.2
+    ],
+    "vida_s": [
+     0.25,
+     0.7,
+     4.0
+    ],
+    "raio": [
+     30.5,
+     143.0,
+     393.0
+    ],
+    "soma_pct": 51.4
+   },
+   "marca no chão": {
+    "o_que": "quadro ou malha na camada do chão",
+    "n": 40879,
+    "passe": [
+     -200.0,
+     0.0,
+     150.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.3
+    ],
+    "vida_s": [
+     0.3,
+     1.0,
+     5.2
+    ],
+    "raio": [
+     53.3,
+     220.0,
+     550.0
+    ],
+    "soma_pct": 49.1
+   },
+   "partículas": {
+    "o_que": "4 ou mais quadros vivos: faísca, caco, fumaça",
+    "n": 35242,
+    "passe": [
+     0.0,
+     4.0,
+     350.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.4
+    ],
+    "vida_s": [
+     0.3,
+     0.7,
+     1.5
+    ],
+    "raio": [
+     10.4,
+     39.1,
+     172.0
+    ],
+    "soma_pct": 64.9
+   },
+   "clarão": {
+    "o_que": "poucos quadros em soma, até 0,35 s",
+    "n": 19570,
+    "passe": [
+     0.0,
+     9.0,
+     502.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.2
+    ],
+    "vida_s": [
+     0.1,
+     0.2,
+     0.3
+    ],
+    "raio": [
+     57.6,
+     175.0,
+     430.0
+    ],
+    "soma_pct": 100.0
+   },
+   "brilho": {
+    "o_que": "poucos quadros em soma, mais longos",
+    "n": 24080,
+    "passe": [
+     -1.0,
+     4.0,
+     500.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.25
+    ],
+    "vida_s": [
+     0.45,
+     1.0,
+     5.0
+    ],
+    "raio": [
+     21.0,
+     100.0,
+     350.0
+    ],
+    "soma_pct": 100.0
+   },
+   "cartão pintado": {
+    "o_que": "poucos quadros em alfa: o desenho principal ou fumaça",
+    "n": 17684,
+    "passe": [
+     -20.0,
+     1.0,
+     204.0
+    ],
+    "nasce_s": [
+     0.0,
+     0.0,
+     0.2
+    ],
+    "vida_s": [
+     0.2,
+     0.55,
+     4.2
+    ],
+    "raio": [
+     29.8,
+     122.0,
+     350.0
+    ],
+    "soma_pct": 0.0
+   }
+  },
+  "camadas": 206784,
+  "recursos_pct": {
+   "malha": 27.5,
+   "erosao": 22.1,
+   "segunda_textura": 22.8,
+   "rampa_de_cor": 12.4,
+   "paleta": 3.5,
+   "rola_uv": 28.4,
+   "folha_de_quadros": 19.1,
+   "distorcao": 1.74,
+   "no_chao": 21.4,
+   "preso_ao_osso": 59.0,
+   "fresnel": 3.25,
+   "ruido": 2.72,
+   "filhos": 2.3,
+   "desligada": 3.0
+  },
+  "mistura_pct": {
+   "soma": 49.1,
+   "alfa": 38.5,
+   "fabrica": 10.0,
+   "alfa+": 1.03,
+   "mult": 0.741,
+   "subtrai": 0.574,
+   "7": 0.00532,
+   "6": 0.000967,
+   "8": 0.000967
+  },
+  "nasce_em_pct": {
+   "ponto": 50.9,
+   "ponto deslocado": 22.3,
+   "sorteio": 12.1,
+   "cilindro": 5.58,
+   "caixa": 5.52,
+   "esfera": 3.58
+  },
+  "blend_ausente": {
+   "fabrica": {
+    "n": 11827,
+    "textura_opaca_de_borda_preta_pct": 74.4
+   },
+   "alfa": {
+    "n": 23538,
+    "textura_opaca_de_borda_preta_pct": 0.446
+   },
+   "soma": {
+    "n": 41790,
+    "textura_opaca_de_borda_preta_pct": 36.4
+   }
+  },
+  "sorteio_pct": {
+   "cor": 8.4,
+   "tam": 30.7,
+   "giro": 29.0
+  }
+ },
+ "tempo": {
+  "por_papel": {
+   "morte": {
+    "sistemas": 669,
+    "campeoes": 127,
+    "dura_s": [
+     0.654,
+     2.3,
+     7.47
+    ],
+    "visivel_s": [
+     0.284,
+     1.5,
+     5.07
+    ],
+    "pico_s": [
+     0.0239,
+     0.403,
+     2.41
+    ],
+    "pico_fracao": [
+     0.00833,
+     0.237,
+     0.518
+    ],
+    "sobe_s": [
+     0.00525,
+     0.294,
+     1.76
+    ],
+    "cai_a_metade_s": [
+     0.05,
+     0.375,
+     2.42
+    ],
+    "camada": {
+     "n": 3760,
+     "vida_s": [
+      0.25,
+      1.0,
+      3.5
+     ],
+     "sobe": [
+      0.0,
+      0.085,
+      0.365
+     ],
+     "segura": [
+      0.055,
+      0.245,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.37,
+      0.685
+     ],
+     "cresce_ate": [
+      0.0,
+      0.199,
+      0.85
+     ]
+    }
+   },
+   "recall": {
+    "sistemas": 2168,
+    "campeoes": 137,
+    "dura_s": [
+     0.6,
+     2.25,
+     10.0
+    ],
+    "visivel_s": [
+     0.241,
+     1.33,
+     8.0
+    ],
+    "pico_s": [
+     0.0346,
+     0.4,
+     3.37
+    ],
+    "pico_fracao": [
+     0.0167,
+     0.2,
+     0.554
+    ],
+    "sobe_s": [
+     0.0208,
+     0.309,
+     2.31
+    ],
+    "cai_a_metade_s": [
+     0.0545,
+     0.374,
+     4.63
+    ],
+    "camada": {
+     "n": 15715,
+     "vida_s": [
+      0.2,
+      1.0,
+      5.5
+     ],
+     "sobe": [
+      0.0,
+      0.095,
+      0.39
+     ],
+     "segura": [
+      0.06,
+      0.275,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.35,
+      0.685
+     ],
+     "cresce_ate": [
+      0.0,
+      0.18,
+      0.834
+     ]
+    }
+   },
+   "renasce": {
+    "sistemas": 231,
+    "campeoes": 62,
+    "dura_s": [
+     0.7,
+     1.92,
+     4.8
+    ],
+    "visivel_s": [
+     0.266,
+     1.12,
+     3.18
+    ],
+    "pico_s": [
+     0.0248,
+     0.338,
+     1.55
+    ],
+    "pico_fracao": [
+     0.0208,
+     0.221,
+     0.475
+    ],
+    "sobe_s": [
+     0.0108,
+     0.267,
+     1.14
+    ],
+    "cai_a_metade_s": [
+     0.0706,
+     0.341,
+     1.34
+    ],
+    "camada": {
+     "n": 1679,
+     "vida_s": [
+      0.2,
+      0.8,
+      2.3
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.315
+     ],
+     "segura": [
+      0.059,
+      0.275,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.38,
+      0.69
+     ],
+     "cresce_ate": [
+      0.0,
+      0.174,
+      0.827
+     ]
+    }
+   },
+   "emote": {
+    "sistemas": 1869,
+    "campeoes": 126,
+    "dura_s": [
+     0.5,
+     1.8,
+     7.62
+    ],
+    "visivel_s": [
+     0.25,
+     1.14,
+     5.78
+    ],
+    "pico_s": [
+     0.03,
+     0.35,
+     2.52
+    ],
+    "pico_fracao": [
+     0.025,
+     0.2,
+     0.584
+    ],
+    "sobe_s": [
+     0.0152,
+     0.254,
+     1.92
+    ],
+    "cai_a_metade_s": [
+     0.0583,
+     0.333,
+     2.8
+    ],
+    "camada": {
+     "n": 11330,
+     "vida_s": [
+      0.2,
+      0.8,
+      4.6
+     ],
+     "sobe": [
+      0.0,
+      0.09,
+      0.365
+     ],
+     "segura": [
+      0.06,
+      0.295,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.325,
+      0.705
+     ],
+     "cresce_ate": [
+      0.0,
+      0.16,
+      0.821
+     ]
+    }
+   },
+   "corrida": {
+    "sistemas": 98,
+    "campeoes": 32,
+    "dura_s": [
+     0.6,
+     1.65,
+     5.1
+    ],
+    "visivel_s": [
+     0.32,
+     1.09,
+     4.19
+    ],
+    "pico_s": [
+     0.0803,
+     0.383,
+     1.0
+    ],
+    "pico_fracao": [
+     0.0487,
+     0.2,
+     0.454
+    ],
+    "sobe_s": [
+     0.0546,
+     0.31,
+     0.76
+    ],
+    "cai_a_metade_s": [
+     0.0675,
+     0.405,
+     3.77
+    ],
+    "camada": {
+     "n": 565,
+     "vida_s": [
+      0.212,
+      0.5,
+      1.5
+     ],
+     "sobe": [
+      0.0,
+      0.09,
+      0.295
+     ],
+     "segura": [
+      0.05,
+      0.12,
+      0.938
+     ],
+     "desce": [
+      0.0,
+      0.425,
+      0.8
+     ],
+     "cresce_ate": [
+      0.0,
+      0.346,
+      0.85
+     ]
+    }
+   },
+   "indicador": {
+    "sistemas": 1012,
+    "campeoes": 126,
+    "dura_s": [
+     0.613,
+     2.0,
+     10.0
+    ],
+    "visivel_s": [
+     0.427,
+     1.58,
+     10.3
+    ],
+    "pico_s": [
+     0.0,
+     0.399,
+     1.57
+    ],
+    "pico_fracao": [
+     0.0,
+     0.156,
+     0.566
+    ],
+    "sobe_s": [
+     0.0,
+     0.333,
+     1.46
+    ],
+    "cai_a_metade_s": [
+     0.0793,
+     0.564,
+     9.0
+    ],
+    "camada": {
+     "n": 8331,
+     "vida_s": [
+      0.3,
+      1.0,
+      7.9
+     ],
+     "sobe": [
+      0.0,
+      0.09,
+      0.495
+     ],
+     "segura": [
+      0.065,
+      0.425,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.2,
+      0.665
+     ],
+     "cresce_ate": [
+      0.0,
+      0.0446,
+      0.792
+     ]
+    }
+   },
+   "missil": {
+    "sistemas": 1574,
+    "campeoes": 152,
+    "dura_s": [
+     0.615,
+     1.93,
+     6.5
+    ],
+    "visivel_s": [
+     0.318,
+     1.1,
+     5.0
+    ],
+    "pico_s": [
+     0.0294,
+     0.315,
+     0.977
+    ],
+    "pico_fracao": [
+     0.0125,
+     0.15,
+     0.412
+    ],
+    "sobe_s": [
+     0.0147,
+     0.296,
+     0.825
+    ],
+    "cai_a_metade_s": [
+     0.0544,
+     0.375,
+     2.26
+    ],
+    "camada": {
+     "n": 21424,
+     "vida_s": [
+      0.2,
+      0.6,
+      2.0
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.275
+     ],
+     "segura": [
+      0.055,
+      0.355,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.305,
+      0.68
+     ],
+     "cresce_ate": [
+      0.0,
+      0.09,
+      0.8
+     ]
+    }
+   },
+   "rastro": {
+    "sistemas": 620,
+    "campeoes": 98,
+    "dura_s": [
+     0.3,
+     0.7,
+     5.02
+    ],
+    "visivel_s": [
+     0.187,
+     0.499,
+     4.23
+    ],
+    "pico_s": [
+     0.00675,
+     0.198,
+     0.8
+    ],
+    "pico_fracao": [
+     0.0075,
+     0.225,
+     0.529
+    ],
+    "sobe_s": [
+     0.0,
+     0.127,
+     0.673
+    ],
+    "cai_a_metade_s": [
+     0.0604,
+     0.208,
+     2.12
+    ],
+    "camada": {
+     "n": 2382,
+     "vida_s": [
+      0.2,
+      0.45,
+      1.0
+     ],
+     "sobe": [
+      0.0,
+      0.09,
+      0.28
+     ],
+     "segura": [
+      0.055,
+      0.23,
+      0.897
+     ],
+     "desce": [
+      0.0,
+      0.4,
+      0.685
+     ],
+     "cresce_ate": [
+      0.0,
+      0.09,
+      0.8
+     ]
+    }
+   },
+   "golpe": {
+    "sistemas": 834,
+    "campeoes": 90,
+    "dura_s": [
+     0.22,
+     0.5,
+     1.74
+    ],
+    "visivel_s": [
+     0.141,
+     0.314,
+     0.993
+    ],
+    "pico_s": [
+     0.0,
+     0.0875,
+     0.396
+    ],
+    "pico_fracao": [
+     0.0,
+     0.171,
+     0.467
+    ],
+    "sobe_s": [
+     0.0,
+     0.0599,
+     0.297
+    ],
+    "cai_a_metade_s": [
+     0.0425,
+     0.131,
+     0.401
+    ],
+    "camada": {
+     "n": 4102,
+     "vida_s": [
+      0.18,
+      0.4,
+      1.0
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.28
+     ],
+     "segura": [
+      0.05,
+      0.235,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.38,
+      0.665
+     ],
+     "cresce_ate": [
+      0.0,
+      0.1,
+      0.829
+     ]
+    }
+   },
+   "impacto": {
+    "sistemas": 4890,
+    "campeoes": 173,
+    "dura_s": [
+     0.35,
+     0.812,
+     3.5
+    ],
+    "visivel_s": [
+     0.139,
+     0.325,
+     1.63
+    ],
+    "pico_s": [
+     0.0,
+     0.09,
+     0.508
+    ],
+    "pico_fracao": [
+     0.0,
+     0.113,
+     0.388
+    ],
+    "sobe_s": [
+     0.0,
+     0.0788,
+     0.453
+    ],
+    "cai_a_metade_s": [
+     0.0292,
+     0.0952,
+     0.664
+    ],
+    "camada": {
+     "n": 43075,
+     "vida_s": [
+      0.15,
+      0.45,
+      1.5
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.275
+     ],
+     "segura": [
+      0.06,
+      0.275,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.405,
+      0.725
+     ],
+     "cresce_ate": [
+      0.0,
+      0.18,
+      0.843
+     ]
+    }
+   },
+   "conjuracao": {
+    "sistemas": 2541,
+    "campeoes": 170,
+    "dura_s": [
+     0.4,
+     1.1,
+     4.77
+    ],
+    "visivel_s": [
+     0.196,
+     0.592,
+     2.69
+    ],
+    "pico_s": [
+     0.025,
+     0.2,
+     1.0
+    ],
+    "pico_fracao": [
+     0.0167,
+     0.2,
+     0.5
+    ],
+    "sobe_s": [
+     0.01,
+     0.15,
+     0.768
+    ],
+    "cai_a_metade_s": [
+     0.0406,
+     0.163,
+     0.935
+    ],
+    "camada": {
+     "n": 17920,
+     "vida_s": [
+      0.2,
+      0.55,
+      1.8
+     ],
+     "sobe": [
+      0.0,
+      0.09,
+      0.405
+     ],
+     "segura": [
+      0.055,
+      0.23,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.39,
+      0.705
+     ],
+     "cresce_ate": [
+      0.0,
+      0.18,
+      0.837
+     ]
+    }
+   },
+   "area": {
+    "sistemas": 642,
+    "campeoes": 106,
+    "dura_s": [
+     0.7,
+     2.0,
+     10.0
+    ],
+    "visivel_s": [
+     0.366,
+     1.16,
+     9.79
+    ],
+    "pico_s": [
+     0.0153,
+     0.31,
+     2.02
+    ],
+    "pico_fracao": [
+     0.00833,
+     0.175,
+     0.5
+    ],
+    "sobe_s": [
+     0.0,
+     0.267,
+     1.92
+    ],
+    "cai_a_metade_s": [
+     0.0676,
+     0.302,
+     5.91
+    ],
+    "camada": {
+     "n": 7057,
+     "vida_s": [
+      0.3,
+      1.0,
+      5.0
+     ],
+     "sobe": [
+      0.0,
+      0.095,
+      0.395
+     ],
+     "segura": [
+      0.055,
+      0.32,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.285,
+      0.677
+     ],
+     "cresce_ate": [
+      0.0,
+      0.135,
+      0.819
+     ]
+    }
+   },
+   "arma": {
+    "sistemas": 262,
+    "campeoes": 49,
+    "dura_s": [
+     0.345,
+     1.3,
+     7.07
+    ],
+    "visivel_s": [
+     0.197,
+     0.878,
+     6.21
+    ],
+    "pico_s": [
+     0.00125,
+     0.256,
+     1.49
+    ],
+    "pico_fracao": [
+     0.000417,
+     0.158,
+     0.723
+    ],
+    "sobe_s": [
+     0.0,
+     0.183,
+     1.05
+    ],
+    "cai_a_metade_s": [
+     0.0296,
+     0.183,
+     4.68
+    ],
+    "camada": {
+     "n": 1468,
+     "vida_s": [
+      0.2,
+      0.65,
+      5.0
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.45
+     ],
+     "segura": [
+      0.065,
+      0.335,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.325,
+      0.685
+     ],
+     "cresce_ate": [
+      0.0,
+      0.185,
+      0.85
+     ]
+    }
+   },
+   "aura": {
+    "sistemas": 1623,
+    "campeoes": 164,
+    "dura_s": [
+     0.6,
+     2.3,
+     10.0
+    ],
+    "visivel_s": [
+     0.3,
+     1.53,
+     9.47
+    ],
+    "pico_s": [
+     0.0,
+     0.35,
+     1.99
+    ],
+    "pico_fracao": [
+     0.0,
+     0.171,
+     0.5
+    ],
+    "sobe_s": [
+     0.0,
+     0.281,
+     1.66
+    ],
+    "cai_a_metade_s": [
+     0.0522,
+     0.46,
+     5.73
+    ],
+    "camada": {
+     "n": 13041,
+     "vida_s": [
+      0.25,
+      1.0,
+      5.7
+     ],
+     "sobe": [
+      0.0,
+      0.095,
+      0.405
+     ],
+     "segura": [
+      0.065,
+      0.32,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.34,
+      0.675
+     ],
+     "cresce_ate": [
+      0.0,
+      0.14,
+      0.833
+     ]
+    }
+   },
+   "outro": {
+    "sistemas": 1943,
+    "campeoes": 163,
+    "dura_s": [
+     0.469,
+     2.0,
+     10.5
+    ],
+    "visivel_s": [
+     0.246,
+     1.04,
+     9.9
+    ],
+    "pico_s": [
+     0.0,
+     0.247,
+     1.89
+    ],
+    "pico_fracao": [
+     0.0,
+     0.15,
+     0.446
+    ],
+    "sobe_s": [
+     0.0,
+     0.183,
+     1.6
+    ],
+    "cai_a_metade_s": [
+     0.0541,
+     0.292,
+     7.53
+    ],
+    "camada": {
+     "n": 16037,
+     "vida_s": [
+      0.22,
+      0.9,
+      5.0
+     ],
+     "sobe": [
+      0.0,
+      0.065,
+      0.315
+     ],
+     "segura": [
+      0.06,
+      0.33,
+      1.0
+     ],
+     "desce": [
+      0.0,
+      0.325,
+      0.685
+     ],
+     "cresce_ate": [
+      0.0,
+      0.128,
+      0.829
+     ]
+    }
+   }
+  },
+  "camadas": {
+   "n": 167886,
+   "sobe": [
+    0.0,
+    0.09,
+    0.335
+   ],
+   "segura": [
+    0.06,
+    0.285,
+    1.0
+   ],
+   "desce": [
+    0.0,
+    0.36,
+    0.69
+   ],
+   "pico_em": [
+    0.0,
+    0.1,
+    0.45
+   ],
+   "ja_nasce_no_pico_pct": 41.3,
+   "pico_ate_10pct_da_vida_pct": 64.5,
+   "some_por_pct": {
+    "alfa": 47.8,
+    "corta": 14.8,
+    "alfa+erosao": 11.9,
+    "alfa+escala": 8.99,
+    "escala": 6.82,
+    "erosao": 3.92,
+    "alfa+cor": 1.93,
+    "cor": 1.28,
+    "escala+cor": 0.883,
+    "alfa+escala+cor": 0.638
+   },
+   "usa_para_sumir_pct": {
+    "alfa": 72.1,
+    "escala": 18.0,
+    "erosao": 16.9,
+    "corta": 14.8,
+    "cor": 5.22
+   },
+   "cresce_pct": 32.0,
+   "encolhe_pct": 21.6,
+   "por_tipo": {
+    "malha no corpo": {
+     "n": 5521,
+     "vida_s": [
+      0.2,
+      1.0,
+      6.5
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.45
+     ],
+     "desce": [
+      0.0,
+      0.295,
+      0.685
+     ]
+    },
+    "rastro": {
+     "n": 7547,
+     "vida_s": [
+      0.2,
+      0.4,
+      1.0
+     ],
+     "sobe": [
+      0.0,
+      0.095,
+      0.25
+     ],
+     "desce": [
+      0.235,
+      0.48,
+      0.71
+     ]
+    },
+    "feixe ou raio": {
+     "n": 10114,
+     "vida_s": [
+      0.2,
+      0.6,
+      3.5
+     ],
+     "sobe": [
+      0.0,
+      0.095,
+      0.45
+     ],
+     "desce": [
+      0.0,
+      0.34,
+      0.66
+     ]
+    },
+    "forma em malha": {
+     "n": 29810,
+     "vida_s": [
+      0.25,
+      0.7,
+      4.0
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.29
+     ],
+     "desce": [
+      0.0,
+      0.295,
+      0.645
+     ]
+    },
+    "marca no chão": {
+     "n": 35234,
+     "vida_s": [
+      0.3,
+      1.0,
+      5.0
+     ],
+     "sobe": [
+      0.0,
+      0.095,
+      0.45
+     ],
+     "desce": [
+      0.0,
+      0.325,
+      0.685
+     ]
+    },
+    "partículas": {
+     "n": 29291,
+     "vida_s": [
+      0.3,
+      0.7,
+      1.5
+     ],
+     "sobe": [
+      0.0,
+      0.05,
+      0.325
+     ],
+     "desce": [
+      0.0,
+      0.385,
+      0.685
+     ]
+    },
+    "clarão": {
+     "n": 18324,
+     "vida_s": [
+      0.1,
+      0.2,
+      0.3
+     ],
+     "sobe": [
+      0.0,
+      0.0,
+      0.225
+     ],
+     "desce": [
+      0.0,
+      0.445,
+      0.755
+     ]
+    },
+    "brilho": {
+     "n": 17101,
+     "vida_s": [
+      0.45,
+      1.0,
+      5.0
+     ],
+     "sobe": [
+      0.0,
+      0.08,
+      0.405
+     ],
+     "desce": [
+      0.0,
+      0.285,
+      0.69
+     ]
+    },
+    "cartão pintado": {
+     "n": 14944,
+     "vida_s": [
+      0.18,
+      0.5,
+      4.0
+     ],
+     "sobe": [
+      0.0,
+      0.0,
+      0.26
+     ],
+     "desce": [
+      0.0,
+      0.295,
+      0.725
+     ]
+    }
+   }
+  }
+ },
+ "guia": {
+  "vfx": {
+   "guia": {
+    "valor": [
+     2.3,
+     94.4
+    ],
+    "saturacao": [
+     4.5,
+     94.4
+    ],
+    "cinzas_da_cena": [
+     91.0,
+     69.4,
+     32.9
+    ]
+   },
+   "n": {
+    "sistemas": 27201,
+    "campeoes": 173
+   },
+   "medido": {
+    "valor": {
+     "p5_p50_p95": [
+      14.7,
+      33.9,
+      84.0
+     ],
+     "ic95": [
+      [
+       13.4,
+       15.9
+      ],
+      [
+       33.7,
+       34.2
+      ],
+      [
+       80.6,
+       88.8
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0162,
+      0.0137,
+      0.0212,
+      0.0384,
+      0.0941,
+      0.0776,
+      0.303,
+      0.152,
+      0.0765,
+      0.0461,
+      0.0315,
+      0.0224,
+      0.0169,
+      0.014,
+      0.0105,
+      0.00931,
+      0.00811,
+      0.00624,
+      0.00541,
+      0.0367
+     ],
+     "dentro_do_guia_pct": 95.5
+    },
+    "valor_hsv": {
+     "p5_p50_p95": [
+      18.8,
+      37.8,
+      96.4
+     ],
+     "ic95": [
+      [
+       17.6,
+       20.2
+      ],
+      [
+       37.5,
+       38.2
+      ],
+      [
+       96.0,
+       96.7
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0133,
+      0.00666,
+      0.0121,
+      0.0237,
+      0.0583,
+      0.0809,
+      0.197,
+      0.193,
+      0.0967,
+      0.0618,
+      0.0432,
+      0.034,
+      0.0265,
+      0.0206,
+      0.0172,
+      0.0147,
+      0.0124,
+      0.0103,
+      0.00879,
+      0.069
+     ],
+     "dentro_do_guia_pct": 92.4
+    },
+    "saturacao": {
+     "p5_p50_p95": [
+      7.44,
+      33.2,
+      73.0
+     ],
+     "ic95": [
+      [
+       6.12,
+       8.8
+      ],
+      [
+       32.6,
+       33.8
+      ],
+      [
+       71.6,
+       74.0
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0394,
+      0.0218,
+      0.0424,
+      0.0738,
+      0.107,
+      0.114,
+      0.157,
+      0.114,
+      0.078,
+      0.0565,
+      0.0457,
+      0.0349,
+      0.029,
+      0.0244,
+      0.0205,
+      0.0139,
+      0.00642,
+      0.00571,
+      0.00477,
+      0.011
+     ],
+     "dentro_do_guia_pct": 95.3
+    }
+   },
+   "medido_na_origem": {
+    "valor": {
+     "p5_p50_p95": [
+      2.01,
+      25.9,
+      89.5
+     ],
+     "ic95": [
+      [
+       1.85,
+       2.19
+      ],
+      [
+       24.5,
+       27.4
+      ],
+      [
+       87.5,
+       92.4
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.124,
+      0.112,
+      0.0947,
+      0.0838,
+      0.0752,
+      0.0605,
+      0.0535,
+      0.0484,
+      0.0458,
+      0.0394,
+      0.0403,
+      0.0334,
+      0.0299,
+      0.0261,
+      0.0247,
+      0.0258,
+      0.019,
+      0.015,
+      0.0115,
+      0.037
+     ],
+     "dentro_do_guia_pct": 90.4
+    },
+    "valor_hsv": {
+     "p5_p50_p95": [
+      4.29,
+      52.4,
+      98.6
+     ],
+     "ic95": [
+      [
+       3.92,
+       4.83
+      ],
+      [
+       50.6,
+       54.3
+      ],
+      [
+       98.5,
+       98.7
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0583,
+      0.0505,
+      0.0551,
+      0.0528,
+      0.0474,
+      0.0488,
+      0.0433,
+      0.0439,
+      0.0367,
+      0.0427,
+      0.0426,
+      0.0337,
+      0.0402,
+      0.0358,
+      0.0378,
+      0.0351,
+      0.0372,
+      0.0319,
+      0.0452,
+      0.181
+     ],
+     "dentro_do_guia_pct": 78.7
+    },
+    "saturacao": {
+     "p5_p50_p95": [
+      4.14,
+      75.5,
+      99.0
+     ],
+     "ic95": [
+      [
+       3.67,
+       4.71
+      ],
+      [
+       73.9,
+       77.0
+      ],
+      [
+       98.9,
+       99.1
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0603,
+      0.00833,
+      0.011,
+      0.0136,
+      0.0162,
+      0.0209,
+      0.0266,
+      0.0272,
+      0.0294,
+      0.0364,
+      0.0428,
+      0.0437,
+      0.0478,
+      0.0524,
+      0.0577,
+      0.0586,
+      0.0571,
+      0.0674,
+      0.073,
+      0.249
+     ],
+     "dentro_do_guia_pct": 68.8
+    }
+   },
+   "o_que": "medido = cor composta sobre o chão médio (26/31/21 %), uma camada por vez, no auge; na_origem = cor que o emissor manda (BIN x textura x alfa), antes do chão"
+  },
+  "personagem": {
+   "guia": {
+    "valor": [
+     5.2,
+     58.0
+    ],
+    "saturacao": [
+     6.6,
+     72.9
+    ],
+    "cinzas_da_cena": [
+     78.4,
+     29.4,
+     15.7
+    ]
+   },
+   "n": {
+    "skins": 413,
+    "campeoes": 173
+   },
+   "medido": {
+    "valor": {
+     "p5_p50_p95": [
+      4.38,
+      17.5,
+      62.7
+     ],
+     "ic95": [
+      [
+       3.88,
+       5.05
+      ],
+      [
+       16.6,
+       18.4
+      ],
+      [
+       60.6,
+       64.6
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.057,
+      0.185,
+      0.192,
+      0.13,
+      0.0915,
+      0.0705,
+      0.0553,
+      0.0449,
+      0.0365,
+      0.0311,
+      0.0252,
+      0.0211,
+      0.0176,
+      0.0132,
+      0.01,
+      0.00787,
+      0.00506,
+      0.00302,
+      0.0016,
+      0.0011
+     ],
+     "dentro_do_guia_pct": 86.8
+    },
+    "valor_hsv": {
+     "p5_p50_p95": [
+      6.74,
+      26.3,
+      80.2
+     ],
+     "ic95": [
+      [
+       6.37,
+       7.21
+      ],
+      [
+       24.9,
+       27.8
+      ],
+      [
+       78.0,
+       82.4
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0187,
+      0.0899,
+      0.138,
+      0.128,
+      0.103,
+      0.0857,
+      0.0641,
+      0.0637,
+      0.0409,
+      0.0485,
+      0.0428,
+      0.0259,
+      0.0353,
+      0.0243,
+      0.0234,
+      0.0179,
+      0.0157,
+      0.0114,
+      0.0119,
+      0.0115
+     ],
+     "dentro_do_guia_pct": 81.6
+    },
+    "saturacao": {
+     "p5_p50_p95": [
+      10.1,
+      46.0,
+      86.7
+     ],
+     "ic95": [
+      [
+       9.13,
+       11.2
+      ],
+      [
+       44.1,
+       48.7
+      ],
+      [
+       85.0,
+       88.5
+      ]
+     ],
+     "campeoes": 173,
+     "hist": [
+      0.0247,
+      0.0243,
+      0.0381,
+      0.0531,
+      0.0544,
+      0.0734,
+      0.0791,
+      0.0647,
+      0.0773,
+      0.0523,
+      0.0931,
+      0.0637,
+      0.0637,
+      0.0562,
+      0.0458,
+      0.0438,
+      0.0344,
+      0.0234,
+      0.0158,
+      0.0189
+     ],
+     "dentro_do_guia_pct": 81.2
+    }
+   },
+   "o_que": "textura de cor pela área da malha, sem a luz do jogo"
+  },
+  "cenario": {
+   "guia": {
+    "valor": [
+     8.8,
+     44.7
+    ],
+    "saturacao": [
+     9.8,
+     44.7
+    ],
+    "cinzas_da_cena": [
+     39.2,
+     27.8,
+     13.7
+    ]
+   },
+   "n": {
+    "texturas": 25
+   },
+   "medido": {
+    "valor": {
+     "p5_p50_p95": [
+      9.37,
+      22.4,
+      33.1
+     ],
+     "hist": [
+      0.00235,
+      0.0613,
+      0.149,
+      0.173,
+      0.241,
+      0.246,
+      0.102,
+      0.0201,
+      0.00312,
+      0.000123,
+      0.00048,
+      0.000183,
+      1.98e-06,
+      1.19e-05,
+      0.0,
+      1.98e-06,
+      0.0,
+      5.95e-06,
+      2.18e-05,
+      1.79e-05
+     ],
+     "dentro_do_guia_pct": 95.0
+    },
+    "valor_hsv": {
+     "p5_p50_p95": [
+      11.4,
+      25.5,
+      36.5
+     ],
+     "hist": [
+      0.000548,
+      0.0295,
+      0.106,
+      0.142,
+      0.211,
+      0.251,
+      0.192,
+      0.052,
+      0.0109,
+      0.00244,
+      0.00128,
+      0.000468,
+      0.000325,
+      0.000125,
+      0.000109,
+      9.72e-05,
+      9.72e-05,
+      4.36e-05,
+      5.95e-06,
+      3.57e-05
+     ],
+     "dentro_do_guia_pct": 97.1
+    },
+    "saturacao": {
+     "p5_p50_p95": [
+      15.8,
+      41.8,
+      67.6
+     ],
+     "hist": [
+      0.00972,
+      0.00916,
+      0.0266,
+      0.0626,
+      0.0938,
+      0.0842,
+      0.0803,
+      0.0887,
+      0.105,
+      0.093,
+      0.115,
+      0.0861,
+      0.0733,
+      0.0334,
+      0.0159,
+      0.00927,
+      0.00687,
+      0.00387,
+      0.00153,
+      0.00151
+     ],
+     "dentro_do_guia_pct": 53.5
+    }
+   },
+   "o_que": "texturas do chão do Rift, sem a luz assada do mapa nem parede, água e mato"
+  },
+  "interface": {
+   "guia": {
+    "valor": [
+     91.9,
+     99.8
+    ],
+    "saturacao": [
+     93.2,
+     99.8
+    ],
+    "cinzas_da_cena": [
+     90.6,
+     79.6,
+     60.8
+    ]
+   },
+   "n": {
+    "texturas": 6
+   },
+   "medido": {
+    "valor": {
+     "p5_p50_p95": [
+      4.37,
+      30.4,
+      91.3
+     ],
+     "hist": [
+      0.0622,
+      0.137,
+      0.102,
+      0.0693,
+      0.063,
+      0.0621,
+      0.0534,
+      0.0428,
+      0.0372,
+      0.0291,
+      0.0368,
+      0.0312,
+      0.029,
+      0.0602,
+      0.0344,
+      0.046,
+      0.0309,
+      0.0175,
+      0.0303,
+      0.026
+     ],
+     "dentro_do_guia_pct": 4.38
+    },
+    "valor_hsv": {
+     "p5_p50_p95": [
+      6.27,
+      64.7,
+      100.0
+     ],
+     "hist": [
+      0.0284,
+      0.0827,
+      0.0895,
+      0.0368,
+      0.0234,
+      0.0247,
+      0.0232,
+      0.0257,
+      0.022,
+      0.0373,
+      0.0378,
+      0.0282,
+      0.0497,
+      0.0554,
+      0.0736,
+      0.0395,
+      0.0406,
+      0.0438,
+      0.0871,
+      0.151
+     ],
+     "dentro_do_guia_pct": 19.8
+    },
+    "saturacao": {
+     "p5_p50_p95": [
+      0.0,
+      62.9,
+      100.0
+     ],
+     "hist": [
+      0.126,
+      0.0236,
+      0.0141,
+      0.00884,
+      0.00903,
+      0.0198,
+      0.0208,
+      0.0211,
+      0.0959,
+      0.0677,
+      0.0421,
+      0.0157,
+      0.0461,
+      0.0257,
+      0.0505,
+      0.0383,
+      0.0388,
+      0.0511,
+      0.042,
+      0.243
+     ],
+     "dentro_do_guia_pct": 24.8
+    }
+   },
+   "o_que": "atlas do HUD e da barra de vida: todos os estados e peças, sem saber o que aparece na tela; indicativo"
+  }
+ },
+ "guia_lido": {
+  "valor": {
+   "interface": [
+    91.9,
+    99.8
+   ],
+   "personagem": [
+    5.2,
+    58.0
+   ],
+   "cenario": [
+    8.8,
+    44.7
+   ],
+   "vfx": [
+    2.3,
+    94.4
+   ]
+  },
+  "saturacao": {
+   "interface": [
+    93.2,
+    99.8
+   ],
+   "personagem": [
+    6.6,
+    72.9
+   ],
+   "cenario": [
+    9.8,
+    44.7
+   ],
+   "vfx": [
+    4.5,
+    94.4
+   ]
+  },
+  "cinzas_em_cena": {
+   "cenario": [
+    39.2,
+    27.8,
+    13.7
+   ],
+   "vfx": [
+    91.0,
+    69.4,
+    32.9
+   ],
+   "personagem": [
+    78.4,
+    29.4,
+    15.7
+   ],
+   "interface": [
+    90.6,
+    79.6,
+    60.8
+   ]
+  },
+  "barra_px": [
+   253.0,
+   1000.0
+  ]
+ },
+ "hipotese_do_guia": {
+  "testes": {
+   "impacto > aura": {
+    "g50": {
+     "a": 0.347,
+     "b": 0.341,
+     "dif": 0.00519,
+     "n": 172,
+     "ganha": 0.605,
+     "efeito": 0.209,
+     "p": 0.0074,
+     "q": 0.019
+    },
+    "g95": {
+     "a": 0.695,
+     "b": 0.542,
+     "dif": 0.15,
+     "n": 172,
+     "ganha": 0.907,
+     "efeito": 0.814,
+     "p": 5.1e-30,
+     "q": 2.3e-28
+    },
+    "v95": {
+     "a": 0.886,
+     "b": 0.701,
+     "dif": 0.154,
+     "n": 172,
+     "ganha": 0.884,
+     "efeito": 0.767,
+     "p": 2.6e-26,
+     "q": 7.6e-25
+    },
+    "s50": {
+     "a": 0.337,
+     "b": 0.333,
+     "dif": 0.00562,
+     "n": 172,
+     "ganha": 0.57,
+     "efeito": 0.14,
+     "p": 0.079,
+     "q": 0.14
+    },
+    "s95": {
+     "a": 0.603,
+     "b": 0.564,
+     "dif": 0.0604,
+     "n": 172,
+     "ganha": 0.715,
+     "efeito": 0.43,
+     "p": 1.6e-08,
+     "q": 8.8e-08
+    },
+    "contraste": {
+     "a": 0.459,
+     "b": 0.288,
+     "dif": 0.164,
+     "n": 172,
+     "ganha": 0.919,
+     "efeito": 0.837,
+     "p": 4.8e-32,
+     "q": 4.3e-30
+    },
+    "eg50": {
+     "a": 0.267,
+     "b": 0.248,
+     "dif": 0.00858,
+     "n": 172,
+     "ganha": 0.558,
+     "efeito": 0.116,
+     "p": 0.15,
+     "q": 0.24
+    },
+    "eg95": {
+     "a": 0.746,
+     "b": 0.616,
+     "dif": 0.12,
+     "n": 172,
+     "ganha": 0.797,
+     "efeito": 0.593,
+     "p": 1.8e-15,
+     "q": 2.3e-14
+    },
+    "es50": {
+     "a": 0.761,
+     "b": 0.789,
+     "dif": -0.0195,
+     "n": 172,
+     "ganha": 0.355,
+     "efeito": -0.291,
+     "p": 0.00017,
+     "q": 0.00063
+    },
+    "es95": {
+     "a": 0.98,
+     "b": 0.963,
+     "dif": 0.00281,
+     "n": 172,
+     "ganha": 0.576,
+     "efeito": 0.151,
+     "p": 0.056,
+     "q": 0.11
+    },
+    "ev50": {
+     "a": 0.511,
+     "b": 0.528,
+     "dif": -0.0291,
+     "n": 172,
+     "ganha": 0.43,
+     "efeito": -0.14,
+     "p": 0.079,
+     "q": 0.14
+    },
+    "ev95": {
+     "a": 0.976,
+     "b": 0.947,
+     "dif": 0.0144,
+     "n": 172,
+     "ganha": 0.727,
+     "efeito": 0.453,
+     "p": 2.3e-09,
+     "q": 1.6e-08
+    }
+   },
+   "missil > aura": {
+    "g50": {
+     "a": 0.34,
+     "b": 0.341,
+     "dif": -0.00566,
+     "n": 164,
+     "ganha": 0.421,
+     "efeito": -0.159,
+     "p": 0.051,
+     "q": 0.11
+    },
+    "g95": {
+     "a": 0.59,
+     "b": 0.543,
+     "dif": 0.0601,
+     "n": 164,
+     "ganha": 0.713,
+     "efeito": 0.427,
+     "p": 4.5e-08,
+     "q": 2.4e-07
+    },
+    "v95": {
+     "a": 0.782,
+     "b": 0.701,
+     "dif": 0.075,
+     "n": 164,
+     "ganha": 0.689,
+     "efeito": 0.378,
+     "p": 1.4e-06,
+     "q": 6.3e-06
+    },
+    "s50": {
+     "a": 0.34,
+     "b": 0.332,
+     "dif": 0.00758,
+     "n": 164,
+     "ganha": 0.549,
+     "efeito": 0.0976,
+     "p": 0.24,
+     "q": 0.35
+    },
+    "s95": {
+     "a": 0.619,
+     "b": 0.562,
+     "dif": 0.0712,
+     "n": 164,
+     "ganha": 0.732,
+     "efeito": 0.463,
+     "p": 2.5e-09,
+     "q": 1.6e-08
+    },
+    "contraste": {
+     "a": 0.371,
+     "b": 0.288,
+     "dif": 0.0907,
+     "n": 164,
+     "ganha": 0.799,
+     "efeito": 0.598,
+     "p": 5.1e-15,
+     "q": 5.6e-14
+    },
+    "eg50": {
+     "a": 0.283,
+     "b": 0.251,
+     "dif": 0.00682,
+     "n": 164,
+     "ganha": 0.53,
+     "efeito": 0.061,
+     "p": 0.48,
+     "q": 0.66
+    },
+    "eg95": {
+     "a": 0.694,
+     "b": 0.625,
+     "dif": 0.069,
+     "n": 164,
+     "ganha": 0.726,
+     "efeito": 0.451,
+     "p": 6.7e-09,
+     "q": 4e-08
+    },
+    "es50": {
+     "a": 0.769,
+     "b": 0.787,
+     "dif": -0.022,
+     "n": 164,
+     "ganha": 0.433,
+     "efeito": -0.134,
+     "p": 0.1,
+     "q": 0.18
+    },
+    "es95": {
+     "a": 0.974,
+     "b": 0.962,
+     "dif": 0.00421,
+     "n": 164,
+     "ganha": 0.561,
+     "efeito": 0.122,
+     "p": 0.14,
+     "q": 0.23
+    },
+    "ev50": {
+     "a": 0.551,
+     "b": 0.528,
+     "dif": 0.0186,
+     "n": 164,
+     "ganha": 0.524,
+     "efeito": 0.0488,
+     "p": 0.58,
+     "q": 0.73
+    },
+    "ev95": {
+     "a": 0.971,
+     "b": 0.947,
+     "dif": 0.0109,
+     "n": 164,
+     "ganha": 0.652,
+     "efeito": 0.305,
+     "p": 0.00012,
+     "q": 0.00045
+    }
+   },
+   "golpe > aura": {
+    "g50": {
+     "a": 0.347,
+     "b": 0.342,
+     "dif": 0.00217,
+     "n": 95,
+     "ganha": 0.516,
+     "efeito": 0.0316,
+     "p": 0.84,
+     "q": 0.91
+    },
+    "g95": {
+     "a": 0.578,
+     "b": 0.539,
+     "dif": 0.0266,
+     "n": 95,
+     "ganha": 0.579,
+     "efeito": 0.158,
+     "p": 0.15,
+     "q": 0.24
+    },
+    "v95": {
+     "a": 0.736,
+     "b": 0.702,
+     "dif": 0.0291,
+     "n": 95,
+     "ganha": 0.568,
+     "efeito": 0.137,
+     "p": 0.22,
+     "q": 0.32
+    },
+    "s50": {
+     "a": 0.326,
+     "b": 0.332,
+     "dif": -0.00262,
+     "n": 95,
+     "ganha": 0.484,
+     "efeito": -0.0316,
+     "p": 0.84,
+     "q": 0.91
+    },
+    "s95": {
+     "a": 0.571,
+     "b": 0.568,
+     "dif": 0.00127,
+     "n": 95,
+     "ganha": 0.505,
+     "efeito": 0.0105,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "contraste": {
+     "a": 0.348,
+     "b": 0.295,
+     "dif": 0.032,
+     "n": 95,
+     "ganha": 0.6,
+     "efeito": 0.2,
+     "p": 0.064,
+     "q": 0.12
+    },
+    "eg50": {
+     "a": 0.286,
+     "b": 0.252,
+     "dif": 0.0151,
+     "n": 95,
+     "ganha": 0.568,
+     "efeito": 0.137,
+     "p": 0.22,
+     "q": 0.32
+    },
+    "eg95": {
+     "a": 0.631,
+     "b": 0.598,
+     "dif": 0.0139,
+     "n": 95,
+     "ganha": 0.526,
+     "efeito": 0.0526,
+     "p": 0.68,
+     "q": 0.82
+    },
+    "es50": {
+     "a": 0.747,
+     "b": 0.801,
+     "dif": -0.036,
+     "n": 95,
+     "ganha": 0.421,
+     "efeito": -0.158,
+     "p": 0.15,
+     "q": 0.24
+    },
+    "es95": {
+     "a": 0.941,
+     "b": 0.962,
+     "dif": -0.0187,
+     "n": 95,
+     "ganha": 0.368,
+     "efeito": -0.263,
+     "p": 0.013,
+     "q": 0.031
+    },
+    "ev50": {
+     "a": 0.575,
+     "b": 0.533,
+     "dif": -0.0041,
+     "n": 95,
+     "ganha": 0.484,
+     "efeito": -0.0316,
+     "p": 0.84,
+     "q": 0.91
+    },
+    "ev95": {
+     "a": 0.944,
+     "b": 0.948,
+     "dif": -0.0074,
+     "n": 95,
+     "ganha": 0.484,
+     "efeito": -0.0316,
+     "p": 0.84,
+     "q": 0.91
+    }
+   },
+   "conjuracao > aura": {
+    "g50": {
+     "a": 0.345,
+     "b": 0.341,
+     "dif": 0.00211,
+     "n": 170,
+     "ganha": 0.529,
+     "efeito": 0.0588,
+     "p": 0.49,
+     "q": 0.66
+    },
+    "g95": {
+     "a": 0.574,
+     "b": 0.54,
+     "dif": 0.0326,
+     "n": 170,
+     "ganha": 0.629,
+     "efeito": 0.259,
+     "p": 0.00092,
+     "q": 0.0029
+    },
+    "v95": {
+     "a": 0.74,
+     "b": 0.7,
+     "dif": 0.0339,
+     "n": 170,
+     "ganha": 0.6,
+     "efeito": 0.2,
+     "p": 0.011,
+     "q": 0.028
+    },
+    "s50": {
+     "a": 0.329,
+     "b": 0.333,
+     "dif": -0.00354,
+     "n": 170,
+     "ganha": 0.482,
+     "efeito": -0.0353,
+     "p": 0.7,
+     "q": 0.82
+    },
+    "s95": {
+     "a": 0.567,
+     "b": 0.562,
+     "dif": -7.25e-05,
+     "n": 170,
+     "ganha": 0.5,
+     "efeito": 0.0,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "contraste": {
+     "a": 0.333,
+     "b": 0.287,
+     "dif": 0.0301,
+     "n": 170,
+     "ganha": 0.635,
+     "efeito": 0.271,
+     "p": 0.00052,
+     "q": 0.0017
+    },
+    "eg50": {
+     "a": 0.26,
+     "b": 0.25,
+     "dif": -0.00605,
+     "n": 170,
+     "ganha": 0.476,
+     "efeito": -0.0471,
+     "p": 0.59,
+     "q": 0.73
+    },
+    "eg95": {
+     "a": 0.652,
+     "b": 0.616,
+     "dif": 0.0137,
+     "n": 170,
+     "ganha": 0.553,
+     "efeito": 0.106,
+     "p": 0.19,
+     "q": 0.29
+    },
+    "es50": {
+     "a": 0.757,
+     "b": 0.789,
+     "dif": -0.0247,
+     "n": 170,
+     "ganha": 0.388,
+     "efeito": -0.224,
+     "p": 0.0044,
+     "q": 0.012
+    },
+    "es95": {
+     "a": 0.968,
+     "b": 0.962,
+     "dif": 0.00112,
+     "n": 170,
+     "ganha": 0.524,
+     "efeito": 0.0471,
+     "p": 0.59,
+     "q": 0.73
+    },
+    "ev50": {
+     "a": 0.507,
+     "b": 0.531,
+     "dif": -0.0439,
+     "n": 170,
+     "ganha": 0.365,
+     "efeito": -0.271,
+     "p": 0.00052,
+     "q": 0.0017
+    },
+    "ev95": {
+     "a": 0.957,
+     "b": 0.947,
+     "dif": -0.00037,
+     "n": 170,
+     "ganha": 0.494,
+     "efeito": -0.0118,
+     "p": 0.94,
+     "q": 0.97
+    }
+   },
+   "area > aura": {
+    "g50": {
+     "a": 0.331,
+     "b": 0.342,
+     "dif": -0.0114,
+     "n": 118,
+     "ganha": 0.381,
+     "efeito": -0.237,
+     "p": 0.013,
+     "q": 0.03
+    },
+    "g95": {
+     "a": 0.502,
+     "b": 0.539,
+     "dif": -0.0222,
+     "n": 118,
+     "ganha": 0.407,
+     "efeito": -0.186,
+     "p": 0.053,
+     "q": 0.11
+    },
+    "v95": {
+     "a": 0.619,
+     "b": 0.703,
+     "dif": -0.0655,
+     "n": 118,
+     "ganha": 0.331,
+     "efeito": -0.339,
+     "p": 0.00029,
+     "q": 0.001
+    },
+    "s50": {
+     "a": 0.319,
+     "b": 0.33,
+     "dif": -0.00415,
+     "n": 118,
+     "ganha": 0.475,
+     "efeito": -0.0508,
+     "p": 0.65,
+     "q": 0.79
+    },
+    "s95": {
+     "a": 0.524,
+     "b": 0.566,
+     "dif": -0.0232,
+     "n": 118,
+     "ganha": 0.449,
+     "efeito": -0.102,
+     "p": 0.31,
+     "q": 0.44
+    },
+    "contraste": {
+     "a": 0.257,
+     "b": 0.294,
+     "dif": -0.0163,
+     "n": 118,
+     "ganha": 0.466,
+     "efeito": -0.0678,
+     "p": 0.52,
+     "q": 0.68
+    },
+    "eg50": {
+     "a": 0.26,
+     "b": 0.271,
+     "dif": 0.00274,
+     "n": 118,
+     "ganha": 0.508,
+     "efeito": 0.0169,
+     "p": 0.93,
+     "q": 0.97
+    },
+    "eg95": {
+     "a": 0.595,
+     "b": 0.613,
+     "dif": -0.0106,
+     "n": 118,
+     "ganha": 0.466,
+     "efeito": -0.0678,
+     "p": 0.52,
+     "q": 0.68
+    },
+    "es50": {
+     "a": 0.775,
+     "b": 0.789,
+     "dif": -0.00182,
+     "n": 118,
+     "ganha": 0.492,
+     "efeito": -0.0169,
+     "p": 0.93,
+     "q": 0.97
+    },
+    "es95": {
+     "a": 0.957,
+     "b": 0.965,
+     "dif": -0.00616,
+     "n": 118,
+     "ganha": 0.424,
+     "efeito": -0.153,
+     "p": 0.12,
+     "q": 0.2
+    },
+    "ev50": {
+     "a": 0.513,
+     "b": 0.533,
+     "dif": -0.00966,
+     "n": 118,
+     "ganha": 0.492,
+     "efeito": -0.0169,
+     "p": 0.93,
+     "q": 0.97
+    },
+    "ev95": {
+     "a": 0.946,
+     "b": 0.952,
+     "dif": -0.00313,
+     "n": 118,
+     "ganha": 0.483,
+     "efeito": -0.0339,
+     "p": 0.78,
+     "q": 0.89
+    }
+   },
+   "impacto > conjuracao": {
+    "g50": {
+     "a": 0.347,
+     "b": 0.345,
+     "dif": 0.00543,
+     "n": 171,
+     "ganha": 0.596,
+     "efeito": 0.193,
+     "p": 0.014,
+     "q": 0.032
+    },
+    "g95": {
+     "a": 0.694,
+     "b": 0.577,
+     "dif": 0.115,
+     "n": 171,
+     "ganha": 0.841,
+     "efeito": 0.682,
+     "p": 2.8e-20,
+     "q": 5.1e-19
+    },
+    "v95": {
+     "a": 0.884,
+     "b": 0.74,
+     "dif": 0.127,
+     "n": 171,
+     "ganha": 0.819,
+     "efeito": 0.637,
+     "p": 9.6e-18,
+     "q": 1.4e-16
+    },
+    "s50": {
+     "a": 0.337,
+     "b": 0.329,
+     "dif": 0.00987,
+     "n": 171,
+     "ganha": 0.573,
+     "efeito": 0.146,
+     "p": 0.066,
+     "q": 0.12
+    },
+    "s95": {
+     "a": 0.602,
+     "b": 0.567,
+     "dif": 0.0355,
+     "n": 171,
+     "ganha": 0.688,
+     "efeito": 0.376,
+     "p": 1e-06,
+     "q": 4.8e-06
+    },
+    "contraste": {
+     "a": 0.459,
+     "b": 0.334,
+     "dif": 0.123,
+     "n": 171,
+     "ganha": 0.848,
+     "efeito": 0.696,
+     "p": 3.1e-21,
+     "q": 6.9e-20
+    },
+    "eg50": {
+     "a": 0.268,
+     "b": 0.263,
+     "dif": 0.0133,
+     "n": 171,
+     "ganha": 0.573,
+     "efeito": 0.146,
+     "p": 0.066,
+     "q": 0.12
+    },
+    "eg95": {
+     "a": 0.746,
+     "b": 0.653,
+     "dif": 0.0904,
+     "n": 171,
+     "ganha": 0.759,
+     "efeito": 0.518,
+     "p": 8.5e-12,
+     "q": 8.4e-11
+    },
+    "es50": {
+     "a": 0.761,
+     "b": 0.756,
+     "dif": 0.00316,
+     "n": 171,
+     "ganha": 0.526,
+     "efeito": 0.0526,
+     "p": 0.54,
+     "q": 0.7
+    },
+    "es95": {
+     "a": 0.979,
+     "b": 0.97,
+     "dif": 0.00117,
+     "n": 171,
+     "ganha": 0.544,
+     "efeito": 0.0877,
+     "p": 0.28,
+     "q": 0.41
+    },
+    "ev50": {
+     "a": 0.509,
+     "b": 0.502,
+     "dif": 0.0195,
+     "n": 171,
+     "ganha": 0.573,
+     "efeito": 0.146,
+     "p": 0.066,
+     "q": 0.12
+    },
+    "ev95": {
+     "a": 0.975,
+     "b": 0.957,
+     "dif": 0.0176,
+     "n": 171,
+     "ganha": 0.696,
+     "efeito": 0.392,
+     "p": 3.2e-07,
+     "q": 1.6e-06
+    }
+   },
+   "ultimate > ataque": {
+    "g50": {
+     "a": 0.341,
+     "b": 0.346,
+     "dif": -0.00902,
+     "n": 172,
+     "ganha": 0.378,
+     "efeito": -0.244,
+     "p": 0.0017,
+     "q": 0.0049
+    },
+    "g95": {
+     "a": 0.575,
+     "b": 0.658,
+     "dif": -0.089,
+     "n": 172,
+     "ganha": 0.25,
+     "efeito": -0.5,
+     "p": 3.5e-11,
+     "q": 2.8e-10
+    },
+    "v95": {
+     "a": 0.733,
+     "b": 0.874,
+     "dif": -0.122,
+     "n": 172,
+     "ganha": 0.244,
+     "efeito": -0.512,
+     "p": 1.1e-11,
+     "q": 1e-10
+    },
+    "s50": {
+     "a": 0.329,
+     "b": 0.337,
+     "dif": -0.00478,
+     "n": 172,
+     "ganha": 0.483,
+     "efeito": -0.0349,
+     "p": 0.7,
+     "q": 0.82
+    },
+    "s95": {
+     "a": 0.579,
+     "b": 0.612,
+     "dif": -0.0336,
+     "n": 172,
+     "ganha": 0.372,
+     "efeito": -0.256,
+     "p": 0.00099,
+     "q": 0.003
+    },
+    "contraste": {
+     "a": 0.343,
+     "b": 0.428,
+     "dif": -0.0778,
+     "n": 172,
+     "ganha": 0.262,
+     "efeito": -0.477,
+     "p": 3e-10,
+     "q": 2.2e-09
+    },
+    "eg50": {
+     "a": 0.243,
+     "b": 0.284,
+     "dif": -0.0317,
+     "n": 172,
+     "ganha": 0.378,
+     "efeito": -0.244,
+     "p": 0.0017,
+     "q": 0.0049
+    },
+    "eg95": {
+     "a": 0.663,
+     "b": 0.717,
+     "dif": -0.0779,
+     "n": 172,
+     "ganha": 0.32,
+     "efeito": -0.36,
+     "p": 2.6e-06,
+     "q": 1.1e-05
+    },
+    "es50": {
+     "a": 0.766,
+     "b": 0.751,
+     "dif": 0.00677,
+     "n": 172,
+     "ganha": 0.529,
+     "efeito": 0.0581,
+     "p": 0.49,
+     "q": 0.66
+    },
+    "es95": {
+     "a": 0.977,
+     "b": 0.976,
+     "dif": 0.00241,
+     "n": 172,
+     "ganha": 0.558,
+     "efeito": 0.116,
+     "p": 0.15,
+     "q": 0.24
+    },
+    "ev50": {
+     "a": 0.504,
+     "b": 0.541,
+     "dif": -0.0438,
+     "n": 172,
+     "ganha": 0.419,
+     "efeito": -0.163,
+     "p": 0.039,
+     "q": 0.085
+    },
+    "ev95": {
+     "a": 0.962,
+     "b": 0.972,
+     "dif": -0.0056,
+     "n": 172,
+     "ganha": 0.407,
+     "efeito": -0.186,
+     "p": 0.018,
+     "q": 0.04
+    }
+   },
+   "importancia do BIN: 1 > 3": {
+    "ev95": {
+     "a": 0.741,
+     "b": 0.835,
+     "dif": -0.052,
+     "n": 151,
+     "ganha": 0.376,
+     "efeito": -0.248,
+     "p": 0.0031,
+     "q": 0.0082
+    },
+    "es50": {
+     "a": 0.707,
+     "b": 0.757,
+     "dif": -0.0328,
+     "n": 151,
+     "ganha": 0.371,
+     "efeito": -0.258,
+     "p": 0.0019,
+     "q": 0.0053
+    },
+    "eg50": {
+     "a": 0.244,
+     "b": 0.275,
+     "dif": 0.00362,
+     "n": 151,
+     "ganha": 0.503,
+     "efeito": 0.00662,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "op_pico": {
+     "a": 0.86,
+     "b": 0.8,
+     "dif": 0.0,
+     "n": 151,
+     "ganha": 0.479,
+     "efeito": -0.042,
+     "p": 0.71,
+     "q": 0.83
+    },
+    "raio": {
+     "a": 84.5,
+     "b": 120.0,
+     "dif": -43.4,
+     "n": 149,
+     "ganha": 0.302,
+     "efeito": -0.396,
+     "p": 1.5e-06,
+     "q": 6.3e-06
+    }
+   }
+  },
+  "medianas": {
+   "morte": {
+    "g50": 0.335,
+    "g95": 0.537,
+    "v95": 0.725,
+    "s50": 0.316,
+    "s95": 0.561,
+    "contraste": 0.313,
+    "eg50": 0.249,
+    "eg95": 0.605,
+    "es50": 0.713,
+    "es95": 0.92,
+    "ev50": 0.46,
+    "ev95": 0.926
+   },
+   "recall": {
+    "g50": 0.339,
+    "g95": 0.538,
+    "v95": 0.697,
+    "s50": 0.322,
+    "s95": 0.55,
+    "contraste": 0.293,
+    "eg50": 0.254,
+    "eg95": 0.618,
+    "es50": 0.744,
+    "es95": 0.942,
+    "ev50": 0.53,
+    "ev95": 0.954
+   },
+   "renasce": {
+    "g50": 0.332,
+    "g95": 0.536,
+    "v95": 0.75,
+    "s50": 0.312,
+    "s95": 0.556,
+    "contraste": 0.327,
+    "eg50": 0.228,
+    "eg95": 0.633,
+    "es50": 0.768,
+    "es95": 0.939,
+    "ev50": 0.517,
+    "ev95": 0.97
+   },
+   "emote": {
+    "g50": 0.342,
+    "g95": 0.509,
+    "v95": 0.657,
+    "s50": 0.322,
+    "s95": 0.522,
+    "contraste": 0.248,
+    "eg50": 0.297,
+    "eg95": 0.597,
+    "es50": 0.73,
+    "es95": 0.897,
+    "ev50": 0.547,
+    "ev95": 0.934
+   },
+   "corrida": {
+    "g50": 0.343,
+    "g95": 0.511,
+    "v95": 0.621,
+    "s50": 0.309,
+    "s95": 0.526,
+    "contraste": 0.227,
+    "eg50": 0.321,
+    "eg95": 0.592,
+    "es50": 0.746,
+    "es95": 0.927,
+    "ev50": 0.63,
+    "ev95": 0.947
+   },
+   "indicador": {
+    "g50": 0.333,
+    "g95": 0.483,
+    "v95": 0.652,
+    "s50": 0.326,
+    "s95": 0.548,
+    "contraste": 0.263,
+    "eg50": 0.205,
+    "eg95": 0.549,
+    "es50": 0.816,
+    "es95": 0.967,
+    "ev50": 0.468,
+    "ev95": 0.929
+   },
+   "missil": {
+    "g50": 0.34,
+    "g95": 0.589,
+    "v95": 0.78,
+    "s50": 0.34,
+    "s95": 0.622,
+    "contraste": 0.37,
+    "eg50": 0.282,
+    "eg95": 0.694,
+    "es50": 0.77,
+    "es95": 0.974,
+    "ev50": 0.551,
+    "ev95": 0.971
+   },
+   "rastro": {
+    "g50": 0.336,
+    "g95": 0.522,
+    "v95": 0.69,
+    "s50": 0.336,
+    "s95": 0.549,
+    "contraste": 0.257,
+    "eg50": 0.304,
+    "eg95": 0.583,
+    "es50": 0.761,
+    "es95": 0.93,
+    "ev50": 0.605,
+    "ev95": 0.956
+   },
+   "golpe": {
+    "g50": 0.347,
+    "g95": 0.578,
+    "v95": 0.736,
+    "s50": 0.326,
+    "s95": 0.571,
+    "contraste": 0.348,
+    "eg50": 0.286,
+    "eg95": 0.631,
+    "es50": 0.747,
+    "es95": 0.941,
+    "ev50": 0.575,
+    "ev95": 0.944
+   },
+   "impacto": {
+    "g50": 0.346,
+    "g95": 0.694,
+    "v95": 0.885,
+    "s50": 0.337,
+    "s95": 0.603,
+    "contraste": 0.459,
+    "eg50": 0.265,
+    "eg95": 0.746,
+    "es50": 0.761,
+    "es95": 0.979,
+    "ev50": 0.509,
+    "ev95": 0.976
+   },
+   "conjuracao": {
+    "g50": 0.345,
+    "g95": 0.577,
+    "v95": 0.74,
+    "s50": 0.329,
+    "s95": 0.567,
+    "contraste": 0.334,
+    "eg50": 0.263,
+    "eg95": 0.653,
+    "es50": 0.756,
+    "es95": 0.97,
+    "ev50": 0.502,
+    "ev95": 0.957
+   },
+   "area": {
+    "g50": 0.331,
+    "g95": 0.502,
+    "v95": 0.616,
+    "s50": 0.319,
+    "s95": 0.524,
+    "contraste": 0.258,
+    "eg50": 0.259,
+    "eg95": 0.596,
+    "es50": 0.774,
+    "es95": 0.958,
+    "ev50": 0.513,
+    "ev95": 0.946
+   },
+   "arma": {
+    "g50": 0.344,
+    "g95": 0.595,
+    "v95": 0.838,
+    "s50": 0.347,
+    "s95": 0.575,
+    "contraste": 0.343,
+    "eg50": 0.283,
+    "eg95": 0.616,
+    "es50": 0.817,
+    "es95": 0.962,
+    "ev50": 0.585,
+    "ev95": 0.971
+   },
+   "aura": {
+    "g50": 0.341,
+    "g95": 0.542,
+    "v95": 0.701,
+    "s50": 0.333,
+    "s95": 0.564,
+    "contraste": 0.288,
+    "eg50": 0.248,
+    "eg95": 0.616,
+    "es50": 0.789,
+    "es95": 0.963,
+    "ev50": 0.528,
+    "ev95": 0.947
+   },
+   "outro": {
+    "g50": 0.338,
+    "g95": 0.547,
+    "v95": 0.706,
+    "s50": 0.322,
+    "s95": 0.583,
+    "contraste": 0.31,
+    "eg50": 0.255,
+    "eg95": 0.634,
+    "es50": 0.774,
+    "es95": 0.947,
+    "ev50": 0.516,
+    "ev95": 0.956
+   }
+  },
+  "extremos": {
+   "todas": {
+    "camadas": 191287,
+    "valor_100": 23.8,
+    "valor_0": 3.76,
+    "sat_100": 19.4,
+    "sat_0": 3.74,
+    "algum": 42.3,
+    "no_bin": {
+     "valor_100": 60.0,
+     "sat_100": 11.1,
+     "sat_0": 17.4,
+     "acima_de_1": 0.0319
+    }
+   },
+   "impacto": {
+    "camadas": 43509,
+    "valor_100": 25.9,
+    "valor_0": 3.95,
+    "sat_100": 19.5,
+    "sat_0": 4.24,
+    "algum": 44.3,
+    "no_bin": {
+     "valor_100": 62.6,
+     "sat_100": 9.79,
+     "sat_0": 17.9,
+     "acima_de_1": 0.0253
+    }
+   },
+   "missil": {
+    "camadas": 24270,
+    "valor_100": 24.3,
+    "valor_0": 3.48,
+    "sat_100": 18.9,
+    "sat_0": 2.98,
+    "algum": 41.9,
+    "no_bin": {
+     "valor_100": 59.4,
+     "sat_100": 11.3,
+     "sat_0": 16.5,
+     "acima_de_1": 0.0371
+    }
+   },
+   "golpe": {
+    "camadas": 4151,
+    "valor_100": 22.8,
+    "valor_0": 3.93,
+    "sat_100": 18.3,
+    "sat_0": 4.07,
+    "algum": 41.1,
+    "no_bin": {
+     "valor_100": 55.2,
+     "sat_100": 11.3,
+     "sat_0": 15.6,
+     "acima_de_1": 0.0482
+    }
+   },
+   "conjuracao": {
+    "camadas": 18693,
+    "valor_100": 23.1,
+    "valor_0": 3.64,
+    "sat_100": 20.0,
+    "sat_0": 4.43,
+    "algum": 42.4,
+    "no_bin": {
+     "valor_100": 60.3,
+     "sat_100": 10.9,
+     "sat_0": 19.5,
+     "acima_de_1": 0.0321
+    }
+   },
+   "area": {
+    "camadas": 7795,
+    "valor_100": 20.3,
+    "valor_0": 3.31,
+    "sat_100": 20.5,
+    "sat_0": 3.41,
+    "algum": 40.3,
+    "no_bin": {
+     "valor_100": 57.4,
+     "sat_100": 13.7,
+     "sat_0": 16.6,
+     "acima_de_1": 0.0257
+    }
+   },
+   "aura": {
+    "camadas": 22485,
+    "valor_100": 22.9,
+    "valor_0": 3.56,
+    "sat_100": 22.2,
+    "sat_0": 2.9,
+    "algum": 43.3,
+    "no_bin": {
+     "valor_100": 60.2,
+     "sat_100": 13.4,
+     "sat_0": 16.7,
+     "acima_de_1": 0.00889
+    }
+   },
+   "soma": {
+    "camadas": 96123,
+    "valor_100": 29.8,
+    "valor_0": 1.1,
+    "sat_100": 21.8,
+    "sat_0": 2.07,
+    "algum": 46.1,
+    "no_bin": {
+     "valor_100": 73.7,
+     "sat_100": 12.1,
+     "sat_0": 12.4,
+     "acima_de_1": 0.0281
+    }
+   },
+   "fabrica": {
+    "camadas": 18018,
+    "valor_100": 30.7,
+    "valor_0": 1.96,
+    "sat_100": 25.7,
+    "sat_0": 12.1,
+    "algum": 54.5,
+    "no_bin": {
+     "valor_100": 78.4,
+     "sat_100": 11.8,
+     "sat_0": 25.2,
+     "acima_de_1": 0.0555
+    }
+   },
+   "alfa": {
+    "camadas": 72637,
+    "valor_100": 14.7,
+    "valor_0": 5.92,
+    "sat_100": 14.9,
+    "sat_0": 3.38,
+    "algum": 33.2,
+    "no_bin": {
+     "valor_100": 36.3,
+     "sat_100": 9.95,
+     "sat_0": 19.9,
+     "acima_de_1": 0.0303
+    }
+   },
+   "na_tela": {
+    "camadas": 188311,
+    "o_que": "% das camadas em que 5 % dos pixels visíveis, sobre o chão, chegam a 99 % ou caem a 1 %",
+    "valor_100": 16.1,
+    "valor_0": 0.952,
+    "sat_100": 1.75,
+    "sat_0": 2.38
+   }
+  },
+  "criterio": "extremo = 5 % ou mais do peso da camada (alfa x luz) com valor >= 99 %, valor <= 1 %, saturação >= 99 % ou <= 1 %"
+ },
+ "raridade": {
+  "mythic": {
+   "skins": 91,
+   "campeoes": 69,
+   "contra_a_base": {
+    "sistemas": {
+     "a": 61.0,
+     "b": 44.0,
+     "dif": 14.0,
+     "n": 69,
+     "ganha": 0.899,
+     "efeito": 0.797,
+     "p": 4.1e-12,
+     "q": 5.9e-11
+    },
+    "camadas": {
+     "a": 561.0,
+     "b": 219.0,
+     "dif": 300.0,
+     "n": 69,
+     "ganha": 0.942,
+     "efeito": 0.884,
+     "p": 3.1e-15,
+     "q": 7.5e-14
+    },
+    "camadas_por_sistema": {
+     "a": 6.0,
+     "b": 4.0,
+     "dif": 2.0,
+     "n": 69,
+     "ganha": 0.823,
+     "efeito": 0.645,
+     "p": 2.8e-07,
+     "q": 2e-06
+    },
+    "combate": {
+     "a": 27.0,
+     "b": 25.0,
+     "dif": 1.0,
+     "n": 69,
+     "ganha": 0.661,
+     "efeito": 0.323,
+     "p": 0.015,
+     "q": 0.054
+    },
+    "camadas_no_combate": {
+     "a": 7.5,
+     "b": 5.0,
+     "dif": 3.0,
+     "n": 69,
+     "ganha": 0.912,
+     "efeito": 0.824,
+     "p": 8.2e-13,
+     "q": 1.5e-11
+    },
+    "malha_pct": {
+     "a": 26.0,
+     "b": 22.8,
+     "dif": 4.11,
+     "n": 69,
+     "ganha": 0.667,
+     "efeito": 0.333,
+     "p": 0.0076,
+     "q": 0.032
+    },
+    "erosao_pct": {
+     "a": 23.0,
+     "b": 12.1,
+     "dif": 9.55,
+     "n": 69,
+     "ganha": 0.754,
+     "efeito": 0.507,
+     "p": 2.9e-05,
+     "q": 0.00016
+    },
+    "alfa_pct": {
+     "a": 37.7,
+     "b": 37.8,
+     "dif": -0.294,
+     "n": 69,
+     "ganha": 0.493,
+     "efeito": -0.0145,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "distorcao_pct": {
+     "a": 1.03,
+     "b": 1.39,
+     "dif": -0.187,
+     "n": 69,
+     "ganha": 0.456,
+     "efeito": -0.0882,
+     "p": 0.54,
+     "q": 0.69
+    },
+    "dura_combate_s": {
+     "a": 1.08,
+     "b": 1.0,
+     "dif": 0.075,
+     "n": 69,
+     "ganha": 0.652,
+     "efeito": 0.303,
+     "p": 0.019,
+     "q": 0.061
+    },
+    "raio_combate": {
+     "a": 256.0,
+     "b": 250.0,
+     "dif": 1.44,
+     "n": 69,
+     "ganha": 0.522,
+     "efeito": 0.0448,
+     "p": 0.81,
+     "q": 0.95
+    },
+    "emote_e_recall": {
+     "a": 10.0,
+     "b": 1.0,
+     "dif": 8.0,
+     "n": 69,
+     "ganha": 0.985,
+     "efeito": 0.97,
+     "p": 9.2e-19,
+     "q": 3.6e-17
+    },
+    "auras": {
+     "a": 9.0,
+     "b": 6.0,
+     "dif": 3.0,
+     "n": 69,
+     "ganha": 0.869,
+     "efeito": 0.738,
+     "p": 3e-09,
+     "q": 2.7e-08
+    },
+    "valor_g50": {
+     "a": 0.337,
+     "b": 0.345,
+     "dif": -0.0066,
+     "n": 69,
+     "ganha": 0.406,
+     "efeito": -0.188,
+     "p": 0.15,
+     "q": 0.26
+    },
+    "valor_g95": {
+     "a": 0.568,
+     "b": 0.583,
+     "dif": -0.0247,
+     "n": 69,
+     "ganha": 0.406,
+     "efeito": -0.188,
+     "p": 0.15,
+     "q": 0.26
+    },
+    "saturacao_s50": {
+     "a": 0.309,
+     "b": 0.333,
+     "dif": -0.0254,
+     "n": 69,
+     "ganha": 0.333,
+     "efeito": -0.333,
+     "p": 0.0076,
+     "q": 0.032
+    },
+    "saturacao_origem": {
+     "a": 0.713,
+     "b": 0.745,
+     "dif": -0.0397,
+     "n": 69,
+     "ganha": 0.406,
+     "efeito": -0.188,
+     "p": 0.15,
+     "q": 0.26
+    },
+    "contraste": {
+     "a": 0.332,
+     "b": 0.327,
+     "dif": -0.0165,
+     "n": 69,
+     "ganha": 0.42,
+     "efeito": -0.159,
+     "p": 0.23,
+     "q": 0.37
+    }
+   }
+  },
+  "legendary": {
+   "skins": 129,
+   "campeoes": 83,
+   "contra_a_base": {
+    "sistemas": {
+     "a": 68.0,
+     "b": 46.0,
+     "dif": 22.0,
+     "n": 83,
+     "ganha": 0.841,
+     "efeito": 0.683,
+     "p": 2.3e-10,
+     "q": 2.7e-09
+    },
+    "camadas": {
+     "a": 500.0,
+     "b": 232.0,
+     "dif": 225.0,
+     "n": 83,
+     "ganha": 0.831,
+     "efeito": 0.663,
+     "p": 6.8e-10,
+     "q": 7e-09
+    },
+    "camadas_por_sistema": {
+     "a": 5.5,
+     "b": 4.5,
+     "dif": 1.0,
+     "n": 83,
+     "ganha": 0.662,
+     "efeito": 0.324,
+     "p": 0.0071,
+     "q": 0.032
+    },
+    "combate": {
+     "a": 28.0,
+     "b": 27.0,
+     "dif": 1.5,
+     "n": 83,
+     "ganha": 0.62,
+     "efeito": 0.241,
+     "p": 0.042,
+     "q": 0.13
+    },
+    "camadas_no_combate": {
+     "a": 6.75,
+     "b": 5.0,
+     "dif": 1.0,
+     "n": 82,
+     "ganha": 0.764,
+     "efeito": 0.528,
+     "p": 8.1e-06,
+     "q": 4.9e-05
+    },
+    "malha_pct": {
+     "a": 28.3,
+     "b": 22.3,
+     "dif": 4.14,
+     "n": 83,
+     "ganha": 0.783,
+     "efeito": 0.566,
+     "p": 2.1e-07,
+     "q": 1.7e-06
+    },
+    "erosao_pct": {
+     "a": 21.4,
+     "b": 11.5,
+     "dif": 6.59,
+     "n": 83,
+     "ganha": 0.722,
+     "efeito": 0.443,
+     "p": 0.0001,
+     "q": 0.00053
+    },
+    "alfa_pct": {
+     "a": 37.0,
+     "b": 34.0,
+     "dif": 4.44,
+     "n": 83,
+     "ganha": 0.59,
+     "efeito": 0.181,
+     "p": 0.12,
+     "q": 0.24
+    },
+    "distorcao_pct": {
+     "a": 1.59,
+     "b": 1.69,
+     "dif": -0.0744,
+     "n": 83,
+     "ganha": 0.463,
+     "efeito": -0.075,
+     "p": 0.58,
+     "q": 0.72
+    },
+    "dura_combate_s": {
+     "a": 1.16,
+     "b": 1.01,
+     "dif": 0.0497,
+     "n": 82,
+     "ganha": 0.58,
+     "efeito": 0.16,
+     "p": 0.18,
+     "q": 0.31
+    },
+    "raio_combate": {
+     "a": 269.0,
+     "b": 250.0,
+     "dif": 16.3,
+     "n": 82,
+     "ganha": 0.61,
+     "efeito": 0.221,
+     "p": 0.068,
+     "q": 0.15
+    },
+    "emote_e_recall": {
+     "a": 16.0,
+     "b": 2.0,
+     "dif": 11.0,
+     "n": 83,
+     "ganha": 0.961,
+     "efeito": 0.922,
+     "p": 1e-18,
+     "q": 3.6e-17
+    },
+    "auras": {
+     "a": 8.0,
+     "b": 6.0,
+     "dif": 2.5,
+     "n": 83,
+     "ganha": 0.763,
+     "efeito": 0.526,
+     "p": 4.7e-06,
+     "q": 3.1e-05
+    },
+    "valor_g50": {
+     "a": 0.339,
+     "b": 0.347,
+     "dif": -0.00911,
+     "n": 83,
+     "ganha": 0.386,
+     "efeito": -0.229,
+     "p": 0.048,
+     "q": 0.14
+    },
+    "valor_g95": {
+     "a": 0.558,
+     "b": 0.586,
+     "dif": -0.025,
+     "n": 83,
+     "ganha": 0.422,
+     "efeito": -0.157,
+     "p": 0.19,
+     "q": 0.31
+    },
+    "saturacao_s50": {
+     "a": 0.333,
+     "b": 0.334,
+     "dif": 0.00013,
+     "n": 83,
+     "ganha": 0.506,
+     "efeito": 0.012,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "saturacao_origem": {
+     "a": 0.799,
+     "b": 0.76,
+     "dif": -0.00223,
+     "n": 83,
+     "ganha": 0.494,
+     "efeito": -0.012,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "contraste": {
+     "a": 0.327,
+     "b": 0.326,
+     "dif": -0.00699,
+     "n": 83,
+     "ganha": 0.458,
+     "efeito": -0.0843,
+     "p": 0.51,
+     "q": 0.66
+    }
+   }
+  },
+  "ultimate": {
+   "skins": 9,
+   "campeoes": 7,
+   "contra_a_base": {
+    "sistemas": {
+     "a": 110.0,
+     "b": 47.0,
+     "dif": 46.0,
+     "n": 7,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.016,
+     "q": 0.054
+    },
+    "camadas": {
+     "a": 724.0,
+     "b": 378.0,
+     "dif": 507.0,
+     "n": 7,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.016,
+     "q": 0.054
+    },
+    "camadas_por_sistema": {
+     "a": 5.0,
+     "b": 5.0,
+     "dif": 0.0,
+     "n": 7,
+     "ganha": 0.5,
+     "efeito": 0.0,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "combate": {
+     "a": 47.0,
+     "b": 35.0,
+     "dif": 6.0,
+     "n": 7,
+     "ganha": 0.857,
+     "efeito": 0.714,
+     "p": 0.12,
+     "q": 0.24
+    },
+    "camadas_no_combate": {
+     "a": 6.0,
+     "b": 5.0,
+     "dif": 1.0,
+     "n": 7,
+     "ganha": 0.571,
+     "efeito": 0.143,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "malha_pct": {
+     "a": 25.3,
+     "b": 22.0,
+     "dif": 6.98,
+     "n": 7,
+     "ganha": 0.714,
+     "efeito": 0.429,
+     "p": 0.45,
+     "q": 0.59
+    },
+    "erosao_pct": {
+     "a": 7.54,
+     "b": 6.67,
+     "dif": 0.639,
+     "n": 7,
+     "ganha": 0.714,
+     "efeito": 0.429,
+     "p": 0.45,
+     "q": 0.59
+    },
+    "alfa_pct": {
+     "a": 23.8,
+     "b": 23.1,
+     "dif": 1.72,
+     "n": 7,
+     "ganha": 0.714,
+     "efeito": 0.429,
+     "p": 0.45,
+     "q": 0.59
+    },
+    "distorcao_pct": {
+     "a": 2.01,
+     "b": 1.8,
+     "dif": -0.693,
+     "n": 7,
+     "ganha": 0.286,
+     "efeito": -0.429,
+     "p": 0.45,
+     "q": 0.59
+    },
+    "dura_combate_s": {
+     "a": 1.1,
+     "b": 1.02,
+     "dif": 0.0738,
+     "n": 7,
+     "ganha": 0.714,
+     "efeito": 0.429,
+     "p": 0.45,
+     "q": 0.59
+    },
+    "raio_combate": {
+     "a": 216.0,
+     "b": 230.0,
+     "dif": -10.0,
+     "n": 7,
+     "ganha": 0.333,
+     "efeito": -0.333,
+     "p": 0.69,
+     "q": 0.82
+    },
+    "emote_e_recall": {
+     "a": 22.0,
+     "b": 5.0,
+     "dif": 17.0,
+     "n": 7,
+     "ganha": 0.857,
+     "efeito": 0.714,
+     "p": 0.12,
+     "q": 0.24
+    },
+    "auras": {
+     "a": 16.0,
+     "b": 7.0,
+     "dif": 10.0,
+     "n": 7,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.016,
+     "q": 0.054
+    },
+    "valor_g50": {
+     "a": 0.342,
+     "b": 0.349,
+     "dif": -0.0106,
+     "n": 7,
+     "ganha": 0.286,
+     "efeito": -0.429,
+     "p": 0.45,
+     "q": 0.59
+    },
+    "valor_g95": {
+     "a": 0.637,
+     "b": 0.614,
+     "dif": -0.0108,
+     "n": 7,
+     "ganha": 0.429,
+     "efeito": -0.143,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "saturacao_s50": {
+     "a": 0.337,
+     "b": 0.366,
+     "dif": -0.05,
+     "n": 7,
+     "ganha": 0.143,
+     "efeito": -0.714,
+     "p": 0.12,
+     "q": 0.24
+    },
+    "saturacao_origem": {
+     "a": 0.85,
+     "b": 0.818,
+     "dif": 0.0274,
+     "n": 7,
+     "ganha": 0.571,
+     "efeito": 0.143,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "contraste": {
+     "a": 0.373,
+     "b": 0.33,
+     "dif": 0.00801,
+     "n": 7,
+     "ganha": 0.571,
+     "efeito": 0.143,
+     "p": 1.0,
+     "q": 1.0
+    }
+   }
+  },
+  "exalted": {
+   "skins": 5,
+   "campeoes": 5,
+   "contra_a_base": {
+    "sistemas": {
+     "a": 221.0,
+     "b": 58.0,
+     "dif": 177.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.062,
+     "q": 0.15
+    },
+    "camadas": {
+     "a": 1920.0,
+     "b": 406.0,
+     "dif": 1520.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.062,
+     "q": 0.15
+    },
+    "camadas_por_sistema": {
+     "a": 6.0,
+     "b": 5.0,
+     "dif": 1.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.12,
+     "q": 0.24
+    },
+    "combate": {
+     "a": 105.0,
+     "b": 35.0,
+     "dif": 70.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.062,
+     "q": 0.15
+    },
+    "camadas_no_combate": {
+     "a": 7.0,
+     "b": 5.5,
+     "dif": 1.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.12,
+     "q": 0.24
+    },
+    "malha_pct": {
+     "a": 30.1,
+     "b": 30.0,
+     "dif": 3.78,
+     "n": 5,
+     "ganha": 0.8,
+     "efeito": 0.6,
+     "p": 0.38,
+     "q": 0.55
+    },
+    "erosao_pct": {
+     "a": 29.5,
+     "b": 21.0,
+     "dif": 11.8,
+     "n": 5,
+     "ganha": 0.8,
+     "efeito": 0.6,
+     "p": 0.38,
+     "q": 0.55
+    },
+    "alfa_pct": {
+     "a": 48.1,
+     "b": 35.3,
+     "dif": 3.46,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.062,
+     "q": 0.15
+    },
+    "distorcao_pct": {
+     "a": 1.1,
+     "b": 0.895,
+     "dif": 0.204,
+     "n": 5,
+     "ganha": 0.8,
+     "efeito": 0.6,
+     "p": 0.38,
+     "q": 0.55
+    },
+    "dura_combate_s": {
+     "a": 0.925,
+     "b": 1.4,
+     "dif": -0.0075,
+     "n": 5,
+     "ganha": 0.25,
+     "efeito": -0.5,
+     "p": 0.62,
+     "q": 0.76
+    },
+    "raio_combate": {
+     "a": 350.0,
+     "b": 360.0,
+     "dif": 25.0,
+     "n": 5,
+     "ganha": 0.6,
+     "efeito": 0.2,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "emote_e_recall": {
+     "a": 55.0,
+     "b": 3.0,
+     "dif": 52.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.062,
+     "q": 0.15
+    },
+    "auras": {
+     "a": 38.0,
+     "b": 9.0,
+     "dif": 34.0,
+     "n": 5,
+     "ganha": 1.0,
+     "efeito": 1.0,
+     "p": 0.062,
+     "q": 0.15
+    },
+    "valor_g50": {
+     "a": 0.331,
+     "b": 0.343,
+     "dif": -0.0166,
+     "n": 5,
+     "ganha": 0.4,
+     "efeito": -0.2,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "valor_g95": {
+     "a": 0.556,
+     "b": 0.596,
+     "dif": -0.0448,
+     "n": 5,
+     "ganha": 0.2,
+     "efeito": -0.6,
+     "p": 0.38,
+     "q": 0.55
+    },
+    "saturacao_s50": {
+     "a": 0.336,
+     "b": 0.373,
+     "dif": 0.00738,
+     "n": 5,
+     "ganha": 0.6,
+     "efeito": 0.2,
+     "p": 1.0,
+     "q": 1.0
+    },
+    "saturacao_origem": {
+     "a": 0.885,
+     "b": 0.774,
+     "dif": 0.1,
+     "n": 5,
+     "ganha": 0.8,
+     "efeito": 0.6,
+     "p": 0.38,
+     "q": 0.55
+    },
+    "contraste": {
+     "a": 0.3,
+     "b": 0.384,
+     "dif": -0.0844,
+     "n": 5,
+     "ganha": 0.0,
+     "efeito": -1.0,
+     "p": 0.062,
+     "q": 0.15
+    }
+   }
+  },
+  "transcendent": {
+   "skins": 6,
+   "campeoes": 3,
+   "contra_a_base": {
+    "sistemas": {
+     "n": 3
+    },
+    "camadas": {
+     "n": 3
+    },
+    "camadas_por_sistema": {
+     "n": 3
+    },
+    "combate": {
+     "n": 3
+    },
+    "camadas_no_combate": {
+     "n": 3
+    },
+    "malha_pct": {
+     "n": 3
+    },
+    "erosao_pct": {
+     "n": 3
+    },
+    "alfa_pct": {
+     "n": 3
+    },
+    "distorcao_pct": {
+     "n": 3
+    },
+    "dura_combate_s": {
+     "n": 3
+    },
+    "raio_combate": {
+     "n": 3
+    },
+    "emote_e_recall": {
+     "n": 3
+    },
+    "auras": {
+     "n": 3
+    },
+    "valor_g50": {
+     "n": 3
+    },
+    "valor_g95": {
+     "n": 3
+    },
+    "saturacao_s50": {
+     "n": 3
+    },
+    "saturacao_origem": {
+     "n": 3
+    },
+    "contraste": {
+     "n": 3
+    }
+   }
+  }
+ },
+ "ligacao_animacao": {
+  "eventos": 14022,
+  "sistemas_disparados_pela_animacao": 8334,
+  "quadro_zero_pct": 32.6,
+  "com_fim_marcado_pct": 14.2,
+  "quem_dispara_pct": {
+   "script": 50.4,
+   "animação": 27.8,
+   "feitiço": 9.3,
+   "filho": 7.96,
+   "persistente": 4.48
+  },
+  "ossos_pct": {
+   "c_buffbone_glb_layout_loc": 20.5,
+   "buffbone_glb_ground_loc": 7.4,
+   "None": 2.93,
+   "root": 2.54,
+   "l_toe": 2.31,
+   "c_buffbone_glb_center_loc": 2.3,
+   "buffbone_glb_weapon_1": 2.28,
+   "r_toe": 1.95,
+   "c_buffbone_glb_chest_loc": 1.26,
+   "buffbone_glb_channel_loc": 1.19,
+   "l_buffbone_glb_foot_loc": 1.18,
+   "r_buffbone_glb_hand_loc": 1.16,
+   "r_buffbone_glb_foot_loc": 1.14,
+   "l_buffbone_glb_hand_loc": 1.1
+  },
+  "no_osso_do_chao_pct": 7.62,
+  "tempo": {
+   "ataque": {
+    "golpe": {
+     "eventos": 1141,
+     "campeoes": 109,
+     "p10_p50_p90": [
+      -367.0,
+      -133.0,
+      33.3
+     ],
+     "por_campeao": [
+      -233.0,
+      -133.0,
+      -66.7
+     ],
+     "antes_pct": 80.7,
+     "unidade": "ms em relação ao pico de velocidade da mão ou da arma",
+     "ate_100ms_pct": 40.6,
+     "por_papel": {
+      "rastro": {
+       "n": 225,
+       "p25_p50_p75": [
+        -233.0,
+        -133.0,
+        -66.7
+       ]
+      },
+      "golpe": {
+       "n": 443,
+       "p25_p50_p75": [
+        -200.0,
+        -100.0,
+        -33.3
+       ]
+      },
+      "conjuracao": {
+       "n": 234,
+       "p25_p50_p75": [
+        -233.0,
+        -133.0,
+        -33.3
+       ]
+      },
+      "aura": {
+       "n": 59,
+       "p25_p50_p75": [
+        -367.0,
+        -333.0,
+        -267.0
+       ]
+      }
+     },
+     "ate_100ms_ao_acaso_pct": 13.9
+    },
+    "disparo": {
+     "eventos": 576,
+     "campeoes": 93,
+     "p10_p50_p90": [
+      -10.0,
+      -4.0,
+      0.0
+     ],
+     "por_campeao": [
+      -8.0,
+      -4.0,
+      -1.5
+     ],
+     "antes_pct": 88.5,
+     "unidade": "quadros em relação ao castFrame do feitiço"
+    }
+   },
+   "critico": {
+    "golpe": {
+     "eventos": 158,
+     "campeoes": 51,
+     "p10_p50_p90": [
+      -410.0,
+      -100.0,
+      33.3
+     ],
+     "por_campeao": [
+      -250.0,
+      -117.0,
+      -33.3
+     ],
+     "antes_pct": 83.5,
+     "unidade": "ms em relação ao pico de velocidade da mão ou da arma",
+     "ate_100ms_pct": 49.4,
+     "por_papel": {
+      "rastro": {
+       "n": 21,
+       "p25_p50_p75": [
+        -81.1,
+        -33.3,
+        -0.00333
+       ]
+      },
+      "golpe": {
+       "n": 56,
+       "p25_p50_p75": [
+        -233.0,
+        -100.0,
+        -33.3
+       ]
+      },
+      "conjuracao": {
+       "n": 51,
+       "p25_p50_p75": [
+        -317.0,
+        -100.0,
+        -33.3
+       ]
+      }
+     },
+     "ate_100ms_ao_acaso_pct": 8.86
+    },
+    "disparo": {
+     "eventos": 84,
+     "campeoes": 42,
+     "p10_p50_p90": [
+      -10.0,
+      -4.5,
+      0.0
+     ],
+     "por_campeao": [
+      -8.0,
+      -4.88,
+      -1.6
+     ],
+     "antes_pct": 88.1,
+     "unidade": "quadros em relação ao castFrame do feitiço"
+    }
+   },
+   "magia": {
+    "golpe": {
+     "eventos": 1884,
+     "campeoes": 139,
+     "p10_p50_p90": [
+      -767.0,
+      -167.0,
+      133.0
+     ],
+     "por_campeao": [
+      -295.0,
+      -167.0,
+      -58.3
+     ],
+     "antes_pct": 72.0,
+     "unidade": "ms em relação ao pico de velocidade da mão ou da arma",
+     "ate_100ms_pct": 32.4,
+     "por_papel": {
+      "recall": {
+       "n": 31,
+       "p25_p50_p75": [
+        -267.0,
+        -100.0,
+        16.7
+       ]
+      },
+      "emote": {
+       "n": 27,
+       "p25_p50_p75": [
+        -274.0,
+        0.0,
+        300.0
+       ]
+      },
+      "corrida": {
+       "n": 39,
+       "p25_p50_p75": [
+        -600.0,
+        -150.0,
+        183.0
+       ]
+      },
+      "missil": {
+       "n": 21,
+       "p25_p50_p75": [
+        -233.0,
+        0.0,
+        0.0
+       ]
+      },
+      "rastro": {
+       "n": 120,
+       "p25_p50_p75": [
+        -342.0,
+        -233.0,
+        -33.3
+       ]
+      },
+      "golpe": {
+       "n": 121,
+       "p25_p50_p75": [
+        -333.0,
+        -133.0,
+        -33.3
+       ]
+      },
+      "impacto": {
+       "n": 55,
+       "p25_p50_p75": [
+        -100.0,
+        0.0,
+        33.3
+       ]
+      },
+      "conjuracao": {
+       "n": 950,
+       "p25_p50_p75": [
+        -367.0,
+        -167.0,
+        0.0
+       ]
+      },
+      "area": {
+       "n": 61,
+       "p25_p50_p75": [
+        -300.0,
+        -133.0,
+        0.0
+       ]
+      },
+      "arma": {
+       "n": 68,
+       "p25_p50_p75": [
+        -400.0,
+        -167.0,
+        -100.0
+       ]
+      },
+      "aura": {
+       "n": 200,
+       "p25_p50_p75": [
+        -767.0,
+        -267.0,
+        -33.3
+       ]
+      }
+     },
+     "ate_100ms_ao_acaso_pct": 19.3
+    },
+    "disparo": {
+     "eventos": 628,
+     "campeoes": 116,
+     "p10_p50_p90": [
+      -20.2,
+      -7.5,
+      3.0
+     ],
+     "por_campeao": [
+      -10.1,
+      -7.0,
+      -2.0
+     ],
+     "antes_pct": 79.9,
+     "unidade": "quadros em relação ao castFrame do feitiço"
+    }
+   }
+  }
+ },
+ "conferencia_na_tela": {
+  "desenhados": 420,
+  "com_pixel": 358,
+  "o_que": "sistema inteiro somado sobre o chão pela prévia aproximada, no instante de mais luz; pixels que mudam mais de 4 %. As medianas puxam para o chão da cena (valor 29 %, saturação 32 %); para comparar papéis valem os extremos (g95, s95)",
+  "faixa": {
+   "valor": [
+    30.3,
+    35.6,
+    64.1
+   ],
+   "valor_hsv": [
+    32.0,
+    41.4,
+    88.3
+   ],
+   "saturacao": [
+    17.9,
+    32.6,
+    54.2
+   ]
+  },
+  "por_papel": {
+   "impacto": {
+    "n": 57,
+    "g50": 40.1,
+    "g95": 92.0,
+    "s50": 32.5,
+    "s95": 59.7,
+    "estoura_em_100_pct": 73.7
+   },
+   "missil": {
+    "n": 57,
+    "g50": 36.5,
+    "g95": 72.1,
+    "s50": 31.7,
+    "s95": 56.3,
+    "estoura_em_100_pct": 49.1
+   },
+   "golpe": {
+    "n": 46,
+    "g50": 37.6,
+    "g95": 69.9,
+    "s50": 32.5,
+    "s95": 52.0,
+    "estoura_em_100_pct": 39.1
+   },
+   "rastro": {
+    "n": 48,
+    "g50": 34.0,
+    "g95": 50.0,
+    "s50": 32.5,
+    "s95": 50.0,
+    "estoura_em_100_pct": 31.2
+   },
+   "conjuracao": {
+    "n": 48,
+    "g50": 38.0,
+    "g95": 62.7,
+    "s50": 31.3,
+    "s95": 51.6,
+    "estoura_em_100_pct": 43.8
+   },
+   "area": {
+    "n": 55,
+    "g50": 34.4,
+    "g95": 52.7,
+    "s50": 34.6,
+    "s95": 54.4,
+    "estoura_em_100_pct": 25.5
+   },
+   "aura": {
+    "n": 47,
+    "g50": 33.5,
+    "g95": 53.0,
+    "s50": 32.8,
+    "s95": 52.4,
+    "estoura_em_100_pct": 23.4
+   }
+  },
+  "concorda_com_o_censo": {
+   "rho_valor": 0.604,
+   "rho_valor_claro": 0.616,
+   "rho_saturacao": 0.584
+  }
+ }
+}

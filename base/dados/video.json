@@ -1,0 +1,1791 @@
+{
+ "videos": [
+  {
+   "url": "https://www.youtube.com/watch?v=xB-yOHyLR7I",
+   "campeao": "zed",
+   "skin": 58,
+   "fps": 60.0,
+   "resolucao": "1920x1080",
+   "trecho": "18-125 s do original",
+   "medidos": [
+    "62.5-71 s do trecho",
+    "68.5-76 s do trecho",
+    "71-80 s do trecho",
+    "80-90 s do trecho",
+    "90-98 s do trecho",
+    "98-106 s do trecho"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=4VpFzQRYSAM",
+   "campeao": "lux",
+   "skin": 72,
+   "fps": 60.0,
+   "resolucao": "1920x1080",
+   "trecho": "18-130 s do original",
+   "medidos": [
+    "59.5-70 s do trecho",
+    "70-80 s do trecho",
+    "90-100 s do trecho"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=wwJ2Ar_CxUQ",
+   "campeao": "ashe",
+   "skin": 52,
+   "fps": 60.0,
+   "resolucao": "1920x1080",
+   "trecho": "18-150 s do original",
+   "medidos": [
+    "58.5-70 s do trecho",
+    "70-84 s do trecho"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=j-sEa9sM4Hg",
+   "campeao": "garen",
+   "skin": 11,
+   "fps": 59.94,
+   "resolucao": "1920x1080",
+   "trecho": "80-190 s do original",
+   "medidos": [
+    "0-11 s do trecho",
+    "12-20 s do trecho",
+    "20-30 s do trecho",
+    "30-36 s do trecho"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=52pQd4imSWM",
+   "campeao": "hecarim",
+   "skin": 7,
+   "fps": 59.94,
+   "resolucao": "1920x1080",
+   "trecho": "45-190 s do original",
+   "medidos": [
+    "23-35 s do trecho",
+    "35-47 s do trecho",
+    "47-60 s do trecho"
+   ]
+  },
+  {
+   "url": "https://www.youtube.com/watch?v=2PhB88_2370",
+   "campeao": "drmundo",
+   "skin": 2,
+   "fps": 60.0,
+   "resolucao": "1920x1080",
+   "trecho": "60-200 s do original",
+   "medidos": [
+    "26-34 s do trecho",
+    "44-56 s do trecho",
+    "58-70 s do trecho",
+    "70-84 s do trecho"
+   ]
+  },
+  {
+   "url": "https://d28xe8vt774jo5.cloudfront.net/champion-abilities/0086/ability_0086_Q1.mp4",
+   "campeao": "garen",
+   "skin": 0,
+   "fps": 30.0,
+   "resolucao": "1056x720",
+   "trecho": "0-5 s do original",
+   "medidos": [
+    "0-5 s do trecho"
+   ]
+  }
+ ],
+ "medidas": [
+  {
+   "nome": "constante do giro, só viradas limpas (uma ordem, 90° ou mais)",
+   "valor": 42.5,
+   "incerteza": 4.4,
+   "unidade": "ms",
+   "n": 7,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 58.5-70s",
+    "drmundo 2PhB88_2370 44-56s",
+    "garen 0086_Q1 0-5s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 20-30s",
+    "zed xB-yOHyLR7I 71-80s",
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    34.6,
+    42.7
+   ]
+  },
+  {
+   "nome": "constante de tempo do giro do corpo",
+   "valor": 42.7,
+   "incerteza": 4.0,
+   "unidade": "ms",
+   "n": 27,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 58.5-70s",
+    "ashe wwJ2Ar_CxUQ 70-84s",
+    "drmundo 2PhB88_2370 44-56s",
+    "drmundo 2PhB88_2370 70-84s",
+    "garen 0086_Q1 0-5s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 12-20s",
+    "garen j-sEa9sM4Hg 20-30s",
+    "hecarim 52pQd4imSWM 23-35s",
+    "hecarim 52pQd4imSWM 47-60s",
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "lux 4VpFzQRYSAM 90-100s",
+    "zed xB-yOHyLR7I 71-80s",
+    "zed xB-yOHyLR7I 80-90s",
+    "zed xB-yOHyLR7I 90-98s",
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    34.6,
+    64.0
+   ],
+   "casos": [
+    {
+     "campeao": "garen",
+     "graus": 174.6,
+     "tau": 20.3,
+     "rel": 0.018,
+     "ordens": [
+      [
+       108.73,
+       174.6
+      ]
+     ],
+     "atraso": null,
+     "quadro": 108.73,
+     "fase": null,
+     "leis": {
+      "reta": 3.7,
+      "suave": 3.74,
+      "exp": 3.81,
+      "teto": 3.58
+     },
+     "fps": 30.0
+    },
+    {
+     "campeao": "drmundo",
+     "graus": -120.6,
+     "tau": 42.7,
+     "rel": 0.008,
+     "ordens": [
+      [
+       3062.66,
+       -120.6
+      ]
+     ],
+     "atraso": -6,
+     "quadro": 3062.66,
+     "fase": null,
+     "leis": {
+      "reta": 3.02,
+      "suave": 2.94,
+      "exp": 0.93,
+      "teto": 0.93
+     },
+     "fps": 60.0
+    },
+    {
+     "campeao": "drmundo",
+     "graus": 231.4,
+     "tau": 48.8,
+     "rel": 0.054,
+     "ordens": [
+      [
+       4468.8,
+       231.4
+      ]
+     ],
+     "atraso": null,
+     "quadro": 4468.8,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "drmundo",
+     "graus": 43.9,
+     "tau": 9.3,
+     "rel": 0.055,
+     "ordens": [
+      [
+       4718.95,
+       43.9
+      ]
+     ],
+     "atraso": null,
+     "quadro": 4718.95,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "lux",
+     "graus": -96.3,
+     "tau": 21.4,
+     "rel": 0.025,
+     "ordens": [
+      [
+       4033.0,
+       -96.3
+      ]
+     ],
+     "atraso": null,
+     "quadro": 4033.0,
+     "fase": null,
+     "leis": {
+      "reta": 37.91,
+      "suave": 38.37,
+      "exp": 35.23,
+      "teto": 35.23
+     },
+     "fps": 60.0
+    },
+    {
+     "campeao": "lux",
+     "graus": 75.4,
+     "tau": 67.6,
+     "rel": 0.036,
+     "ordens": [
+      [
+       3920.0,
+       75.4
+      ],
+      [
+       3933.87,
+       -54.2
+      ]
+     ],
+     "atraso": null,
+     "quadro": 3920.0,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "lux",
+     "graus": -50.2,
+     "tau": 49.5,
+     "rel": 0.047,
+     "ordens": [
+      [
+       3922.72,
+       41.3
+      ],
+      [
+       3934.36,
+       -50.2
+      ]
+     ],
+     "atraso": 23,
+     "quadro": 3934.36,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "lux",
+     "graus": -21.5,
+     "tau": 60.4,
+     "rel": 0.055,
+     "ordens": [
+      [
+       5886.56,
+       -21.5
+      ]
+     ],
+     "atraso": null,
+     "quadro": 5886.56,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "hecarim",
+     "graus": 59.4,
+     "tau": 38.8,
+     "rel": 0.022,
+     "ordens": [
+      [
+       1812.18,
+       34.6
+      ],
+      [
+       1819.62,
+       -23.8
+      ],
+      [
+       1823.32,
+       59.4
+      ]
+     ],
+     "atraso": null,
+     "quadro": 1823.32,
+     "fase": null,
+     "leis": null,
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "hecarim",
+     "graus": -82.2,
+     "tau": 10.5,
+     "rel": 0.031,
+     "ordens": [
+      [
+       1864.95,
+       -20.5
+      ],
+      [
+       1867.84,
+       -71.5
+      ],
+      [
+       1873.96,
+       -82.2
+      ]
+     ],
+     "atraso": null,
+     "quadro": 1873.96,
+     "fase": {
+      "clipe": "Run2",
+      "salto": -24.5,
+      "duracao": 60
+     },
+     "leis": null,
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "hecarim",
+     "graus": 32.7,
+     "tau": 106.1,
+     "rel": 0.029,
+     "ordens": [
+      [
+       3204.7,
+       32.7
+      ],
+      [
+       3209.0,
+       -21.8
+      ],
+      [
+       3221.95,
+       29.1
+      ]
+     ],
+     "atraso": -22,
+     "quadro": 3204.7,
+     "fase": null,
+     "leis": null,
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "garen",
+     "graus": 157.8,
+     "tau": 43.4,
+     "rel": 0.01,
+     "ordens": [
+      [
+       253.38,
+       157.8
+      ]
+     ],
+     "atraso": -10,
+     "quadro": 253.38,
+     "fase": {
+      "clipe": "Run_Base",
+      "salto": -2.3,
+      "duracao": 28
+     },
+     "leis": {
+      "reta": 3.06,
+      "suave": 3.1,
+      "exp": 1.57,
+      "teto": 1.19
+     },
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "garen",
+     "graus": 187.0,
+     "tau": 42.4,
+     "rel": 0.011,
+     "ordens": [
+      [
+       550.42,
+       -60.3
+      ],
+      [
+       565.27,
+       187.0
+      ]
+     ],
+     "atraso": -46,
+     "quadro": 565.27,
+     "fase": null,
+     "leis": null,
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "garen",
+     "graus": -165.4,
+     "tau": 79.0,
+     "rel": 0.014,
+     "ordens": [
+      [
+       24.96,
+       41.3
+      ],
+      [
+       30.8,
+       -165.4
+      ]
+     ],
+     "atraso": null,
+     "quadro": 30.8,
+     "fase": null,
+     "leis": null,
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "garen",
+     "graus": 20.4,
+     "tau": 32.9,
+     "rel": 0.029,
+     "ordens": [
+      [
+       812.17,
+       16.1
+      ],
+      [
+       822.45,
+       20.4
+      ],
+      [
+       833.81,
+       20.2
+      ]
+     ],
+     "atraso": -26,
+     "quadro": 822.45,
+     "fase": {
+      "clipe": "Run_Base",
+      "salto": -1.1,
+      "duracao": 28
+     },
+     "leis": null,
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "garen",
+     "graus": 161.3,
+     "tau": 33.3,
+     "rel": 0.037,
+     "ordens": [
+      [
+       1384.16,
+       161.3
+      ]
+     ],
+     "atraso": null,
+     "quadro": 1384.16,
+     "fase": null,
+     "leis": {
+      "reta": 7.21,
+      "suave": 7.22,
+      "exp": 6.02,
+      "teto": 5.74
+     },
+     "fps": 59.94005994005994
+    },
+    {
+     "campeao": "ashe",
+     "graus": -73.4,
+     "tau": 25.0,
+     "rel": 0.015,
+     "ordens": [
+      [
+       3717.21,
+       -73.4
+      ],
+      [
+       3723.52,
+       -47.6
+      ]
+     ],
+     "atraso": null,
+     "quadro": 3717.21,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "ashe",
+     "graus": -97.7,
+     "tau": 35.9,
+     "rel": 0.035,
+     "ordens": [
+      [
+       3667.97,
+       -97.7
+      ]
+     ],
+     "atraso": null,
+     "quadro": 3667.97,
+     "fase": null,
+     "leis": {
+      "reta": 4.04,
+      "suave": 4.21,
+      "exp": 3.96,
+      "teto": 3.95
+     },
+     "fps": 60.0
+    },
+    {
+     "campeao": "ashe",
+     "graus": 78.8,
+     "tau": 72.0,
+     "rel": 0.035,
+     "ordens": [
+      [
+       4873.46,
+       78.8
+      ]
+     ],
+     "atraso": null,
+     "quadro": 4873.46,
+     "fase": {
+      "clipe": "Run",
+      "salto": -29.8,
+      "duracao": 216
+     },
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "ashe",
+     "graus": 72.1,
+     "tau": 78.7,
+     "rel": 0.04,
+     "ordens": [
+      [
+       4558.14,
+       72.1
+      ]
+     ],
+     "atraso": 36,
+     "quadro": 4558.14,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "ashe",
+     "graus": -67.7,
+     "tau": 46.7,
+     "rel": 0.045,
+     "ordens": [
+      [
+       4526.79,
+       -67.7
+      ]
+     ],
+     "atraso": null,
+     "quadro": 4526.79,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "ashe",
+     "graus": -51.4,
+     "tau": 97.4,
+     "rel": 0.055,
+     "ordens": [
+      [
+       4781.56,
+       -51.4
+      ]
+     ],
+     "atraso": -74,
+     "quadro": 4781.56,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "zed",
+     "graus": 118.4,
+     "tau": 42.7,
+     "rel": 0.007,
+     "ordens": [
+      [
+       4731.72,
+       118.4
+      ]
+     ],
+     "atraso": 12,
+     "quadro": 4731.72,
+     "fase": null,
+     "leis": {
+      "reta": 2.66,
+      "suave": 2.74,
+      "exp": 0.52,
+      "teto": 0.52
+     },
+     "fps": 60.0
+    },
+    {
+     "campeao": "zed",
+     "graus": -128.5,
+     "tau": 50.7,
+     "rel": 0.056,
+     "ordens": [
+      [
+       4422.61,
+       -128.5
+      ]
+     ],
+     "atraso": null,
+     "quadro": 4422.61,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "zed",
+     "graus": 40.9,
+     "tau": 36.0,
+     "rel": 0.009,
+     "ordens": [
+      [
+       4863.6,
+       40.9
+      ],
+      [
+       4872.75,
+       22.0
+      ]
+     ],
+     "atraso": -57,
+     "quadro": 4863.6,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "zed",
+     "graus": 60.0,
+     "tau": 101.6,
+     "rel": 0.026,
+     "ordens": [
+      [
+       5840.28,
+       60.0
+      ],
+      [
+       5858.42,
+       41.4
+      ]
+     ],
+     "atraso": null,
+     "quadro": 5840.28,
+     "fase": null,
+     "leis": null,
+     "fps": 60.0
+    },
+    {
+     "campeao": "zed",
+     "graus": 141.4,
+     "tau": 42.5,
+     "rel": 0.025,
+     "ordens": [
+      [
+       5965.2,
+       141.4
+      ]
+     ],
+     "atraso": 37,
+     "quadro": 5965.2,
+     "fase": {
+      "clipe": "RAW_Run_Leadin",
+      "salto": -16.0,
+      "duracao": 38
+     },
+     "leis": {
+      "reta": 5.39,
+      "suave": 5.4,
+      "exp": 3.95,
+      "teto": 3.95
+     },
+     "fps": 60.0
+    }
+   ]
+  },
+  {
+   "nome": "constante do giro, viradas de até 60°",
+   "valor": 44.1,
+   "incerteza": 14.3,
+   "unidade": "ms",
+   "n": 8,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 70-84s",
+    "drmundo 2PhB88_2370 70-84s",
+    "garen j-sEa9sM4Hg 12-20s",
+    "hecarim 52pQd4imSWM 23-35s",
+    "hecarim 52pQd4imSWM 47-60s",
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "lux 4VpFzQRYSAM 90-100s",
+    "zed xB-yOHyLR7I 80-90s"
+   ],
+   "meio_50": [
+    35.2,
+    69.7
+   ]
+  },
+  {
+   "nome": "constante do giro, viradas de 60 a 110°",
+   "valor": 46.7,
+   "incerteza": 17.3,
+   "unidade": "ms",
+   "n": 9,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 58.5-70s",
+    "ashe wwJ2Ar_CxUQ 70-84s",
+    "hecarim 52pQd4imSWM 23-35s",
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "zed xB-yOHyLR7I 90-98s"
+   ],
+   "meio_50": [
+    25.0,
+    72.0
+   ]
+  },
+  {
+   "nome": "constante do giro, viradas de 110 a 180°",
+   "valor": 42.7,
+   "incerteza": 2.8,
+   "unidade": "ms",
+   "n": 10,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "drmundo 2PhB88_2370 44-56s",
+    "drmundo 2PhB88_2370 70-84s",
+    "garen 0086_Q1 0-5s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 20-30s",
+    "zed xB-yOHyLR7I 71-80s",
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    42.4,
+    47.4
+   ]
+  },
+  {
+   "nome": "constante do giro, ashe",
+   "valor": 59.4,
+   "incerteza": 15.9,
+   "unidade": "ms",
+   "n": 6,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 58.5-70s",
+    "ashe wwJ2Ar_CxUQ 70-84s"
+   ],
+   "meio_50": [
+    38.6,
+    77.0
+   ]
+  },
+  {
+   "nome": "constante do giro, drmundo",
+   "valor": 42.7,
+   "incerteza": 15.8,
+   "unidade": "ms",
+   "n": 3,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "drmundo 2PhB88_2370 44-56s",
+    "drmundo 2PhB88_2370 70-84s"
+   ],
+   "meio_50": [
+    26.0,
+    45.8
+   ]
+  },
+  {
+   "nome": "constante do giro, garen",
+   "valor": 37.8,
+   "incerteza": 8.1,
+   "unidade": "ms",
+   "n": 6,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "garen 0086_Q1 0-5s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 12-20s",
+    "garen j-sEa9sM4Hg 20-30s"
+   ],
+   "meio_50": [
+    33.0,
+    43.1
+   ]
+  },
+  {
+   "nome": "constante do giro, hecarim",
+   "valor": 38.8,
+   "incerteza": 35.5,
+   "unidade": "ms",
+   "n": 3,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "hecarim 52pQd4imSWM 23-35s",
+    "hecarim 52pQd4imSWM 47-60s"
+   ],
+   "meio_50": [
+    24.6,
+    72.4
+   ]
+  },
+  {
+   "nome": "constante do giro, lux",
+   "valor": 55.0,
+   "incerteza": 11.5,
+   "unidade": "ms",
+   "n": 4,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "lux 4VpFzQRYSAM 90-100s"
+   ],
+   "meio_50": [
+    42.5,
+    62.2
+   ]
+  },
+  {
+   "nome": "constante do giro, zed",
+   "valor": 42.7,
+   "incerteza": 13.3,
+   "unidade": "ms",
+   "n": 5,
+   "origem": "estimado",
+   "como": "rumo do corpo quadro a quadro; ajuste de falta(t) = A·exp(-t/constante), com 1 a 3 ordens",
+   "onde": [
+    "zed xB-yOHyLR7I 71-80s",
+    "zed xB-yOHyLR7I 80-90s",
+    "zed xB-yOHyLR7I 90-98s",
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    42.5,
+    50.7
+   ]
+  },
+  {
+   "nome": "erro da forma do giro: velocidade constante",
+   "valor": 3.0,
+   "incerteza": 0.2,
+   "unidade": "graus",
+   "n": 3,
+   "origem": "estimado",
+   "como": "erro médio absoluto da melhor curva de cada forma",
+   "onde": [
+    "drmundo 2PhB88_2370 44-56s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "zed xB-yOHyLR7I 71-80s"
+   ],
+   "meio_50": [
+    2.8,
+    3.0
+   ]
+  },
+  {
+   "nome": "erro da forma do giro: curva suave",
+   "valor": 2.9,
+   "incerteza": 0.1,
+   "unidade": "graus",
+   "n": 3,
+   "origem": "estimado",
+   "como": "erro médio absoluto da melhor curva de cada forma",
+   "onde": [
+    "drmundo 2PhB88_2370 44-56s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "zed xB-yOHyLR7I 71-80s"
+   ],
+   "meio_50": [
+    2.8,
+    3.0
+   ]
+  },
+  {
+   "nome": "erro da forma do giro: exponencial",
+   "valor": 0.9,
+   "incerteza": 0.4,
+   "unidade": "graus",
+   "n": 3,
+   "origem": "estimado",
+   "como": "erro médio absoluto da melhor curva de cada forma",
+   "onde": [
+    "drmundo 2PhB88_2370 44-56s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "zed xB-yOHyLR7I 71-80s"
+   ],
+   "meio_50": [
+    0.7,
+    1.2
+   ]
+  },
+  {
+   "nome": "salto da fase da corrida na virada, garen",
+   "valor": -1.7,
+   "incerteza": 0.8,
+   "unidade": "quadros do clipe",
+   "n": 2,
+   "origem": "estimado",
+   "como": "fase antes e depois, prolongada na cadência do arquivo",
+   "onde": [
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 12-20s"
+   ],
+   "meio_50": [
+    -2.0,
+    -1.4
+   ],
+   "casos": [
+    {
+     "quadro": 253.38,
+     "clipe": "Run_Base",
+     "salto": -2.3,
+     "duracao": 28
+    },
+    {
+     "quadro": 822.45,
+     "clipe": "Run_Base",
+     "salto": -1.1,
+     "duracao": 28
+    }
+   ]
+  },
+  {
+   "nome": "salto da fase da corrida na virada, zed",
+   "valor": -16.0,
+   "incerteza": 0.7,
+   "unidade": "quadros do clipe",
+   "n": 1,
+   "origem": "estimado",
+   "como": "fase antes e depois, prolongada na cadência do arquivo",
+   "onde": [
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    -16.0,
+    -16.0
+   ],
+   "casos": [
+    {
+     "quadro": 5965.2,
+     "clipe": "RAW_Run_Leadin",
+     "salto": -16.0,
+     "duracao": 38
+    }
+   ]
+  },
+  {
+   "nome": "tempo de 10 a 90 % do giro",
+   "valor": 93,
+   "incerteza": 10,
+   "unidade": "ms",
+   "n": 7,
+   "origem": "estimado",
+   "como": "constante x ln 9",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 58.5-70s",
+    "drmundo 2PhB88_2370 44-56s",
+    "garen 0086_Q1 0-5s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 20-30s",
+    "zed xB-yOHyLR7I 71-80s",
+    "zed xB-yOHyLR7I 98-106s"
+   ]
+  },
+  {
+   "nome": "início do giro do corpo contra a mudança do caminho",
+   "valor": 3.0,
+   "incerteza": 25.7,
+   "unidade": "ms",
+   "n": 6,
+   "origem": "estimado",
+   "como": "instante do ajuste menos a quina de duas retas da posição",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 70-84s",
+    "drmundo 2PhB88_2370 44-56s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 12-20s",
+    "hecarim 52pQd4imSWM 47-60s",
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "zed xB-yOHyLR7I 71-80s",
+    "zed xB-yOHyLR7I 80-90s",
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    -9.0,
+    30.0
+   ]
+  },
+  {
+   "nome": "tronco chega antes do quadril (positivo = antes)",
+   "valor": -4.0,
+   "incerteza": 15.3,
+   "unidade": "ms",
+   "n": 3,
+   "origem": "estimado",
+   "como": "uma curva para o quadril e a mesma deslocada para o tronco; menor custo em 17 quadros",
+   "onde": [
+    "garen j-sEa9sM4Hg 0-11s",
+    "zed xB-yOHyLR7I 71-80s"
+   ],
+   "meio_50": [
+    -6.0,
+    -2.0
+   ],
+   "casos": [
+    {
+     "campeao": "garen",
+     "quadro": 253.4,
+     "tronco": 0,
+     "meia": 20,
+     "cabeca": -7,
+     "meia_cabeca": 70,
+     "tau": 48.9,
+     "onde": "garen j-sEa9sM4Hg 0-11s"
+    },
+    {
+     "campeao": "garen",
+     "quadro": 565.4,
+     "tronco": -8,
+     "meia": 28,
+     "cabeca": 4,
+     "meia_cabeca": 54,
+     "tau": 50.3,
+     "onde": "garen j-sEa9sM4Hg 0-11s"
+    },
+    {
+     "campeao": "zed",
+     "quadro": 4731.7,
+     "tronco": -4,
+     "meia": 12,
+     "cabeca": 5,
+     "meia_cabeca": 43,
+     "tau": 44.9,
+     "onde": "zed xB-yOHyLR7I 71-80s"
+    }
+   ]
+  },
+  {
+   "nome": "cabeça chega antes do tronco (positivo = antes)",
+   "valor": 4.0,
+   "incerteza": 50.2,
+   "unidade": "ms",
+   "n": 3,
+   "origem": "estimado",
+   "como": "igual, com o tronco fixo",
+   "onde": [
+    "garen j-sEa9sM4Hg 0-11s",
+    "zed xB-yOHyLR7I 71-80s"
+   ],
+   "meio_50": [
+    -1.5,
+    4.5
+   ]
+  },
+  {
+   "nome": "duração da mistura parado/corrida sem tabela no grafo",
+   "valor": 185.0,
+   "incerteza": 15.1,
+   "unidade": "ms",
+   "n": 2,
+   "origem": "estimado",
+   "como": "peso entre os dois clipes, quadro a quadro; reta ajustada",
+   "onde": [
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "lux 4VpFzQRYSAM 90-100s"
+   ],
+   "meio_50": [
+    183.5,
+    186.5
+   ],
+   "casos": [
+    {
+     "ms": 182,
+     "reta": 0.008,
+     "suave": 0.014,
+     "ms_suave": 254,
+     "n": 11,
+     "campeao": "lux",
+     "de": "Run_Normal",
+     "para": "Idle1",
+     "quadro": "4066",
+     "onde": "lux 4VpFzQRYSAM 59.5-70s"
+    },
+    {
+     "ms": 188,
+     "reta": 0.012,
+     "suave": 0.015,
+     "ms_suave": 268,
+     "n": 10,
+     "campeao": "lux",
+     "de": "Idle1",
+     "para": "Run_Normal",
+     "quadro": "5596",
+     "onde": "lux 4VpFzQRYSAM 90-100s"
+    }
+   ]
+  },
+  {
+   "nome": "forma da mistura: erro da curva suave / erro da reta (acima de 1 = reta)",
+   "valor": 1.5,
+   "incerteza": 0.4,
+   "unidade": "vezes",
+   "n": 2,
+   "origem": "estimado",
+   "como": "erro médio absoluto dos dois ajustes ao peso",
+   "onde": [
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "lux 4VpFzQRYSAM 90-100s"
+   ],
+   "meio_50": [
+    1.4,
+    1.6
+   ]
+  },
+  {
+   "nome": "cadência da corrida na velocidade base / cadência do .anm",
+   "valor": 0.98,
+   "incerteza": 0.04,
+   "unidade": "vezes",
+   "n": 8,
+   "origem": "estimado",
+   "como": "inclinação da fase do clipe contra o tempo, em reta",
+   "onde": [
+    "drmundo 2PhB88_2370 44-56s",
+    "drmundo 2PhB88_2370 70-84s",
+    "garen j-sEa9sM4Hg 12-20s",
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "lux 4VpFzQRYSAM 90-100s",
+    "zed xB-yOHyLR7I 80-90s",
+    "zed xB-yOHyLR7I 98-106s"
+   ],
+   "meio_50": [
+    1.0,
+    1.0
+   ],
+   "casos": [
+    {
+     "clipe": "50d288ad",
+     "q0": 3014,
+     "q1": 3063,
+     "vel": 3.72,
+     "ritmo": 29.5,
+     "nativo": 30.0,
+     "razao": 0.985,
+     "erro": 0.4,
+     "fase0": 11.4,
+     "campeao": "drmundo",
+     "onde": "drmundo 2PhB88_2370 44-56s",
+     "voltas": 0.92
+    },
+    {
+     "clipe": "Run_90",
+     "q0": 3064,
+     "q1": 3091,
+     "vel": 3.63,
+     "ritmo": 29.1,
+     "nativo": 30.0,
+     "razao": 0.969,
+     "erro": 0.63,
+     "fase0": 13.7,
+     "campeao": "drmundo",
+     "onde": "drmundo 2PhB88_2370 44-56s",
+     "voltas": 2.08
+    },
+    {
+     "clipe": "50d288ad",
+     "q0": 4620,
+     "q1": 4719,
+     "vel": 3.14,
+     "ritmo": 29.4,
+     "nativo": 30.0,
+     "razao": 0.979,
+     "erro": 0.6,
+     "fase0": 29.9,
+     "campeao": "drmundo",
+     "onde": "drmundo 2PhB88_2370 70-84s",
+     "voltas": 0.92
+    },
+    {
+     "clipe": "Run_Normal",
+     "q0": 4038,
+     "q1": 4069,
+     "vel": 3.31,
+     "ritmo": 28.1,
+     "nativo": 28.0,
+     "razao": 1.003,
+     "erro": 0.19,
+     "fase0": 4.5,
+     "campeao": "lux",
+     "onde": "lux 4VpFzQRYSAM 59.5-70s",
+     "voltas": 0.2
+    },
+    {
+     "clipe": "Run_Normal",
+     "q0": 5898,
+     "q1": 5923,
+     "vel": 3.3,
+     "ritmo": 27.5,
+     "nativo": 28.0,
+     "razao": 0.984,
+     "erro": 0.22,
+     "fase0": 34.4,
+     "campeao": "lux",
+     "onde": "lux 4VpFzQRYSAM 90-100s",
+     "voltas": 0.19
+    },
+    {
+     "clipe": "Run_Base",
+     "q0": 813,
+     "q1": 865,
+     "vel": 3.65,
+     "ritmo": 28.2,
+     "nativo": 30.0,
+     "razao": 0.941,
+     "erro": 0.31,
+     "fase0": 13.4,
+     "campeao": "garen",
+     "onde": "garen j-sEa9sM4Hg 12-20s",
+     "voltas": 1.01
+    },
+    {
+     "clipe": "RAW_Run",
+     "q0": 5350,
+     "q1": 5399,
+     "vel": 3.49,
+     "ritmo": 29.3,
+     "nativo": 31.0,
+     "razao": 0.944,
+     "erro": 0.57,
+     "fase0": 23.9,
+     "campeao": "zed",
+     "onde": "zed xB-yOHyLR7I 80-90s",
+     "voltas": 0.98
+    },
+    {
+     "clipe": "RAW_Run_Leadin",
+     "q0": 5972,
+     "q1": 6006,
+     "vel": 3.47,
+     "ritmo": 30.7,
+     "nativo": 30.0,
+     "razao": 1.023,
+     "erro": 0.22,
+     "fase0": 2.8,
+     "campeao": "zed",
+     "onde": "zed xB-yOHyLR7I 98-106s",
+     "voltas": 0.81
+    }
+   ]
+  },
+  {
+   "nome": "cadência da corrida com bônus de velocidade (Q do Garen) / .anm",
+   "valor": 1.28,
+   "incerteza": 0.05,
+   "unidade": "vezes",
+   "n": 2,
+   "origem": "estimado",
+   "como": "igual",
+   "onde": [
+    "garen 0086_Q1 0-5s"
+   ],
+   "casos": [
+    {
+     "clipe": "Run_Spell1",
+     "q0": 30,
+     "q1": 50,
+     "vel": 4.26,
+     "ritmo": 38.1,
+     "nativo": 30.0,
+     "razao": 1.271,
+     "erro": 0.4,
+     "fase0": 5.1,
+     "campeao": "garen",
+     "onde": "garen 0086_Q1 0-5s",
+     "voltas": 0.95
+    },
+    {
+     "clipe": "Run_Spell1",
+     "q0": 76,
+     "q1": 111,
+     "vel": 4.08,
+     "ritmo": 38.7,
+     "nativo": 30.0,
+     "razao": 1.291,
+     "erro": 0.39,
+     "fase0": 9.6,
+     "campeao": "garen",
+     "onde": "garen 0086_Q1 0-5s",
+     "voltas": 0.97
+    }
+   ]
+  },
+  {
+   "nome": "intervalo entre ordens seguidas que o corpo já respondeu separadamente",
+   "valor": 152.5,
+   "incerteza": 34.6,
+   "unidade": "ms",
+   "n": 15,
+   "origem": "estimado",
+   "como": "tempo entre os degraus do ajuste",
+   "onde": [
+    "ashe wwJ2Ar_CxUQ 58.5-70s",
+    "garen j-sEa9sM4Hg 0-11s",
+    "garen j-sEa9sM4Hg 12-20s",
+    "hecarim 52pQd4imSWM 23-35s",
+    "hecarim 52pQd4imSWM 47-60s",
+    "lux 4VpFzQRYSAM 59.5-70s",
+    "zed xB-yOHyLR7I 80-90s",
+    "zed xB-yOHyLR7I 90-98s"
+   ],
+   "meio_50": [
+    99.8,
+    205.0
+   ],
+   "casos": [
+    {
+     "campeao": "lux",
+     "ordens": [
+      [
+       3920.0,
+       75.4
+      ],
+      [
+       3933.87,
+       -54.2
+      ]
+     ],
+     "tau": 67.6
+    },
+    {
+     "campeao": "lux",
+     "ordens": [
+      [
+       3922.72,
+       41.3
+      ],
+      [
+       3934.36,
+       -50.2
+      ]
+     ],
+     "tau": 49.5
+    },
+    {
+     "campeao": "hecarim",
+     "ordens": [
+      [
+       1812.18,
+       34.6
+      ],
+      [
+       1819.62,
+       -23.8
+      ],
+      [
+       1823.32,
+       59.4
+      ]
+     ],
+     "tau": 38.8
+    },
+    {
+     "campeao": "hecarim",
+     "ordens": [
+      [
+       1864.95,
+       -20.5
+      ],
+      [
+       1867.84,
+       -71.5
+      ],
+      [
+       1873.96,
+       -82.2
+      ]
+     ],
+     "tau": 10.5
+    },
+    {
+     "campeao": "hecarim",
+     "ordens": [
+      [
+       3204.7,
+       32.7
+      ],
+      [
+       3209.0,
+       -21.8
+      ],
+      [
+       3221.95,
+       29.1
+      ]
+     ],
+     "tau": 106.1
+    },
+    {
+     "campeao": "garen",
+     "ordens": [
+      [
+       550.42,
+       -60.3
+      ],
+      [
+       565.27,
+       187.0
+      ]
+     ],
+     "tau": 42.4
+    },
+    {
+     "campeao": "garen",
+     "ordens": [
+      [
+       24.96,
+       41.3
+      ],
+      [
+       30.8,
+       -165.4
+      ]
+     ],
+     "tau": 79.0
+    },
+    {
+     "campeao": "garen",
+     "ordens": [
+      [
+       812.17,
+       16.1
+      ],
+      [
+       822.45,
+       20.4
+      ],
+      [
+       833.81,
+       20.2
+      ]
+     ],
+     "tau": 32.9
+    },
+    {
+     "campeao": "ashe",
+     "ordens": [
+      [
+       3717.21,
+       -73.4
+      ],
+      [
+       3723.52,
+       -47.6
+      ]
+     ],
+     "tau": 25.0
+    },
+    {
+     "campeao": "zed",
+     "ordens": [
+      [
+       4863.6,
+       40.9
+      ],
+      [
+       4872.75,
+       22.0
+      ]
+     ],
+     "tau": 36.0
+    },
+    {
+     "campeao": "zed",
+     "ordens": [
+      [
+       5840.28,
+       60.0
+      ],
+      [
+       5858.42,
+       41.4
+      ]
+     ],
+     "tau": 101.6
+    }
+   ]
+  }
+ ],
+ "validacao": {
+  "posicao_cm": {
+   "mediana": 1.1,
+   "p90": 5.3
+  },
+  "rumo_graus": {
+   "mediana": 0.3,
+   "p90": 1.8
+  },
+  "constante_exp_ms": {
+   "pares_real_lido": [
+    [
+     60,
+     60.4
+    ],
+    [
+     80,
+     77.2
+    ],
+    [
+     50,
+     48.7
+    ],
+    [
+     100,
+     106.1
+    ],
+    [
+     45,
+     43.6
+    ]
+   ],
+   "erro_mediano": 1.4
+  },
+  "t10_90_ms": {
+   "casos": [
+    {
+     "graus": 90,
+     "lei": "reta",
+     "ms": 150,
+     "t10_90_real": 120,
+     "t10_90_lido": 121
+    },
+    {
+     "graus": -90,
+     "lei": "estalo",
+     "ms": 0,
+     "t10_90_real": 13,
+     "t10_90_lido": 14
+    },
+    {
+     "graus": 180,
+     "lei": "reta",
+     "ms": 200,
+     "t10_90_real": 160,
+     "t10_90_lido": 160
+    },
+    {
+     "graus": 45,
+     "lei": "exp",
+     "ms": 60,
+     "t10_90_real": 132,
+     "t10_90_lido": 135
+    },
+    {
+     "graus": -135,
+     "lei": "exp",
+     "ms": 80,
+     "t10_90_real": 176,
+     "t10_90_lido": 191
+    },
+    {
+     "graus": 30,
+     "lei": "reta",
+     "ms": 100,
+     "t10_90_real": 80,
+     "t10_90_lido": 82
+    },
+    {
+     "graus": 180,
+     "lei": "exp",
+     "ms": 50,
+     "t10_90_real": 110,
+     "t10_90_lido": 106
+    },
+    {
+     "graus": 60,
+     "lei": "reta",
+     "ms": 80,
+     "t10_90_real": 64,
+     "t10_90_lido": 67
+    },
+    {
+     "graus": -180,
+     "lei": "reta",
+     "ms": 330,
+     "t10_90_real": 264,
+     "t10_90_lido": 259
+    },
+    {
+     "graus": 90,
+     "lei": "exp",
+     "ms": 100,
+     "t10_90_real": 220,
+     "t10_90_lido": 228
+    },
+    {
+     "graus": -45,
+     "lei": "estalo",
+     "ms": 0,
+     "t10_90_real": 13,
+     "t10_90_lido": 45
+    },
+    {
+     "graus": -90,
+     "lei": "reta",
+     "ms": 50,
+     "t10_90_real": 40,
+     "t10_90_lido": 35
+    },
+    {
+     "graus": 120,
+     "lei": "exp",
+     "ms": 45,
+     "t10_90_real": 99,
+     "t10_90_lido": 101
+    }
+   ],
+   "erro_mediano": 3,
+   "pior": 32
+  },
+  "mistura_ms": [
+   {
+    "real": 100,
+    "forma": "reta",
+    "ms": 99,
+    "reta": 0.005,
+    "suave": 0.014,
+    "ms_suave": 136,
+    "n": 6
+   },
+   {
+    "real": 100,
+    "forma": "reta",
+    "ms": 98,
+    "reta": 0.003,
+    "suave": 0.011,
+    "ms_suave": 131,
+    "n": 6
+   },
+   {
+    "real": 200,
+    "forma": "suave",
+    "ms": 130,
+    "reta": 0.007,
+    "suave": 0.004,
+    "ms_suave": 178,
+    "n": 8
+   }
+  ],
+  "tronco_ms": [
+   {
+    "real": 0,
+    "lido": 1,
+    "meia": 7,
+    "cabeca": 1
+   },
+   {
+    "real": 40,
+    "lido": 41,
+    "meia": 9,
+    "cabeca": -3
+   },
+   {
+    "real": -40,
+    "lido": -25,
+    "meia": 18,
+    "cabeca": -20
+   },
+   {
+    "real": 80,
+    "lido": 31,
+    "meia": 16,
+    "cabeca": -12
+   }
+  ]
+ },
+ "tentativas_sem_sucesso": [
+  {
+   "tentativa": "vídeos curtos de habilidade da Riot (40 baixados, 10 campeões)",
+   "motivo": "quase todos com o campeão parado ou só conjurando; só o Q do Garen tem corrida, virada e parada (30 fps, 720p)"
+  },
+  {
+   "tentativa": "Irelia (Spirit Blossom)",
+   "motivo": "o efeito da skin cobre o corpo; o casamento não separa o campeão do efeito"
+  },
+  {
+   "tentativa": "Gwen (Faerie Court)",
+   "motivo": "só um trecho de teste foi baixado; não medida por limite de tempo"
+  },
+  {
+   "tentativa": "K'Sante e Kayle",
+   "motivo": "têm clipe de Turn; não foram medidos (limite de disco e tempo)"
+  },
+  {
+   "tentativa": "mistura parado/corrida de Hecarim, Mundo, Ashe, Garen oficial e uma terceira da Lux",
+   "motivo": "os pesos não formam subida limpa: silhueta parecida entre os clipes, efeito por cima ou outro clipe tocando. No Garen oficial (30 fps) a subida vai de 0,07 a 1 em 6 quadros (200 ms), mas com recuo no meio; não entrou na conta"
+  },
+  {
+   "tentativa": "fase e cadência do Hecarim",
+   "motivo": "quatro patas: a silhueta se repete meia passada depois e a fase salta"
+  },
+  {
+   "tentativa": "cadência com outros bônus de velocidade",
+   "motivo": "só o Q do Garen teve corrida reta e longa o bastante; a lei da aceleração não foi determinada"
+  },
+  {
+   "tentativa": "tronco contra quadril em Mundo, Hecarim, Ashe e parte das viradas",
+   "motivo": "o ajuste não volta ao mesmo instante de início ou o mínimo cai na borda da grade; descartado"
+  },
+  {
+   "tentativa": "rumo da cabeça",
+   "motivo": "na câmera do jogo a cabeça tem poucos pixels; o custo quase não muda em 40 ms"
+  },
+  {
+   "tentativa": "tempo entre o clique e o começo do giro",
+   "motivo": "o vídeo não registra a entrada do mouse; medido só contra a mudança do caminho"
+  },
+  {
+   "tentativa": "física de tempo real (capas, caudas)",
+   "motivo": "não isolada: pano e cauda entram no resíduo do casamento"
+  },
+  {
+   "tentativa": "primeiro desenho do boneco, por pontos",
+   "motivo": "superfície furada e texturas trocadas; refeito com triângulos, e a distância da câmera ajustada de novo"
+  }
+ ]
+}

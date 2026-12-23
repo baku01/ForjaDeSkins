@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de animação</title>
+<style>
+:root{color-scheme:light;--fundo:#f6f6f4;--sup:#fff;--t1:#191919;--t2:#666;--grade:#e6e6e4;--faixa:#efefef;--s1:#257de0;--s2:#f47230;--q0:#f3f7fc;--q1:#0e3d7e}
+@media(prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--fundo:#111;--sup:#191919;--t1:#efefef;--t2:#9c9c9c;--grade:#2c2c2c;--faixa:#262626;--s1:#338ced;--s2:#e76624;--q0:#1c222a;--q1:#b6d5f8}}
+:root[data-theme="dark"]{color-scheme:dark;--fundo:#111;--sup:#191919;--t1:#efefef;--t2:#9c9c9c;--grade:#2c2c2c;--faixa:#262626;--s1:#338ced;--s2:#e76624;--q0:#1c222a;--q1:#b6d5f8}
+*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--t1);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 80px}h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}h3{font-size:13px;margin:0 0 6px;font-weight:600}
+.sub{color:var(--t2);margin:0 0 14px;max-width:80ch}section{background:var(--sup);border-radius:10px;padding:18px 20px;margin-top:16px}
+nav{position:sticky;top:0;background:var(--fundo);padding:12px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:5}
+select,button{font:inherit;color:var(--t1);background:var(--sup);border:1px solid var(--grade);border-radius:7px;padding:6px 10px}
+.leg{display:flex;gap:16px;color:var(--t2);margin:0 0 10px;flex-wrap:wrap}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.g{display:grid;gap:18px 22px}.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
+.linha{display:grid;grid-template-columns:minmax(230px,1.3fr) 2fr 110px;gap:12px;align-items:center;height:26px}.linha>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.linha .v{color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tr{position:relative;height:18px}.tr b{position:absolute;top:5px;height:8px;left:10%;width:80%;background:var(--faixa);border-radius:4px}.tr u{position:absolute;top:3px;height:12px;width:1px;left:50%;background:var(--t2)}
+.tr i{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--sup)}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--t2);font-size:11px}canvas{width:100%;display:block;image-rendering:pixelated}
+#dica{position:fixed;pointer-events:none;background:var(--t1);color:var(--sup);padding:6px 9px;border-radius:6px;font-size:12px;max-width:340px;display:none;z-index:9;white-space:pre-line}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:4px 10px 4px 0;border-bottom:1px solid var(--grade);vertical-align:top}th{color:var(--t2);font-weight:500}.rola{overflow:auto;max-height:460px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--t2)}
+</style></head><body><main>
+<h1 id="tit"></h1><p class="sub" id="ab"></p>
+<nav><label>Animação <select id="qual"></select></label><label>Parte do corpo <select id="parte"></select></label><label id="lregua" hidden>Comparar com <select id="regua"><option value="">todos os campeões</option><option value="tipo">quem se move do mesmo jeito</option></select></label></nav>
+<section><h2>Onde cada medida cai entre os campeões da Riot</h2><p class="sub">Faixa cinza: do 10º ao 90º campeão, na mesma categoria de clipe. Traço: o do meio. Fora da faixa não é erro; é onde olhar.</p><p class="sub" id="ptipo"></p><div class="leg" id="leg1"></div><div class="g g2" id="postos"></div><details><summary>Todas as medidas em tabela</summary><div class="rola" id="tab"></div></details></section>
+<section><h2>Velocidade de cada parte no tempo</h2><p class="sub">Em % da altura do corpo por segundo. Mesma escala em todos os quadros.</p><p class="sub" id="dtw"></p><div class="leg" id="leg2"></div><div class="g g3" id="curvas"></div></section>
+<section><h2>Quem gira, e quando</h2><p class="sub">Cada linha é um osso, do quadril para as pontas; cada coluna, um quadro. Mais forte = gira mais rápido (graus por segundo).</p><div class="g g2" id="calor"></div></section>
+<section><h2>Caminho da parte escolhida</h2><p class="sub">Vista de frente, de lado e de cima, em % da altura. O ponto cheio é o primeiro quadro.</p><div class="leg" id="leg3"></div><div class="g g3" id="traj"></div></section>
+<section id="sT"><h2>Troca de uma animação para outra</h2><p class="sub">Simulada como o motor faz: o peso do clipe novo sobe em linha reta.</p><label>Troca <select id="troca"></select></label><p class="sub" id="tinfo" style="margin-top:10px"></p><div class="g g2" id="tg"></div><details><summary>Quanto cada osso precisa girar nesta troca</summary><div class="rola" id="tt"></div></details></section>
+<section id="sV"><h2>Resposta ao ângulo</h2><p class="sub">Clipes que o motor escolhe por ângulo (virada, rumo, alvo). Pico do giro de cada parte, em graus; positivo = no sentido do ângulo.</p><div class="rola" id="vir"></div></section>
+<section><h2>Partes soltas</h2><p class="sub">Cabelo, pano, cauda, asa, tentáculo neste clipe.</p><div class="rola" id="cad"></div></section>
+<section><h2>O que cada medida quer dizer</h2><details><summary>Dicionário, com a origem de cada número</summary><div class="rola" id="dic"></div></details><p class="sub" id="notas" style="margin-top:12px"></p></section>
+</main><div id="dica"></div>
+<script>
+const D=/*DADOS*/null,$=i=>document.getElementById(i),N=(v,c=3)=>v==null?'–':typeof v!='number'?v:(+v.toPrecision(c)).toLocaleString('pt-BR',{maximumFractionDigits:3});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eu=D.quem,ele=D.contra,P={cabeca:'cabeça',peito:'peito',quadril:'quadril',mao_r:'mão direita',mao_l:'mão esquerda',pe_r:'pé direito',pe_l:'pé esquerdo'},np=k=>P[k]||k;
+const dica=(e,t)=>{const d=$('dica');if(!t){d.style.display='none';return}d.textContent=t;d.style.display='block';d.style.left=Math.min(e.clientX+14,innerWidth-d.offsetWidth-8)+'px';d.style.top=Math.min(e.clientY+14,innerHeight-d.offsetHeight-8)+'px'};
+document.addEventListener('mousemove',e=>{const q=e.target.closest('[data-d]');if(q)dica(e,q.dataset.d);else if(!e.target.closest('[data-m]'))dica(e)});
+const cor=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const legenda=(id,tem)=>$(id).innerHTML=`<span><i style="background:var(--s1)"></i>${esc(eu)}</span>`+(tem?`<span><i style="background:var(--s2)"></i>${esc(ele)}</span>`:'');
+const passos=(a,b,n=4)=>{const q=(b-a)/n||1,p=10**Math.floor(Math.log10(q)),s=[1,2,5,10].find(x=>x*p>=q)*p,r=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)r.push(+v.toFixed(6));return r};
+function linhas(el,tit,xs,S,o={}){ // S:[{nome,cor,y,x?}]
+ const L=440,A=o.a||170,e=44,b=22,t=8,mx=Math.max(...S.flatMap(s=>s.x||xs)),mn=Math.min(...S.flatMap(s=>s.x||xs)),y1=o.max??Math.max(1,...S.flatMap(s=>s.y)),y0=o.min??Math.min(0,...S.flatMap(s=>s.y));
+ const X=v=>e+(v-mn)/(mx-mn||1)*(L-e-10),Y=v=>t+(1-(v-y0)/(y1-y0||1))*(A-t-b);
+ let g=passos(y0,y1).map(v=>`<line x1="${e}" x2="${L-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grade)"/><text x="${e-6}" y="${Y(v)+4}" text-anchor="end">${N(v)}</text>`).join('');
+ g+=passos(mn,mx,5).map(v=>`<text x="${X(v)}" y="${A-5}" text-anchor="middle">${N(v,4)}</text>`).join('');
+ if(o.marca)g+=o.marca.map(m=>`<line x1="${X(m)}" x2="${X(m)}" y1="${t}" y2="${A-b}" stroke="var(--t2)" stroke-dasharray="6 4" stroke-width="1.5"/>`).join('');
+ g+=S.map(s=>`<path d="M${s.y.map((v,i)=>X((s.x||xs)[i]).toFixed(1)+','+Y(v).toFixed(1)).join('L')}" fill="none" stroke="${s.cor}" stroke-width="2" stroke-linejoin="round"/>`).join('');
+ const d=document.createElement('div');d.innerHTML=`<h3>${esc(tit)}</h3><svg data-m viewBox="0 0 ${L} ${A}">${g}<line class="c" y1="${t}" y2="${A-b}" stroke="var(--t2)" visibility="hidden"/></svg>`;
+ const sv=d.querySelector('svg'),c=d.querySelector('.c');
+ sv.onmousemove=ev=>{const r=sv.getBoundingClientRect(),v=mn+((ev.clientX-r.left)/r.width*L-e)/(L-e-10)*(mx-mn);if(v<mn-20||v>mx+20)return dica(ev);c.setAttribute('x1',X(v));c.setAttribute('x2',X(v));c.setAttribute('visibility','visible');
+  dica(ev,N(v,4)+' ms\n'+S.map(s=>{const x=s.x||xs;let i=0;x.forEach((q,k)=>{if(Math.abs(q-v)<Math.abs(x[i]-v))i=k});return s.nome+': '+N(s.y[i])+(o.un||'')}).join('\n'))};
+ sv.onmouseleave=ev=>{c.setAttribute('visibility','hidden');dica(ev)};el.append(d)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function calor(el,nome,c,ms,mx){const h=c.ossos.length,w=ms.length,a=rgb(cor('--q0')),b=rgb(cor('--q1')),d=document.createElement('div');
+ d.innerHTML=`<h3>${esc(nome)} · ${h} ossos, 0 a ${N(mx)}°/s</h3><canvas data-m width="${w}" height="${h}" style="height:${Math.max(160,h*7)}px"></canvas><div style="display:flex;justify-content:space-between;color:var(--t2);font-size:11px"><span>0 ms</span><span>${N(ms[w-1],4)} ms</span></div>`;
+ const k=d.querySelector('canvas'),x=k.getContext('2d'),im=x.createImageData(w,h);
+ for(let i=0;i<h;i++)for(let j=0;j<w;j++){const u=Math.sqrt(Math.min(1,c.graus_por_s[i][j]/mx)),q=4*(i*w+j);for(let z=0;z<3;z++)im.data[q+z]=a[z]+(b[z]-a[z])*u;im.data[q+3]=255}
+ x.putImageData(im,0,0);k.onmousemove=ev=>{const r=k.getBoundingClientRect(),j=Math.min(w-1,Math.floor((ev.clientX-r.left)/r.width*w)),i=Math.min(h-1,Math.floor((ev.clientY-r.top)/r.height*h));dica(ev,`${c.ossos[i]}\nquadro ${j} · ${N(ms[j],4)} ms\n${c.graus_por_s[i][j]}°/s`)};k.onmouseleave=ev=>dica(ev);el.append(d)}
+function traj(el,tit,S,ex,ey,rx,ry){const L=360,A=260,u=S.flatMap(s=>s.p.map(p=>p[ex]*rx)),v=S.flatMap(s=>s.p.map(p=>p[ey]*ry)),mu=(Math.min(...u)+Math.max(...u))/2,mv=(Math.min(...v)+Math.max(...v))/2,e=Math.max(6,(Math.max(...u)-Math.min(...u))/(L-70),0)&&Math.max((Math.max(...u)-Math.min(...u))/(L-70),(Math.max(...v)-Math.min(...v))/(A-50),.04),X=q=>L/2+(q-mu)/e,Y=q=>A/2-(q-mv)/e;
+ const z0=e*(L-70)/3,z1=10**Math.floor(Math.log10(z0)),esc_=[5,2,1].find(q=>q*z1<=z0)*z1;
+ const d=document.createElement('div');d.innerHTML=`<h3>${tit}</h3><svg viewBox="0 0 ${L} ${A}"><line x1="12" x2="${12+esc_/e}" y1="${A-8}" y2="${A-8}" stroke="var(--t2)" stroke-width="2"/><text x="${18+esc_/e}" y="${A-4}">${N(esc_)} % da altura</text>`+S.map(s=>`<path d="M${s.p.map(p=>X(p[ex]*rx).toFixed(1)+','+Y(p[ey]*ry).toFixed(1)).join('L')}" fill="none" stroke="${s.cor}" stroke-width="2" stroke-linejoin="round"/>`+s.p.map((p,i)=>`<circle cx="${X(p[ex]*rx)}" cy="${Y(p[ey]*ry)}" r="${i?2.4:5}" fill="${s.cor}" stroke="var(--sup)" stroke-width="${i?0:2}" data-d="${esc(s.nome)}\nquadro ${i} · ${N(s.ms[i],4)} ms"/>`).join('')).join('')+'</svg>';el.append(d)}
+const tabela=(id,cab,L)=>$(id).innerHTML='<table><tr>'+cab.map(c=>`<th>${c}</th>`).join('')+'</tr>'+L.map(l=>'<tr>'+l.map(c=>`<td>${c==null?'–':typeof c=='number'?N(c):esc(c)}</td>`).join('')+'</tr>').join('')+'</table>';
+const un=k=>D.dicionario[k]?.unidade||'';
+function clipe(){const c0=D.clipes[$('qual').value],o=c0.contra,tp=c0.tipo;$('lregua').hidden=!tp;const soTipo=tp&&$('regua').value,c=soTipo?{...c0,medidas:Object.fromEntries(Object.entries(c0.medidas).map(([k,m])=>[k,{...m,...(m.tipo||{riot:null,posto:null,posto_contra:null})}]))}:c0;
+ $('ptipo').textContent=tp?`Neste tipo de clipe os campeões se separam sozinhos em ${tp.de} jeitos de se mover. ${tp.campeao} está com ${tp.n-1} outros, como ${tp.exemplos.join(', ')}.`:'';['leg1','leg2','leg3'].forEach(l=>legenda(l,!!o));
+ $('postos').innerHTML=Object.entries(D.temas).map(([t,K])=>{const R=K;K=Object.keys(K).filter(k=>c.medidas[k]?.posto!=null);return K.length?`<div><h3>${t}</h3>`+K.map(k=>{const m=c.medidas[k],d=`${D.dicionario[k].e} (${D.dicionario[k].origem})\n${eu}: ${N(m.valor)} ${un(k)} (posição ${N(m.posto)})`+(m.contra!=null?`\n${ele}: ${N(m.contra)}`+(m.posto_contra!=null?` (posição ${N(m.posto_contra)})`:''):'')+`\nRiot 10º–50º–90º: ${N(m.riot[1])} – ${N(m.riot[3])} – ${N(m.riot[5])}`;
+  return `<div class="linha" data-d="${esc(d)}"><span>${esc(R[k])}</span><span class="tr"><b></b><u></u>${m.posto_contra!=null?`<i style="left:${m.posto_contra}%;background:var(--s2)"></i>`:''}<i style="left:${m.posto}%;background:var(--s1)"></i></span><span class="v">${N(m.valor)} ${esc(un(k))}</span></div>`}).join('')+'</div>':''}).join('')||'<p class="sub">Sem faixa da Riot para esta categoria (ou clipe aditivo, que só se mede em cima de outro).</p>';
+ tabela('tab',['medida','valor','unidade',ele?esc(ele):'','posição','Riot 10º','50º','90º'],Object.entries(c.medidas).map(([k,m])=>[k,m.valor,un(k),m.contra,m.posto,m.riot?.[1],m.riot?.[3],m.riot?.[5]]));
+ const V=c.curvas.velocidade,K=Object.keys(V),mx=Math.max(...K.flatMap(k=>[...V[k],...(o?.velocidade[k]||[])]));$('curvas').innerHTML='';K.forEach(k=>linhas($('curvas'),np(k),c.curvas.ms,[...(o?.velocidade[k]?[{nome:ele,cor:'var(--s2)',y:o.velocidade[k],x:o.ms}]:[]),{nome:eu,cor:'var(--s1)',y:V[k]}],{max:mx}));
+ const L=c.alinhamento;$('dtw').textContent=L?`Contra ${ele}: ${L.duracao_ms[0]==L.duracao_ms[1]?'mesma duração':`dura ${N(L.duracao_ms[0],4)} ms contra ${N(L.duracao_ms[1],4)}`}. As partes ficam em média a ${N(L.sem_alinhar)} % da altura uma da outra; acertando só o ritmo, a ${N(L.alinhado)} %: cerca de ${L.e_tempo_pct} % da diferença é ritmo, o resto é pose.`+(L.e_tempo_pct<10?'':` Maior desencontro: ${N(Math.abs(L.maior_desvio_pct))} % do clipe, ${L.maior_desvio_pct>0?'o nosso chega depois':'o nosso chega antes'} (${N(L.onde_ms[0],4)} ms aqui, ${N(L.onde_ms[1],4)} ms lá).`):'';
+ $('calor').innerHTML='';const todos=[c.curvas.calor,...(o?[o.calor]:[])].flatMap(q=>q.graus_por_s.flat()).sort((a,b)=>a-b),m9=todos[Math.floor(todos.length*.99)]||1;calor($('calor'),eu,c.curvas.calor,c.curvas.ms,m9);if(o)calor($('calor'),ele,o.calor,o.ms,m9);
+ const sel=$('parte').value,G=Object.keys(c.curvas.caminho);$('parte').innerHTML=G.map(k=>`<option value="${esc(k)}">${esc(np(k))}</option>`).join('');$('parte').value=G.includes(sel)?sel:G.includes('mao_r')?'mao_r':G[0];caminho();
+ const A=c.cadeias;tabela('cad',['parte','tipo','gomos','dobra (°)','ponta (%/s)','atraso da raiz à ponta','segue o corpo (ms)','movimento próprio','onda'],A.map(a=>[a.cadeia,a.tipo,a.gomos,a.dobra,a.ponta_vel,a.atraso_gomo_ms!=null?N(a.atraso_gomo_ms)+' ms/gomo':null,a.segue_ms,a.propria,a.onda]))}
+function caminho(){const c=D.clipes[$('qual').value],o=c.contra,k=$('parte').value,S=[...(o?.caminho[k]?[{nome:ele,cor:'var(--s2)',p:o.caminho[k],ms:o.ms}]:[]),{nome:eu,cor:'var(--s1)',p:c.curvas.caminho[k],ms:c.curvas.ms}];$('traj').innerHTML='';traj($('traj'),'De frente',S,0,2,1,1);traj($('traj'),'De lado (frente à direita)',S,1,2,-1,1);traj($('traj'),'De cima (frente para baixo)',S,0,1,1,1)}
+function troca(){const t=D.trocas[$('troca').value];$('tinfo').textContent=`${t.toca[0]} → ${t.toca[1]} · ${N(t.ms)} ms (${t.origem=='padrão'?'par fora da tabela: vale o padrão do motor':'escrito na tabela'}) · ${t.etapa}${t.mesma_fase?' · mesmo grupo de fase: o novo entra no tempo do antigo':''}. Pesos: ${t.pesos}.`;$('tg').innerHTML='';
+ linhas($('tg'),'Peso do clipe novo',t.t,[{nome:'peso',cor:'var(--s1)',y:t.peso_do_novo}],{max:1,min:0,marca:[0,t.ms]});const m=Math.max(...Object.values(t.falta_para_a_pose).flat()),v=Math.max(...Object.values(t.velocidade).flat());
+ Object.keys(t.falta_para_a_pose).forEach(k=>linhas($('tg'),'Quanto falta para a pose nova: '+np(k)+' (graus)',t.t,[{nome:'falta',cor:'var(--s1)',y:t.falta_para_a_pose[k]}],{max:m,marca:[0,t.ms],a:130,un:'°'}));
+ Object.keys(t.velocidade).forEach(k=>linhas($('tg'),'Velocidade: '+np(k)+' (% da altura/s)',t.t,[{nome:'velocidade',cor:'var(--s1)',y:t.velocidade[k]}],{max:v,marca:[0,t.ms],a:130}));
+ tabela('tt',['osso','graus entre as duas poses'],Object.entries(t.giro_entre_as_poses))}
+$('tit').textContent=eu+(ele?' contra '+ele:'');$('ab').textContent=`${D.campeao}, skin ${D.skin} · ${D.ossos} ossos · altura ${N(D.altura_m)} m · ${D.clipes.length} animações, ${D.trocas.length} trocas simuladas`;
+$('qual').innerHTML=D.clipes.map((c,i)=>`<option value="${i}">${esc(c.pedido)} (${esc(c.categoria)})</option>`).join('');$('qual').onchange=$('regua').onchange=clipe;$('parte').onchange=caminho;
+if(D.trocas.length){$('troca').innerHTML=D.trocas.map((t,i)=>`<option value="${i}">${esc(t.de)} → ${esc(t.para)}</option>`).join('');$('troca').onchange=troca;troca()}else $('sT').remove();
+if(D.viradas.length)tabela('vir',['clipe','motor','ângulo','parte','pico (°)','em (ms)','fração do ângulo','tomba (°)'],D.viradas.map(v=>[v.clipe,v.motor,v.valor,np(v.parte),v.pico,v.pico_ms,v.fracao,v.tomba]));else $('sV').remove();
+tabela('dic',['medida','unidade','origem','o que é'],Object.entries(D.dicionario).map(([k,d])=>[k,d.unidade,d.origem,d.e]));$('notas').textContent=D.notas.join(' ');clipe();
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',clipe);
+</script></body></html>

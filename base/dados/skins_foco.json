@@ -1,0 +1,3222 @@
+[
+ {
+  "ch": "aatrox",
+  "skin": 8,
+  "nome": "Prestige Blood Moon Aatrox",
+  "raridade": "mythic",
+  "anms": 91,
+  "diferentes_da_base": 22,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "aatrox",
+  "skin": 20,
+  "nome": "Prestige Blood Moon Aatrox (2022)",
+  "raridade": "mythic",
+  "anms": 91,
+  "diferentes_da_base": 22,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "aatrox",
+  "skin": 31,
+  "nome": "Prestige DRX Aatrox",
+  "raridade": "mythic",
+  "anms": 90,
+  "diferentes_da_base": 8,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "aatrox",
+  "skin": 33,
+  "nome": "Primordian Aatrox",
+  "raridade": "legendary",
+  "anms": 101,
+  "diferentes_da_base": 80,
+  "so_dela": 80,
+  "entra": true
+ },
+ {
+  "ch": "ahri",
+  "skin": 14,
+  "nome": "Star Guardian Ahri",
+  "raridade": "legendary",
+  "anms": 45,
+  "diferentes_da_base": 45,
+  "so_dela": 45,
+  "entra": true
+ },
+ {
+  "ch": "ahri",
+  "skin": 16,
+  "nome": "Prestige K/DA Ahri",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 3,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "ahri",
+  "skin": 27,
+  "nome": "Spirit Blossom Ahri",
+  "raridade": "legendary",
+  "anms": 60,
+  "diferentes_da_base": 60,
+  "so_dela": 60,
+  "entra": true
+ },
+ {
+  "ch": "ahri",
+  "skin": 65,
+  "nome": "Prestige K/DA Ahri (2022)",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 3,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "ahri",
+  "skin": 85,
+  "nome": "Risen Legend Ahri",
+  "raridade": "transcendent",
+  "anms": 53,
+  "diferentes_da_base": 53,
+  "so_dela": 52,
+  "entra": true
+ },
+ {
+  "ch": "ahri",
+  "skin": 86,
+  "nome": "Immortalized Legend Ahri",
+  "raridade": "transcendent",
+  "anms": 96,
+  "diferentes_da_base": 96,
+  "so_dela": 95,
+  "entra": true
+ },
+ {
+  "ch": "ahri",
+  "skin": 88,
+  "nome": "Spirit Blossom Springs Ahri",
+  "raridade": "legendary",
+  "anms": 53,
+  "diferentes_da_base": 50,
+  "so_dela": 50,
+  "entra": true
+ },
+ {
+  "ch": "ahri",
+  "skin": 89,
+  "nome": "After Hours Spirit Blossom Springs Ahri",
+  "raridade": "mythic",
+  "anms": 54,
+  "diferentes_da_base": 51,
+  "so_dela": 51,
+  "entra": true
+ },
+ {
+  "ch": "akali",
+  "skin": 13,
+  "nome": "Prestige K/DA Akali",
+  "raridade": "mythic",
+  "anms": 96,
+  "diferentes_da_base": 8,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "akali",
+  "skin": 60,
+  "nome": "Prestige K/DA Akali (2022)",
+  "raridade": "mythic",
+  "anms": 96,
+  "diferentes_da_base": 8,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "akali",
+  "skin": 61,
+  "nome": "Star Guardian Akali",
+  "raridade": "legendary",
+  "anms": 87,
+  "diferentes_da_base": 87,
+  "so_dela": 87,
+  "entra": true
+ },
+ {
+  "ch": "akali",
+  "skin": 71,
+  "nome": "Prestige Coven Akali",
+  "raridade": "mythic",
+  "anms": 95,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "akali",
+  "skin": 102,
+  "nome": "K/DA FIRESTARTER Ignition Akali",
+  "raridade": "mythic",
+  "anms": 85,
+  "diferentes_da_base": 82,
+  "so_dela": 82,
+  "entra": true
+ },
+ {
+  "ch": "akali",
+  "skin": 103,
+  "nome": "True Damage Know My Name Akali",
+  "raridade": "legendary",
+  "anms": 105,
+  "diferentes_da_base": 101,
+  "so_dela": 101,
+  "entra": true
+ },
+ {
+  "ch": "alistar",
+  "skin": 19,
+  "nome": "Hextech Alistar",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 23,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "ambessa",
+  "skin": 1,
+  "nome": "Chosen of the Wolf Ambessa",
+  "raridade": "legendary",
+  "anms": 61,
+  "diferentes_da_base": 61,
+  "so_dela": 61,
+  "entra": true
+ },
+ {
+  "ch": "amumu",
+  "skin": 23,
+  "nome": "Hextech Amumu",
+  "raridade": "mythic",
+  "anms": 20,
+  "diferentes_da_base": 19,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "anivia",
+  "skin": 5,
+  "nome": "Blackfrost Anivia",
+  "raridade": "legendary",
+  "anms": 35,
+  "diferentes_da_base": 35,
+  "so_dela": 35,
+  "entra": true
+ },
+ {
+  "ch": "annie",
+  "skin": 3,
+  "nome": "Annie in Wonderland",
+  "raridade": "legendary",
+  "anms": 19,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "annie",
+  "skin": 10,
+  "nome": "Hextech Annie",
+  "raridade": "mythic",
+  "anms": 20,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "annie",
+  "skin": 12,
+  "nome": "Annie-Versary",
+  "raridade": "mythic",
+  "anms": 18,
+  "diferentes_da_base": 18,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "aphelios",
+  "skin": 40,
+  "nome": "Prestige Spirit Blossom Springs Aphelios",
+  "raridade": "mythic",
+  "anms": 140,
+  "diferentes_da_base": 4,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "ashe",
+  "skin": 8,
+  "nome": "PROJECT: Ashe",
+  "raridade": "legendary",
+  "anms": 28,
+  "diferentes_da_base": 28,
+  "so_dela": 28,
+  "entra": true
+ },
+ {
+  "ch": "ashe",
+  "skin": 17,
+  "nome": "High Noon Ashe",
+  "raridade": "legendary",
+  "anms": 48,
+  "diferentes_da_base": 48,
+  "so_dela": 48,
+  "entra": true
+ },
+ {
+  "ch": "ashe",
+  "skin": 65,
+  "nome": "Crystalis Motus Ashe",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 26,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "ashe",
+  "skin": 76,
+  "nome": "Spirit Blossom Ashe",
+  "raridade": "legendary",
+  "anms": 38,
+  "diferentes_da_base": 38,
+  "so_dela": 38,
+  "entra": true
+ },
+ {
+  "ch": "aurelionsol",
+  "skin": 31,
+  "nome": "Porcelain Protector Aurelion Sol",
+  "raridade": "legendary",
+  "anms": 67,
+  "diferentes_da_base": 67,
+  "so_dela": 67,
+  "entra": true
+ },
+ {
+  "ch": "aurelionsol",
+  "skin": 38,
+  "nome": "Divine Architect Porcelain Aurelion Sol",
+  "raridade": "mythic",
+  "anms": 68,
+  "diferentes_da_base": 68,
+  "so_dela": 68,
+  "entra": true
+ },
+ {
+  "ch": "blitzcrank",
+  "skin": 29,
+  "nome": "Space Groove Blitz & Crank",
+  "raridade": "legendary",
+  "anms": 40,
+  "diferentes_da_base": 40,
+  "so_dela": 40,
+  "entra": true
+ },
+ {
+  "ch": "brand",
+  "skin": 4,
+  "nome": "Zombie Brand",
+  "raridade": "legendary",
+  "anms": 38,
+  "diferentes_da_base": 38,
+  "so_dela": 38,
+  "entra": true
+ },
+ {
+  "ch": "brand",
+  "skin": 22,
+  "nome": "Prestige Debonair Brand",
+  "raridade": "mythic",
+  "anms": 19,
+  "diferentes_da_base": 19,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "caitlyn",
+  "skin": 11,
+  "nome": "Pulsefire Caitlyn",
+  "raridade": "legendary",
+  "anms": 43,
+  "diferentes_da_base": 43,
+  "so_dela": 43,
+  "entra": true
+ },
+ {
+  "ch": "caitlyn",
+  "skin": 20,
+  "nome": "Prestige Arcade Caitlyn",
+  "raridade": "mythic",
+  "anms": 46,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "caitlyn",
+  "skin": 22,
+  "nome": "Battle Academia Caitlyn",
+  "raridade": "legendary",
+  "anms": 39,
+  "diferentes_da_base": 39,
+  "so_dela": 39,
+  "entra": true
+ },
+ {
+  "ch": "caitlyn",
+  "skin": 29,
+  "nome": "Prestige Arcade Caitlyn (2022)",
+  "raridade": "mythic",
+  "anms": 46,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "caitlyn",
+  "skin": 51,
+  "nome": "Prestige Arcane Commander Caitlyn",
+  "raridade": "mythic",
+  "anms": 46,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "camille",
+  "skin": 32,
+  "nome": "Prestige Winterblessed Camille",
+  "raridade": "mythic",
+  "anms": 52,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "cassiopeia",
+  "skin": 38,
+  "nome": "Prestige Mythmaker Cassiopeia",
+  "raridade": "mythic",
+  "anms": 19,
+  "diferentes_da_base": 19,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "chogath",
+  "skin": 2,
+  "nome": "Gentleman Cho'Gath",
+  "raridade": "legendary",
+  "anms": 16,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "chogath",
+  "skin": 5,
+  "nome": "Battlecast Prime Cho'Gath",
+  "raridade": "legendary",
+  "anms": 24,
+  "diferentes_da_base": 23,
+  "so_dela": 23,
+  "entra": true
+ },
+ {
+  "ch": "chogath",
+  "skin": 7,
+  "nome": "Dark Star Cho'Gath",
+  "raridade": "mythic",
+  "anms": 21,
+  "diferentes_da_base": 20,
+  "so_dela": 6,
+  "entra": true
+ },
+ {
+  "ch": "corki",
+  "skin": 2,
+  "nome": "Ice Toboggan Corki",
+  "raridade": "legendary",
+  "anms": 25,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "corki",
+  "skin": 3,
+  "nome": "Red Baron Corki",
+  "raridade": "legendary",
+  "anms": 25,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "darius",
+  "skin": 4,
+  "nome": "Dunkmaster Darius",
+  "raridade": "legendary",
+  "anms": 36,
+  "diferentes_da_base": 36,
+  "so_dela": 36,
+  "entra": true
+ },
+ {
+  "ch": "darius",
+  "skin": 14,
+  "nome": "Dreadnova Darius",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 23,
+  "so_dela": 23,
+  "entra": true
+ },
+ {
+  "ch": "darius",
+  "skin": 15,
+  "nome": "God-King Darius",
+  "raridade": "legendary",
+  "anms": 47,
+  "diferentes_da_base": 46,
+  "so_dela": 12,
+  "entra": true
+ },
+ {
+  "ch": "darius",
+  "skin": 64,
+  "nome": "Divine God-King Darius",
+  "raridade": "mythic",
+  "anms": 47,
+  "diferentes_da_base": 46,
+  "so_dela": 12,
+  "entra": true
+ },
+ {
+  "ch": "darius",
+  "skin": 65,
+  "nome": "Prestige Triumphant General Darius",
+  "raridade": "mythic",
+  "anms": 22,
+  "diferentes_da_base": 22,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "darius",
+  "skin": 67,
+  "nome": "Mecha Kingdoms Darius",
+  "raridade": "legendary",
+  "anms": 57,
+  "diferentes_da_base": 56,
+  "so_dela": 56,
+  "entra": true
+ },
+ {
+  "ch": "diana",
+  "skin": 26,
+  "nome": "Prestige Battle Queen Diana",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "diana",
+  "skin": 47,
+  "nome": "Winterblessed Diana",
+  "raridade": "legendary",
+  "anms": 42,
+  "diferentes_da_base": 42,
+  "so_dela": 40,
+  "entra": true
+ },
+ {
+  "ch": "diana",
+  "skin": 65,
+  "nome": "Prestige Dark Cosmic Diana",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 24,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "diana",
+  "skin": 76,
+  "nome": "Eternal Aspect Diana",
+  "raridade": "legendary",
+  "anms": 50,
+  "diferentes_da_base": 50,
+  "so_dela": 28,
+  "entra": true
+ },
+ {
+  "ch": "diana",
+  "skin": 77,
+  "nome": "Eclipse Eternal Aspect Diana",
+  "raridade": "mythic",
+  "anms": 54,
+  "diferentes_da_base": 54,
+  "so_dela": 32,
+  "entra": true
+ },
+ {
+  "ch": "drmundo",
+  "skin": 3,
+  "nome": "Corporate Mundo",
+  "raridade": "legendary",
+  "anms": 66,
+  "diferentes_da_base": 61,
+  "so_dela": 61,
+  "entra": true
+ },
+ {
+  "ch": "draven",
+  "skin": 3,
+  "nome": "Primetime Draven",
+  "raridade": "legendary",
+  "anms": 30,
+  "diferentes_da_base": 2,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "ekko",
+  "skin": 19,
+  "nome": "True Damage Ekko",
+  "raridade": "legendary",
+  "anms": 59,
+  "diferentes_da_base": 58,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "ekko",
+  "skin": 46,
+  "nome": "Prestige Star Guardian Ekko",
+  "raridade": "mythic",
+  "anms": 50,
+  "diferentes_da_base": 8,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "ekko",
+  "skin": 56,
+  "nome": "Breakout True Damage Ekko",
+  "raridade": "mythic",
+  "anms": 59,
+  "diferentes_da_base": 58,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "ekko",
+  "skin": 59,
+  "nome": "Prestige True Damage Know My Name Ekko",
+  "raridade": "mythic",
+  "anms": 45,
+  "diferentes_da_base": 45,
+  "so_dela": 45,
+  "entra": true
+ },
+ {
+  "ch": "evelynn",
+  "skin": 7,
+  "nome": "Prestige K/DA Evelynn",
+  "raridade": "mythic",
+  "anms": 62,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "evelynn",
+  "skin": 24,
+  "nome": "Coven Evelynn",
+  "raridade": "legendary",
+  "anms": 69,
+  "diferentes_da_base": 63,
+  "so_dela": 63,
+  "entra": true
+ },
+ {
+  "ch": "evelynn",
+  "skin": 31,
+  "nome": "Prestige K/DA Evelynn (2022)",
+  "raridade": "mythic",
+  "anms": 62,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "evelynn",
+  "skin": 53,
+  "nome": "Prestige High Noon Evelynn",
+  "raridade": "mythic",
+  "anms": 62,
+  "diferentes_da_base": 3,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "evelynn",
+  "skin": 65,
+  "nome": "K/DA FIRESTARTER Evelynn",
+  "raridade": "legendary",
+  "anms": 63,
+  "diferentes_da_base": 63,
+  "so_dela": 63,
+  "entra": true
+ },
+ {
+  "ch": "evelynn",
+  "skin": 66,
+  "nome": "K/DA Hitmaker Evelynn",
+  "raridade": "mythic",
+  "anms": 86,
+  "diferentes_da_base": 86,
+  "so_dela": 86,
+  "entra": true
+ },
+ {
+  "ch": "ezreal",
+  "skin": 5,
+  "nome": "Pulsefire Ezreal",
+  "raridade": "ultimate",
+  "anms": 54,
+  "diferentes_da_base": 54,
+  "so_dela": 54,
+  "entra": true
+ },
+ {
+  "ch": "ezreal",
+  "skin": 21,
+  "nome": "Battle Academia Ezreal",
+  "raridade": "legendary",
+  "anms": 59,
+  "diferentes_da_base": 59,
+  "so_dela": 59,
+  "entra": true
+ },
+ {
+  "ch": "ezreal",
+  "skin": 23,
+  "nome": "Prestige PsyOps Ezreal",
+  "raridade": "mythic",
+  "anms": 40,
+  "diferentes_da_base": 7,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "ezreal",
+  "skin": 25,
+  "nome": "Porcelain Protector Ezreal",
+  "raridade": "legendary",
+  "anms": 54,
+  "diferentes_da_base": 53,
+  "so_dela": 53,
+  "entra": true
+ },
+ {
+  "ch": "ezreal",
+  "skin": 54,
+  "nome": "Prestige Heavenscale Ezreal",
+  "raridade": "mythic",
+  "anms": 39,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "fiddlesticks",
+  "skin": 6,
+  "nome": "Surprise Party Fiddlesticks",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 70,
+  "entra": true
+ },
+ {
+  "ch": "fiora",
+  "skin": 51,
+  "nome": "Prestige Lunar Beast Fiora",
+  "raridade": "mythic",
+  "anms": 20,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "fizz",
+  "skin": 15,
+  "nome": "Prestige Fuzz Fizz",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 26,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "fizz",
+  "skin": 25,
+  "nome": "Prestige Fuzz Fizz (2022)",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 26,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "galio",
+  "skin": 4,
+  "nome": "Gatekeeper Galio",
+  "raridade": "legendary",
+  "anms": 40,
+  "diferentes_da_base": 19,
+  "so_dela": 19,
+  "entra": true
+ },
+ {
+  "ch": "galio",
+  "skin": 40,
+  "nome": "Aegis Frame Galio",
+  "raridade": "legendary",
+  "anms": 49,
+  "diferentes_da_base": 49,
+  "so_dela": 49,
+  "entra": true
+ },
+ {
+  "ch": "garen",
+  "skin": 13,
+  "nome": "God-King Garen",
+  "raridade": "legendary",
+  "anms": 40,
+  "diferentes_da_base": 40,
+  "so_dela": 8,
+  "entra": true
+ },
+ {
+  "ch": "garen",
+  "skin": 23,
+  "nome": "Prestige Mecha Kingdoms Garen",
+  "raridade": "mythic",
+  "anms": 30,
+  "diferentes_da_base": 30,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "garen",
+  "skin": 44,
+  "nome": "Fallen God-King Garen",
+  "raridade": "mythic",
+  "anms": 40,
+  "diferentes_da_base": 40,
+  "so_dela": 8,
+  "entra": true
+ },
+ {
+  "ch": "graves",
+  "skin": 35,
+  "nome": "Sentinel Graves",
+  "raridade": "legendary",
+  "anms": 31,
+  "diferentes_da_base": 31,
+  "so_dela": 31,
+  "entra": true
+ },
+ {
+  "ch": "hecarim",
+  "skin": 7,
+  "nome": "Lancer Zero Hecarim",
+  "raridade": "mythic",
+  "anms": 27,
+  "diferentes_da_base": 12,
+  "so_dela": 12,
+  "entra": true
+ },
+ {
+  "ch": "heimerdinger",
+  "skin": 1,
+  "nome": "Alien Invader Heimerdinger",
+  "raridade": "legendary",
+  "anms": 32,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "heimerdinger",
+  "skin": 6,
+  "nome": "Dragon Trainer Heimerdinger",
+  "raridade": "legendary",
+  "anms": 34,
+  "diferentes_da_base": 32,
+  "so_dela": 32,
+  "entra": true
+ },
+ {
+  "ch": "irelia",
+  "skin": 17,
+  "nome": "Prestige PROJECT: Irelia",
+  "raridade": "mythic",
+  "anms": 71,
+  "diferentes_da_base": 66,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "irelia",
+  "skin": 36,
+  "nome": "Prestige PROJECT: Irelia (2022)",
+  "raridade": "mythic",
+  "anms": 71,
+  "diferentes_da_base": 66,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "irelia",
+  "skin": 37,
+  "nome": "Mythmaker Irelia",
+  "raridade": "legendary",
+  "anms": 88,
+  "diferentes_da_base": 78,
+  "so_dela": 78,
+  "entra": true
+ },
+ {
+  "ch": "irelia",
+  "skin": 55,
+  "nome": "Spirit Blossom Irelia",
+  "raridade": "legendary",
+  "anms": 67,
+  "diferentes_da_base": 59,
+  "so_dela": 59,
+  "entra": true
+ },
+ {
+  "ch": "janna",
+  "skin": 5,
+  "nome": "Forecast Janna",
+  "raridade": "legendary",
+  "anms": 27,
+  "diferentes_da_base": 27,
+  "so_dela": 27,
+  "entra": true
+ },
+ {
+  "ch": "janna",
+  "skin": 46,
+  "nome": "Prestige Cyber Halo Janna",
+  "raridade": "mythic",
+  "anms": 21,
+  "diferentes_da_base": 21,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "janna",
+  "skin": 67,
+  "nome": "Coven Janna",
+  "raridade": "legendary",
+  "anms": 39,
+  "diferentes_da_base": 39,
+  "so_dela": 39,
+  "entra": true
+ },
+ {
+  "ch": "jarvaniv",
+  "skin": 9,
+  "nome": "Hextech Jarvan IV",
+  "raridade": "mythic",
+  "anms": 24,
+  "diferentes_da_base": 24,
+  "so_dela": 15,
+  "entra": true
+ },
+ {
+  "ch": "jarvaniv",
+  "skin": 54,
+  "nome": "Prestige Visions of the Fallen Jarvan IV",
+  "raridade": "mythic",
+  "anms": 24,
+  "diferentes_da_base": 24,
+  "so_dela": 24,
+  "entra": true
+ },
+ {
+  "ch": "jax",
+  "skin": 14,
+  "nome": "Mecha Kingdoms Jax",
+  "raridade": "legendary",
+  "anms": 69,
+  "diferentes_da_base": 69,
+  "so_dela": 69,
+  "entra": true
+ },
+ {
+  "ch": "jax",
+  "skin": 21,
+  "nome": "Prestige Conqueror Jax",
+  "raridade": "mythic",
+  "anms": 50,
+  "diferentes_da_base": 3,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "jax",
+  "skin": 32,
+  "nome": "Neo PAX Jax",
+  "raridade": "mythic",
+  "anms": 48,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "jax",
+  "skin": 42,
+  "nome": "Prestige Magma Chamber Jax",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 2,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "jayce",
+  "skin": 35,
+  "nome": "Arcane Survivor Jayce",
+  "raridade": "legendary",
+  "anms": 58,
+  "diferentes_da_base": 58,
+  "so_dela": 55,
+  "entra": true
+ },
+ {
+  "ch": "jayce",
+  "skin": 36,
+  "nome": "Prestige T1 Jayce",
+  "raridade": "mythic",
+  "anms": 37,
+  "diferentes_da_base": 37,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "jhin",
+  "skin": 5,
+  "nome": "Dark Cosmic Jhin",
+  "raridade": "legendary",
+  "anms": 57,
+  "diferentes_da_base": 57,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "jhin",
+  "skin": 37,
+  "nome": "Dark Cosmic Erasure Jhin",
+  "raridade": "mythic",
+  "anms": 57,
+  "diferentes_da_base": 57,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "jhin",
+  "skin": 47,
+  "nome": "Mythmaker Jhin",
+  "raridade": "legendary",
+  "anms": 39,
+  "diferentes_da_base": 39,
+  "so_dela": 39,
+  "entra": true
+ },
+ {
+  "ch": "jinx",
+  "skin": 4,
+  "nome": "Star Guardian Jinx",
+  "raridade": "legendary",
+  "anms": 59,
+  "diferentes_da_base": 59,
+  "so_dela": 59,
+  "entra": true
+ },
+ {
+  "ch": "jinx",
+  "skin": 40,
+  "nome": "Prestige Battle Cat Jinx",
+  "raridade": "mythic",
+  "anms": 56,
+  "diferentes_da_base": 9,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "jinx",
+  "skin": 60,
+  "nome": "Arcane Fractured Jinx",
+  "raridade": "exalted",
+  "anms": 66,
+  "diferentes_da_base": 66,
+  "so_dela": 66,
+  "entra": true
+ },
+ {
+  "ch": "ksante",
+  "skin": 2,
+  "nome": "Prestige Empyrean K'Sante",
+  "raridade": "mythic",
+  "anms": 89,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "kaisa",
+  "skin": 15,
+  "nome": "Prestige K/DA Kai'Sa",
+  "raridade": "mythic",
+  "anms": 77,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "kaisa",
+  "skin": 27,
+  "nome": "Prestige K/DA ALL OUT Kai'Sa",
+  "raridade": "mythic",
+  "anms": 77,
+  "diferentes_da_base": 3,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "kaisa",
+  "skin": 39,
+  "nome": "Prestige K/DA Kai'Sa (2022)",
+  "raridade": "mythic",
+  "anms": 77,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "kaisa",
+  "skin": 40,
+  "nome": "Star Guardian Kai'Sa",
+  "raridade": "legendary",
+  "anms": 75,
+  "diferentes_da_base": 75,
+  "so_dela": 75,
+  "entra": true
+ },
+ {
+  "ch": "kaisa",
+  "skin": 70,
+  "nome": "Risen Legend Kai'Sa",
+  "raridade": "transcendent",
+  "anms": 66,
+  "diferentes_da_base": 61,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "kaisa",
+  "skin": 71,
+  "nome": "Immortalized Legend Kai'Sa",
+  "raridade": "transcendent",
+  "anms": 70,
+  "diferentes_da_base": 65,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "karma",
+  "skin": 19,
+  "nome": "Dawnbringer Karma",
+  "raridade": "mythic",
+  "anms": 20,
+  "diferentes_da_base": 2,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "karma",
+  "skin": 54,
+  "nome": "Faerie Queen Karma",
+  "raridade": "legendary",
+  "anms": 49,
+  "diferentes_da_base": 49,
+  "so_dela": 49,
+  "entra": true
+ },
+ {
+  "ch": "karma",
+  "skin": 70,
+  "nome": "Spirit Blossom Karma",
+  "raridade": "legendary",
+  "anms": 60,
+  "diferentes_da_base": 60,
+  "so_dela": 60,
+  "entra": true
+ },
+ {
+  "ch": "kassadin",
+  "skin": 14,
+  "nome": "Hextech Kassadin",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 2,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "katarina",
+  "skin": 29,
+  "nome": "Battle Queen Katarina",
+  "raridade": "legendary",
+  "anms": 60,
+  "diferentes_da_base": 60,
+  "so_dela": 60,
+  "entra": true
+ },
+ {
+  "ch": "katarina",
+  "skin": 48,
+  "nome": "Prestige Faerie Court Katarina",
+  "raridade": "mythic",
+  "anms": 21,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "katarina",
+  "skin": 60,
+  "nome": "Prestige Masque of the Black Rose Katarina",
+  "raridade": "mythic",
+  "anms": 21,
+  "diferentes_da_base": 21,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "kayle",
+  "skin": 6,
+  "nome": "Aether Wing Kayle",
+  "raridade": "legendary",
+  "anms": 81,
+  "diferentes_da_base": 81,
+  "so_dela": 81,
+  "entra": true
+ },
+ {
+  "ch": "kayle",
+  "skin": 67,
+  "nome": "Prestige Empyrean Kayle",
+  "raridade": "mythic",
+  "anms": 84,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "kayn",
+  "skin": 2,
+  "nome": "Odyssey Kayn",
+  "raridade": "legendary",
+  "anms": 97,
+  "diferentes_da_base": 96,
+  "so_dela": 96,
+  "entra": true
+ },
+ {
+  "ch": "kayn",
+  "skin": 9,
+  "nome": "Prestige Nightbringer Kayn",
+  "raridade": "mythic",
+  "anms": 50,
+  "diferentes_da_base": 13,
+  "so_dela": 10,
+  "entra": true
+ },
+ {
+  "ch": "kayn",
+  "skin": 20,
+  "nome": "HEARTSTEEL Kayn",
+  "raridade": "legendary",
+  "anms": 82,
+  "diferentes_da_base": 82,
+  "so_dela": 82,
+  "entra": true
+ },
+ {
+  "ch": "khazix",
+  "skin": 79,
+  "nome": "Crystalis Indomitus Kha'Zix",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 3,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "kindred",
+  "skin": 33,
+  "nome": "Prestige Porcelain Kindred",
+  "raridade": "mythic",
+  "anms": 31,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "kogmaw",
+  "skin": 10,
+  "nome": "Hextech Kog'Maw",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 25,
+  "so_dela": 11,
+  "entra": true
+ },
+ {
+  "ch": "kogmaw",
+  "skin": 65,
+  "nome": "Prestige Classic Baron Kog'Maw",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 23,
+  "so_dela": 5,
+  "entra": true
+ },
+ {
+  "ch": "leblanc",
+  "skin": 33,
+  "nome": "Prestige Coven LeBlanc",
+  "raridade": "mythic",
+  "anms": 32,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "leblanc",
+  "skin": 55,
+  "nome": "Risen Legend LeBlanc",
+  "raridade": "mythic",
+  "anms": 31,
+  "diferentes_da_base": 2,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "leblanc",
+  "skin": 59,
+  "nome": "Prestige Sinful Shores LeBlanc",
+  "raridade": "mythic",
+  "anms": 31,
+  "diferentes_da_base": 11,
+  "so_dela": 11,
+  "entra": true
+ },
+ {
+  "ch": "leesin",
+  "skin": 11,
+  "nome": "God Fist Lee Sin",
+  "raridade": "legendary",
+  "anms": 40,
+  "diferentes_da_base": 40,
+  "so_dela": 40,
+  "entra": true
+ },
+ {
+  "ch": "leesin",
+  "skin": 28,
+  "nome": "Prestige Nightbringer Lee Sin",
+  "raridade": "mythic",
+  "anms": 50,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "leesin",
+  "skin": 31,
+  "nome": "Storm Dragon Lee Sin",
+  "raridade": "legendary",
+  "anms": 36,
+  "diferentes_da_base": 36,
+  "so_dela": 36,
+  "entra": true
+ },
+ {
+  "ch": "leesin",
+  "skin": 39,
+  "nome": "Prestige Nightbringer Lee Sin (2022)",
+  "raridade": "mythic",
+  "anms": 51,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "leesin",
+  "skin": 51,
+  "nome": "Heavenscale Lee Sin",
+  "raridade": "legendary",
+  "anms": 41,
+  "diferentes_da_base": 41,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "leesin",
+  "skin": 52,
+  "nome": "Divine Heavenscale Lee Sin",
+  "raridade": "mythic",
+  "anms": 41,
+  "diferentes_da_base": 41,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "leona",
+  "skin": 10,
+  "nome": "Solar Eclipse Leona",
+  "raridade": "legendary",
+  "anms": 48,
+  "diferentes_da_base": 48,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "leona",
+  "skin": 11,
+  "nome": "Lunar Eclipse Leona",
+  "raridade": "legendary",
+  "anms": 48,
+  "diferentes_da_base": 48,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "leona",
+  "skin": 23,
+  "nome": "Prestige Battle Academia Leona",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "leona",
+  "skin": 34,
+  "nome": "High Noon Leona",
+  "raridade": "legendary",
+  "anms": 52,
+  "diferentes_da_base": 52,
+  "so_dela": 52,
+  "entra": true
+ },
+ {
+  "ch": "leona",
+  "skin": 50,
+  "nome": "Crystalis Motus Leona",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 25,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "leona",
+  "skin": 53,
+  "nome": "Prestige Battle Lion Leona",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "leona",
+  "skin": 64,
+  "nome": "Eternal Aspect Leona",
+  "raridade": "legendary",
+  "anms": 58,
+  "diferentes_da_base": 58,
+  "so_dela": 58,
+  "entra": true
+ },
+ {
+  "ch": "lillia",
+  "skin": 46,
+  "nome": "Petals of Spring Lillia",
+  "raridade": "legendary",
+  "anms": 87,
+  "diferentes_da_base": 84,
+  "so_dela": 84,
+  "entra": true
+ },
+ {
+  "ch": "lissandra",
+  "skin": 33,
+  "nome": "Prestige Porcelain Lissandra",
+  "raridade": "mythic",
+  "anms": 38,
+  "diferentes_da_base": 31,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "lucian",
+  "skin": 8,
+  "nome": "High Noon Lucian",
+  "raridade": "legendary",
+  "anms": 77,
+  "diferentes_da_base": 75,
+  "so_dela": 42,
+  "entra": true
+ },
+ {
+  "ch": "lucian",
+  "skin": 19,
+  "nome": "Prestige Pulsefire Lucian",
+  "raridade": "mythic",
+  "anms": 61,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "lucian",
+  "skin": 72,
+  "nome": "Sunken Shadows Lucian",
+  "raridade": "mythic",
+  "anms": 85,
+  "diferentes_da_base": 83,
+  "so_dela": 50,
+  "entra": true
+ },
+ {
+  "ch": "lulu",
+  "skin": 27,
+  "nome": "Prestige Space Groove Lulu",
+  "raridade": "mythic",
+  "anms": 22,
+  "diferentes_da_base": 22,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "lux",
+  "skin": 7,
+  "nome": "Elementalist Lux",
+  "raridade": "ultimate",
+  "anms": 58,
+  "diferentes_da_base": 58,
+  "so_dela": 58,
+  "entra": true
+ },
+ {
+  "ch": "lux",
+  "skin": 16,
+  "nome": "Prestige Battle Academia Lux",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "lux",
+  "skin": 17,
+  "nome": "Dark Cosmic Lux",
+  "raridade": "legendary",
+  "anms": 52,
+  "diferentes_da_base": 52,
+  "so_dela": 47,
+  "entra": true
+ },
+ {
+  "ch": "lux",
+  "skin": 18,
+  "nome": "Cosmic Lux",
+  "raridade": "legendary",
+  "anms": 52,
+  "diferentes_da_base": 52,
+  "so_dela": 47,
+  "entra": true
+ },
+ {
+  "ch": "lux",
+  "skin": 39,
+  "nome": "Prestige Battle Academia Lux (2022)",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "lux",
+  "skin": 40,
+  "nome": "Prestige Porcelain Lux",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 22,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "lux",
+  "skin": 70,
+  "nome": "Prestige Spirit Blossom Lux",
+  "raridade": "mythic",
+  "anms": 22,
+  "diferentes_da_base": 21,
+  "so_dela": 21,
+  "entra": true
+ },
+ {
+  "ch": "malphite",
+  "skin": 24,
+  "nome": "Prestige Dark Star Malphite",
+  "raridade": "mythic",
+  "anms": 21,
+  "diferentes_da_base": 19,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "malzahar",
+  "skin": 7,
+  "nome": "Hextech Malzahar",
+  "raridade": "mythic",
+  "anms": 19,
+  "diferentes_da_base": 19,
+  "so_dela": 10,
+  "entra": true
+ },
+ {
+  "ch": "masteryi",
+  "skin": 9,
+  "nome": "PROJECT: Yi",
+  "raridade": "legendary",
+  "anms": 36,
+  "diferentes_da_base": 29,
+  "so_dela": 26,
+  "entra": true
+ },
+ {
+  "ch": "masteryi",
+  "skin": 53,
+  "nome": "Prestige Spirit Blossom Master Yi",
+  "raridade": "mythic",
+  "anms": 29,
+  "diferentes_da_base": 28,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "masteryi",
+  "skin": 89,
+  "nome": "Inkshadow Master Yi",
+  "raridade": "legendary",
+  "anms": 46,
+  "diferentes_da_base": 38,
+  "so_dela": 38,
+  "entra": true
+ },
+ {
+  "ch": "masteryi",
+  "skin": 116,
+  "nome": "PROJECT: Command Line Yi",
+  "raridade": "mythic",
+  "anms": 37,
+  "diferentes_da_base": 37,
+  "so_dela": 34,
+  "entra": true
+ },
+ {
+  "ch": "mel",
+  "skin": 10,
+  "nome": "Prestige Winterblessed Mel",
+  "raridade": "mythic",
+  "anms": 62,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "missfortune",
+  "skin": 16,
+  "nome": "Gun Goddess Miss Fortune",
+  "raridade": "ultimate",
+  "anms": 41,
+  "diferentes_da_base": 41,
+  "so_dela": 41,
+  "entra": true
+ },
+ {
+  "ch": "missfortune",
+  "skin": 20,
+  "nome": "Prestige Bewitching Miss Fortune",
+  "raridade": "mythic",
+  "anms": 24,
+  "diferentes_da_base": 24,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "missfortune",
+  "skin": 31,
+  "nome": "Battle Bunny Miss Fortune",
+  "raridade": "legendary",
+  "anms": 51,
+  "diferentes_da_base": 51,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "missfortune",
+  "skin": 32,
+  "nome": "Admiral Battle Bunny Miss Fortune",
+  "raridade": "mythic",
+  "anms": 51,
+  "diferentes_da_base": 51,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "missfortune",
+  "skin": 33,
+  "nome": "Prestige Bewitching Miss Fortune (2022)",
+  "raridade": "mythic",
+  "anms": 24,
+  "diferentes_da_base": 24,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "missfortune",
+  "skin": 41,
+  "nome": "Prestige Broken Covenant Miss Fortune",
+  "raridade": "mythic",
+  "anms": 24,
+  "diferentes_da_base": 24,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "missfortune",
+  "skin": 69,
+  "nome": "MVP T1 Miss Fortune",
+  "raridade": "mythic",
+  "anms": 52,
+  "diferentes_da_base": 52,
+  "so_dela": 49,
+  "entra": true
+ },
+ {
+  "ch": "mordekaiser",
+  "skin": 13,
+  "nome": "PROJECT: Mordekaiser",
+  "raridade": "legendary",
+  "anms": 63,
+  "diferentes_da_base": 62,
+  "so_dela": 62,
+  "entra": true
+ },
+ {
+  "ch": "mordekaiser",
+  "skin": 42,
+  "nome": "Ashen Graveknight Mordekaiser",
+  "raridade": "mythic",
+  "anms": 67,
+  "diferentes_da_base": 2,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "mordekaiser",
+  "skin": 54,
+  "nome": "Sahn-Uzal Mordekaiser",
+  "raridade": "exalted",
+  "anms": 71,
+  "diferentes_da_base": 69,
+  "so_dela": 69,
+  "entra": true
+ },
+ {
+  "ch": "mordekaiser",
+  "skin": 55,
+  "nome": "Prestige Money Miser Mordekaiser",
+  "raridade": "mythic",
+  "anms": 65,
+  "diferentes_da_base": 60,
+  "so_dela": 60,
+  "entra": true
+ },
+ {
+  "ch": "morgana",
+  "skin": 26,
+  "nome": "Coven Morgana",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 70,
+  "entra": true
+ },
+ {
+  "ch": "morgana",
+  "skin": 41,
+  "nome": "Prestige Bewitching Morgana",
+  "raridade": "mythic",
+  "anms": 63,
+  "diferentes_da_base": 4,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "morgana",
+  "skin": 80,
+  "nome": "Spirit Blossom Morgana",
+  "raridade": "exalted",
+  "anms": 77,
+  "diferentes_da_base": 77,
+  "so_dela": 77,
+  "entra": true
+ },
+ {
+  "ch": "morgana",
+  "skin": 81,
+  "nome": "Prestige Veiled Lady Morgana",
+  "raridade": "mythic",
+  "anms": 63,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "nami",
+  "skin": 42,
+  "nome": "Prestige Space Groove Nami",
+  "raridade": "mythic",
+  "anms": 29,
+  "diferentes_da_base": 28,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "nami",
+  "skin": 51,
+  "nome": "Coven Nami",
+  "raridade": "legendary",
+  "anms": 45,
+  "diferentes_da_base": 45,
+  "so_dela": 40,
+  "entra": true
+ },
+ {
+  "ch": "nami",
+  "skin": 68,
+  "nome": "Sunken Shadows Nami",
+  "raridade": "mythic",
+  "anms": 50,
+  "diferentes_da_base": 50,
+  "so_dela": 46,
+  "entra": true
+ },
+ {
+  "ch": "nasus",
+  "skin": 5,
+  "nome": "Infernal Nasus",
+  "raridade": "legendary",
+  "anms": 26,
+  "diferentes_da_base": 26,
+  "so_dela": 26,
+  "entra": true
+ },
+ {
+  "ch": "nautilus",
+  "skin": 36,
+  "nome": "Crystalis Indomitus Nautilus",
+  "raridade": "mythic",
+  "anms": 28,
+  "diferentes_da_base": 27,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "neeko",
+  "skin": 11,
+  "nome": "Prestige Star Guardian Neeko",
+  "raridade": "mythic",
+  "anms": 47,
+  "diferentes_da_base": 44,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "neeko",
+  "skin": 21,
+  "nome": "Prestige Star Guardian Neeko (2022)",
+  "raridade": "mythic",
+  "anms": 47,
+  "diferentes_da_base": 44,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "nocturne",
+  "skin": 5,
+  "nome": "Eternum Nocturne",
+  "raridade": "legendary",
+  "anms": 30,
+  "diferentes_da_base": 30,
+  "so_dela": 30,
+  "entra": true
+ },
+ {
+  "ch": "nocturne",
+  "skin": 16,
+  "nome": "Hextech Nocturne",
+  "raridade": "mythic",
+  "anms": 22,
+  "diferentes_da_base": 22,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "nunu",
+  "skin": 4,
+  "nome": "Nunu & Willump Bot",
+  "raridade": "legendary",
+  "anms": 59,
+  "diferentes_da_base": 59,
+  "so_dela": 59,
+  "entra": true
+ },
+ {
+  "ch": "olaf",
+  "skin": 3,
+  "nome": "Brolaf",
+  "raridade": "legendary",
+  "anms": 19,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "orianna",
+  "skin": 40,
+  "nome": "Risen Legend Orianna",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 22,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "pantheon",
+  "skin": 26,
+  "nome": "Prestige Ascended Pantheon",
+  "raridade": "mythic",
+  "anms": 81,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "pantheon",
+  "skin": 36,
+  "nome": "Ashen Conqueror Pantheon",
+  "raridade": "mythic",
+  "anms": 81,
+  "diferentes_da_base": 4,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "poppy",
+  "skin": 15,
+  "nome": "Hextech Poppy",
+  "raridade": "mythic",
+  "anms": 35,
+  "diferentes_da_base": 35,
+  "so_dela": 35,
+  "entra": true
+ },
+ {
+  "ch": "pyke",
+  "skin": 16,
+  "nome": "PROJECT: Pyke",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 70,
+  "entra": true
+ },
+ {
+  "ch": "pyke",
+  "skin": 44,
+  "nome": "Ashen Knight Pyke",
+  "raridade": "mythic",
+  "anms": 58,
+  "diferentes_da_base": 9,
+  "so_dela": 6,
+  "entra": true
+ },
+ {
+  "ch": "pyke",
+  "skin": 45,
+  "nome": "Empyrean Pyke",
+  "raridade": "legendary",
+  "anms": 59,
+  "diferentes_da_base": 57,
+  "so_dela": 57,
+  "entra": true
+ },
+ {
+  "ch": "pyke",
+  "skin": 54,
+  "nome": "Prestige Soul Fighter Pyke",
+  "raridade": "mythic",
+  "anms": 58,
+  "diferentes_da_base": 21,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "qiyana",
+  "skin": 10,
+  "nome": "Prestige True Damage Qiyana",
+  "raridade": "mythic",
+  "anms": 64,
+  "diferentes_da_base": 64,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "qiyana",
+  "skin": 21,
+  "nome": "Prestige True Damage Qiyana (2022)",
+  "raridade": "mythic",
+  "anms": 64,
+  "diferentes_da_base": 64,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "qiyana",
+  "skin": 50,
+  "nome": "Prestige Battle Academia Qiyana",
+  "raridade": "mythic",
+  "anms": 63,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "rakan",
+  "skin": 5,
+  "nome": "Star Guardian Rakan",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "rakan",
+  "skin": 36,
+  "nome": "Redeemed Star Guardian Rakan",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "rakan",
+  "skin": 38,
+  "nome": "Prestige Dragonmancer Rakan",
+  "raridade": "mythic",
+  "anms": 54,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "rammus",
+  "skin": 16,
+  "nome": "Hextech Rammus",
+  "raridade": "mythic",
+  "anms": 19,
+  "diferentes_da_base": 17,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "renata",
+  "skin": 21,
+  "nome": "Prestige La Ilusión Renata Glasc",
+  "raridade": "mythic",
+  "anms": 68,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "renekton",
+  "skin": 17,
+  "nome": "Hextech Renekton",
+  "raridade": "mythic",
+  "anms": 21,
+  "diferentes_da_base": 21,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "renekton",
+  "skin": 26,
+  "nome": "PROJECT: Renekton",
+  "raridade": "legendary",
+  "anms": 32,
+  "diferentes_da_base": 32,
+  "so_dela": 32,
+  "entra": true
+ },
+ {
+  "ch": "riven",
+  "skin": 16,
+  "nome": "Dawnbringer Riven",
+  "raridade": "legendary",
+  "anms": 46,
+  "diferentes_da_base": 46,
+  "so_dela": 46,
+  "entra": true
+ },
+ {
+  "ch": "riven",
+  "skin": 22,
+  "nome": "Prestige Valiant Sword Riven",
+  "raridade": "mythic",
+  "anms": 39,
+  "diferentes_da_base": 39,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "riven",
+  "skin": 45,
+  "nome": "Prestige Valiant Sword Riven (2022)",
+  "raridade": "mythic",
+  "anms": 39,
+  "diferentes_da_base": 39,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "riven",
+  "skin": 55,
+  "nome": "Broken Covenant Riven",
+  "raridade": "legendary",
+  "anms": 52,
+  "diferentes_da_base": 52,
+  "so_dela": 52,
+  "entra": true
+ },
+ {
+  "ch": "rumble",
+  "skin": 3,
+  "nome": "Super Galaxy Rumble",
+  "raridade": "legendary",
+  "anms": 48,
+  "diferentes_da_base": 48,
+  "so_dela": 48,
+  "entra": true
+ },
+ {
+  "ch": "samira",
+  "skin": 30,
+  "nome": "Soul Fighter Samira",
+  "raridade": "ultimate",
+  "anms": 89,
+  "diferentes_da_base": 89,
+  "so_dela": 89,
+  "entra": true
+ },
+ {
+  "ch": "sejuani",
+  "skin": 15,
+  "nome": "Hextech Sejuani",
+  "raridade": "mythic",
+  "anms": 33,
+  "diferentes_da_base": 18,
+  "so_dela": 10,
+  "entra": true
+ },
+ {
+  "ch": "senna",
+  "skin": 9,
+  "nome": "Prestige True Damage Senna",
+  "raridade": "mythic",
+  "anms": 78,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "senna",
+  "skin": 10,
+  "nome": "High Noon Senna",
+  "raridade": "legendary",
+  "anms": 99,
+  "diferentes_da_base": 99,
+  "so_dela": 99,
+  "entra": true
+ },
+ {
+  "ch": "senna",
+  "skin": 27,
+  "nome": "Prestige Lunar Eclipse Senna",
+  "raridade": "mythic",
+  "anms": 78,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "senna",
+  "skin": 56,
+  "nome": "Winterblessed Senna",
+  "raridade": "legendary",
+  "anms": 84,
+  "diferentes_da_base": 83,
+  "so_dela": 83,
+  "entra": true
+ },
+ {
+  "ch": "seraphine",
+  "skin": 1,
+  "nome": "K/DA ALL OUT Seraphine Indie",
+  "raridade": "ultimate",
+  "anms": 105,
+  "diferentes_da_base": 105,
+  "so_dela": 16,
+  "entra": true
+ },
+ {
+  "ch": "seraphine",
+  "skin": 2,
+  "nome": "K/DA ALL OUT Seraphine Rising Star",
+  "raridade": "ultimate",
+  "anms": 103,
+  "diferentes_da_base": 103,
+  "so_dela": 9,
+  "entra": true
+ },
+ {
+  "ch": "seraphine",
+  "skin": 3,
+  "nome": "K/DA ALL OUT Seraphine Superstar",
+  "raridade": "ultimate",
+  "anms": 98,
+  "diferentes_da_base": 98,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "seraphine",
+  "skin": 15,
+  "nome": "Prestige Ocean Song Seraphine",
+  "raridade": "mythic",
+  "anms": 88,
+  "diferentes_da_base": 13,
+  "so_dela": 12,
+  "entra": true
+ },
+ {
+  "ch": "seraphine",
+  "skin": 43,
+  "nome": "Battle Dove Seraphine",
+  "raridade": "legendary",
+  "anms": 77,
+  "diferentes_da_base": 77,
+  "so_dela": 77,
+  "entra": true
+ },
+ {
+  "ch": "seraphine",
+  "skin": 69,
+  "nome": "Heartsong Seraphine",
+  "raridade": "legendary",
+  "anms": 79,
+  "diferentes_da_base": 76,
+  "so_dela": 76,
+  "entra": true
+ },
+ {
+  "ch": "sett",
+  "skin": 9,
+  "nome": "Prestige Obsidian Dragon Sett",
+  "raridade": "mythic",
+  "anms": 70,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "sett",
+  "skin": 38,
+  "nome": "Spirit Blossom Sett",
+  "raridade": "legendary",
+  "anms": 66,
+  "diferentes_da_base": 64,
+  "so_dela": 64,
+  "entra": true
+ },
+ {
+  "ch": "sett",
+  "skin": 66,
+  "nome": "Radiant Serpent Sett",
+  "raridade": "exalted",
+  "anms": 70,
+  "diferentes_da_base": 67,
+  "so_dela": 67,
+  "entra": true
+ },
+ {
+  "ch": "sett",
+  "skin": 76,
+  "nome": "Prestige HEARTSTEEL Live My Life Sett",
+  "raridade": "mythic",
+  "anms": 69,
+  "diferentes_da_base": 67,
+  "so_dela": 67,
+  "entra": true
+ },
+ {
+  "ch": "shaco",
+  "skin": 44,
+  "nome": "Prestige Soul Fighter Shaco",
+  "raridade": "mythic",
+  "anms": 20,
+  "diferentes_da_base": 19,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "shaco",
+  "skin": 64,
+  "nome": "Cat-in-the-Box Shaco",
+  "raridade": "legendary",
+  "anms": 28,
+  "diferentes_da_base": 27,
+  "so_dela": 24,
+  "entra": true
+ },
+ {
+  "ch": "shaco",
+  "skin": 71,
+  "nome": "Prestige Pandemonium Shaco",
+  "raridade": "mythic",
+  "anms": 18,
+  "diferentes_da_base": 17,
+  "so_dela": 17,
+  "entra": true
+ },
+ {
+  "ch": "shen",
+  "skin": 49,
+  "nome": "Ashen Guardian Shen",
+  "raridade": "mythic",
+  "anms": 24,
+  "diferentes_da_base": 2,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "sion",
+  "skin": 5,
+  "nome": "Mecha Zero Sion",
+  "raridade": "legendary",
+  "anms": 54,
+  "diferentes_da_base": 50,
+  "so_dela": 50,
+  "entra": true
+ },
+ {
+  "ch": "sivir",
+  "skin": 9,
+  "nome": "Neo PAX Sivir",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "sivir",
+  "skin": 43,
+  "nome": "Solar Eclipse Sivir",
+  "raridade": "legendary",
+  "anms": 44,
+  "diferentes_da_base": 44,
+  "so_dela": 44,
+  "entra": true
+ },
+ {
+  "ch": "sivir",
+  "skin": 51,
+  "nome": "Prestige Mythmaker Sivir",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 26,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "sivir",
+  "skin": 70,
+  "nome": "Ann-Sivir-sary",
+  "raridade": "mythic",
+  "anms": 22,
+  "diferentes_da_base": 22,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "skarner",
+  "skin": 3,
+  "nome": "Battlecast Alpha Skarner",
+  "raridade": "legendary",
+  "anms": 80,
+  "diferentes_da_base": 80,
+  "so_dela": 80,
+  "entra": true
+ },
+ {
+  "ch": "sona",
+  "skin": 6,
+  "nome": "DJ Sona",
+  "raridade": "ultimate",
+  "anms": 0,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "sona",
+  "skin": 17,
+  "nome": "PsyOps Sona",
+  "raridade": "legendary",
+  "anms": 67,
+  "diferentes_da_base": 67,
+  "so_dela": 67,
+  "entra": true
+ },
+ {
+  "ch": "sona",
+  "skin": 46,
+  "nome": "Prestige Immortal Journey Sona",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "sona",
+  "skin": 75,
+  "nome": "Prestige Requiem Sona",
+  "raridade": "mythic",
+  "anms": 22,
+  "diferentes_da_base": 22,
+  "so_dela": 22,
+  "entra": true
+ },
+ {
+  "ch": "sona",
+  "skin": 77,
+  "nome": "DJ Sona Ultimate Remix",
+  "raridade": "mythic",
+  "anms": 36,
+  "diferentes_da_base": 36,
+  "so_dela": 36,
+  "entra": true
+ },
+ {
+  "ch": "soraka",
+  "skin": 15,
+  "nome": "Dawnbringer Soraka",
+  "raridade": "legendary",
+  "anms": 42,
+  "diferentes_da_base": 42,
+  "so_dela": 5,
+  "entra": true
+ },
+ {
+  "ch": "soraka",
+  "skin": 16,
+  "nome": "Nightbringer Soraka",
+  "raridade": "legendary",
+  "anms": 43,
+  "diferentes_da_base": 43,
+  "so_dela": 6,
+  "entra": true
+ },
+ {
+  "ch": "soraka",
+  "skin": 17,
+  "nome": "Prestige Star Guardian Soraka",
+  "raridade": "mythic",
+  "anms": 26,
+  "diferentes_da_base": 25,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "soraka",
+  "skin": 37,
+  "nome": "Immortal Journey Soraka",
+  "raridade": "legendary",
+  "anms": 47,
+  "diferentes_da_base": 46,
+  "so_dela": 41,
+  "entra": true
+ },
+ {
+  "ch": "swain",
+  "skin": 11,
+  "nome": "Hextech Swain",
+  "raridade": "mythic",
+  "anms": 43,
+  "diferentes_da_base": 40,
+  "so_dela": 40,
+  "entra": true
+ },
+ {
+  "ch": "swain",
+  "skin": 33,
+  "nome": "Prestige Chosen of the Wolf Swain",
+  "raridade": "mythic",
+  "anms": 41,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "sylas",
+  "skin": 14,
+  "nome": "Prestige PROJECT: Sylas",
+  "raridade": "mythic",
+  "anms": 78,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "sylas",
+  "skin": 34,
+  "nome": "Ashen Slayer Sylas",
+  "raridade": "mythic",
+  "anms": 78,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "sylas",
+  "skin": 46,
+  "nome": "Dark Star Sylas",
+  "raridade": "legendary",
+  "anms": 79,
+  "diferentes_da_base": 61,
+  "so_dela": 61,
+  "entra": true
+ },
+ {
+  "ch": "sylas",
+  "skin": 53,
+  "nome": "Prestige T1 Sylas",
+  "raridade": "mythic",
+  "anms": 80,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "syndra",
+  "skin": 34,
+  "nome": "Prestige Star Guardian Syndra",
+  "raridade": "mythic",
+  "anms": 29,
+  "diferentes_da_base": 28,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "taliyah",
+  "skin": 21,
+  "nome": "Crystalis Motus Taliyah",
+  "raridade": "mythic",
+  "anms": 64,
+  "diferentes_da_base": 3,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "talon",
+  "skin": 39,
+  "nome": "Prestige High Noon Talon",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 24,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "teemo",
+  "skin": 8,
+  "nome": "Omega Squad Teemo",
+  "raridade": "legendary",
+  "anms": 43,
+  "diferentes_da_base": 43,
+  "so_dela": 43,
+  "entra": true
+ },
+ {
+  "ch": "teemo",
+  "skin": 27,
+  "nome": "Prestige Spirit Blossom Teemo",
+  "raridade": "mythic",
+  "anms": 46,
+  "diferentes_da_base": 43,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "teemo",
+  "skin": 47,
+  "nome": "Space Groove Teemo",
+  "raridade": "legendary",
+  "anms": 60,
+  "diferentes_da_base": 60,
+  "so_dela": 60,
+  "entra": true
+ },
+ {
+  "ch": "thresh",
+  "skin": 5,
+  "nome": "Dark Star Thresh",
+  "raridade": "legendary",
+  "anms": 61,
+  "diferentes_da_base": 60,
+  "so_dela": 60,
+  "entra": true
+ },
+ {
+  "ch": "thresh",
+  "skin": 14,
+  "nome": "Prestige Pulsefire Thresh",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 49,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "thresh",
+  "skin": 17,
+  "nome": "Spirit Blossom Thresh",
+  "raridade": "legendary",
+  "anms": 66,
+  "diferentes_da_base": 66,
+  "so_dela": 66,
+  "entra": true
+ },
+ {
+  "ch": "thresh",
+  "skin": 38,
+  "nome": "Prestige Pulsefire Thresh (2022)",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 49,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "tristana",
+  "skin": 3,
+  "nome": "Firefighter Tristana",
+  "raridade": "legendary",
+  "anms": 34,
+  "diferentes_da_base": 0,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "tristana",
+  "skin": 10,
+  "nome": "Dragon Trainer Tristana",
+  "raridade": "legendary",
+  "anms": 38,
+  "diferentes_da_base": 34,
+  "so_dela": 34,
+  "entra": true
+ },
+ {
+  "ch": "tristana",
+  "skin": 40,
+  "nome": "Hextech Tristana",
+  "raridade": "mythic",
+  "anms": 34,
+  "diferentes_da_base": 5,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "tristana",
+  "skin": 79,
+  "nome": "Risen Legend Tristana",
+  "raridade": "transcendent",
+  "anms": 75,
+  "diferentes_da_base": 73,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "tristana",
+  "skin": 80,
+  "nome": "Immortalized Legend Tristana",
+  "raridade": "transcendent",
+  "anms": 77,
+  "diferentes_da_base": 75,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "tryndamere",
+  "skin": 4,
+  "nome": "Demonblade Tryndamere",
+  "raridade": "legendary",
+  "anms": 19,
+  "diferentes_da_base": 19,
+  "so_dela": 19,
+  "entra": true
+ },
+ {
+  "ch": "twistedfate",
+  "skin": 3,
+  "nome": "The Magnificent Twisted Fate",
+  "raridade": "legendary",
+  "anms": 28,
+  "diferentes_da_base": 20,
+  "so_dela": 19,
+  "entra": true
+ },
+ {
+  "ch": "udyr",
+  "skin": 3,
+  "nome": "Spirit Guard Udyr",
+  "raridade": "ultimate",
+  "anms": 96,
+  "diferentes_da_base": 94,
+  "so_dela": 94,
+  "entra": true
+ },
+ {
+  "ch": "varus",
+  "skin": 53,
+  "nome": "Empyrean Varus",
+  "raridade": "legendary",
+  "anms": 38,
+  "diferentes_da_base": 38,
+  "so_dela": 38,
+  "entra": true
+ },
+ {
+  "ch": "vayne",
+  "skin": 10,
+  "nome": "Soulstealer Vayne",
+  "raridade": "mythic",
+  "anms": 28,
+  "diferentes_da_base": 4,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "vayne",
+  "skin": 11,
+  "nome": "PROJECT: Vayne",
+  "raridade": "legendary",
+  "anms": 40,
+  "diferentes_da_base": 40,
+  "so_dela": 40,
+  "entra": true
+ },
+ {
+  "ch": "vayne",
+  "skin": 13,
+  "nome": "Prestige Firecracker Vayne",
+  "raridade": "mythic",
+  "anms": 28,
+  "diferentes_da_base": 28,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "vayne",
+  "skin": 25,
+  "nome": "Sentinel Vayne",
+  "raridade": "legendary",
+  "anms": 64,
+  "diferentes_da_base": 64,
+  "so_dela": 64,
+  "entra": true
+ },
+ {
+  "ch": "vayne",
+  "skin": 33,
+  "nome": "Prestige Firecracker Vayne (2022)",
+  "raridade": "mythic",
+  "anms": 28,
+  "diferentes_da_base": 28,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "vayne",
+  "skin": 64,
+  "nome": "Risen Legend Vayne",
+  "raridade": "mythic",
+  "anms": 28,
+  "diferentes_da_base": 28,
+  "so_dela": 4,
+  "entra": true
+ },
+ {
+  "ch": "vayne",
+  "skin": 67,
+  "nome": "Demoncursed Vayne",
+  "raridade": "legendary",
+  "anms": 64,
+  "diferentes_da_base": 64,
+  "so_dela": 64,
+  "entra": true
+ },
+ {
+  "ch": "veigar",
+  "skin": 8,
+  "nome": "Final Boss Veigar",
+  "raridade": "legendary",
+  "anms": 31,
+  "diferentes_da_base": 31,
+  "so_dela": 31,
+  "entra": true
+ },
+ {
+  "ch": "veigar",
+  "skin": 60,
+  "nome": "Fright Night Veigar",
+  "raridade": "legendary",
+  "anms": 35,
+  "diferentes_da_base": 35,
+  "so_dela": 35,
+  "entra": true
+ },
+ {
+  "ch": "veigar",
+  "skin": 67,
+  "nome": "Prestige Magma Chamber Veigar",
+  "raridade": "mythic",
+  "anms": 18,
+  "diferentes_da_base": 18,
+  "so_dela": 18,
+  "entra": true
+ },
+ {
+  "ch": "velkoz",
+  "skin": 29,
+  "nome": "Spaghetti alla Vel'Koz",
+  "raridade": "legendary",
+  "anms": 40,
+  "diferentes_da_base": 37,
+  "so_dela": 37,
+  "entra": true
+ },
+ {
+  "ch": "vi",
+  "skin": 48,
+  "nome": "Arcane Brawler Vi",
+  "raridade": "legendary",
+  "anms": 52,
+  "diferentes_da_base": 52,
+  "so_dela": 52,
+  "entra": true
+ },
+ {
+  "ch": "viego",
+  "skin": 30,
+  "nome": "Soul Fighter Viego",
+  "raridade": "legendary",
+  "anms": 87,
+  "diferentes_da_base": 86,
+  "so_dela": 86,
+  "entra": true
+ },
+ {
+  "ch": "viego",
+  "skin": 43,
+  "nome": "Revenant Reign Viego",
+  "raridade": "exalted",
+  "anms": 121,
+  "diferentes_da_base": 121,
+  "so_dela": 121,
+  "entra": true
+ },
+ {
+  "ch": "viktor",
+  "skin": 24,
+  "nome": "Arcane Savior Viktor",
+  "raridade": "legendary",
+  "anms": 76,
+  "diferentes_da_base": 75,
+  "so_dela": 75,
+  "entra": true
+ },
+ {
+  "ch": "vladimir",
+  "skin": 5,
+  "nome": "Blood Lord Vladimir",
+  "raridade": "legendary",
+  "anms": 27,
+  "diferentes_da_base": 27,
+  "so_dela": 27,
+  "entra": true
+ },
+ {
+  "ch": "volibear",
+  "skin": 9,
+  "nome": "Prestige Duality Dragon Volibear",
+  "raridade": "mythic",
+  "anms": 82,
+  "diferentes_da_base": 3,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "warwick",
+  "skin": 46,
+  "nome": "Prestige Winterblessed Warwick",
+  "raridade": "mythic",
+  "anms": 57,
+  "diferentes_da_base": 3,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "xayah",
+  "skin": 4,
+  "nome": "Star Guardian Xayah",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "xayah",
+  "skin": 26,
+  "nome": "Prestige Brave Phoenix Xayah",
+  "raridade": "mythic",
+  "anms": 59,
+  "diferentes_da_base": 8,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "xayah",
+  "skin": 38,
+  "nome": "Redeemed Star Guardian Xayah",
+  "raridade": "legendary",
+  "anms": 70,
+  "diferentes_da_base": 70,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "xayah",
+  "skin": 57,
+  "nome": "Battle Academia Xayah",
+  "raridade": "legendary",
+  "anms": 64,
+  "diferentes_da_base": 59,
+  "so_dela": 59,
+  "entra": true
+ },
+ {
+  "ch": "xerath",
+  "skin": 30,
+  "nome": "Crystalis Indomitus Xerath",
+  "raridade": "mythic",
+  "anms": 25,
+  "diferentes_da_base": 25,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "yasuo",
+  "skin": 9,
+  "nome": "Nightbringer Yasuo",
+  "raridade": "legendary",
+  "anms": 49,
+  "diferentes_da_base": 41,
+  "so_dela": 0,
+  "entra": true
+ },
+ {
+  "ch": "yasuo",
+  "skin": 35,
+  "nome": "Prestige True Damage Yasuo",
+  "raridade": "mythic",
+  "anms": 44,
+  "diferentes_da_base": 5,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "yasuo",
+  "skin": 54,
+  "nome": "Truth Dragon Yasuo",
+  "raridade": "legendary",
+  "anms": 60,
+  "diferentes_da_base": 58,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "yasuo",
+  "skin": 55,
+  "nome": "Dream Dragon Yasuo",
+  "raridade": "legendary",
+  "anms": 60,
+  "diferentes_da_base": 58,
+  "so_dela": 2,
+  "entra": true
+ },
+ {
+  "ch": "yasuo",
+  "skin": 57,
+  "nome": "Prestige Inkshadow Yasuo",
+  "raridade": "mythic",
+  "anms": 43,
+  "diferentes_da_base": 4,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "yasuo",
+  "skin": 87,
+  "nome": "Genesis Nightbringer Yasuo",
+  "raridade": "mythic",
+  "anms": 49,
+  "diferentes_da_base": 41,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "yone",
+  "skin": 19,
+  "nome": "Dawnbringer Yone",
+  "raridade": "legendary",
+  "anms": 80,
+  "diferentes_da_base": 80,
+  "so_dela": 80,
+  "entra": true
+ },
+ {
+  "ch": "yone",
+  "skin": 46,
+  "nome": "Prestige HEARTSTEEL Yone",
+  "raridade": "mythic",
+  "anms": 78,
+  "diferentes_da_base": 4,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "yone",
+  "skin": 55,
+  "nome": "High Noon Yone",
+  "raridade": "legendary",
+  "anms": 85,
+  "diferentes_da_base": 80,
+  "so_dela": 41,
+  "entra": true
+ },
+ {
+  "ch": "yone",
+  "skin": 58,
+  "nome": "Peacemaker High Noon Yone",
+  "raridade": "mythic",
+  "anms": 91,
+  "diferentes_da_base": 86,
+  "so_dela": 47,
+  "entra": true
+ },
+ {
+  "ch": "yuumi",
+  "skin": 50,
+  "nome": "Prestige Cyber Cat Yuumi",
+  "raridade": "mythic",
+  "anms": 72,
+  "diferentes_da_base": 1,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "zed",
+  "skin": 13,
+  "nome": "Galaxy Slayer Zed",
+  "raridade": "legendary",
+  "anms": 68,
+  "diferentes_da_base": 66,
+  "so_dela": 51,
+  "entra": true
+ },
+ {
+  "ch": "zed",
+  "skin": 30,
+  "nome": "Prestige PROJECT: Zed",
+  "raridade": "mythic",
+  "anms": 36,
+  "diferentes_da_base": 6,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "zed",
+  "skin": 31,
+  "nome": "Debonair Zed",
+  "raridade": "legendary",
+  "anms": 53,
+  "diferentes_da_base": 53,
+  "so_dela": 53,
+  "entra": true
+ },
+ {
+  "ch": "zed",
+  "skin": 68,
+  "nome": "Quantum Galaxy Slayer Zed",
+  "raridade": "mythic",
+  "anms": 68,
+  "diferentes_da_base": 67,
+  "so_dela": 53,
+  "entra": true
+ },
+ {
+  "ch": "zed",
+  "skin": 69,
+  "nome": "Prestige Spirit Blossom Zed",
+  "raridade": "mythic",
+  "anms": 37,
+  "diferentes_da_base": 1,
+  "so_dela": 1,
+  "entra": true
+ },
+ {
+  "ch": "zeri",
+  "skin": 29,
+  "nome": "Prestige Fright Night Zeri",
+  "raridade": "mythic",
+  "anms": 68,
+  "diferentes_da_base": 6,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "zeri",
+  "skin": 40,
+  "nome": "Winter Wonder Zeri",
+  "raridade": "legendary",
+  "anms": 67,
+  "diferentes_da_base": 66,
+  "so_dela": 66,
+  "entra": true
+ },
+ {
+  "ch": "ziggs",
+  "skin": 23,
+  "nome": "Hextech Ziggs",
+  "raridade": "mythic",
+  "anms": 23,
+  "diferentes_da_base": 23,
+  "so_dela": 3,
+  "entra": true
+ },
+ {
+  "ch": "zoe",
+  "skin": 19,
+  "nome": "Prestige Arcanist Zoe",
+  "raridade": "mythic",
+  "anms": 85,
+  "diferentes_da_base": 2,
+  "so_dela": 0,
+  "entra": false
+ },
+ {
+  "ch": "zoe",
+  "skin": 43,
+  "nome": "Prestige Eternal Aspect Zoe",
+  "raridade": "mythic",
+  "anms": 79,
+  "diferentes_da_base": 77,
+  "so_dela": 77,
+  "entra": true
+ },
+ {
+  "ch": "zyra",
+  "skin": 6,
+  "nome": "Prestige Coven Zyra",
+  "raridade": "mythic",
+  "anms": 27,
+  "diferentes_da_base": 26,
+  "so_dela": 0,
+  "entra": false
+ }
+]

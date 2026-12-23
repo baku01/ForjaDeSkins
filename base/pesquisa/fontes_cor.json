@@ -1,0 +1,340 @@
+[
+ {
+  "url": "https://drive.google.com/file/d/1eyNV-GxtpGLD2UuBU3BbkeNrQfSdok5C/view?usp=sharing",
+  "titulo": "The Complete Guide to Creating Visual Effects within League of Legends (VFX Style Guide, 37 p.)",
+  "autores": "Disciplina de VFX da Riot (Jin Yang e outros)",
+  "ano": 2017,
+  "tipo": "guia oficial (cópia ligada no fórum realtimevfx)",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Faixas de valor e saturação por disciplina (desenhadas), primário x secundário, escala de importância, cores análogas, paletas por tema, formas e tempos.",
+  "limite": "Cópia fora do site da Riot; as faixas não têm números escritos (nós as medimos no desenho); é sobre efeitos, não sobre textura de personagem."
+ },
+ {
+  "url": "https://f.rpghq.org/F9aMk130UkIq.pdf?n=League+of+Legends+Riot+Games+-+Spell+visual+effects+color+art+guide.pdf",
+  "titulo": "Segunda cópia do mesmo PDF",
+  "autores": "Riot (hospedagem de terceiro)",
+  "ano": 2017,
+  "tipo": "cópia",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Mesmo tamanho (12 508 180 bytes) e mesmo texto extraído que a cópia do Drive.",
+  "limite": "Não é fonte independente."
+ },
+ {
+  "url": "https://web.archive.org/web/2019id_/https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/",
+  "titulo": "/dev: League's VFX Style Guide",
+  "autores": "Riot Games",
+  "ano": 2017,
+  "tipo": "dev blog oficial (Internet Archive)",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Apresenta o guia e as cinco áreas: gameplay, valor, cor, forma, tempo.",
+  "limite": "Só introdução."
+ },
+ {
+  "url": "https://nexus.leagueoflegends.com/wp-content/uploads/2017/10/VFX_Styleguide_final_public_hidpjqwx7lqyx0pjj3ss.pdf",
+  "titulo": "PDF original no Nexus",
+  "autores": "Riot Games",
+  "ano": 2017,
+  "tipo": "guia oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": false,
+  "diz": "Endereço original.",
+  "limite": "Hoje redireciona para a página inicial."
+ },
+ {
+  "url": "https://www.vfxapprentice.com/blog/10-league-of-legends-vfx-design-tips",
+  "titulo": "10 Design Tips from the League VFX Style Guide",
+  "autores": "VFX Apprentice (Jason Keyser)",
+  "ano": "?",
+  "tipo": "artigo",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Comentário do guia; acrescenta regra de proporção dominante x secundária em complementares.",
+  "limite": "Interpretação de terceiro, às vezes além do texto original."
+ },
+ {
+  "url": "https://gdad.wiki/wiki/sources/source-lol-vfx-style-guide",
+  "titulo": "League of Legends VFX Style Guide (ficha)",
+  "autores": "gdad.wiki (Ulster University)",
+  "ano": "?",
+  "tipo": "resumo acadêmico",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Resume seções e citações do guia.",
+  "limite": "Secundária."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/",
+  "titulo": "Clarity in League",
+  "autores": "Riot Games",
+  "ano": 2021,
+  "tipo": "dev blog oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Hierarquia, pouco ruído, silhueta primária intocável, skin ao menos tão clara quanto a base, conferir em todos os mapas.",
+  "limite": "Sem faixas."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-gb/news/dev/ask-riot-let-s-talk-clarity/",
+  "titulo": "Ask Riot: Let's Talk Clarity",
+  "autores": "Riot Games",
+  "ano": 2021,
+  "tipo": "perguntas e respostas oficiais",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Chromas passam pela mesma régua; teste 'que campeão é este?'; harmonias complementar, análoga, triádica, terciária.",
+  "limite": "Qualitativo."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-gb/news/dev/dev-behind-the-scenes-of-vfx-updates/",
+  "titulo": "/dev: Behind the scenes of VFX updates",
+  "autores": "Riot Games",
+  "ano": "?",
+  "tipo": "dev blog oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Ordem das metas: hitbox exata, depois legibilidade, menos ruído de textura fina, força visual nem demais nem de menos.",
+  "limite": "Qualitativo."
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=PfpE5dNTWeI",
+  "titulo": "So You Wanna Make Games?? Ep. 3: Character Art",
+  "autores": "Riot Games",
+  "ano": 2018,
+  "tipo": "vídeo (legenda)",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Simplificar a poucos elementos icônicos; proxy para proporção e silhueta; mais detalhe e contraste nos pontos de foco, vistos no jogo.",
+  "limite": "Sem números de valor."
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=3QKK2o5rWSQ",
+  "titulo": "So You Wanna Make Games?? Ep. 7: Game VFX",
+  "autores": "Riot Games",
+  "ano": 2018,
+  "tipo": "vídeo (legenda)",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Leituras primária, secundária e terciária; cor de efeito análoga à do modelo; não encher de cor.",
+  "limite": "Introdutório."
+ },
+ {
+  "url": "https://www.riotgames.com/en/artedu/visual-effects",
+  "titulo": "Visual Effects (curso)",
+  "autores": "Riot Games",
+  "ano": "?",
+  "tipo": "página oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Contenção para manter a clareza.",
+  "limite": "Só resumo."
+ },
+ {
+  "url": "https://www.riotgames.com/en/artedu/character-art",
+  "titulo": "Character Art (curso)",
+  "autores": "Riot Games",
+  "ano": "?",
+  "tipo": "página oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Artista de personagem: proporção, semelhança e legibilidade; indica referências.",
+  "limite": "Só resumo."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-us/news/dev/dev-the-latest-on-fiddlesticks-vgu/",
+  "titulo": "Fiddlesticks VGU",
+  "autores": "Riot Games",
+  "ano": 2020,
+  "tipo": "dev blog oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Paleta vermelho e preto para marcar origem demoníaca, repetida nos efeitos; formas orgânicas, finas e afiadas.",
+  "limite": "Caso único."
+ },
+ {
+  "url": "https://www.surrenderat20.net/2013/09/red-post-collection-skin-particles.html",
+  "titulo": "Red Post: Skin particles & Clarity",
+  "autores": "Riot (Wilwariniel), transcrito por S@20",
+  "ano": 2013,
+  "tipo": "fala oficial transcrita",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Mudar a cor de um efeito só se continuar reconhecível em todos os mapas e não se confundir com outros.",
+  "limite": "Antiga."
+ },
+ {
+  "url": "https://polycount.com/discussion/154792/riot-style-texturing",
+  "titulo": "Riot style texturing (fórum)",
+  "autores": "usuários do Polycount",
+  "ano": "~2015",
+  "tipo": "fórum",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Relatos: pintura final à mão, sobre AO e gradientes assados do sculpt.",
+  "limite": "Relato, não Riot."
+ },
+ {
+  "url": "https://polycount.com/discussion/comment/2608658",
+  "titulo": "Comentário em tópico do concurso da Riot",
+  "autores": "usuário do Polycount",
+  "ano": "~2017",
+  "tipo": "fórum",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Modelos da Riot têm AO e gradiente de cima para baixo.",
+  "limite": "Opinião."
+ },
+ {
+  "url": "https://cdn.akamai.steamstatic.com/apps/valve/2008/GDC2008_StylizationWithAPurpose_TF2.pdf",
+  "titulo": "Stylization with a Purpose (TF2)",
+  "autores": "Jason Mitchell e outros (Valve)",
+  "ano": 2008,
+  "tipo": "slides GDC",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Maior contraste no peito; gradiente de pés escuros a peito claro; sombra puxa para frio e não para preto; saturação sobe no terminador.",
+  "limite": "Outro jogo, câmera em primeira pessoa."
+ },
+ {
+  "url": "https://cdn.akamai.steamstatic.com/apps/valve/2007/NPAR07_IllustrativeRenderingInTeamFortress2.pdf",
+  "titulo": "Illustrative Rendering in Team Fortress 2",
+  "autores": "Mitchell, Francke, Eng (Valve)",
+  "ano": 2007,
+  "tipo": "artigo com revisão",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Legibilidade por silhueta, gradiente e luz de contorno; convenções de ilustração comercial.",
+  "limite": "Idem."
+ },
+ {
+  "url": "https://www.gamedeveloper.com/design/take-a-gander-at-how-valve-designs-the-look-and-feel-of-i-dota-2-i-heroes",
+  "titulo": "Valve's Dota 2 hero design",
+  "autores": "Alissa McAloon",
+  "ano": 2017,
+  "tipo": "notícia",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Lista os temas do guia de Dota 2: silhueta, gradiente e padrão de valor, saturação, áreas de descanso.",
+  "limite": "Só índice; não dá valores."
+ },
+ {
+  "url": "https://help.steampowered.com/en/faqs/view/0688-7692-4D5A-1935",
+  "titulo": "Dota 2 Workshop: Character Art Guide",
+  "autores": "Valve",
+  "ano": "?",
+  "tipo": "guia oficial",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": false,
+  "diz": "Conteúdo visto só em trechos da busca.",
+  "limite": "A página é montada por script; não lida."
+ },
+ {
+  "url": "https://bottosson.github.io/posts/oklab/",
+  "titulo": "A perceptual color space for image processing (Oklab)",
+  "autores": "Björn Ottosson",
+  "ano": 2020,
+  "tipo": "artigo técnico do autor",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Fórmulas sRGB → Oklab; L, a, b; base do OKLCH.",
+  "limite": "Uniformidade aproximada."
+ },
+ {
+  "url": "https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/ciede2000noteCRNA.pdf",
+  "titulo": "The CIEDE2000 Color-Difference Formula: Implementation Notes",
+  "autores": "Sharma, Wu, Dalal",
+  "ano": 2004,
+  "tipo": "artigo com revisão",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Armadilhas de implementação e dados de teste; pequenas descontinuidades da fórmula.",
+  "limite": "Método, não arte."
+ },
+ {
+  "url": "https://www.w3.org/TR/css-color-4/",
+  "titulo": "CSS Color Module Level 4",
+  "autores": "W3C",
+  "ano": null,
+  "tipo": "especificação",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Define Oklab e OKLCH e conversões de referência.",
+  "limite": "Método."
+ },
+ {
+  "url": "https://www.w3.org/TR/WCAG21/",
+  "titulo": "WCAG 2.1",
+  "autores": "W3C",
+  "ano": 2018,
+  "tipo": "especificação",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Contraste (L1+0,05)/(L2+0,05); 3:1 para objetos gráficos adjacentes.",
+  "limite": "Feito para interface e texto, não para jogo."
+ },
+ {
+  "url": "https://www.beyondextent.com/deep-dives/deepdive-texeldensity",
+  "titulo": "Deep dive: texel density",
+  "autores": "Beyond Extent",
+  "ano": "?",
+  "tipo": "artigo",
+  "frentes": [
+   "cor"
+  ],
+  "aberto": true,
+  "diz": "Densidade de texel = resolução ÷ tamanho; manter consistente; depende da distância de câmera.",
+  "limite": "Genérico; nenhum número da Riot."
+ }
+]

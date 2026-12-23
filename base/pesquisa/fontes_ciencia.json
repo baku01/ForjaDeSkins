@@ -1,0 +1,1073 @@
+[
+ {
+  "url": "https://eecs.vuse.vanderbilt.edu/People/bobbyb/pubs/sca2004wb.pdf",
+  "titulo": "Computing the Duration of Motion Transitions: An Empirical Approach",
+  "autores": "Jing Wang; Bobby Bodenheimer",
+  "ano": 2004,
+  "tipo": "artigo (SCA)",
+  "frentes": [
+   "ciencia",
+   "transicao",
+   "percepcao"
+  ],
+  "aberto": true,
+  "diz": "Duração ótima de blend linear calculada por movimento (de 5 a 35 quadros a 30 fps nos testados); usuários preferiram a ótima à fixa de 0,33 s (p. ex. 65,7 % no método de velocidade); só distinguem durações que diferem em ~8 quadros (0,27 s).",
+  "limite": "Mocap realista, personagem visto de perto, blend LERP/SLERP em motor de pesquisa; não mede latência de resposta a comando nem personagem estilizado visto de cima."
+ },
+ {
+  "url": "https://eecs.vuse.vanderbilt.edu/People/bobbyb/pubs/sigposter2005.pdf",
+  "titulo": "The Just Noticeable Difference of Transition Durations",
+  "autores": "Jing Wang; Bobby Bodenheimer",
+  "ano": 2005,
+  "tipo": "pôster (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "transicao",
+   "percepcao"
+  ],
+  "aberto": true,
+  "diz": "Em tarefa 2AFC (staircase, 71 % de acerto, 12 adultos), transições start-end que diferem em +2 ou -3 quadros são distinguíveis.",
+  "limite": "Poucos movimentos e sujeitos; limiar de discriminação lado a lado é mais sensível que o de jogo. Difere do valor de ~8 quadros do artigo de 2004 (outro protocolo)."
+ },
+ {
+  "url": "https://www.csd.cmu.edu/sites/default/files/phd-thesis/CMU-CS-06-161.pdf",
+  "titulo": "Evaluating Data Driven Character Animation (tese; cap. 4 refaz Reitsma & Pollard 2003)",
+  "autores": "Paul S. A. Reitsma",
+  "ano": 2006,
+  "tipo": "tese de doutorado",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "fisica"
+  ],
+  "aberto": true,
+  "diz": "Sensibilidade (d') a erros em salto: acelerar é mais visível que frear; erro horizontal mais que vertical; gravidade reduzida mais que aumentada. Limiares exemplo para d'<=0,25 em janelas de 0,1 s: horizontal [-0,13; +0,10] m/s, vertical [-0,32; +0,22] m/s, gravidade [-12,7; -9,0] m/s².",
+  "limite": "Só movimento balístico (saltos) com raiz em translação; os limiares são um exemplo para uma taxa de falso alarme escolhida; não vale direto para pose, corrida no lugar ou exagero intencional."
+ },
+ {
+  "url": "https://ri.cmu.edu/?p=8709",
+  "titulo": "Perceptual metrics for character animation: sensitivity to errors in ballistic motion",
+  "autores": "Paul Reitsma; Nancy Pollard",
+  "ano": 2003,
+  "tipo": "artigo (ACM TOG; página oficial com resumo)",
+  "frentes": [
+   "ciencia",
+   "percepcao"
+  ],
+  "aberto": true,
+  "diz": "Observadores detectam erros injetados em saltos; base para métrica perceptiva de erro balístico.",
+  "limite": "Lida a página com resumo, não o PDF do artigo; os números vêm da tese (entrada própria)."
+ },
+ {
+  "url": "https://www.csd.cmu.edu/sites/default/files/phd-thesis/CMU-CS-06-175.pdf",
+  "titulo": "Statistical Analysis of Natural Human Motion for Animation (inclui Ren et al. 2005)",
+  "autores": "Liu Ren",
+  "ano": 2006,
+  "tipo": "tese de doutorado",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "metrica"
+  ],
+  "aberto": true,
+  "diz": "Classificador de naturalidade por modelos estatísticos em junta, membro e corpo (posições, velocidades, acelerações). Área ROC: humanos 0,97; ensemble de HMM 0,91; ensemble de SLDS 0,90; MoG único 0,78. O ensemble por parte pega defeito de uma junta só.",
+  "limite": "\"Natural\" = parecido com o banco de mocap; exagero estilizado seria reprovado. Precisa de banco grande (aqui: os clipes da Riot fariam esse papel, hipótese não testada)."
+ },
+ {
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4674971",
+  "titulo": "On the analysis of movement smoothness",
+  "autores": "S. Balasubramanian; A. Melendez-Calderon; A. Roby-Brami; E. Burdet",
+  "ano": 2015,
+  "tipo": "artigo (J NeuroEng Rehabil)",
+  "frentes": [
+   "ciencia",
+   "matematica",
+   "suavidade"
+  ],
+  "aberto": true,
+  "diz": "Define SPARC e LDLJ; recomenda SPARC sobre LDLJ porque o jerk é muito sensível a ruído; para movimento rítmico propõe segmentar em ciclos.",
+  "limite": "Validado para reabilitação (alcance, círculo), não para percepção de animação; suavidade maior não significa animação melhor (golpes e apoios devem ter pico)."
+ },
+ {
+  "url": "https://www.frontiersin.org/journals/bioengineering-and-biotechnology/articles/10.3389/fbioe.2020.558771/pdf",
+  "titulo": "On the Analysis of Movement Smoothness From Inertial Measurement Units",
+  "autores": "A. Melendez-Calderon; C. Shirota; S. Balasubramanian",
+  "ano": 2021,
+  "tipo": "artigo (Frontiers)",
+  "frentes": [
+   "ciencia",
+   "matematica",
+   "suavidade"
+  ],
+  "aberto": true,
+  "diz": "SPARC e LDLJ-V só são válidos sobre velocidade; SPARC aplica-se direto a velocidade angular (rho 0,96 contra mocap; LDLJ-V 0,99 no caso rotacional).",
+  "limite": "Trata de IMU; num .anm não há ruído de sensor, mas há quantização das chaves."
+ },
+ {
+  "url": "https://arxiv.org/pdf/2407.02272",
+  "titulo": "Aligning Human Motion Generation with Human Perceptions (MotionCritic)",
+  "autores": "Haoru Wang; Wentao Zhu; Luyi Miao; Yishu Xu; Feng Gao; Qi Tian; Yizhou Wang",
+  "ano": 2025,
+  "tipo": "artigo (ICLR)",
+  "frentes": [
+   "ciencia",
+   "metrica",
+   "percepcao"
+  ],
+  "aberto": true,
+  "diz": "52 590 pares julgados por humanos. Acerto em escolher o melhor do par: jerk 65,5 %, contato com o chão 71,8 %, penetração 53,6 %, MotionCritic ~85 %. Os autores apontam que FID correlaciona mal com estudos de usuário.",
+  "limite": "Movimento SMPL gerado por texto, visto de perto; não cobre estilização nem câmera isométrica."
+ },
+ {
+  "url": "https://arxiv.org/pdf/2505.23301",
+  "titulo": "Quality assessment of 3D human animation: Subjective and objective evaluation",
+  "autores": "Rim Rekik; Stefanie Wuhrer; Ludovic Hoyet; Katja Zibrek; Anne-Hélène Olivier",
+  "ano": 2025,
+  "tipo": "preprint/artigo (TVCG)",
+  "frentes": [
+   "ciencia",
+   "metrica",
+   "percepcao"
+  ],
+  "aberto": true,
+  "diz": "Spearman de cada métrica com a nota humana: MPJPE 0,44; translação global 0,39; suavidade (LDLJ) 0,27; velocidade 0,26; Hausdorff 0,18; Chamfer 0,16; contato de pé 0,14. Regressão linear das sete: PLCC 0,96 e SROCC 0,92.",
+  "limite": "O teste da regressão usa só 10 vídeos (base de 250 pares): a correlação alta é frágil. Distorções artificiais sobre avatares densos."
+ },
+ {
+  "url": "https://arxiv.org/pdf/1809.03036",
+  "titulo": "A Neural Temporal Model for Human Motion Prediction (NPSS)",
+  "autores": "Anand Gopalakrishnan; Ankur Mali; Dan Kifer; C. Lee Giles; Alexander G. Ororbia",
+  "ano": 2019,
+  "tipo": "artigo (arXiv)",
+  "frentes": [
+   "ciencia",
+   "metrica",
+   "matematica"
+  ],
+  "aberto": true,
+  "diz": "NPSS compara espectros de potência dos ângulos; concordou com a maioria humana em 65/80 (81,25 %) contra 39/80 (48,75 %) do MSE.",
+  "limite": "Estudo pequeno, predição de longo prazo de mocap; mede semelhança a uma referência, não qualidade."
+ },
+ {
+  "url": "https://arxiv.org/pdf/2207.01696",
+  "titulo": "TM2T: Stochastic and Tokenized Modeling for the Reciprocal Generation of 3D Human Motions and Texts",
+  "autores": "Chuan Guo; Xinxin Zuo; Sen Wang; Li Cheng",
+  "ano": 2022,
+  "tipo": "artigo (ECCV)",
+  "frentes": [
+   "ciencia",
+   "metrica"
+  ],
+  "aberto": true,
+  "diz": "Uso típico de FID, diversidade e multimodalidade como métricas de conjunto em geração de movimento.",
+  "limite": "Não valida essas métricas contra humanos; FID é de distribuição e não julga um clipe."
+ },
+ {
+  "url": "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+  "titulo": "Principles of Traditional Animation Applied to 3D Computer Animation",
+  "autores": "John Lasseter",
+  "ano": 1987,
+  "tipo": "artigo (SIGGRAPH), DOI 10.1145/37402.37407",
+  "frentes": [
+   "ciencia",
+   "principios",
+   "animacao"
+  ],
+  "aberto": true,
+  "diz": "Lista e explica os princípios; squash & stretch conserva volume (escalar em Z pede reduzir X e Y); stretch ajuda quando as posições de quadros vizinhos não se sobrepõem; antecipação, follow through e overlapping ligados a massa e material.",
+  "limite": "Ofício, sem experimento perceptivo nem limiares. Não traz \"solid drawing\"."
+ },
+ {
+  "url": "https://theorangeduck.com/page/spring-roll-call",
+  "titulo": "Spring-It-On: The Game Developer's Spring-Roll-Call",
+  "autores": "Daniel Holden",
+  "ano": 2021,
+  "tipo": "página técnica com código",
+  "frentes": [
+   "ciencia",
+   "molas",
+   "matematica",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Amortecedor exato x = lerp(x,g,1-2^(-dt/halflife)); mola crítica parametrizada por meia-vida (damping = 4 ln2 / halflife); regimes sub/crítico/super; extrapolação e inertialization por mola.",
+  "limite": "Texto de engenharia, sem avaliação perceptiva."
+ },
+ {
+  "url": "https://theorangeduck.com/page/dead-blending",
+  "titulo": "Dead Blending",
+  "autores": "Daniel Holden",
+  "ano": 2023,
+  "tipo": "página técnica com código",
+  "frentes": [
+   "ciencia",
+   "transicao",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Inertialization por extrapolação: em vez de guardar o deslocamento, extrapola a origem com a velocidade e faz crossfade para o destino.",
+  "limite": "Sem estudo de usuários; o autor admite que o resultado não é perfeito."
+ },
+ {
+  "url": "https://graphics.cs.wisc.edu/Papers/2003/KG03/regCurves.pdf",
+  "titulo": "Flexible Automatic Motion Blending with Registration Curves",
+  "autores": "Lucas Kovar; Michael Gleicher",
+  "ano": 2003,
+  "tipo": "artigo (SCA)",
+  "frentes": [
+   "ciencia",
+   "blend",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Registration curves alinham tempo, referencial no chão e restrições antes de misturar; melhoram o blend automático.",
+  "limite": "Comparação visual, sem limiares perceptivos."
+ },
+ {
+  "url": "https://graphics.cs.wisc.edu/Papers/2002/KGP02/mograph.pdf",
+  "titulo": "Motion Graphs",
+  "autores": "Lucas Kovar; Michael Gleicher; Frédéric Pighin",
+  "ano": 2002,
+  "tipo": "artigo (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "transicao",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Distância entre quadros por nuvem de pontos em janela, após alinhar por rotação/translação no chão; limiar escolhe onde pode haver transição.",
+  "limite": "Limiar é ajustado à mão; não é modelo de percepção."
+ },
+ {
+  "url": "https://www.cs.cmu.edu/afs/cs/academic/class/15462-s13/www/lec_slides/Jakobsen.pdf",
+  "titulo": "Advanced Character Physics",
+  "autores": "Thomas Jakobsen",
+  "ano": 2001,
+  "tipo": "artigo (GDC)",
+  "frentes": [
+   "ciencia",
+   "verlet",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Integração de Verlet x' = 2x - x* + a dt² e restrições de distância por relaxação para corda e pano em tempo real.",
+  "limite": "Sem avaliação perceptiva; resultado depende de dt e de iterações."
+ },
+ {
+  "url": "https://matthias-research.github.io/pages/publications/posBasedDyn.pdf",
+  "titulo": "Position Based Dynamics",
+  "autores": "Matthias Müller; Bruno Heidelberger; Marcus Hennix; John Ratcliff",
+  "ano": 2007,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "cloth",
+   "softbody",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Projeção de restrições sobre posições, rigidez k em [0,1], estável.",
+  "limite": "Rigidez depende do número de iterações; não mede realismo percebido."
+ },
+ {
+  "url": "https://mrl.cs.nyu.edu/~perlin/paper445.pdf",
+  "titulo": "Improving Noise",
+  "autores": "Ken Perlin",
+  "ano": 2002,
+  "tipo": "artigo (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "matematica",
+   "blend"
+  ],
+  "aberto": true,
+  "diz": "O cúbico 3t²-2t³ tem segunda derivada não nula nas pontas; o quíntico 6t⁵-15t⁴+10t³ zera primeira e segunda.",
+  "limite": "É sobre ruído procedural; a aplicação a peso de blend é inferência."
+ },
+ {
+  "url": "https://spectrum.ieee.org/the-uncanny-valley",
+  "titulo": "The Uncanny Valley (tradução do ensaio de 1970)",
+  "autores": "Masahiro Mori (trad. MacDorman e Kageki)",
+  "ano": 2012,
+  "tipo": "ensaio",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "uncanny"
+  ],
+  "aberto": true,
+  "diz": "Hipótese: o movimento amplifica picos e vales da afinidade em função da semelhança humana.",
+  "limite": "É hipótese sem dados; campeão estilizado está longe do vale."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/",
+  "titulo": "Clarity in League",
+  "autores": "Riot Games",
+  "ano": 2021,
+  "tipo": "artigo oficial de desenvolvedor",
+  "frentes": [
+   "ciencia",
+   "lol",
+   "silhueta",
+   "direcao_de_arte"
+  ],
+  "aberto": true,
+  "diz": "Silhueta é o principal para reconhecer campeão; em alguns ela é carregada pela animação (Lee Sin); mudar animação mexe na legibilidade.",
+  "limite": "Sem números nem limiares."
+ },
+ {
+  "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine",
+  "titulo": "Pose Warping in Unreal Engine",
+  "autores": "Epic Games",
+  "ano": null,
+  "tipo": "documentação",
+  "frentes": [
+   "ciencia",
+   "warping",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Orientation warping gira pernas IK para a direção da locomoção; stride warping ajusta o espaçamento dos pés à velocidade da cápsula.",
+  "limite": "Documenta Unreal; o motor do LoL não é este."
+ },
+ {
+  "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/using-layered-animations-in-unreal-engine",
+  "titulo": "Using Layered Animations",
+  "autores": "Epic Games",
+  "ano": null,
+  "tipo": "documentação",
+  "frentes": [
+   "ciencia",
+   "blendmask",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Layered blend per bone: a partir de um osso (ex.: spine_01) mistura outra animação na parte de cima.",
+  "limite": "Unreal, não LoL."
+ },
+ {
+  "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-sync-groups-in-unreal-engine",
+  "titulo": "Sync Groups",
+  "autores": "Epic Games",
+  "ano": null,
+  "tipo": "documentação",
+  "frentes": [
+   "ciencia",
+   "phasesync",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Líder dita a duração; seguidores ajustam o comprimento durante o blend.",
+  "limite": "Unreal, não LoL."
+ },
+ {
+  "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/state-machines-in-unreal-engine",
+  "titulo": "State Machines",
+  "autores": "Epic Games",
+  "ano": null,
+  "tipo": "documentação",
+  "frentes": [
+   "ciencia",
+   "statemachine",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Estados com regras de transição e conduits.",
+  "limite": "Descreve ferramenta; nada sobre qualidade."
+ },
+ {
+  "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprint-animdynamics-in-unreal-engine",
+  "titulo": "AnimDynamics",
+  "autores": "Epic Games",
+  "ano": null,
+  "tipo": "documentação",
+  "frentes": [
+   "ciencia",
+   "dynamicbones",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Física leve de caixas com restrições lineares, angulares e planares, com molas, para movimento secundário.",
+  "limite": "Unreal; não mede percepção."
+ },
+ {
+  "url": "https://theorangeduck.com/media/uploads/other_stuff/phasefunction.pdf",
+  "titulo": "Phase-Functioned Neural Networks for Character Control",
+  "autores": "Daniel Holden; Taku Komura; Jun Saito",
+  "ano": 2017,
+  "tipo": "artigo (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "fase",
+   "marcha"
+  ],
+  "aberto": true,
+  "diz": "Fase da passada rotulada pelos contatos (velocidade de calcanhar e dedo abaixo de um limiar), 0 a 2π, comanda os pesos da rede.",
+  "limite": "Não valida o limiar contra percepção."
+ },
+ {
+  "url": "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+  "titulo": "Learned Motion Matching",
+  "autores": "Daniel Holden; Oussama Kanoun; Maksym Perepichka; Tiberiu Popa",
+  "ano": 2020,
+  "tipo": "artigo (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "motionmatching",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Motion matching busca no banco o quadro que melhor casa um vetor de características (posições e velocidades dos pés, velocidade do quadril, trajetória futura).",
+  "limite": "Exige banco e tempo de execução próprios; não existe num .anm isolado."
+ },
+ {
+  "url": "https://www.gdcvault.com/play/1025331/Inertialization-High-Performance-Animation-Transitions",
+  "titulo": "Inertialization: High-Performance Animation Transitions in Gears of War",
+  "autores": "David Bollo",
+  "ano": 2018,
+  "tipo": "palestra GDC (só a página com o resumo)",
+  "frentes": [
+   "ciencia",
+   "inertialization",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "Substitui o crossfade de duas animações por um deslocamento que decai sobre o destino, mais barato (Gears of War 4).",
+  "limite": "Li só o resumo da página; a polinomial quíntica dos slides NÃO foi verificada."
+ },
+ {
+  "url": "https://skinning.org/direct-methods.pdf",
+  "titulo": "Skinning: Real-time Shape Deformation. Part I: Direct Skinning Methods",
+  "autores": "Ladislav Kavan",
+  "ano": 2014,
+  "tipo": "curso (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "volume",
+   "skinning",
+   "tecnica"
+  ],
+  "aberto": true,
+  "diz": "LBS produz o artefato \"candy wrapper\" em torções grandes; descreve alternativas.",
+  "limite": "Não mede quanto disso o jogador percebe."
+ },
+ {
+  "url": "https://www.frontiersin.org/articles/10.3389/fnhum.2015.00312/full",
+  "titulo": "Differences in gaze anticipation for locomotion with and without vision",
+  "autores": "Colas N. Authié; Pauline M. Hilt; Steve N'Guyen; Alain Berthoz; Daniel Bennequin",
+  "ano": 2015,
+  "tipo": "artigo (Frontiers)",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "olhar"
+  ],
+  "aberto": true,
+  "diz": "Olhar antecipa a cabeça, que antecipa tronco, pés e trajetória; a antecipação persiste no escuro, com diferenças.",
+  "limite": "Adultos andando em trajetórias desenhadas; li introdução e métodos por trechos."
+ },
+ {
+  "url": "https://web.math.princeton.edu/~sswang/CB-pediatric/grasso_berthoz98_locomotor-children.pdf",
+  "titulo": "Development of anticipatory orienting strategies during locomotor tasks in children",
+  "autores": "R. Grasso; C. Assaiante; P. Prévost; A. Berthoz",
+  "ano": 1998,
+  "tipo": "artigo (Neurosci Biobehav Rev)",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "olhar"
+  ],
+  "aberto": true,
+  "diz": "Antecipação da cabeça já aparece em crianças; revisa o papel de referência estável da cabeça.",
+  "limite": "Amostra pequena de crianças; não usar os valores como adulto."
+ },
+ {
+  "url": "https://pressbooks.calstate.edu/humanneuromechanics/?p=48",
+  "titulo": "Introduction to Human Gait",
+  "autores": "capítulo em Pressbooks (CSU); cita Whittle 2008",
+  "ano": null,
+  "tipo": "livro didático aberto",
+  "frentes": [
+   "ciencia",
+   "marcha"
+  ],
+  "aberto": true,
+  "diz": "Caminhada: ~60 % do ciclo em apoio, ~40 % em balanço; corrida difere nessa proporção.",
+  "limite": "Didático; não dá o duty factor da corrida."
+ },
+ {
+  "url": "https://www.red3d.com/cwr/steer/",
+  "titulo": "Steering Behaviors For Autonomous Characters (página índice)",
+  "autores": "Craig Reynolds",
+  "ano": 1999,
+  "tipo": "página do autor",
+  "frentes": [
+   "ciencia",
+   "steering"
+  ],
+  "aberto": true,
+  "diz": "Cataloga comportamentos de direção (seek, arrival, path following).",
+  "limite": "Li só o índice; é sobre trajetória, não corpo."
+ },
+ {
+  "url": "https://doi.org/10.1097/00001756-199604260-00015",
+  "titulo": "The predictive brain: anticipatory control of head direction for the steering of locomotion",
+  "autores": "Grasso; Glasauer; Takei; Berthoz",
+  "ano": 1996,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "olhar",
+   "latencia"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Cabeça antecipa a mudança de direção em ~200 ms (depende da curvatura), no claro e vendado.",
+  "limite": "5 sujeitos, trajetória circular em velocidade constante."
+ },
+ {
+  "url": "https://doi.org/10.1016/s0304-3940(98)00625-9",
+  "titulo": "Eye-head coordination for the steering of locomotion in humans: an anticipatory synergy",
+  "autores": "Grasso; Prévost; Ivanenko; Berthoz",
+  "ano": 1998,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "olhar",
+   "latencia"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Cabeça e olhos desviam para a trajetória futura ~1 s antes numa esquina de 90°, inclusive no escuro.",
+  "limite": "6 sujeitos, caminhada; não é virada reativa a clique."
+ },
+ {
+  "url": "https://doi.org/10.1007/s002210000533",
+  "titulo": "Interaction of the body, head, and eyes during walking and turning",
+  "autores": "Imai; Moore; Raphan; Cohen",
+  "ano": 2001,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "cabeca",
+   "marcha"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Na curva a guinada da cabeça antecipa a trajetória em até 25°; o tronco não antecipa; a cabeça rola até 8° contra ~21° de inclinação do vetor gravito-inercial; andando reto a cabeça fica apontada para a frente.",
+  "limite": "5 sujeitos, andando."
+ },
+ {
+  "url": "https://doi.org/10.1007/s002210050932",
+  "titulo": "Online steering: coordination and control of body center of mass, head and body reorientation",
+  "autores": "Patla; Adkin; Ballard",
+  "ano": 1999,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "com"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Ordem na passada de transição: controle do centro de massa (pé e rolamento do tronco), depois cabeça, depois o resto.",
+  "limite": "Caminhada com aviso visual."
+ },
+ {
+  "url": "https://doi.org/10.1007/s002210100811",
+  "titulo": "Effects of head immobilization on the coordination and control of head and body reorientation and translation during steering",
+  "autores": "Hollands; Sorensen; Patla",
+  "ano": 2001,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "cabeca"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Cabeça começa a girar antes do corpo em viradas de 30° e 60°; prender a cabeça muda o tempo e a amplitude do tronco.",
+  "limite": "Caminhada."
+ },
+ {
+  "url": "https://doi.org/10.1007/s00221-008-1525-3",
+  "titulo": "Walking along curved paths of different angles: the relationship between head and trunk turning",
+  "autores": "Sreenivasa; Frissen; Souman; Ernst",
+  "ano": 2008,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "cabeca"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Cabeça começa a virar a distância constante (~1,1 m) do obstáculo até 135°; diferença cabeça-tronco cresce com o ângulo e o pico vem mais tarde.",
+  "limite": "Caminhada com obstáculo conhecido."
+ },
+ {
+  "url": "https://doi.org/10.1007/s00221-006-0393-y",
+  "titulo": "Head control strategies during whole-body turns",
+  "autores": "Solomon; Kumar; Jenkins; Jewell",
+  "ano": 2006,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "cabeca"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). No pico, a cabeça no espaço gira ~54°/s mais rápido que a pelve (alvo visível; ~25°/s sem); sequência: cabeça adianta, giram em bloco, cabeça estabiliza antes da pelve.",
+  "limite": "Virada parada em passos, 20 sujeitos."
+ },
+ {
+  "url": "https://doi.org/10.1016/j.neulet.2005.03.046",
+  "titulo": "Head motion in humans alternating between straight and curved walking path",
+  "autores": "Hicheur; Vieilledent; Berthoz",
+  "ano": 2005,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "virada",
+   "cabeca"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Antecipação da cabeça é modulada continuamente pela geometria do caminho e pela troca de apoio.",
+  "limite": "Sem números no resumo lido."
+ },
+ {
+  "url": "https://doi.org/10.1152/jn.1997.77.5.2328",
+  "titulo": "Eye-head coordination during head-unrestrained gaze shifts in rhesus monkeys",
+  "autores": "Freedman; Sparks",
+  "ano": 1997,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "olhar",
+   "cabeca"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Abaixo de 20° (olhos centrados) a cabeça não contribui; de 25 a 90° a contribuição da cabeça cresce linearmente e o olho satura perto de 35°; olhos começando contralaterais aumentam a latência da cabeça.",
+  "limite": "Macacos, sentados."
+ },
+ {
+  "url": "https://doi.org/10.1152/jn.00822.2006",
+  "titulo": "Eye, head, and body coordination during large gaze shifts in rhesus monkeys",
+  "autores": "McCluskey; Cullen",
+  "ano": 2007,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "olhar",
+   "sequencia"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Início sequencial olho, cabeça, corpo; corpo contribui em desvios >=40°; olho satura ~35° e cabeça no tronco ~60°.",
+  "limite": "Macacos sentados."
+ },
+ {
+  "url": "https://doi.org/10.1007/s002210050715",
+  "titulo": "Amplitude of human head movements associated with horizontal saccades",
+  "autores": "Stahl",
+  "ano": 1999,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "olhar",
+   "cabeca"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Faixa só-olhos média 35,8° ± 31,9°; acima dela a amplitude da cabeça é linear (inclinação 0,77 ± 0,16).",
+  "limite": "Grande variação entre pessoas; sentado."
+ },
+ {
+  "url": "https://doi.org/10.1152/jn.1987.58.3.427",
+  "titulo": "Gaze control in humans: eye-head coordination during orienting movements to targets within and beyond the oculomotor range",
+  "autores": "Guitton; Volle",
+  "ano": 1987,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "olhar"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Faixa oculomotora humana ~±55°; desvios até 160° em um só passo olho+cabeça.",
+  "limite": "Cabeça com aparato; sem corpo."
+ },
+ {
+  "url": "https://doi.org/10.1167/4.8.111",
+  "titulo": "The coordination of eyes, head and trunk in very large natural gaze saccades",
+  "autores": "Land",
+  "ano": 2004,
+  "tipo": "resumo de congresso",
+  "frentes": [
+   "ciencia",
+   "olhar",
+   "sequencia"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). A rotação da cabeça no espaço é parecida com tronco livre ou não; o pescoço compensa o tronco.",
+  "limite": "Só resumo de congresso."
+ },
+ {
+  "url": "https://doi.org/10.3758/bf03212378",
+  "titulo": "Visual perception of biological motion and a model for its analysis",
+  "autores": "Johansson",
+  "ano": 1973,
+  "tipo": "artigo (registro Crossref)",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "pointlight"
+  ],
+  "aberto": false,
+  "diz": "Trabalho fundador dos point-lights: poucos pontos nas articulações bastam para ver o andar. Só confirmei o registro bibliográfico.",
+  "limite": "Não abri resumo nem texto; a afirmação é do conhecimento corrente."
+ },
+ {
+  "url": "https://doi.org/10.1167/2.5.2",
+  "titulo": "Decomposing biological motion: a framework for analysis and synthesis of human gait patterns",
+  "autores": "Troje",
+  "ano": 2002,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "pointlight",
+   "matematica"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). A parte dinâmica do movimento informa mais sobre o sexo que a estrutura; modelo linear (PCA + senoides) permite exagerar estilo.",
+  "limite": "Só marcha."
+ },
+ {
+  "url": "https://doi.org/10.1093/scan/nsr025",
+  "titulo": "The thing that should not be: predictive coding and the uncanny valley in perceiving human and humanoid robot actions",
+  "autores": "Saygin; Chaminade; Ishiguro; Driver; Frith",
+  "ano": 2012,
+  "tipo": "artigo (fMRI)",
+  "frentes": [
+   "ciencia",
+   "uncanny",
+   "percepcao"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). A resposta distinta aparece na incompatibilidade entre aparência humana e movimento mecânico.",
+  "limite": "fMRI, não dá limiar nem vale para cartoon."
+ },
+ {
+  "url": "https://doi.org/10.1037//0096-1523.18.3.603",
+  "titulo": "Biological movements look uniform: evidence of motor-perceptual interactions",
+  "autores": "Viviani; Stucchi",
+  "ano": 1992,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "lei_de_potencia"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Ponto 2D parece uniforme só quando obedece a relação velocidade-curvatura do desenho, mesmo com velocidade variando >200 %.",
+  "limite": "Ponto isolado desenhando; não é corpo inteiro."
+ },
+ {
+  "url": "https://doi.org/10.1016/0001-6918(83)90027-6",
+  "titulo": "The law relating the kinematic and figural aspects of drawing movements",
+  "autores": "Lacquaniti; Terzuolo; Viviani",
+  "ano": 1983,
+  "tipo": "artigo (registro)",
+  "frentes": [
+   "ciencia",
+   "lei_de_potencia"
+  ],
+  "aberto": false,
+  "diz": "Origem da lei de potência 2/3 (A = K C^(2/3)). Só o registro; resumo vazio.",
+  "limite": "Desenho com a mão."
+ },
+ {
+  "url": "https://doi.org/10.1016/s0304-3940(01)01798-0",
+  "titulo": "Relationship between velocity and curvature of a human locomotor trajectory",
+  "autores": "Vieilledent; Kerlirzin; Dalbera; Berthoz",
+  "ano": 2001,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "lei_de_potencia",
+   "virada"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). A trajetória do corpo ao andar em elipses e círculos segue a lei de potência 2/3.",
+  "limite": "Trajetória pedida e desenhada; não se aplica a corrida no lugar."
+ },
+ {
+  "url": "https://doi.org/10.1523/jneurosci.05-07-01688.1985",
+  "titulo": "The coordination of arm movements: an experimentally confirmed mathematical model",
+  "autores": "Flash; Hogan",
+  "ano": 1985,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "matematica",
+   "minimumjerk"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Minimizar a integral do jerk ao quadrado prevê alcance reto com perfil de velocidade em sino.",
+  "limite": "Braço no plano, ponto a ponto."
+ },
+ {
+  "url": "https://doi.org/10.1016/j.neuropsychologia.2009.07.010",
+  "titulo": "Reduced sensitivity to minimum-jerk biological motion in autism spectrum conditions",
+  "autores": "Cook; Saygin; Swain; Blakemore",
+  "ano": 2009,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "velocidade"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Adultos típicos têm limiar menor para desvio do perfil minimum-jerk numa mão que para gravidade numa bola.",
+  "limite": "Um único gesto; sem número no resumo."
+ },
+ {
+  "url": "https://doi.org/10.1145/1015706.1015761",
+  "titulo": "Obscuring length changes during animated motion",
+  "autores": "Harrison; Rensink; van de Panne",
+  "ano": 2004,
+  "tipo": "artigo (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "squash_stretch",
+   "percepcao",
+   "camera"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Mudança de 3 % no comprimento de um elo é percebida com atenção total; mais de 20 % passa despercebida sem atenção.",
+  "limite": "Boneco simples; no teste atento o sujeito sabia o que procurar."
+ },
+ {
+  "url": "https://doi.org/10.1109/tvcg.2011.48",
+  "titulo": "The squash-and-stretch stylization for character motions",
+  "autores": "Kwon; Lee",
+  "ano": 2012,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "squash_stretch",
+   "exagero"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Exagero espacial (covariância das juntas) e temporal (time-warp por junta); usuários acharam parecido com cartoon 2D e mais engraçado.",
+  "limite": "Pesquisa subjetiva, sem limiar."
+ },
+ {
+  "url": "https://doi.org/10.1145/1179352.1142010",
+  "titulo": "The cartoon animation filter",
+  "autores": "Wang; Drucker; Agrawala; Cohen",
+  "ano": 2006,
+  "tipo": "artigo (registro)",
+  "frentes": [
+   "ciencia",
+   "exagero",
+   "matematica"
+  ],
+  "aberto": false,
+  "diz": "Filtro que acrescenta antecipação e follow through subtraindo do sinal a segunda derivada suavizada (LoG). Só o registro bibliográfico; a fórmula não foi conferida no texto.",
+  "limite": "PDF recusou acesso (403)."
+ },
+ {
+  "url": "https://doi.org/10.2312/SCA/SCA11/287-294",
+  "titulo": "Perceptual evaluation of footskate cleanup",
+  "autores": "Pražák; Hoyet; O'Sullivan",
+  "ano": 2011,
+  "tipo": "artigo (SCA)",
+  "frentes": [
+   "ciencia",
+   "footskate",
+   "percepcao"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Footskate abaixo de 21 mm é percebido na maioria das condições; correção sempre preferida; alongar membros foi preferido à IK com suavização.",
+  "limite": "Não abri o texto (403): protocolo e tamanho do personagem não conferidos."
+ },
+ {
+  "url": "https://doi.org/10.1145/545261.545277",
+  "titulo": "Footskate cleanup for motion capture editing",
+  "autores": "Kovar; Schreiner; Gleicher",
+  "ano": 2002,
+  "tipo": "artigo (registro)",
+  "frentes": [
+   "ciencia",
+   "footskate",
+   "ik",
+   "tecnica"
+  ],
+  "aberto": false,
+  "diz": "Remoção de escorregamento com IK analítica e pequena mudança de comprimento de osso. Só registro.",
+  "limite": "Texto não aberto."
+ },
+ {
+  "url": "https://doi.org/10.1016/0021-9290(95)00178-6",
+  "titulo": "Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters",
+  "autores": "de Leva",
+  "ano": 1996,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "antropometria",
+   "com"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Ajusta massas, centros de massa e raios de giração por segmento para centros articulares.",
+  "limite": "Jovens adultos caucasianos; campeão estilizado tem outra distribuição. Os percentuais não foram conferidos no texto."
+ },
+ {
+  "url": "https://doi.org/10.1111/j.1469-7998.1983.tb04266.x",
+  "titulo": "A dynamic similarity hypothesis for the gaits of quadrupedal mammals",
+  "autores": "Alexander; Jayes",
+  "ano": 1983,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "froude",
+   "marcha"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Animais em Froude igual têm passada relativa, duty factor e fases parecidos.",
+  "limite": "Quadrúpedes; não vale para proporção e velocidade de jogo."
+ },
+ {
+  "url": "https://doi.org/10.1016/j.jbiomech.2008.11.010",
+  "titulo": "Dynamic similarity during human running: about Froude and Strouhal dimensionless numbers",
+  "autores": "Delattre; Lafortune; Moretto",
+  "ano": 2009,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "froude",
+   "marcha"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Na corrida, nem Froude nem Strouhal sozinhos bastam para similaridade (r médio 0,75 e 0,96).",
+  "limite": "15 homens."
+ },
+ {
+  "url": "https://doi.org/10.1249/00005768-199310000-00012",
+  "titulo": "Preferred and energetically optimal gait transition speeds in human locomotion",
+  "autores": "Hreljac",
+  "ano": 1993,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "marcha",
+   "froude"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Transição preferida andar-correr em 2,06 m/s.",
+  "limite": "Humanos em esteira."
+ },
+ {
+  "url": "https://doi.org/10.1016/j.gaitpost.2007.05.017",
+  "titulo": "Coordination of leg swing, thorax rotations, and pelvis rotations during gait",
+  "autores": "Bruijn; Meijer; van Dieën; Kingma; Lamoth",
+  "ano": 2008,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "contrarrotacao",
+   "marcha"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Pelve e tórax passam de em fase para fora de fase com a velocidade (2,0 a 5,2 km/h); tronco contribui <10 % do momento angular, pernas e braços ~90 %.",
+  "limite": "Caminhada, não corrida; 9 homens."
+ },
+ {
+  "url": "https://doi.org/10.1016/0021-9290(93)90084-r",
+  "titulo": "Sequential motions of body segments in striking and throwing skills",
+  "autores": "Putnam",
+  "ano": 1993,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "overlap",
+   "followthrough",
+   "biomecanica"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). Segmentos se sequenciam de proximal para distal; a aceleração do proximal faz o distal atrasar.",
+  "limite": "Chute e arremesso, não locomoção."
+ },
+ {
+  "url": "https://doi.org/10.1016/s0010-0277(01)00147-0",
+  "titulo": "Perceiving affect from arm movement",
+  "autores": "Pollick; Paterson; Bruderlin; Sanford",
+  "ano": 2001,
+  "tipo": "artigo",
+  "frentes": [
+   "ciencia",
+   "percepcao",
+   "timing",
+   "pointlight"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). A ativação percebida correlaciona com a cinemática (velocidade); a valência vem das fases entre membros.",
+  "limite": "Só braço em point-light."
+ },
+ {
+  "url": "https://doi.org/10.1145/325334.325242",
+  "titulo": "Animating rotation with quaternion curves",
+  "autores": "Shoemake",
+  "ano": 1985,
+  "tipo": "artigo (SIGGRAPH)",
+  "frentes": [
+   "ciencia",
+   "slerp",
+   "matematica"
+  ],
+  "aberto": false,
+  "diz": "Só resumo (Europe PMC/Crossref/busca). SLERP e splines sobre a esfera de quaternions para interpolar rotações.",
+  "limite": "Não é sobre percepção."
+ },
+ {
+  "url": "https://doi.org/10.1016/j.gmod.2011.05.003",
+  "titulo": "FABRIK: A fast, iterative solver for the Inverse Kinematics problem",
+  "autores": "Aristidou; Lasenby",
+  "ano": 2011,
+  "tipo": "artigo (registro)",
+  "frentes": [
+   "ciencia",
+   "ik",
+   "tecnica"
+  ],
+  "aberto": false,
+  "diz": "IK iterativa por passos para frente e para trás. Só registro; o PDF do autor veio truncado.",
+  "limite": "Texto não lido."
+ },
+ {
+  "url": "https://doi.org/10.1145/280814.280820",
+  "titulo": "Retargetting motion to new characters",
+  "autores": "Gleicher",
+  "ano": 1998,
+  "tipo": "artigo (registro)",
+  "frentes": [
+   "ciencia",
+   "retargeting",
+   "tecnica"
+  ],
+  "aberto": false,
+  "diz": "Retargeting como otimização com restrições. Só registro.",
+  "limite": "Texto não lido."
+ },
+ {
+  "url": "https://doi.org/10.1145/218380.218422",
+  "titulo": "Motion warping",
+  "autores": "Witkin; Popović",
+  "ano": 1995,
+  "tipo": "artigo (registro)",
+  "frentes": [
+   "ciencia",
+   "warping",
+   "tecnica"
+  ],
+  "aberto": false,
+  "diz": "Edita clipe deformando curvas por chaves-restrição. Só registro.",
+  "limite": "Texto não lido (404)."
+ }
+]

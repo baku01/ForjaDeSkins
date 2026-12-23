@@ -1,0 +1,15 @@
+# Cole no fim do skin.toml. Cada parte é uma regra de nome de osso; `pares` diz quem não pode entrar em quem.
+[colisao]
+pares = [["braco", "cabeca"], ["braco", "tronco"], ["perna", "saia"], ["urso", "tronco"]]
+[colisao.partes.braco]
+ossos = "^R_(Elbow|Hand|Finger.*|Thumb.*)$"
+[colisao.partes.cabeca]
+ossos = "^Head$"
+[colisao.partes.tronco]
+ossos = "^Spine[12]$"
+[colisao.partes.perna]
+ossos = "^[LR]_(Hip|Knee|Foot)$"
+[colisao.partes.saia]
+ossos = "^[LR]_Skirt_[FB]$"
+[colisao.partes.urso]
+ossos = "^R_Teddy$"

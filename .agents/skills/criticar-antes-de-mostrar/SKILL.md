@@ -1,0 +1,35 @@
+---
+name: criticar-antes-de-mostrar
+description: "Julga se o resultado está bom com olhos de quem não o fez, comparando com o original na câmera do jogo. Use antes de mostrar qualquer versão ao dono, quando pedirem para olhar com calma se ficou bom, e quando ele disser que não era isso, que não corresponde às expectativas ou que piorou sem dizer onde."
+---
+
+# Criticar antes de mostrar
+
+Quem fez acha bom. Por isso o julgamento é de outro: um agente que **não viu o trabalho nem a sua explicação**.
+
+## Prepare (quem fez)
+1. Refaça inteiro, da etapa mexida em diante: `./f construir NOME --desde 03`. Refazer depois derruba a imagem e a crítica.
+2. Para cada item aberto no `estado.json`, gere a comparação do clipe inteiro ou do gesto principal, original em cima:
+   `./f tela NOME CLIPE:0,2,4,6,8,10,12,14 --versoes riot ANTERIOR=ARQUIVO.fantome nova` ou `./f folha NOME CLIPE:... --contra --vistas jogo,lado`. Grave em `skins/NOME/trabalho/`.
+3. Registre: `./f estado prova NOME ID ARQUIVO --vi "quadro 6: o quadril já foi e o peito ficou; quadro 10: ..."`. Escreva o que VIU, com quadro. Não o que fez.
+
+## Peça a crítica
+- **Claude Code e Cursor:** subagente `critico-de-skin`. **Codex:** agente `critico_de_skin`. Sem subagente: sessão nova, sem este histórico.
+- Mande **só**: nome da skin, ids e falas dos itens, caminhos das imagens. **Não mande** o que você mudou, as medidas, nem "acho que melhorou".
+- Ele responde às perguntas de `references/perguntas.md` em JSON. Salve como veio em `skins/NOME/trabalho/` e registre: `./f estado critica NOME ARQUIVO.json`.
+
+## Use a resposta
+- **`igual_ao_original`** não trava o portão, mas é dito ao dono.
+- **"Duro", "rápido" e "sem fluidez" ele não julga bem** em fotos: use `./f tela --video` (no ritmo do jogo), `./f arcos` e `./f qualidade` (estes dois na taxa do arquivo: clipe com ritmo próprio no grafo sai com outro tempo). Ele aponta bem o que tapa o corpo.
+- **Ele aponta, não decide:** reprovou até uma skin oficial da Riot. Discorda? `./f estado contesta NOME ID PERGUNTA --vi "quadro 6: ..."`; o dono ouve os dois lados.
+- **"nao" com quadro** é pista forte: abra a imagem nele. Se for defeito, conserte. Confira se o conserto **entrou na imagem**; nem sempre entra.
+- **Piorou em relação à versão anterior?** Volte a ela. A última nem sempre é a melhor.
+- **Três voltas no máximo.** Depois disso, mostre ao dono com os defeitos escritos. O crítico sempre acha algo.
+- **O crítico não aprova nada.** Modelo que enxerga erra defeito de movimento e tende a dizer "sim". "Sem defeito visto" quer dizer só isso.
+
+## Quando o dono disser "não era isso" sem dizer onde
+Não adivinhe. Rode a crítica contra o original e contra a última versão de que ele gostou. Leve **duas ou três diferenças concretas**, com imagem, e pergunte qual é.
+
+## Calibre
+Mudou as perguntas? Ponha o crítico à prova: uma versão que o dono rejeitou e **outra skin oficial do mesmo campeão** no lugar da nossa, com a mesma fala nos dois (`./f tela NOME CLIPES --versoes riot nossa=ARQUIVO.fantome`).
+Olhe se os defeitos são OUTROS, não quantos: no nosso teste, o número de "nao" empatou. Cada veredito novo do dono vira uma pergunta ou corrige uma.

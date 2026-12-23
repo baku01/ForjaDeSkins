@@ -1,0 +1,14 @@
+{
+ "clipes": 14492,
+ "graus_no_pior_osso_e_quadro": {
+  "p10": 1.8,
+  "p25": 2.4,
+  "p50": 3.22,
+  "p75": 4.77,
+  "p90": 6.16,
+  "p99": 9.5
+ },
+ "acima_de_1_grau": 0.976,
+ "acima_de_5_graus": 0.219,
+ "nota": "Pior osso no pior quadro do clipe, não a média. Clipes sem compressão não têm este erro e ficam fora."
+}

@@ -1,0 +1,1603 @@
+{
+ "clipes": 5006,
+ "campeoes": [
+  "aatrox",
+  "ahri",
+  "akali",
+  "akshan",
+  "ambessa",
+  "anivia",
+  "annie",
+  "aphelios",
+  "ashe",
+  "aurelionsol",
+  "aurora",
+  "azir",
+  "bard",
+  "belveth",
+  "blitzcrank",
+  "braum",
+  "briar",
+  "caitlyn",
+  "camille",
+  "corki",
+  "darius",
+  "diana",
+  "drmundo",
+  "ekko",
+  "evelynn",
+  "ezreal",
+  "fiddlesticks",
+  "fiora",
+  "fizz",
+  "galio",
+  "gangplank",
+  "garen",
+  "gnar",
+  "gragas",
+  "graves",
+  "gwen",
+  "hecarim",
+  "heimerdinger",
+  "hwei",
+  "illaoi",
+  "irelia",
+  "ivern",
+  "janna",
+  "jarvaniv",
+  "jax",
+  "jayce",
+  "jhin",
+  "jinx",
+  "kaisa",
+  "kalista",
+  "karma",
+  "karthus",
+  "kassadin",
+  "katarina",
+  "kayle",
+  "kayn",
+  "khazix",
+  "kindred",
+  "kled",
+  "kogmaw",
+  "ksante",
+  "leblanc",
+  "leesin",
+  "leona",
+  "lillia",
+  "locke",
+  "lucian",
+  "lux",
+  "malphite",
+  "maokai",
+  "masteryi",
+  "mel",
+  "milio",
+  "missfortune",
+  "monkeyking",
+  "mordekaiser",
+  "morgana",
+  "nami",
+  "nasus",
+  "nautilus",
+  "neeko",
+  "nilah",
+  "nocturne",
+  "nunu",
+  "orianna",
+  "ornn",
+  "pantheon",
+  "poppy",
+  "pyke",
+  "qiyana",
+  "quinn",
+  "rakan",
+  "rammus",
+  "rell",
+  "renata",
+  "renekton",
+  "rengar",
+  "riven",
+  "rumble",
+  "ryze",
+  "samira",
+  "sejuani",
+  "senna",
+  "seraphine",
+  "sett",
+  "shen",
+  "shyvana",
+  "singed",
+  "sion",
+  "sivir",
+  "smolder",
+  "sona",
+  "soraka",
+  "swain",
+  "sylas",
+  "syndra",
+  "tahmkench",
+  "taliyah",
+  "talon",
+  "taric",
+  "teemo",
+  "thresh",
+  "tristana",
+  "trundle",
+  "tryndamere",
+  "twistedfate",
+  "twitch",
+  "udyr",
+  "urgot",
+  "varus",
+  "vayne",
+  "veigar",
+  "vex",
+  "vi",
+  "viego",
+  "viktor",
+  "vladimir",
+  "volibear",
+  "warwick",
+  "xayah",
+  "xerath",
+  "xinzhao",
+  "yasuo",
+  "yone",
+  "yorick",
+  "yunara",
+  "yuumi",
+  "zaahen",
+  "zed",
+  "zeri",
+  "zoe",
+  "zyra"
+ ],
+ "pares": {
+  "todos": {
+   "olhos antes de cabeca": {
+    "campeoes": 94,
+    "clipes": 2023,
+    "adiantado_ms": [
+     -0.329,
+     0.0,
+     0.0,
+     0.0,
+     4.399
+    ],
+    "adiantado_no_comeco_ms": [
+     -3.66,
+     -0.0,
+     0.0,
+     0.0,
+     1.14
+    ],
+    "sim": 9,
+    "nao": 9,
+    "junto": 76,
+    "p": 1.0
+   },
+   "olhos antes de pescoco": {
+    "campeoes": 97,
+    "clipes": 1961,
+    "adiantado_ms": [
+     -34.66,
+     -2.226,
+     6.732,
+     27.396,
+     51.915
+    ],
+    "adiantado_no_comeco_ms": [
+     -48.145,
+     -8.167,
+     0.412,
+     12.362,
+     37.786
+    ],
+    "sim": 51,
+    "nao": 21,
+    "junto": 25,
+    "p": 0.00053
+   },
+   "olhos antes de ombros": {
+    "campeoes": 96,
+    "clipes": 1828,
+    "adiantado_ms": [
+     -35.608,
+     2.494,
+     23.413,
+     49.674,
+     95.744
+    ],
+    "adiantado_no_comeco_ms": [
+     -32.225,
+     -5.11,
+     7.142,
+     26.611,
+     61.883
+    ],
+    "sim": 68,
+    "nao": 18,
+    "junto": 10,
+    "p": 0.0
+   },
+   "olhos antes de peito": {
+    "campeoes": 93,
+    "clipes": 1901,
+    "adiantado_ms": [
+     -32.984,
+     -1.476,
+     8.08,
+     29.098,
+     51.705
+    ],
+    "adiantado_no_comeco_ms": [
+     -56.912,
+     -12.151,
+     1.741,
+     17.092,
+     47.825
+    ],
+    "sim": 51,
+    "nao": 23,
+    "junto": 19,
+    "p": 0.00152
+   },
+   "olhos antes de quadril": {
+    "campeoes": 97,
+    "clipes": 1854,
+    "adiantado_ms": [
+     -43.195,
+     -14.685,
+     0.019,
+     29.845,
+     66.626
+    ],
+    "adiantado_no_comeco_ms": [
+     -38.66,
+     -14.751,
+     0.23,
+     11.502,
+     36.556
+    ],
+    "sim": 41,
+    "nao": 41,
+    "junto": 15,
+    "p": 1.0
+   },
+   "olhos antes de pes": {
+    "campeoes": 93,
+    "clipes": 1677,
+    "adiantado_ms": [
+     -68.284,
+     -28.314,
+     0.096,
+     30.585,
+     78.964
+    ],
+    "adiantado_no_comeco_ms": [
+     -46.364,
+     -22.902,
+     -0.736,
+     14.96,
+     37.304
+    ],
+    "sim": 40,
+    "nao": 40,
+    "junto": 13,
+    "p": 1.0
+   },
+   "cabeca antes de pescoco": {
+    "campeoes": 143,
+    "clipes": 3097,
+    "adiantado_ms": [
+     -18.017,
+     -3.369,
+     3.276,
+     19.258,
+     50.391
+    ],
+    "adiantado_no_comeco_ms": [
+     -30.484,
+     -6.225,
+     0.0,
+     8.986,
+     25.783
+    ],
+    "sim": 67,
+    "nao": 34,
+    "junto": 42,
+    "p": 0.00133
+   },
+   "cabeca antes de ombros": {
+    "campeoes": 139,
+    "clipes": 2896,
+    "adiantado_ms": [
+     -38.299,
+     0.0,
+     19.31,
+     49.397,
+     103.367
+    ],
+    "adiantado_no_comeco_ms": [
+     -27.288,
+     -4.386,
+     8.368,
+     26.834,
+     68.465
+    ],
+    "sim": 92,
+    "nao": 29,
+    "junto": 18,
+    "p": 0.0
+   },
+   "cabeca antes de peito": {
+    "campeoes": 137,
+    "clipes": 3003,
+    "adiantado_ms": [
+     -20.758,
+     -1.387,
+     8.08,
+     21.616,
+     40.972
+    ],
+    "adiantado_no_comeco_ms": [
+     -38.182,
+     -9.187,
+     0.234,
+     10.102,
+     27.647
+    ],
+    "sim": 79,
+    "nao": 32,
+    "junto": 26,
+    "p": 1e-05
+   },
+   "cabeca antes de quadril": {
+    "campeoes": 138,
+    "clipes": 2924,
+    "adiantado_ms": [
+     -38.94,
+     -13.678,
+     3.376,
+     18.747,
+     44.175
+    ],
+    "adiantado_no_comeco_ms": [
+     -30.765,
+     -13.866,
+     -0.353,
+     8.122,
+     37.02
+    ],
+    "sim": 65,
+    "nao": 49,
+    "junto": 24,
+    "p": 0.15976
+   },
+   "cabeca antes de pes": {
+    "campeoes": 128,
+    "clipes": 2595,
+    "adiantado_ms": [
+     -63.381,
+     -14.831,
+     1.926,
+     29.477,
+     83.087
+    ],
+    "adiantado_no_comeco_ms": [
+     -38.155,
+     -14.047,
+     1.457,
+     15.984,
+     74.887
+    ],
+    "sim": 62,
+    "nao": 51,
+    "junto": 15,
+    "p": 0.34689
+   },
+   "pescoco antes de ombros": {
+    "campeoes": 143,
+    "clipes": 3915,
+    "adiantado_ms": [
+     -15.299,
+     0.03,
+     12.631,
+     25.421,
+     50.364
+    ],
+    "adiantado_no_comeco_ms": [
+     -11.681,
+     -0.224,
+     6.369,
+     18.206,
+     33.156
+    ],
+    "sim": 94,
+    "nao": 27,
+    "junto": 22,
+    "p": 0.0
+   },
+   "pescoco antes de peito": {
+    "campeoes": 142,
+    "clipes": 4285,
+    "adiantado_ms": [
+     -3.523,
+     -0.0,
+     0.0,
+     0.5,
+     4.65
+    ],
+    "adiantado_no_comeco_ms": [
+     -1.402,
+     -0.0,
+     0.0,
+     0.358,
+     2.065
+    ],
+    "sim": 13,
+    "nao": 11,
+    "junto": 118,
+    "p": 0.83882
+   },
+   "pescoco antes de quadril": {
+    "campeoes": 142,
+    "clipes": 3937,
+    "adiantado_ms": [
+     -31.641,
+     -15.014,
+     -1.072,
+     7.438,
+     28.744
+    ],
+    "adiantado_no_comeco_ms": [
+     -20.939,
+     -6.85,
+     -0.33,
+     4.202,
+     19.321
+    ],
+    "sim": 42,
+    "nao": 60,
+    "junto": 40,
+    "p": 0.09184
+   },
+   "pescoco antes de pes": {
+    "campeoes": 131,
+    "clipes": 3282,
+    "adiantado_ms": [
+     -46.171,
+     -20.868,
+     -3.146,
+     11.139,
+     46.76
+    ],
+    "adiantado_no_comeco_ms": [
+     -28.378,
+     -10.137,
+     -0.484,
+     14.064,
+     45.655
+    ],
+    "sim": 43,
+    "nao": 59,
+    "junto": 29,
+    "p": 0.1371
+   },
+   "ombros antes de peito": {
+    "campeoes": 139,
+    "clipes": 3983,
+    "adiantado_ms": [
+     -48.454,
+     -27.65,
+     -12.139,
+     -0.798,
+     9.611
+    ],
+    "adiantado_no_comeco_ms": [
+     -34.666,
+     -16.336,
+     -5.394,
+     0.0,
+     6.792
+    ],
+    "sim": 20,
+    "nao": 93,
+    "junto": 26,
+    "p": 0.0
+   },
+   "ombros antes de quadril": {
+    "campeoes": 142,
+    "clipes": 3740,
+    "adiantado_ms": [
+     -51.743,
+     -37.252,
+     -17.035,
+     1.003,
+     21.58
+    ],
+    "adiantado_no_comeco_ms": [
+     -45.661,
+     -23.49,
+     -10.652,
+     2.525,
+     17.987
+    ],
+    "sim": 29,
+    "nao": 98,
+    "junto": 15,
+    "p": 0.0
+   },
+   "ombros antes de pes": {
+    "campeoes": 132,
+    "clipes": 3120,
+    "adiantado_ms": [
+     -78.367,
+     -43.915,
+     -19.858,
+     8.788,
+     47.709
+    ],
+    "adiantado_no_comeco_ms": [
+     -56.818,
+     -28.604,
+     -7.967,
+     8.795,
+     45.146
+    ],
+    "sim": 35,
+    "nao": 87,
+    "junto": 10,
+    "p": 0.0
+   },
+   "peito antes de quadril": {
+    "campeoes": 140,
+    "clipes": 4038,
+    "adiantado_ms": [
+     -23.324,
+     -13.072,
+     -2.281,
+     6.56,
+     23.389
+    ],
+    "adiantado_no_comeco_ms": [
+     -18.274,
+     -6.583,
+     -0.583,
+     4.021,
+     16.919
+    ],
+    "sim": 40,
+    "nao": 62,
+    "junto": 38,
+    "p": 0.03707
+   },
+   "peito antes de pes": {
+    "campeoes": 131,
+    "clipes": 3370,
+    "adiantado_ms": [
+     -46.102,
+     -22.444,
+     -4.13,
+     9.775,
+     51.612
+    ],
+    "adiantado_no_comeco_ms": [
+     -34.869,
+     -13.044,
+     -0.0,
+     13.711,
+     44.117
+    ],
+    "sim": 41,
+    "nao": 63,
+    "junto": 27,
+    "p": 0.03896
+   },
+   "quadril antes de pes": {
+    "campeoes": 133,
+    "clipes": 3389,
+    "adiantado_ms": [
+     -35.645,
+     -9.314,
+     1.12,
+     13.728,
+     42.893
+    ],
+    "adiantado_no_comeco_ms": [
+     -19.746,
+     -3.756,
+     0.377,
+     8.498,
+     33.509
+    ],
+    "sim": 51,
+    "nao": 42,
+    "junto": 40,
+    "p": 0.40692
+   }
+  },
+  "locomocao": {
+   "olhos antes de cabeca": {
+    "campeoes": 72,
+    "clipes": 903,
+    "adiantado_ms": [
+     -63.316,
+     -0.0,
+     0.0,
+     0.0,
+     4.388
+    ],
+    "adiantado_no_comeco_ms": [
+     -14.328,
+     -0.001,
+     0.0,
+     0.0,
+     1.231
+    ],
+    "sim": 7,
+    "nao": 11,
+    "junto": 54,
+    "p": 0.48068
+   },
+   "olhos antes de pescoco": {
+    "campeoes": 72,
+    "clipes": 867,
+    "adiantado_ms": [
+     -107.952,
+     -5.555,
+     15.455,
+     55.126,
+     111.554
+    ],
+    "adiantado_no_comeco_ms": [
+     -79.945,
+     -16.695,
+     2.052,
+     13.998,
+     30.355
+    ],
+    "sim": 48,
+    "nao": 19,
+    "junto": 5,
+    "p": 0.00052
+   },
+   "olhos antes de ombros": {
+    "campeoes": 69,
+    "clipes": 816,
+    "adiantado_ms": [
+     -7.781,
+     14.351,
+     56.914,
+     99.601,
+     152.506
+    ],
+    "adiantado_no_comeco_ms": [
+     -77.426,
+     -9.218,
+     13.402,
+     34.424,
+     78.616
+    ],
+    "sim": 55,
+    "nao": 8,
+    "junto": 6,
+    "p": 0.0
+   },
+   "olhos antes de peito": {
+    "campeoes": 70,
+    "clipes": 859,
+    "adiantado_ms": [
+     -106.71,
+     -11.017,
+     22.183,
+     59.537,
+     126.638
+    ],
+    "adiantado_no_comeco_ms": [
+     -86.33,
+     -22.456,
+     2.864,
+     14.689,
+     34.156
+    ],
+    "sim": 44,
+    "nao": 19,
+    "junto": 7,
+    "p": 0.00223
+   },
+   "olhos antes de quadril": {
+    "campeoes": 72,
+    "clipes": 799,
+    "adiantado_ms": [
+     -112.66,
+     -38.251,
+     -0.34,
+     42.748,
+     86.368
+    ],
+    "adiantado_no_comeco_ms": [
+     -90.562,
+     -39.859,
+     -3.791,
+     8.985,
+     26.418
+    ],
+    "sim": 32,
+    "nao": 35,
+    "junto": 5,
+    "p": 0.80719
+   },
+   "olhos antes de pes": {
+    "campeoes": 68,
+    "clipes": 774,
+    "adiantado_ms": [
+     -167.233,
+     -57.964,
+     -15.385,
+     52.162,
+     134.896
+    ],
+    "adiantado_no_comeco_ms": [
+     -104.409,
+     -27.014,
+     -5.828,
+     14.304,
+     35.648
+    ],
+    "sim": 27,
+    "nao": 39,
+    "junto": 2,
+    "p": 0.17529
+   },
+   "cabeca antes de pescoco": {
+    "campeoes": 97,
+    "clipes": 1208,
+    "adiantado_ms": [
+     -55.49,
+     -10.907,
+     12.454,
+     54.591,
+     159.579
+    ],
+    "adiantado_no_comeco_ms": [
+     -47.917,
+     -17.182,
+     2.807,
+     18.994,
+     42.915
+    ],
+    "sim": 56,
+    "nao": 31,
+    "junto": 10,
+    "p": 0.00967
+   },
+   "cabeca antes de ombros": {
+    "campeoes": 94,
+    "clipes": 1140,
+    "adiantado_ms": [
+     -28.314,
+     16.104,
+     58.655,
+     124.507,
+     164.996
+    ],
+    "adiantado_no_comeco_ms": [
+     -61.279,
+     -5.833,
+     16.213,
+     36.905,
+     86.035
+    ],
+    "sim": 76,
+    "nao": 18,
+    "junto": 0,
+    "p": 0.0
+   },
+   "cabeca antes de peito": {
+    "campeoes": 95,
+    "clipes": 1189,
+    "adiantado_ms": [
+     -56.063,
+     -8.622,
+     22.72,
+     67.795,
+     156.829
+    ],
+    "adiantado_no_comeco_ms": [
+     -44.732,
+     -18.073,
+     3.304,
+     19.995,
+     54.027
+    ],
+    "sim": 63,
+    "nao": 25,
+    "junto": 7,
+    "p": 6e-05
+   },
+   "cabeca antes de quadril": {
+    "campeoes": 96,
+    "clipes": 1126,
+    "adiantado_ms": [
+     -76.931,
+     -24.853,
+     11.854,
+     50.008,
+     111.251
+    ],
+    "adiantado_no_comeco_ms": [
+     -73.775,
+     -26.337,
+     1.213,
+     22.869,
+     66.868
+    ],
+    "sim": 54,
+    "nao": 33,
+    "junto": 9,
+    "p": 0.03142
+   },
+   "cabeca antes de pes": {
+    "campeoes": 89,
+    "clipes": 1056,
+    "adiantado_ms": [
+     -99.63,
+     -44.104,
+     4.634,
+     64.794,
+     125.859
+    ],
+    "adiantado_no_comeco_ms": [
+     -88.946,
+     -25.458,
+     4.225,
+     23.46,
+     63.272
+    ],
+    "sim": 44,
+    "nao": 43,
+    "junto": 2,
+    "p": 1.0
+   },
+   "pescoco antes de ombros": {
+    "campeoes": 106,
+    "clipes": 1630,
+    "adiantado_ms": [
+     -60.696,
+     -11.637,
+     20.407,
+     55.757,
+     96.791
+    ],
+    "adiantado_no_comeco_ms": [
+     -26.158,
+     -3.435,
+     11.276,
+     38.154,
+     82.428
+    ],
+    "sim": 72,
+    "nao": 29,
+    "junto": 5,
+    "p": 2e-05
+   },
+   "pescoco antes de peito": {
+    "campeoes": 109,
+    "clipes": 1807,
+    "adiantado_ms": [
+     -6.552,
+     -0.008,
+     0.0,
+     6.382,
+     17.43
+    ],
+    "adiantado_no_comeco_ms": [
+     -3.324,
+     -0.113,
+     0.0,
+     2.379,
+     9.063
+    ],
+    "sim": 30,
+    "nao": 14,
+    "junto": 65,
+    "p": 0.02263
+   },
+   "pescoco antes de quadril": {
+    "campeoes": 107,
+    "clipes": 1566,
+    "adiantado_ms": [
+     -97.752,
+     -33.876,
+     -3.751,
+     12.859,
+     71.656
+    ],
+    "adiantado_no_comeco_ms": [
+     -32.899,
+     -13.076,
+     -2.756,
+     5.295,
+     22.304
+    ],
+    "sim": 37,
+    "nao": 53,
+    "junto": 17,
+    "p": 0.11334
+   },
+   "pescoco antes de pes": {
+    "campeoes": 100,
+    "clipes": 1389,
+    "adiantado_ms": [
+     -140.063,
+     -54.612,
+     -13.751,
+     20.383,
+     73.662
+    ],
+    "adiantado_no_comeco_ms": [
+     -42.189,
+     -21.118,
+     -1.794,
+     21.286,
+     66.363
+    ],
+    "sim": 38,
+    "nao": 55,
+    "junto": 7,
+    "p": 0.09657
+   },
+   "ombros antes de peito": {
+    "campeoes": 105,
+    "clipes": 1695,
+    "adiantado_ms": [
+     -83.098,
+     -50.99,
+     -23.11,
+     -0.081,
+     50.406
+    ],
+    "adiantado_no_comeco_ms": [
+     -66.066,
+     -31.101,
+     -7.999,
+     4.291,
+     29.419
+    ],
+    "sim": 25,
+    "nao": 76,
+    "junto": 4,
+    "p": 0.0
+   },
+   "ombros antes de quadril": {
+    "campeoes": 106,
+    "clipes": 1502,
+    "adiantado_ms": [
+     -179.598,
+     -69.022,
+     -36.103,
+     10.218,
+     65.183
+    ],
+    "adiantado_no_comeco_ms": [
+     -97.223,
+     -39.426,
+     -14.865,
+     3.754,
+     36.977
+    ],
+    "sim": 28,
+    "nao": 70,
+    "junto": 8,
+    "p": 3e-05
+   },
+   "ombros antes de pes": {
+    "campeoes": 100,
+    "clipes": 1338,
+    "adiantado_ms": [
+     -181.529,
+     -80.479,
+     -43.368,
+     5.496,
+     84.538
+    ],
+    "adiantado_no_comeco_ms": [
+     -88.374,
+     -44.698,
+     -12.022,
+     14.325,
+     48.082
+    ],
+    "sim": 26,
+    "nao": 69,
+    "junto": 5,
+    "p": 1e-05
+   },
+   "peito antes de quadril": {
+    "campeoes": 106,
+    "clipes": 1645,
+    "adiantado_ms": [
+     -82.103,
+     -28.375,
+     -4.658,
+     8.972,
+     40.485
+    ],
+    "adiantado_no_comeco_ms": [
+     -36.455,
+     -14.539,
+     -2.74,
+     5.307,
+     25.067
+    ],
+    "sim": 31,
+    "nao": 52,
+    "junto": 23,
+    "p": 0.02753
+   },
+   "peito antes de pes": {
+    "campeoes": 102,
+    "clipes": 1452,
+    "adiantado_ms": [
+     -153.858,
+     -65.755,
+     -24.15,
+     14.044,
+     56.139
+    ],
+    "adiantado_no_comeco_ms": [
+     -46.387,
+     -23.999,
+     -3.479,
+     13.083,
+     72.355
+    ],
+    "sim": 30,
+    "nao": 64,
+    "junto": 8,
+    "p": 0.00059
+   },
+   "quadril antes de pes": {
+    "campeoes": 102,
+    "clipes": 1435,
+    "adiantado_ms": [
+     -92.668,
+     -35.628,
+     -6.884,
+     26.417,
+     109.302
+    ],
+    "adiantado_no_comeco_ms": [
+     -44.481,
+     -12.811,
+     0.198,
+     18.65,
+     74.218
+    ],
+    "sim": 39,
+    "nao": 52,
+    "junto": 11,
+    "p": 0.20817
+   }
+  },
+  "golpes": {
+   "olhos antes de cabeca": {
+    "campeoes": 93,
+    "clipes": 1116,
+    "adiantado_ms": [
+     -0.056,
+     0.0,
+     0.0,
+     0.028,
+     5.521
+    ],
+    "adiantado_no_comeco_ms": [
+     -1.184,
+     -0.0,
+     0.0,
+     0.0,
+     2.066
+    ],
+    "sim": 10,
+    "nao": 7,
+    "junto": 76,
+    "p": 0.62906
+   },
+   "olhos antes de pescoco": {
+    "campeoes": 95,
+    "clipes": 1089,
+    "adiantado_ms": [
+     -37.289,
+     -8.513,
+     5.093,
+     22.732,
+     52.078
+    ],
+    "adiantado_no_comeco_ms": [
+     -45.556,
+     -16.012,
+     0.0,
+     10.209,
+     33.979
+    ],
+    "sim": 48,
+    "nao": 27,
+    "junto": 20,
+    "p": 0.0203
+   },
+   "olhos antes de ombros": {
+    "campeoes": 92,
+    "clipes": 1008,
+    "adiantado_ms": [
+     -28.264,
+     -4.421,
+     13.443,
+     32.142,
+     64.258
+    ],
+    "adiantado_no_comeco_ms": [
+     -47.581,
+     -13.396,
+     3.465,
+     19.371,
+     46.801
+    ],
+    "sim": 57,
+    "nao": 21,
+    "junto": 14,
+    "p": 6e-05
+   },
+   "olhos antes de peito": {
+    "campeoes": 91,
+    "clipes": 1037,
+    "adiantado_ms": [
+     -27.227,
+     -11.444,
+     6.498,
+     28.396,
+     54.973
+    ],
+    "adiantado_no_comeco_ms": [
+     -58.147,
+     -18.708,
+     1.883,
+     15.089,
+     35.978
+    ],
+    "sim": 49,
+    "nao": 28,
+    "junto": 14,
+    "p": 0.02203
+   },
+   "olhos antes de quadril": {
+    "campeoes": 95,
+    "clipes": 1051,
+    "adiantado_ms": [
+     -51.885,
+     -17.914,
+     -0.406,
+     32.873,
+     90.058
+    ],
+    "adiantado_no_comeco_ms": [
+     -57.855,
+     -10.92,
+     0.28,
+     15.087,
+     47.404
+    ],
+    "sim": 40,
+    "nao": 39,
+    "junto": 16,
+    "p": 1.0
+   },
+   "olhos antes de pes": {
+    "campeoes": 89,
+    "clipes": 899,
+    "adiantado_ms": [
+     -42.095,
+     -15.516,
+     4.278,
+     26.301,
+     96.532
+    ],
+    "adiantado_no_comeco_ms": [
+     -54.119,
+     -20.294,
+     1.066,
+     16.011,
+     60.943
+    ],
+    "sim": 44,
+    "nao": 33,
+    "junto": 12,
+    "p": 0.2543
+   },
+   "cabeca antes de pescoco": {
+    "campeoes": 142,
+    "clipes": 1882,
+    "adiantado_ms": [
+     -25.381,
+     -6.436,
+     0.0,
+     22.027,
+     56.757
+    ],
+    "adiantado_no_comeco_ms": [
+     -38.443,
+     -11.832,
+     0.0,
+     7.613,
+     25.304
+    ],
+    "sim": 60,
+    "nao": 39,
+    "junto": 43,
+    "p": 0.04388
+   },
+   "cabeca antes de ombros": {
+    "campeoes": 136,
+    "clipes": 1750,
+    "adiantado_ms": [
+     -37.011,
+     -7.69,
+     9.392,
+     38.429,
+     81.644
+    ],
+    "adiantado_no_comeco_ms": [
+     -37.577,
+     -9.131,
+     3.465,
+     21.476,
+     51.882
+    ],
+    "sim": 76,
+    "nao": 38,
+    "junto": 22,
+    "p": 0.00048
+   },
+   "cabeca antes de peito": {
+    "campeoes": 136,
+    "clipes": 1807,
+    "adiantado_ms": [
+     -22.483,
+     -6.881,
+     1.613,
+     24.584,
+     51.778
+    ],
+    "adiantado_no_comeco_ms": [
+     -40.646,
+     -14.264,
+     -0.088,
+     10.249,
+     26.319
+    ],
+    "sim": 59,
+    "nao": 38,
+    "junto": 39,
+    "p": 0.04173
+   },
+   "cabeca antes de quadril": {
+    "campeoes": 137,
+    "clipes": 1791,
+    "adiantado_ms": [
+     -48.636,
+     -17.616,
+     0.81,
+     19.988,
+     56.352
+    ],
+    "adiantado_no_comeco_ms": [
+     -45.785,
+     -15.903,
+     -0.869,
+     12.165,
+     36.546
+    ],
+    "sim": 58,
+    "nao": 52,
+    "junto": 27,
+    "p": 0.63376
+   },
+   "cabeca antes de pes": {
+    "campeoes": 125,
+    "clipes": 1532,
+    "adiantado_ms": [
+     -37.726,
+     -12.941,
+     3.962,
+     31.08,
+     86.662
+    ],
+    "adiantado_no_comeco_ms": [
+     -40.284,
+     -9.54,
+     2.707,
+     20.233,
+     76.975
+    ],
+    "sim": 61,
+    "nao": 45,
+    "junto": 19,
+    "p": 0.14478
+   },
+   "pescoco antes de ombros": {
+    "campeoes": 139,
+    "clipes": 2276,
+    "adiantado_ms": [
+     -27.936,
+     -2.468,
+     8.819,
+     22.789,
+     42.874
+    ],
+    "adiantado_no_comeco_ms": [
+     -14.853,
+     -3.285,
+     3.299,
+     13.342,
+     36.287
+    ],
+    "sim": 86,
+    "nao": 31,
+    "junto": 22,
+    "p": 0.0
+   },
+   "pescoco antes de peito": {
+    "campeoes": 139,
+    "clipes": 2465,
+    "adiantado_ms": [
+     -5.844,
+     -0.083,
+     0.0,
+     0.005,
+     3.744
+    ],
+    "adiantado_no_comeco_ms": [
+     -1.164,
+     -0.0,
+     0.0,
+     0.315,
+     1.859
+    ],
+    "sim": 9,
+    "nao": 16,
+    "junto": 114,
+    "p": 0.22952
+   },
+   "pescoco antes de quadril": {
+    "campeoes": 140,
+    "clipes": 2362,
+    "adiantado_ms": [
+     -28.814,
+     -12.614,
+     -1.24,
+     6.419,
+     41.218
+    ],
+    "adiantado_no_comeco_ms": [
+     -22.793,
+     -7.331,
+     -0.271,
+     4.377,
+     22.264
+    ],
+    "sim": 41,
+    "nao": 54,
+    "junto": 45,
+    "p": 0.21805
+   },
+   "pescoco antes de pes": {
+    "campeoes": 126,
+    "clipes": 1881,
+    "adiantado_ms": [
+     -35.045,
+     -11.556,
+     0.091,
+     12.385,
+     56.501
+    ],
+    "adiantado_no_comeco_ms": [
+     -25.739,
+     -9.196,
+     0.427,
+     13.677,
+     69.399
+    ],
+    "sim": 45,
+    "nao": 43,
+    "junto": 38,
+    "p": 0.91519
+   },
+   "ombros antes de peito": {
+    "campeoes": 136,
+    "clipes": 2279,
+    "adiantado_ms": [
+     -46.595,
+     -25.611,
+     -10.359,
+     2.561,
+     22.551
+    ],
+    "adiantado_no_comeco_ms": [
+     -34.237,
+     -15.897,
+     -2.617,
+     2.974,
+     11.257
+    ],
+    "sim": 27,
+    "nao": 83,
+    "junto": 26,
+    "p": 0.0
+   },
+   "ombros antes de quadril": {
+    "campeoes": 139,
+    "clipes": 2230,
+    "adiantado_ms": [
+     -51.438,
+     -36.04,
+     -12.849,
+     6.432,
+     36.332
+    ],
+    "adiantado_no_comeco_ms": [
+     -45.163,
+     -21.271,
+     -6.44,
+     3.658,
+     28.998
+    ],
+    "sim": 37,
+    "nao": 87,
+    "junto": 15,
+    "p": 1e-05
+   },
+   "ombros antes de pes": {
+    "campeoes": 128,
+    "clipes": 1774,
+    "adiantado_ms": [
+     -56.089,
+     -36.444,
+     -9.158,
+     12.988,
+     100.854
+    ],
+    "adiantado_no_comeco_ms": [
+     -57.133,
+     -23.473,
+     -4.324,
+     17.755,
+     68.048
+    ],
+    "sim": 44,
+    "nao": 70,
+    "junto": 14,
+    "p": 0.01881
+   },
+   "peito antes de quadril": {
+    "campeoes": 137,
+    "clipes": 2383,
+    "adiantado_ms": [
+     -23.173,
+     -12.489,
+     -2.841,
+     6.242,
+     30.505
+    ],
+    "adiantado_no_comeco_ms": [
+     -21.578,
+     -8.159,
+     -0.583,
+     3.32,
+     13.83
+    ],
+    "sim": 39,
+    "nao": 57,
+    "junto": 41,
+    "p": 0.08219
+   },
+   "peito antes de pes": {
+    "campeoes": 126,
+    "clipes": 1905,
+    "adiantado_ms": [
+     -32.638,
+     -13.023,
+     0.001,
+     15.156,
+     51.674
+    ],
+    "adiantado_no_comeco_ms": [
+     -26.66,
+     -11.204,
+     -0.13,
+     19.513,
+     93.045
+    ],
+    "sim": 47,
+    "nao": 49,
+    "junto": 30,
+    "p": 0.91878
+   },
+   "quadril antes de pes": {
+    "campeoes": 129,
+    "clipes": 1944,
+    "adiantado_ms": [
+     -26.025,
+     -5.398,
+     2.525,
+     17.273,
+     52.661
+    ],
+    "adiantado_no_comeco_ms": [
+     -22.406,
+     -1.971,
+     2.0,
+     15.048,
+     49.228
+    ],
+    "sim": 58,
+    "nao": 33,
+    "junto": 38,
+    "p": 0.01146
+   }
+  }
+ },
+ "nota": "adiantado: quanto a primeira parte chega à metade do próprio giro antes da segunda. Um valor por campeão (mediana dos clipes). Olhos: rumo do osso do olho no mundo, só em esqueleto que tem um.",
+ "passa_do_ponto": {
+  "olhos": [
+   0.0,
+   0.0,
+   1.258,
+   8.829,
+   30.629
+  ],
+  "cabeca": [
+   0.0,
+   0.0,
+   1.409,
+   11.154,
+   35.969
+  ],
+  "pescoco": [
+   0.0,
+   0.0,
+   2.788,
+   19.657,
+   47.435
+  ],
+  "ombros": [
+   0.0,
+   0.0,
+   3.987,
+   20.571,
+   45.796
+  ],
+  "peito": [
+   0.0,
+   0.0,
+   2.896,
+   19.362,
+   44.533
+  ],
+  "quadril": [
+   0.0,
+   0.0,
+   0.757,
+   12.516,
+   40.099
+  ],
+  "pes": [
+   0.0,
+   0.0,
+   1.22,
+   9.937,
+   31.928
+  ]
+ }
+}

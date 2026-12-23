@@ -1,0 +1,44 @@
+---
+name: achar-defeitos-nos-clipes
+description: "Caça defeito pequeno em TODOS os clipes: mão dentro da coxa, língua no peito, membro que atravessa, peça sumida ou sobrando, estalo de um quadro, pé abaixo do chão. OBRIGATÓRIA depois de mexer em malha ou animação. Não diz se o movimento é bom: para isso, criticar-antes-de-mostrar."
+---
+
+# Procure o defeito, não a confirmação
+
+O usuário vê o detalhe em um segundo; olhar três quadros bonitos não prova nada. **Parta do princípio de que há defeito** e prove o contrário.
+
+## Volta obrigatória
+1. `./f revisar NOME --mostrar 45 --fotos 12` varre todos os clipes e quadros, compara com o original e fotografa os piores.
+2. **ABRA `trabalho/revisao.png`.** Sem abrir a imagem a volta não conta.
+3. Conserte pela origem: a pose do clipe, depois o caminho do tentáculo, por último o resolvedor (`contato.afastar`). Mais voltas do resolvedor não
+   salvam pose ruim: de 9 para 15 voltas não mudou nada; mudar o caminho zerou três clipes.
+4. Repita até sobrar só o que você viu e aceita. Anote o que aceitou e por quê.
+
+## O que os números não veem: passe por esta lista em folha
+- [ ] **Falta algo?** Conte mãos, pés, língua, olhos, em cada família: parado, correndo, golpe, habilidade, piada, dança, recall, morte, renascimento.
+- [ ] **Sobra algo?** Arma da Riot pendurada, chapa solta nas costas, adereço antigo.
+- [ ] **Um quadro só:** fio que cruza a tela, peça que pisca. `revisar` chama de "estalo da malha".
+- [ ] **Língua, cabelo, tentáculo** no peito, no rosto ou na frente dele.
+- [ ] **Mão e lâmina** em coxa, tronco, rosto. Boca fechando em cima da língua.
+- [ ] **Pés:** abaixo do chão, escorregando, na ponta sem motivo.
+- [ ] **Troca de clipe:** golpe → corrida no meio do golpe, parado → corrida, habilidade → parado.
+- [ ] **Abre e fecha** (casca, arma): borda começa antes, costura invisível fechada, nada atravessa por dentro.
+- [ ] **Costas e lado**, não só a frente. **Sombra ou clone** também.
+- [ ] **Câmera do jogo** em 300 px: dá para entender a ação?
+
+## Desconfie
+- Clipe diferente com número idêntico: a medida pode não estar olhando a peça certa.
+- Peça escondida ou encolhida contando como colisão; e o contrário: peça visível que ficou fora de `[colisao.partes]`.
+- Mudou uma coisa "que não afeta animação"? Afeta. Tirar a lâmina revelou que a mão estava encolhida embaixo dela.
+- Medida que diz 0 defeito na primeira vez.
+- **Da média verde.** Uma versão com 90 % das medidas de osso na faixa foi rejeitada: todo osso pesava igual, à vista ou não. Comece por `./f tela NOME clipe` na câmera do jogo e `--medir`, que contam pixel.
+- **Da própria prévia.** Se a pessoa estranhar a imagem, conserte a prévia antes de discutir a skin (a de pontos soltos saía granulada e cortava a garra).
+- **Da queixa que volta.** Voltou igual, a hipótese está errada: não ajuste o mesmo botão. Anote o rejeitado no `estado.json` da skin (`veredito`), com a frase dele.
+
+## Aceitável
+Roçar abaixo de 1,5 cm; escuro dentro de escuro por um ou dois quadros num golpe rápido; o que o original também faz, na mesma medida.
+Arma que nasce de propósito acusa "estalo". **Não aceite só pelo nome do osso:** meça também a distância dela até a mão, contra o original. Já aceitamos um estalo desses e a arma flutuava a 1,2 m da mão.
+
+Mão ou peça que entra no corpo: `references/contato.md` diz qual ferramenta usa cada caso.
+
+`./f revisar NOME --exigir` devolve erro se sobrar defeito: use como portão automático.

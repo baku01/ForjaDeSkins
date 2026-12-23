@@ -1,0 +1,457 @@
+[
+ {
+  "url": "https://web.archive.org/web/2018id_/https://nexus.leagueoflegends.com/en-us/2017/05/dev-on-animating-xayah/",
+  "titulo": "/dev: On Animating Xayah",
+  "autores": "Warren 'fluffynus' Goff (Riot)",
+  "ano": 2017,
+  "tipo": "dev blog oficial (cópia do Internet Archive)",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Autoataques e magias a 30 qps; ataque interrompível após ~10 quadros (0,33 s); antecipação segurada 5 quadros; 3 poses principais; misturas zeradas na Xayah, o que normalmente se evita; asa com 39 ossos, penas que começam e param separadas.",
+  "limite": "Um campeão; não fala de curva de mistura nem de virada."
+ },
+ {
+  "url": "https://web.archive.org/web/2018id_/https://nexus.leagueoflegends.com/en-us/2017/07/animating-order-and-chaos/",
+  "titulo": "Animating order and chaos (Riven e Yasuo)",
+  "autores": "Nikki Brown, Bananaband1t (Riot)",
+  "ano": 2017,
+  "tipo": "dev blog oficial (Internet Archive)",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Ataque em três poses claras (preparo, golpe, fim) para permitir cancelar; tecnologia antiga da Riven impediu criar transições nos cancelamentos; corrida diferente durante o ultimate.",
+  "limite": "Sem números de tempo."
+ },
+ {
+  "url": "https://www.riotgames.com/en/news/compressing-skeletal-animation-data",
+  "titulo": "Compressing Skeletal Animation Data",
+  "autores": "Riot Games (engenharia)",
+  "ano": 2015,
+  "tipo": "artigo técnico oficial",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Quaternion em 48 bits (omite o maior componente), vetores em 48 bits, tempo em 16 bits; ajuste por Catmull-Rom com inserção de chave no pior trecho; margem de erro menor em juntas com mais descendentes; 'joint pinning' contra pé deslizando.",
+  "limite": "Artigo antigo; não descreve o cabeçalho do r3d2canm nem a parametrização escolhida."
+ },
+ {
+  "url": "https://www.riotgames.com/en/news/trip-down-lol-graphics-pipeline",
+  "titulo": "A Trip Down The LoL Graphics Pipeline",
+  "autores": "Tony Albrecht (Riot)",
+  "ano": "não exibido na página lida",
+  "tipo": "artigo técnico oficial",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Ordem de desenho do quadro; cada vértice com 1 a 4 ossos; contorno (inking) por Sobel sobre profundidade; sombras de personagem dinâmicas e do cenário assadas.",
+  "limite": "Pipeline antigo (DirectX 9); nada sobre animação em tempo de execução."
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=yVJqwj0V2Z4",
+  "titulo": "Riot Games: Animation Workflow Hacks for Seamless Game Engine Integration (GDC 2025)",
+  "autores": "Alex Ferrer Simois (Riot), canal Autodesk",
+  "ano": 2025,
+  "tipo": "palestra (lida pela legenda automática)",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Tudo keyframe à mão, sem mocap; blocking pose a pose; 30 qps, trocas de 2 a 3 quadros e recuperação de 1 a 1,5 s; 'blend time' e 'blend clip' para voltar à corrida sem parecer leve; o personagem começa a andar no instante do clique.",
+  "limite": "A segunda metade é um projeto pessoal em Unreal; legenda automática pode errar termos."
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=VmNUAX2V8JQ",
+  "titulo": "So You Wanna Make Games?? Ep. 6: Character Animation",
+  "autores": "Riot Games Art Education",
+  "ano": 2018,
+  "tipo": "vídeo educativo (legenda)",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Metas: mostrar ações com clareza, física crível, personalidade; linha de ação e silhueta; máquina de estados e mistura paramétrica para corrida por velocidade, virar e mirar.",
+  "limite": "Nível introdutório, sem parâmetros do League."
+ },
+ {
+  "url": "https://www.riotgames.com/en/artedu/character-animation",
+  "titulo": "Character Animation (página do curso)",
+  "autores": "Riot Games",
+  "ano": "não exibido",
+  "tipo": "página oficial",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Resume o episódio 6 e oferece rigs do League para Maya.",
+  "limite": "Só resumo."
+ },
+ {
+  "url": "https://www.animationcareerreview.com/articles/riot-games-senior-animator-rory-alderton-discusses-league-legends-animation-process",
+  "titulo": "Rory Alderton discusses League of Legends Animation Process",
+  "autores": "Rory Alderton (entrevistado)",
+  "ano": 2015,
+  "tipo": "entrevista",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Câmera do alto: exagerar sobe e desce na corrida, inclinar a cabeça para cima; conjurações de 0,25 a 1,0 s; 4 a 5 meses por campeão; Maya; 'Jiggle' como simulação interna de secundários.",
+  "limite": "Ano deduzido do texto (cita dez/2014); entrevista de terceiro."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-us/news/dev/dev-ahri-s-asu/",
+  "titulo": "/dev: Ahri's ASU",
+  "autores": "Riot Games (vários)",
+  "ano": "não exibido na página lida",
+  "tipo": "dev blog oficial",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Rig das caudas mistura uma cauda mestra com nove individuais; simulação ao vivo nas caudas, com valores diferentes em cada uma; quatro animações de Q conforme a direção no mapa.",
+  "limite": "Não dá parâmetros da simulação."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-us/news/dev/dev-the-latest-on-fiddlesticks-vgu/",
+  "titulo": "/dev: The Latest on Fiddlesticks' VGU",
+  "autores": "Riot Games (vários)",
+  "ano": 2020,
+  "tipo": "dev blog oficial",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "'Jiggle' como elemento de rig em cadeias (capa, cauda, cabeça); 'Dragon Turn Tech' no braço direito para ele seguir o corpo.",
+  "limite": "Não diz como o Dragon Turn Tech vira asset de jogo (ligá-lo a ConformToPath é suposição)."
+ },
+ {
+  "url": "https://comicbook.com/gaming/2018/11/14/league-of-legends-updated-run-animations-8-champions",
+  "titulo": "LoL Previews Updated Run Animations for 8 Champions",
+  "autores": "ComicBook.com (cita Riot Meddler)",
+  "ano": 2018,
+  "tipo": "notícia",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Riot priorizou corrida por ser o clipe mais tocado; corridas diferentes com e sem botas ou por habilidade.",
+  "limite": "Fonte secundária."
+ },
+ {
+  "url": "https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/",
+  "titulo": "Clarity in League",
+  "autores": "Riot Games",
+  "ano": 2021,
+  "tipo": "dev blog oficial",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Silhueta é o principal reconhecimento; a animação conta como diferenciador secundário; direção do personagem legível pela silhueta; transformações duradouras só em homeguard ou estados de poder.",
+  "limite": "Sem números."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/AnimationGraphData.yaml",
+  "titulo": "LoL Meta Wiki: AnimationGraphData",
+  "autores": "LeagueToolkit (Crauzer e colaboradores)",
+  "ano": 2026,
+  "tipo": "documentação comunitária do cliente",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Nomes por FNV-1a; mistura padrão 0,2 s; chave de/para exata; fade-out (A,0); Run/Idle1 pedidos a cada atualização; mUseCascadeBlend e mCascadeBlendValue (0,15 ou 0,4).",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TimeBlendData.yaml",
+  "titulo": "LoL Meta Wiki: TimeBlendData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Mistura linear sem easing; posição e escala lineares, rotação pelo caminho curto; corre no relógio do clipe novo (× velocidade); <=0 corta.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TrackData.yaml",
+  "titulo": "LoL Meta Wiki: TrackData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Orçamento de peso por junta em ordem crescente de mPriority; menor número ganha; aditivo soma sem gastar orçamento; máscara e mBlendWeight ignorados com uma só trilha ativa.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ParametricClipData.yaml",
+  "titulo": "LoL Meta Wiki: ParametricClipData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Mistura linear entre os dois filhos vizinhos, amostrados na mesma fração; esférica para ângulos; eventos do filho de maior peso.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SyncGroupData.yaml",
+  "titulo": "LoL Meta Wiki: SyncGroupData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "kTime (mesmo tempo) ou kProgress (mesma fração); só AtomicClipData; com clipe de transição passa o tempo em segundos.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TurnAngleParametricUpdater.yaml",
+  "titulo": "LoL Meta Wiki: TurnAngleParametricUpdater",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Com updater de virada no grafo o rosto não salta para o rumo; 'Turn' dispara acima de 10° e repete a cada 0,25 s.",
+  "limite": "Não dá a fração girada por atualização. Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://github.com/LeagueToolkit/lol-meta-wiki/pull/55",
+  "titulo": "PR 55: turn tracking, clip runs, holds, LockRootOrientation",
+  "autores": "Crauzer",
+  "ano": 2026,
+  "tipo": "pull request",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Lista o que foi documentado sobre virada, ConditionFloat, ParallelClipData e LockRootOrientation.",
+  "limite": "O PR não mostra o método de verificação. Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://github.com/LeagueToolkit/lol-meta-wiki/pull/29",
+  "titulo": "PR 29: AnimationGraphData and the classes under it",
+  "autores": "Crauzer",
+  "ano": 2026,
+  "tipo": "pull request",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Introduz a documentação do grafo e da tabela de mistura.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ConformToPathRigPoseModifierData.yaml",
+  "titulo": "LoL Meta Wiki: ConformToPathRigPoseModifierData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Cadeia segue a trilha do personagem girando só no eixo vertical; fórmula de mFrequency/mDampingValue; sem velocidade guardada (não passa do repouso); máscara por junta; até 300 pontos.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SpringPhysicsRigPoseModifierData.yaml",
+  "titulo": "LoL Meta Wiki: SpringPhysicsRigPoseModifierData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Mola de uma junta alimentada só pelo movimento e giro da unidade: -(k/m)x-(c/m)v.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LockRootOrientationEventData.yaml",
+  "titulo": "LoL Meta Wiki: LockRootOrientationEventData",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Segura a orientação de uma junta no mundo enquanto a unidade gira; solta linearmente em BlendOutTime.",
+  "limite": "Engenharia reversa do cliente por comunidade (um autor principal nos PRs lidos), não é Riot; não conferimos contra o jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/MapCameraTemplate.yaml",
+  "titulo": "LoL Meta Wiki: MapCameraTemplate",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "documentação comunitária",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "A câmera do mapa guarda braço mínimo e máximo, pitch, yaw, roll, FOV e planos de corte.",
+  "limite": "Não traz os valores nem diz qual sistema os lê."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/league-toolkit/main/crates/ltk_anim/src/asset/compressed/evaluate.rs",
+  "titulo": "ltk_anim: compressed/evaluate.rs",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "código-fonte",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "ANM comprimido é amostrado com Catmull-Rom cúbico, uniforme (0,5/0,5) ou pesado pelo espaço entre chaves; rotações por componente.",
+  "limite": "Implementação da comunidade, não o código do jogo."
+ },
+ {
+  "url": "https://raw.githubusercontent.com/LeagueToolkit/league-toolkit/main/crates/ltk_anim/src/asset/compressed/evaluator.rs",
+  "titulo": "ltk_anim: compressed/evaluator.rs",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "código-fonte",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "A flag USE_KEYFRAME_PARAMETRIZATION do arquivo escolhe entre tangente uniforme e pesada.",
+  "limite": "Idem."
+ },
+ {
+  "url": "https://wiki.leagueoflegends.com/en-us/Attack_windup",
+  "titulo": "League Wiki: Basic attack (windup)",
+  "autores": "wiki da comunidade",
+  "ano": "2026 (consulta)",
+  "tipo": "wiki",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Windup cancelável até o lançamento; fração 0,3+offset ou castTime/totalTime; escala com velocidade de ataque e windupModifier.",
+  "limite": "Sobre a mecânica, não sobre a animação."
+ },
+ {
+  "url": "https://wiki.leagueoflegends.com/en-us/Xayah/Development",
+  "titulo": "League Wiki: Xayah/Development",
+  "autores": "wiki (reproduz o dev blog)",
+  "ano": "2026 (consulta)",
+  "tipo": "wiki",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Cópia do texto de Goff, com a divisão: quadros 1-6 antecipação, 7-8 golpe, 10+ acompanhamento.",
+  "limite": "Secundária."
+ },
+ {
+  "url": "https://web.archive.org/web/2015id_/http://forums.na.leagueoflegends.com/board/showthread.php?t=9747",
+  "titulo": "(mini-Tutorial) How to change camera distance, angle and FOW brightness",
+  "autores": "usuário do fórum NA",
+  "ano": "anterior a 2015",
+  "tipo": "post de fórum (Internet Archive)",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Constants.var antigo do Map1: cam_BillAngle 56 (ângulo para o chão), cam_GameFOV 53 (chamado de zoom máximo).",
+  "limite": "Cliente antigo; não vale como valor atual."
+ },
+ {
+  "url": "https://github.com/earl-gh/kalyeah/pull/34",
+  "titulo": "PR de outro jogo que copia a câmera do LoL",
+  "autores": "earl-gh",
+  "ano": 2026,
+  "tipo": "pull request de terceiro",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Afirma 56° de inclinação e 30° de campo vertical.",
+  "limite": "Sem origem para os números."
+ },
+ {
+  "url": "https://github.com/LeagueToolkit/league-mod/issues/324",
+  "titulo": "league-mod issue 324",
+  "autores": "LeagueToolkit",
+  "ano": 2026,
+  "tipo": "issue",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "mBlendDataTable é um mapa para BaseBlendData (TimeBlendData ou TransitionClipBlendData).",
+  "limite": "Só estrutura."
+ },
+ {
+  "url": "https://github.com/LeagueToolkit/awesome-league",
+  "titulo": "awesome-league",
+  "autores": "LeagueToolkit",
+  "ano": "2026 (consulta)",
+  "tipo": "lista de ferramentas",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": true,
+  "diz": "Índice das ferramentas e referências de formatos.",
+  "limite": "Não documenta comportamento."
+ },
+ {
+  "url": "https://kotaku.com/keeping-league-of-legends-champions-moving-1640138399",
+  "titulo": "Keeping League of Legends' Champions Moving",
+  "autores": "Kotaku (sobre post de Alderton)",
+  "ano": 2014,
+  "tipo": "notícia",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": false,
+  "diz": "Trecho visto só na busca: keyframe à mão para animações suaves e instantâneas.",
+  "limite": "HTTP 403; não aberto."
+ },
+ {
+  "url": "https://www.animationmentor.com/blog/game-vs-film-animation-with-riots-senior-character-animator-alex-lehmann/",
+  "titulo": "Game vs. Film Animation with Alex Lehmann",
+  "autores": "Animation Mentor",
+  "ano": "?",
+  "tipo": "entrevista",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": false,
+  "diz": "Não lida.",
+  "limite": "HTTP 403."
+ },
+ {
+  "url": "https://www.youtube.com/watch?v=9256uqY-kNM",
+  "titulo": "League run updates compilation #1",
+  "autores": "Rory Alderton",
+  "ano": 2018,
+  "tipo": "vídeo sem fala",
+  "frentes": [
+   "riot"
+  ],
+  "aberto": false,
+  "diz": "Comparação visual de corridas novas.",
+  "limite": "Só metadados e legenda vazia; o vídeo não foi visto."
+ }
+]

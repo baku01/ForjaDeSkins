@@ -1,0 +1,364 @@
+[
+ {
+  "classe": "AnimationGraphData",
+  "faz": "Grafo da skin. Nome do clipe por FNV-1a; nome ausente não toca nada. Par sem entrada na mBlendDataTable mistura em 0,2 s; chave = de<<32|para; (A,0) é o fade-out. mUseCascadeBlend troca o peso único por peso por junta: a junta à distância d (0-1) da raiz muda entre d-mCascadeBlendValue e d.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/AnimationGraphData.yaml"
+  ]
+ },
+ {
+  "classe": "TimeBlendData",
+  "faz": "Tempo de mistura em segundos. Peso linear, sem easing; T e S lineares, R pelo caminho curto; corre no relógio do clipe novo (tempo × velocidade); <=0 corta. A Riot fala em 'blend time' publicamente, a curva linear é só da comunidade.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TimeBlendData.yaml",
+   "https://www.youtube.com/watch?v=yVJqwj0V2Z4"
+  ]
+ },
+ {
+  "classe": "TransitionClipBlendData",
+  "faz": "De A para B: toca mClipName na trilha dele e enfileira B; B entra antes do fim pela mistura (transição,B). Mesmo sync group: B começa no tempo que A tinha.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TransitionClipBlendData.yaml"
+  ]
+ },
+ {
+  "classe": "BaseBlendData",
+  "faz": "Entrada da tabela de mistura: tempo ou clipe de passagem.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/BaseBlendData.yaml"
+  ]
+ },
+ {
+  "classe": "SyncGroupData",
+  "faz": "Ao substituir clipe do mesmo grupo, o novo herda a posição: mType 0 = mesmo tempo em s, 1 = mesma fração. Passa uma vez só; só AtomicClipData; por clipe de transição herda em segundos.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SyncGroupData.yaml"
+  ]
+ },
+ {
+  "classe": "TrackData",
+  "faz": "Trilha. Ordena por mPriority crescente; cada junta tem orçamento 1: peso = máscara × fade × mBlendWeight; o número MENOR ganha. mBlendMode 0 normal, 1 aditivo (soma T, multiplica R e S), 2 aditivo múltiplo sem fila nem mistura. Com uma só trilha ativa, máscara e peso são ignorados.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TrackData.yaml"
+  ]
+ },
+ {
+  "classe": "MaskData",
+  "faz": "Peso 0-1 por índice de junta do esqueleto (não por nome); faltantes valem 1. Na mistura, as máscaras também interpolam.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/MaskData.yaml"
+  ]
+ },
+ {
+  "classe": "ParallelClipData",
+  "faz": "Toca filhos ao mesmo tempo, um por trilha. Filho principal (kMain mais longo, senão o primeiro) decide o fim; kLoop, kContinue, kPlayOnce mudam os demais.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ParallelClipData.yaml"
+  ]
+ },
+ {
+  "classe": "ParametricClipData",
+  "faz": "Mistura linear entre os dois filhos vizinhos do valor, na mesma fração de duração; duração também interpolada; fora da faixa toca o extremo; rotações esféricas quando o updater é ângulo ou direção; eventos do filho de maior peso.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ParametricClipData.yaml"
+  ]
+ },
+ {
+  "classe": "ParametricPairData",
+  "faz": "(mValue, mClipName); lista em ordem crescente, ex. -180,-90,0,90,180.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ParametricPairData.yaml"
+  ]
+ },
+ {
+  "classe": "AtomicClipData",
+  "faz": "Um .anm: quadro = tempo/mTickDuration + startFrame; laço reinicia e redispara eventos.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/AtomicClipData.yaml"
+  ]
+ },
+ {
+  "classe": "ClipBaseData",
+  "faz": "mFlags: 0x1 kMain, 0x2 kLoop, 0x4 kContinue, 0x8 kPlayOnce. Grupos de interrupção param clipes de outras trilhas.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ClipBaseData.yaml"
+  ]
+ },
+ {
+  "classe": "ConditionBoolClipData",
+  "faz": "Um de dois filhos por booleano; só troca no meio com mChangeAnimationMidPlay; mChildAnimDelaySwitchTime é atraso de histerese; por padrão o novo entra na mesma fração.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ConditionBoolClipData.yaml"
+  ]
+ },
+ {
+  "classe": "ConditionFloatClipData",
+  "faz": "Filho por faixa de número (não mistura); ex. velocidade 0/300/400 para andar, correr, correr rápido.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ConditionFloatClipData.yaml"
+  ]
+ },
+ {
+  "classe": "UpdaterData",
+  "faz": "Lê Input, passa por processadores e aplica: mOutputType 0 = valor paramétrico, 1 = velocidade de reprodução.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/UpdaterData.yaml"
+  ]
+ },
+ {
+  "classe": "LinearTransformProcessorData",
+  "faz": "resultado = valor × mMultiplier + mIncrement; ex. 0,004 na velocidade de movimento dá 1,0 a 250.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LinearTransformProcessorData.yaml"
+  ]
+ },
+ {
+  "classe": "TurnAngleParametricUpdater",
+  "faz": "Quanto a unidade já girou na virada atual, limitado pelo que ainda falta; positivo virando para +X de quem olha +Z. Liga o acompanhamento de virada: 'Turn' dispara acima de 10° e repete a cada 0,25 s; só enquanto anda.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TurnAngleParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "TurnAngleRemainingParametricUpdater",
+  "faz": "Ângulo que falta entre o rosto e o último rumo; não se mede parado.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TurnAngleRemainingParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "TotalTurnAngleParametricUpdater",
+  "faz": "Restante + ângulo até o rumo; atualizado só nos primeiros 0,25 s da virada; pode passar de 180°.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/TotalTurnAngleParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "IsTurningParametricUpdater",
+  "faz": "Verdadeiro enquanto o restante passa de 5°.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/IsTurningParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "FacingParametricUpdater",
+  "faz": "Rumo do rosto no mapa, 0 a 360°.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/FacingParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "FacingAndMovementAngleParametricUpdater",
+  "faz": "Ângulo entre movimento e rosto, -180 a 180 (strafe e ré); sinal OPOSTO ao dos updaters de virada.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/FacingAndMovementAngleParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "MovementDirectionParametricUpdater",
+  "faz": "Rumo do movimento no mapa, 0 = +X, 90 = +Z; parado usa o rosto.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/MovementDirectionParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "LookAtSpellTargetAngleParametricUpdater",
+  "faz": "Ângulo do rosto ao alvo da magia no plano; uma só direção de olhar por unidade, escrita uma vez por quadro.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LookAtSpellTargetAngleParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "LookAtSpellTargetDistanceParametricUpdater",
+  "faz": "Distância ao alvo da magia.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LookAtSpellTargetDistanceParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "LookAtSpellTargetHeightOffsetParametricUpdater",
+  "faz": "Altura do chão no alvo menos a da unidade.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LookAtSpellTargetHeightOffsetParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "LookAtInterestAngleParametricUpdater",
+  "faz": "Ângulo ao ponto de interesse (alvo de olhar, posição, inimigo mais próximo, reprocurado a cada 0,4 s); para unidades, gira a no máximo 80°/s.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LookAtInterestAngleParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "LookAtInterestDistanceParametricUpdater",
+  "faz": "Distância ao mesmo ponto de interesse.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LookAtInterestDistanceParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "SlopeAngleParametricUpdater",
+  "faz": "Inclinação do chão à frente, -90 a 90; anda 1/10 do caminho por atualização.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SlopeAngleParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "DisplacementParametricUpdater",
+  "faz": "Velocidade real pelo histórico de posições (inclui dash e empurrão); salto >=100 un. é teleporte.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/DisplacementParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "MoveSpeedParametricUpdater",
+  "faz": "Atributo de velocidade de movimento; o updater float mais usado.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/MoveSpeedParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "AttackSpeedParametricUpdater",
+  "faz": "Atributo de velocidade de ataque; se é ataques/s ou multiplicador, não identificado.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/AttackSpeedParametricUpdater.yaml"
+  ]
+ },
+ {
+  "classe": "FaceTargetEventData",
+  "faz": "Vira a UNIDADE para um alvo (câmera, base) + YRotationDegrees; imediato se BlendOutTime=0, senão em BlendInTime.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/FaceTargetEventData.yaml"
+  ]
+ },
+ {
+  "classe": "EnableLookAtEventData",
+  "faz": "Normal, congelado (mantém direção no mundo) ou desligado (ângulo 0) enquanto o evento dura.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/EnableLookAtEventData.yaml"
+  ]
+ },
+ {
+  "classe": "LockRootOrientationEventData",
+  "faz": "Mantém a junta com a orientação de mundo do início enquanto a unidade gira; devolve linearmente em BlendOutTime; aplicado depois de todas as trilhas.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/LockRootOrientationEventData.yaml"
+  ]
+ },
+ {
+  "classe": "JointSnapEventData",
+  "faz": "Põe uma junta no lugar de outra ou de um socket, sem mistura; vale só enquanto o clipe comanda a junta.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/JointSnapEventData.yaml"
+  ]
+ },
+ {
+  "classe": "JointOrientationEventData",
+  "faz": "Liga/desliga ou redireciona o modificador de orientação da skin.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/JointOrientationEventData.yaml"
+  ]
+ },
+ {
+  "classe": "JointOrientationRigPoseModifierData",
+  "faz": "Vira juntas para uma direção ou posição com rotação absoluta, pesada; ex. braço do Viktor, limite 12°.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/JointOrientationRigPoseModifierData.yaml"
+  ]
+ },
+ {
+  "classe": "ConformToPathEventData",
+  "faz": "Troca a máscara do ConformToPath enquanto dura, com rampas lineares.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ConformToPathEventData.yaml"
+  ]
+ },
+ {
+  "classe": "ConformToPathRigPoseModifierData",
+  "faz": "Cadeia segue a trilha da unidade girando só no eixo vertical: k=36·f²; v=k/(1+9·f·d·dt+k·dt²)·desvio·dt + vel_unidade·(1-j/n)·mVelMultiplier; limite mMaxBoneAngle × peso; não oscila além do repouso.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/ConformToPathRigPoseModifierData.yaml"
+  ]
+ },
+ {
+  "classe": "SpringPhysicsRigPoseModifierData",
+  "faz": "Mola de uma junta: força -(k/m)x-(c/m)v; entra só o movimento e o giro da unidade, não a animação.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SpringPhysicsRigPoseModifierData.yaml"
+  ]
+ },
+ {
+  "classe": "SpringPhysicsEventData",
+  "faz": "Inverte o estado DefaultOn da mola; BlendOutTime>0 se comporta mal (usar 0).",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SpringPhysicsEventData.yaml"
+  ]
+ },
+ {
+  "classe": "SyncedAnimationEventData",
+  "faz": "Alinha tempo (o do mais adiantado) e posição de unidades até 250 un.; só Xayah e Rakan, segundo a nota.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SyncedAnimationEventData.yaml"
+  ]
+ },
+ {
+  "classe": "SyncedAnimationRigPoseModifierData",
+  "faz": "Faz o trabalho do evento acima movendo a raiz; criado sozinho pelo cliente.",
+  "grau": "comunidade",
+  "fontes": [
+   "https://raw.githubusercontent.com/LeagueToolkit/lol-meta-wiki/main/db/docs/SyncedAnimationRigPoseModifierData.yaml"
+  ]
+ },
+ {
+  "classe": "ANM comprimido (r3d2canm)",
+  "faz": "Chaves esparsas ligadas por Catmull-Rom; flag escolhe tangente uniforme ou pesada. A Riot documenta o Catmull-Rom; o detalhe do formato é da comunidade.",
+  "grau": "documentado",
+  "fontes": [
+   "https://www.riotgames.com/en/news/compressing-skeletal-animation-data",
+   "https://raw.githubusercontent.com/LeagueToolkit/league-toolkit/main/crates/ltk_anim/src/asset/compressed/evaluate.rs"
+  ]
+ }
+]

@@ -1,0 +1,202 @@
+[
+ {
+  "tecnica": "Mola e amortecedor (spring-damper)",
+  "o_que_e": "Canal persegue um alvo com rigidez e amortecimento.",
+  "formula": "x'' = k(g-x) - c x'; exato de 1a ordem: x += (g-x)(1-2^(-dt/meia_vida))",
+  "assinatura_num_asset": "Em .anm cozido: resíduo da série contra a resposta de uma mola ao movimento do pai é pequeno (ajuste de k,c com R² alto) e decaimento exponencial após parada. Em .bin: modificador de pose de mola (o projeto cita SpringPhysicsRigPoseModifier).",
+  "so_parecido": "Curvas com atraso e overshoot desenhadas à mão; o atraso constante por elo imita mola sem obedecer a uma só equação.",
+  "fontes": [
+   "https://theorangeduck.com/page/spring-roll-call"
+  ]
+ },
+ {
+  "tecnica": "Integração de Verlet com restrições",
+  "o_que_e": "Partículas guardam posição atual e anterior; restrições de distância relaxadas.",
+  "formula": "x' = 2x - x_ant + a dt^2",
+  "assinatura_num_asset": "Comprimentos de elo quase constantes (sigma≈0) com pontas balançando e forma dependente do histórico; não é periódico exato no loop a menos que se tenha rodado vários ciclos.",
+  "so_parecido": "FK com atraso por elo mantém comprimento exatamente, também.",
+  "fontes": [
+   "https://www.cs.cmu.edu/afs/cs/academic/class/15462-s13/www/lec_slides/Jakobsen.pdf"
+  ]
+ },
+ {
+  "tecnica": "Dynamic bones / física secundária em tempo real",
+  "o_que_e": "Simulação de ossos acessórios no motor, após o clipe.",
+  "formula": "mola angular por elo com limite de ângulo e gravidade",
+  "assinatura_num_asset": "Ossos sem chaves relevantes no .anm (parados) e movimento só no jogo; parâmetros no .bin (nome de classe a confirmar).",
+  "so_parecido": "Animação cozida nos ossos acessórios produz o mesmo visual e aparece na prévia.",
+  "fontes": [
+   "https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprint-animdynamics-in-unreal-engine",
+   "https://theorangeduck.com/page/spring-roll-call"
+  ]
+ },
+ {
+  "tecnica": "Cloth (pano)",
+  "o_que_e": "Malha de partículas com restrições de distância, flexão e colisão.",
+  "formula": "PBD: delta p = -C(p)/|grad C|^2 · grad C · k",
+  "assinatura_num_asset": "Raramente existe em .anm; aparece como muitas juntas em grade com comprimentos quase fixos e sem interpenetração.",
+  "so_parecido": "Cadeias FK com atraso; wiggle por seno.",
+  "fontes": [
+   "https://matthias-research.github.io/pages/publications/posBasedDyn.pdf",
+   "https://www.cs.cmu.edu/afs/cs/academic/class/15462-s13/www/lec_slides/Jakobsen.pdf"
+  ]
+ },
+ {
+  "tecnica": "Soft body / jiggle",
+  "o_que_e": "Volume deformável que preserva forma.",
+  "formula": "restrições de volume/forma em PBD",
+  "assinatura_num_asset": "Ossos de volume com translação/escala oscilando após impactos, em fase atrasada.",
+  "so_parecido": "Escala animada à mão (squash).",
+  "fontes": [
+   "https://matthias-research.github.io/pages/publications/posBasedDyn.pdf"
+  ]
+ },
+ {
+  "tecnica": "Squash and stretch por escala",
+  "o_que_e": "Escala não uniforme ou translação de ossos para deformar.",
+  "formula": "s_longo=s; s_transversal=1/sqrt(s)",
+  "assinatura_num_asset": "Canais de escala ≠1 ou translações locais variáveis; produto s_x s_y s_z ≈1.",
+  "so_parecido": "Encurtamento por perspectiva na câmera isométrica; dobra de junta que encurta a silhueta.",
+  "fontes": [
+   "https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf",
+   "https://doi.org/10.1109/tvcg.2011.48"
+  ]
+ },
+ {
+  "tecnica": "IK (cinemática inversa)",
+  "o_que_e": "Resolve rotações para um efetor atingir um alvo.",
+  "formula": "min ||f(q)-p_alvo||^2 (analítica de 2 ossos, CCD, FABRIK)",
+  "assinatura_num_asset": "Efetor com posição de mundo constante (ou em velocidade de chão exata) enquanto os pais se movem: pé travado; joelho compensa. .anm não guarda o solver.",
+  "so_parecido": "FK ajustada quadro a quadro com o mesmo resultado; raiz parada.",
+  "fontes": [
+   "https://doi.org/10.1016/j.gmod.2011.05.003",
+   "https://doi.org/10.1145/545261.545277"
+  ]
+ },
+ {
+  "tecnica": "FK (cinemática direta)",
+  "o_que_e": "Rotações locais compostas pela hierarquia.",
+  "formula": "M_i = M_pai(i) · T_i R_i S_i",
+  "assinatura_num_asset": "É o que o .anm armazena: rotação, translação e escala locais por junta.",
+  "so_parecido": "Resultado de IK cozido também vira FK.",
+  "fontes": [
+   "https://skinning.org/direct-methods.pdf"
+  ]
+ },
+ {
+  "tecnica": "Inertialization",
+  "o_que_e": "Troca o clipe de imediato e decai a diferença de pose.",
+  "formula": "x(t)=destino(t)+off(t); off decai a zero (mola crítica ou polinômio); dead blending extrapola a origem",
+  "assinatura_num_asset": "Não fica no .anm; é do motor (no projeto, assada no início das passagens). Assinatura: início igual à pose e velocidade de origem, diferença decaindo monotonicamente.",
+  "so_parecido": "Clipe de passagem escrito à mão; crossfade curto.",
+  "fontes": [
+   "https://www.gdcvault.com/play/1025331/Inertialization-High-Performance-Animation-Transitions",
+   "https://theorangeduck.com/page/dead-blending",
+   "https://theorangeduck.com/page/spring-roll-call"
+  ]
+ },
+ {
+  "tecnica": "Blending LERP / NLERP / SLERP",
+  "o_que_e": "Mistura de duas poses por peso.",
+  "formula": "SLERP(q0,q1,u)=sin((1-u)th)/sin(th) q0 + sin(u th)/sin(th) q1; NLERP=normalizar((1-u)q0+u q1)",
+  "assinatura_num_asset": "Duração e tipo de mistura no .bin (tabela de blend; nome a confirmar); o .anm não muda.",
+  "so_parecido": "Quadros interpolados escritos no próprio clipe.",
+  "fontes": [
+   "https://doi.org/10.1145/325334.325242",
+   "https://eecs.vuse.vanderbilt.edu/People/bobbyb/pubs/sca2004wb.pdf"
+  ]
+ },
+ {
+  "tecnica": "Curvas de peso e interpolação (smoothstep, smootherstep, Hermite, Bézier)",
+  "o_que_e": "Forma do peso ou da curva entre chaves.",
+  "formula": "3u^2-2u^3; 6u^5-15u^4+10u^3; Hermite (2u^3-3u^2+1)p0+(u^3-2u^2+u)m0+(-2u^3+3u^2)p1+(u^3-u^2)m1; Bézier sum C(n,i)(1-u)^(n-i)u^i P_i",
+  "assinatura_num_asset": "Segmentos cuja velocidade ajusta um desses polinômios (resíduo baixo). Formatos comprimidos podem guardar chaves esparsas (conferir na T06).",
+  "so_parecido": "Mocap filtrado tem sino parecido.",
+  "fontes": [
+   "https://mrl.cs.nyu.edu/~perlin/paper445.pdf",
+   "https://theorangeduck.com/page/spring-roll-call"
+  ]
+ },
+ {
+  "tecnica": "Registration curves e phase sync",
+  "o_que_e": "Alinhar tempo e referencial por fase antes de misturar.",
+  "formula": "warp monotônico phi_B = w(phi_A); fase 0..1 entre contatos",
+  "assinatura_num_asset": "Clipes de locomoção com mesma fase em q=0 (mesmo pé no chão); grupos de sincronia no .bin (nome a confirmar).",
+  "so_parecido": "Clipes com mesma duração por coincidência.",
+  "fontes": [
+   "https://graphics.cs.wisc.edu/Papers/2003/KG03/regCurves.pdf",
+   "https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-sync-groups-in-unreal-engine"
+  ]
+ },
+ {
+  "tecnica": "Motion graphs / motion matching",
+  "o_que_e": "Escolher a transição ou o quadro pelo estado.",
+  "formula": "D(i,j)=min_{theta,x,z} sum w ||p_i - T p_j||^2; matching: argmin ||x_hat - x_db||",
+  "assinatura_num_asset": "Não se vê num clipe; exige banco e busca no motor. No LoL só há o grafo declarado.",
+  "so_parecido": "Muitos clipes de passagem escritos à mão.",
+  "fontes": [
+   "https://graphics.cs.wisc.edu/Papers/2002/KGP02/mograph.pdf",
+   "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf"
+  ]
+ },
+ {
+  "tecnica": "Motion warping",
+  "o_que_e": "Deformar curvas para cumprir chaves-restrição.",
+  "formula": "theta'(t)=a(t) theta(t)+b(t)",
+  "assinatura_num_asset": "Em tempo real não deixa rastro no .anm; cozido é indistinguível de edição manual.",
+  "so_parecido": "Reanimação manual.",
+  "fontes": [
+   "https://doi.org/10.1145/218380.218422"
+  ]
+ },
+ {
+  "tecnica": "Orientation e stride warping",
+  "o_que_e": "Girar a parte de baixo para a direção do movimento e ajustar passada à velocidade.",
+  "formula": "yaw_pelve=+d, coluna=-d; passada L = v T",
+  "assinatura_num_asset": "Requer nós no motor; alternativa cozida: clipe Turn parametrizado por ângulo (-180..180) no .bin.",
+  "so_parecido": "Clipes direcionais separados; playback rate escalado.",
+  "fontes": [
+   "https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine"
+  ]
+ },
+ {
+  "tecnica": "Blend masks / camadas",
+  "o_que_e": "Misturar só parte do esqueleto com pesos por junta.",
+  "formula": "q_i = slerp(base_i, camada_i, m_i)",
+  "assinatura_num_asset": "Lista de pesos por junta no .bin (mask; nome a confirmar); clipes parciais sem chaves em parte dos ossos.",
+  "so_parecido": "Clipe único com o corpo todo recomposto.",
+  "fontes": [
+   "https://dev.epicgames.com/documentation/en-us/unreal-engine/using-layered-animations-in-unreal-engine"
+  ]
+ },
+ {
+  "tecnica": "State machines / grafo de animação",
+  "o_que_e": "Estados e regras escolhem clipes e transições.",
+  "formula": "S_{t+1}=f(S_t, parâmetros)",
+  "assinatura_num_asset": "No .bin: grafo com tipos de clipe (seletor, paramétrico, sequência) e transições declaradas (nomes a confirmar).",
+  "so_parecido": "Nomes de arquivo sugerindo estados sem ligação real.",
+  "fontes": [
+   "https://dev.epicgames.com/documentation/en-us/unreal-engine/state-machines-in-unreal-engine"
+  ]
+ },
+ {
+  "tecnica": "Fase da passada (phase-functioned)",
+  "o_que_e": "Variável cíclica rotulada pelos contatos.",
+  "formula": "phi = 2 pi (t-t_c)/(t_prox-t_c)",
+  "assinatura_num_asset": "Recuperável por contatos (velocidade do pé abaixo de limiar); não está gravada.",
+  "so_parecido": "Autocorrelação dá período mas não qual pé.",
+  "fontes": [
+   "https://theorangeduck.com/media/uploads/other_stuff/phasefunction.pdf"
+  ]
+ },
+ {
+  "tecnica": "Retargeting",
+  "o_que_e": "Adaptar movimento a outro esqueleto mantendo contatos.",
+  "formula": "min sum(mudança) sujeito a contatos",
+  "assinatura_num_asset": "Curvas idênticas em proporções diferentes, com pés escorregando ou atravessando. O projeto proíbe transferir de outros campeões.",
+  "so_parecido": "Animação nova com pose parecida.",
+  "fontes": [
+   "https://doi.org/10.1145/280814.280820"
+  ]
+ }
+]

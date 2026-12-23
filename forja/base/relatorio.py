@@ -1,0 +1,329 @@
+"""Relatório de animação (`./f base relatorio QUEM [clipes]`): uma página HTML que abre sozinha e o mesmo conteúdo em JSON.
+
+QUEM: projeto (`minha_skin`), projeto original (`riot:minha_skin`), campeão ou skin do jogo (`ahri`, `zed/13`) ou um .fantome. Cada clipe é medido pelo MESMO código da extração e posto na faixa da Riot
+da categoria (posição entre os campeões, não nota). Estar fora da faixa é um convite a olhar, não um erro.
+"""
+import collections
+import json
+import zipfile
+from pathlib import Path
+import numpy as np
+from .. import estudo as es, formatos as fm
+from ..projeto import SKINS, Projeto
+from . import BASE, banco, dicionario, direcao, extrair as ex, medir, trocas
+
+TEMAS = dict(
+    Ritmo=dict(s='duração', vel='velocidade média das pontas', vel_p95='velocidade nos momentos rápidos', contraste='contraste rápido × parado', estalo='pico contra a média', gestos_por_s='gestos por segundo', gesto_ms='duração de um gesto', entra_suave='momento do pico no gesto', forma_vel='quão pontudo é o pico', freq_dominante='frequência dominante'),
+    Suavidade=dict(tranco_rms='tranco (jerk)', snap_rms='variação do tranco (snap)', liso='lisura geral (LDLJ)', quebra='mudança de direção por quadro', c1_rel='maior degrau de velocidade', emenda_rel='degrau na emenda do ciclo', arco_corda='arco (caminho ÷ distância)', curvatura='curvatura do caminho'),
+    Corpo=dict(juntos='pontas se movem juntas', sobreposicao='atraso entre as partes', torce='torção bacia × peito', contra='bacia e peito em sentido oposto', assimetria='assimetria da pose', tronco_varre='quanto o tronco varre', quadril_gira='giro da bacia', peito_gira='giro do peito', abertura='tamanho da silhueta', abertura_varia='mudança da silhueta', cabeca_estavel='cabeça × peito (giro)', joelho_varia='amplitude do joelho', cm_sobe='sobe e desce do centro de massa', cm_fora_apoio='centro de massa fora do apoio'),
+    Marcha=dict(cadencia='passos por segundo', passada='comprimento da passada', apoio='tempo de pé no chão', voo='tempo no ar', pe_desliza='pé que escorrega', esteira='velocidade da corrida', pe_altura='altura do pé', quadril_sobe='sobe e desce da bacia'),
+    Golpe=dict(antecipa='tamanho da preparação', antecipa_ms='tempo de recuo', golpe_ms='duração do golpe', bate_ms='hora da batida', golpe_vel='velocidade do golpe', passa='quanto passa do ponto', segura_ms='parada antes do golpe', segura_depois_ms='parada depois do golpe', assenta_ms='tempo até assentar'),
+    Forma=dict(strain_max='maior esticada', strain_min='maior achatada', strain_tempo='tempo deformado', strain_recupera_ms='tempo de recuperação', tronco_volume='volume do tronco esticado', volume_varia='mudança de escala dos ossos'))
+PARTES = dict(cabeca='cabeça', peito='peito', quadril='quadril', mao_r='mão direita', mao_l='mão esquerda', pe_r='pé direito', pe_l='pé esquerdo')
+PEDIDOS = ('parado', 'corre', 'ataque', 'magia', 'virada', 'corre_rapido', 'emote', 'recall', 'morte')
+
+
+class Camadas:
+    """Arquivos do projeto por cima dos da Riot; responde pelo hash ou pelo caminho, como um Wad"""
+
+    def __init__(self, wad, pastas=(), dados=None):
+        self.riot, self.sobre = fm.Wad(str(es.campeoes()[wad])), dict(dados or {})
+        for p in pastas:                                                          # a última pasta manda
+            for f in Path(p).rglob('*'):
+                if f.is_file():
+                    self.sobre[fm.hash_caminho(f.relative_to(p).as_posix().lower())] = f
+
+    def ler(self, k):
+        k = k if isinstance(k, int) else fm.hash_caminho(k.lower())
+        x = self.sobre.get(k)
+        return self.riot.ler(k) if x is None else x.read_bytes() if isinstance(x, Path) else x
+
+
+class Fonte:
+    def __init__(self, quem):
+        riot = quem.startswith('riot:')
+        q = quem.removeprefix('riot:')
+        self.quem, self.novos = quem, None
+        if q.endswith('.fantome'):
+            with zipfile.ZipFile(q) as z:
+                n = next(x for x in z.namelist() if x.lower().endswith('.wad.client'))
+                tmp = ex.LOCAL / f'relatorio_{Path(q).stem}.wad.client'
+                tmp.parent.mkdir(parents=True, exist_ok=True)
+                tmp.write_bytes(z.read(n))
+            try:
+                w = fm.Wad(str(tmp))
+                dados = {k: w.ler(k) for k in w.blocos}
+            finally:
+                tmp.unlink(missing_ok=True)
+            wad = Path(n).name.split('.')[0].lower()
+            ch, skin = next(((c, s) for s in range(100) for c in (wad,) if fm.hash_caminho(f'data/characters/{c}/animations/skin{s}.bin') in dados and s), (wad, 0))
+            self._monta(Camadas(wad, dados=dados), ch, skin)
+        elif (SKINS / Path(q).name / 'skin.toml').exists():
+            p = Projeto(q)
+            m = p.cfg['modelo']['principal']
+            ch, skin = p.campeao, int(''.join(c for c in Path(m['bin']).stem if c.isdigit()) or 0)
+            if not riot and not p.pacote.is_dir():
+                raise SystemExit(f'{p.pacote} não existe: rode ./f construir {p.nome}')
+            self._monta(Camadas(p.wad.lower(), (p.original,) if riot else (p.original, p.pacote)), ch, skin)
+        else:
+            ch, _, s = q.partition('/')
+            r = banco.consultar('SELECT wad FROM campeoes WHERE ch=?', ch.lower())
+            if not r:
+                raise SystemExit(f'{q!r}: não é projeto, .fantome, campeão nem campeão/skin')
+            self._monta(Camadas(r[0]['wad']), ch.lower(), int(s or 0))
+
+    def _monta(self, w, ch, skin):
+        self.w, self.ch, self.skin = w, ch, skin
+        e = next(e for e in fm.Bin(w.ler(f'data/characters/{ch}/skins/skin{skin}.bin')).entradas if fm.campo(e, 'skinMeshProperties') is not None)
+        m = fm.campo(e, 'skinMeshProperties')
+        h = lambda x: f'{x if isinstance(x, int) else fm.hash_caminho(x.lower()):016x}'
+        self.m = ex.abrir_modelo(w, ch, skin, h(fm.valor(m, 'skeleton')), h(fm.valor(m, 'simpleSkin')))
+        alvo = fm.valor(fm.campo(e, 'SkinAnimationProperties'), 'animationGraphData')
+        L = []
+        for s in dict.fromkeys((0, skin)):
+            for tent in (s,):
+                try:
+                    L += [(tent, x) for x in fm.Bin(w.ler(f'data/characters/{ch}/animations/skin{tent}.bin')).entradas if fm.valor(x, 'mClipDataMap')]
+                except KeyError:
+                    pass
+        meu = [x for _, x in L if x.hash == alvo]
+        if not meu:                                                               # a skin usa o grafo de outra
+            r = banco.consultar('SELECT grafo FROM skins WHERE ch=? AND skin=?', ch, skin)
+            n = r[0]['grafo'].split('/') if r and r[0]['grafo'] else (ch, '0')
+            meu = [x for x in fm.Bin(w.ler(f'data/characters/{n[0]}/animations/skin{n[1]}.bin')).entradas if fm.valor(x, 'mClipDataMap')]
+        self.G = trocas.Graf.do_bin(f'{ch}/{skin}', [x for s, x in L if s == 0 and x.hash != alvo][:1] + meu[:1])
+        self._c = {}
+
+    def clipe(self, n, fim=True):
+        """nome -> dict(T,R,S,W,fps,soma) do clipe que toca de fato (numa sequência, o último trecho; fim=False: o primeiro)"""
+        f = self.G.folha(n, fim) or self.G.folha(self.G.baixo.get(n.lower(), n), fim)
+        if f is None:
+            raise SystemExit(f'clipe {n!r} não existe em {self.quem}. Alguns: ' + ', '.join(sorted(self.G.C)[:25]))
+        if f not in self._c:
+            c = self.G.C[f]
+            d = self.w.ler(int(c['anm'], 16))
+            T, R, S, _, _ = fm.ler_anm(d, self.m['E'].sk)
+            W, R2, _, _, _, _, soma = ex.ler(self.w, d, self.m['E'])
+            self._c[f] = dict(nome=f, T=T, R=R, S=S, W=W, fps=1 / c['tique'] if c['tique'] else 30., soma=soma, categoria=c['categoria'], tamanho=len(d))
+        return self._c[f]
+
+    def escolher(self, pedidos=()):
+        """clipes pedidos; sem pedido, o primeiro de cada categoria principal"""
+        if pedidos:
+            return [(p, self.clipe(p)) for p in pedidos]
+        r, vistos = [], set()
+        for cat in PEDIDOS:
+            for n in (self.G.candidatos(cat) if cat in trocas.QUEM else sorted(n for n, c in self.G.C.items() if c['categoria'] == cat and c['anm']))[:3 if cat == 'magia' else 1]:
+                try:
+                    c = self.clipe(n)
+                except (KeyError, ValueError, SystemExit):
+                    continue
+                if c['nome'] not in vistos and len(c['R']) >= 6:
+                    vistos.add(c['nome'])
+                    r.append((n, c))
+        return r
+
+
+def _posto(v, p):
+    """valor -> posição (0-100) entre os campeões da Riot, pelos percentis 5..95 guardados; fora deles, 0-5 ou 95-100 conforme a distância"""
+    from .estatistica import P
+    if v is None or p is None:
+        return None
+    if v < p[0]:
+        return round(5 / (1 + (p[0] - v) / max(p[3] - p[0], 1e-9) * 4), 1)
+    if v > p[-1]:
+        return round(100 - 5 / (1 + (v - p[-1]) / max(p[-1] - p[3], 1e-9) * 4), 1)
+    return round(float(np.interp(v, np.maximum.accumulate(np.array(p, float) + np.arange(len(p)) * 1e-12), P)), 1)
+
+
+def _curvas(F, c, ossos=None):
+    """Séries por quadro: velocidade de cada parte, giro por osso, caminhos, centro de massa. ossos: lista de nomes, para comparar linha a linha"""
+    E, C, alt, W = F.m['E'], F.m['C'], F.m['alt'], c['W']
+    X = W[..., :3, 3] / alt * 100
+    n = len(X)
+    ciclo = medir._fecha(X[:, E.infl], es.entre(c['R'][0], c['R'][-1])[E.infl])[0]
+    v = np.linalg.norm(medir.derivadas(X, c['fps'], ciclo, 1)[1], axis=-1)
+    w = np.degrees(np.linalg.norm(es._giro(c['R']), axis=-1)) * c['fps']
+    w = np.r_[w, w[-1:]] if len(w) else np.zeros((n, X.shape[1]))
+    partes = {k: C[k] for k in PARTES if k in C}
+    for k, (cad, _) in enumerate(F.m['cad'][:4]):
+        partes[f'ponta {E.nomes[cad[-1]]}'] = cad[-1]
+    ordem = [i for i in _ordem(E) if i in set(E.infl.tolist()) and w[:, i].max() > 5][:90]
+    if ossos:
+        ordem = [E.nomes.index(n) for n in ossos if n in E.nomes]
+    r = dict(ms=[round(1000 * i / c['fps'], 1) for i in range(n)], velocidade={k: np.round(v[:, i], 1).tolist() for k, i in partes.items()}, caminho={k: np.round(X[:, i], 1).tolist() for k, i in partes.items()},
+             calor=dict(ossos=[E.nomes[i] for i in ordem], graus_por_s=np.round(w[:, ordem].T).astype(int).tolist()))
+    if F.m['massa'] is not None and F.m['massa'].vale.any():
+        r['caminho']['centro de massa'] = np.round(F.m['massa'].centro(W) / alt * 100, 1).tolist()
+    return r
+
+
+def dtw(D):
+    """Alinhamento no tempo (dynamic time warping) sobre a matriz de distâncias -> (custo médio, caminho [(i, j)]). O passo na diagonal pesa 2 (forma simétrica): com peso 1 ela sai mais barata e o alinhamento nunca a deixa."""
+    n, m = D.shape
+    A = np.full((n + 1, m + 1), np.inf)
+    A[0, 0] = 0
+    L, d = A.tolist(), D.tolist()
+    for i in range(1, n + 1):
+        a, b, c = L[i - 1], L[i], d[i - 1]
+        for j in range(1, m + 1):
+            b[j] = min(a[j - 1] + 2 * c[j - 1], a[j] + c[j - 1], b[j - 1] + c[j - 1])
+    i, j, k = n, m, []
+    while i and j:
+        k.append((i - 1, j - 1))
+        i, j = min(((i - 1, j - 1, 2), (i - 1, j, 1), (i, j - 1, 1)), key=lambda q: L[q[0]][q[1]] + q[2] * d[i - 1][j - 1])[:2]
+    k.reverse()
+    return L[n][m] / (n + m), k
+
+
+def alinhar(a, b):
+    """Quanto da diferença entre dois clipes é RITMO e quanto é POSE. O caminho no tempo (DTW) é achado com cada parte centrada e na mesma escala, para pose deslocada ou gesto maior não passar por atraso; depois mede-se quanto esse caminho reduz a distância real (% da altura).
+    A duração vai à parte: tudo aqui é em fração do clipe. a, b = saída de `_curvas`."""
+    partes = [k for k in PARTES if k in a['caminho'] and k in b['caminho']]
+    if not partes or min(len(a['ms']), len(b['ms'])) < 6:
+        return None
+    n = min(120, max(len(a['ms']), len(b['ms'])))
+    f = lambda x: np.stack([np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(x['ms'])), np.array(x['caminho'][k], float)[:, e]) for e in range(3)], 1) for k in partes], 1)
+    A, B = f(a), f(b)
+    norma = lambda X: (X - (X.min(0) + X.max(0)) / 2) / np.maximum(np.linalg.norm(np.ptp(X, axis=0), axis=-1) / 2, .5)[None, :, None]      # pelos extremos, que não mudam com o ritmo; parte que mexe menos de 0,5 % da altura não vira ruído gigante
+    U, V = norma(A), norma(B)
+    _, k = dtw(np.linalg.norm(U[:, None] - V[None], axis=-1).mean(-1) + .02 * np.abs(np.subtract.outer(np.arange(n), np.arange(n))) / n)      # preço pequeno por sair do tempo: empate fica na diagonal
+    i, j = np.array(k).T
+    direto, alinhado = float(np.linalg.norm(A - B, axis=-1).mean()), float(np.linalg.norm(A[i] - B[j], axis=-1).mean())
+    fora = (i - j) / max(n - 1, 1) * 100
+    pior = int(np.argmax(np.abs(fora)))
+    ta, tb = a['ms'][-1] / max(n - 1, 1), b['ms'][-1] / max(n - 1, 1)
+    passo = max(1, len(k) // 24)
+    return dict(sem_alinhar=round(direto, 2), alinhado=round(min(alinhado, direto), 2), e_tempo_pct=round(100 * max(0, 1 - alinhado / direto)) if direto > .05 else 0, desvio_medio_pct=round(float(np.abs(fora).mean()), 1), maior_desvio_pct=round(float(fora[pior]), 1),
+                onde_ms=[round(float(i[pior] * ta)), round(float(j[pior] * tb))], duracao_ms=[round(a['ms'][-1]), round(b['ms'][-1])], instantes=[[round(float(p * ta)), round(float(q * tb))] for p, q in k[::passo]])
+
+
+def _ordem(E):
+    """ossos em profundidade: o pai antes, cada membro junto"""
+    f = collections.defaultdict(list)
+    for i, p in enumerate(E.pai):
+        f[int(p)].append(i)
+    r, pilha = [], list(reversed(f[-1]))
+    while pilha:
+        i = pilha.pop()
+        r.append(i)
+        pilha += reversed(f[i])
+    return r
+
+
+def medir_clipe(F, c, unidade=100.):
+    m = F.m
+    a, cad, ossos, _ = medir.clipe(m['E'], c['W'], c['R'], c['fps'], c['categoria'], m['C'], m['alt'], m['massa'], m['cad'], m['caps'], unidade * m['escala'])
+    return a, cad, ossos
+
+
+def misturas(F, a, b):
+    """A troca como o jogo a faz: direta, ou entrando e saindo de um clipe de passagem"""
+    p = F.G.tempo(a, b)[2]
+    if p and F.G.folha(p):
+        return [mistura(F, a, p, f'entra na passagem {p} ({a} → {b})'), mistura(F, p, b, f'sai da passagem {p} ({a} → {b})')]
+    return [mistura(F, a, b, 'troca direta')]
+
+
+def mistura(F, a, b, etapa='', saida=None):
+    """Uma mistura: pesos por quadro, diferença e velocidade por parte. -> dict"""
+    G, E, C = F.G, F.m['E'], F.m['C']
+    A, B = F.clipe(a), F.clipe(b, False)
+    ms, origem, passagem = G.tempo(a, b)
+    if passagem:
+        ms, origem = trocas.PADRAO, 'padrão'
+    ca, cb = (x['categoria'] not in trocas.SOLTO for x in (A, B))
+    na, nb = len(A['R']), len(B['R'])
+    saida = (na - 1) * (.25 if ca else 1.) if saida is None else saida
+    fase = G.C[A['nome']]['fase'] and G.C[A['nome']]['fase'] == G.C[B['nome']]['fase']
+    entrada = (saida / A['fps'] * B['fps']) % (nb - 1) if fase else 0.
+    X, Y = (A['T'], A['R'], A['S']), (B['T'], B['R'], B['S'])
+    wj = trocas.pesos(G, E)
+    W, t, peso = trocas.simular(F.m, X, Y, A['fps'], B['fps'], ms, saida, entrada, ca, cb, w=wj)
+    masc = G.C[B['nome']]['mascara']
+    P = W[..., :3, 3] / F.m['alt'] * 100
+    v = np.linalg.norm(np.diff(P, axis=0), axis=-1) * 60
+    partes = {k: C[k] for k in PARTES if k in C}
+    qa, qb = trocas._amostra(X, [saida], ca)[1][0], trocas._amostra(Y, [entrada], cb)[1][0]
+    d = es.entre(qa, qb)
+    alvo = trocas._amostra(Y, entrada + np.maximum(t, 0) / 1000 * B['fps'], cb)[1]
+    R = trocas.misturar(trocas._amostra(X, saida + t / 1000 * A['fps'], ca), trocas._amostra(Y, entrada + np.maximum(t, 0) / 1000 * B['fps'], cb), peso)[1]
+    falta = es.entre(R, alvo)
+    return dict(de=a, para=b, toca=[A['nome'], B['nome']], etapa=etapa, ms=ms, origem=origem, mesma_fase=bool(fase), saida=round(float(saida), 2), entrada=round(float(entrada), 2), t=np.round(t, 1).tolist(), peso_do_novo=np.round(peso if peso.ndim == 1 else peso[:, E.infl].mean(1), 3).tolist(),
+                peso_por_osso=({E.nomes[i]: np.round(peso[:, i], 2).tolist() for i in E.infl} if wj else None), pesos=f'cascata {G.cascata:g}: da raiz para as pontas (forma inferida)' if wj else f'o clipe novo usa a máscara {masc}: só vale se outra trilha estiver tocando junto' if masc else 'iguais para todos os ossos',
+                giro_entre_as_poses={E.nomes[i]: round(float(d[i]), 1) for i in np.argsort(-d) if d[i] > 3 and i in set(E.infl.tolist())},
+                falta_para_a_pose={k: np.round(falta[:, i], 1).tolist() for k, i in partes.items()}, velocidade={k: np.round(np.r_[v[:1, i], v[:, i]], 1).tolist() for k, i in partes.items()})
+
+
+def dados(quem, clipes=(), contra=None, pares=None):
+    """Tudo que a página mostra, já calculado"""
+    F = Fonte(quem)
+    O = Fonte(contra) if contra else None
+    est = json.loads((BASE / 'dados/estatistica.json').read_text()) if (BASE / 'dados/estatistica.json').exists() else {}
+    fx = est.get('categorias', {})
+    L = []
+    for pedido, c in F.escolher(clipes):
+        a, cad, _ = medir_clipe(F, c)
+        meu, o = _curvas(F, c), None
+        if O is not None:
+            try:
+                x = O.clipe(pedido)
+                o = dict(medidas=medir_clipe(O, x)[0], **_curvas(O, x, meu['calor']['ossos']))
+            except (SystemExit, KeyError, ValueError):
+                pass
+        f = fx.get(c['categoria'], {}).get('medidas', {})
+        nat = est.get('natural', {}).get(c['categoria'], {})                       # só quando há grupos de verdade (na corrida: comum, saltadora, deslizante)
+        g = next((g for g in nat['grupos'] if F.ch in g['campeoes']), None) if nat.get('existe') else None
+        if g and (len(g['campeoes']) < 8 or c['soma']):
+            g = None
+        L.append(dict(pedido=pedido, clipe=c['nome'], categoria=c['categoria'], aditivo=bool(c['soma']), medidas={k: dict(valor=v, riot=f[k]['p'] if k in f else None, posto=_posto(v, f[k]['p']) if k in f and not c['soma'] else None, contra=(q := (o or {}).get('medidas', {}).get(k)), posto_contra=_posto(q, f[k]['p']) if k in f and not c['soma'] else None) for k, v in a.items() if v is not None},
+                      tipo=dict(campeao=F.ch, n=len(g['campeoes']), de=len(nat['grupos']), exemplos=[x for x in g['campeoes'] if x != F.ch][:4]) if g else None,
+                      cadeias=cad, curvas=meu, contra={k: v for k, v in o.items() if k != 'medidas'} if o else None, alinhamento=alinhar(meu, o) if o and o.get('caminho') else None))
+        for k, m in L[-1]['medidas'].items() if g else ():
+            if k in g['medidas']:
+                q = g['medidas'][k]
+                m['tipo'] = dict(riot=q, posto=_posto(m['valor'], q), posto_contra=_posto(m['contra'], q))
+    nomes = {c['categoria']: c['pedido'] for c in reversed(L)}
+    if pares is None:
+        pares = [(nomes[a], nomes[b]) for a, b in (t.split('>') for t in ('parado>corre', 'corre>parado', 'parado>ataque', 'ataque>corre', 'corre>ataque', 'corre>magia', 'magia>corre')) if a in nomes and b in nomes]
+    T = []
+    for a, b in pares:
+        try:
+            T += misturas(F, a, b)
+        except (KeyError, ValueError, IndexError):
+            continue
+    V = []
+    for n, c in F.G.C.items():
+        k = (c['motor'] or '').replace('ParametricUpdater', '')
+        if k in direcao.VIRA + direcao.RUMO + direcao.OLHA:
+            V += direcao._clipe(F.m, F.w, F.G, n, c, {})
+    U = {k: d for k, d in dicionario.MEDIDAS.items() if any(k in l['medidas'] for l in L)}
+    return dict(quem=quem, contra=contra, campeao=F.ch, skin=F.skin, altura_m=round(F.m['alt'], 3), ossos=len(F.m['E']), clipes=L, trocas=T, viradas=[dict(v, curva=json.loads(v['curva'])) for v in V if v['mexe']], temas=TEMAS, dicionario=U,
+                notas=['Posição: 50 = o campeão do meio da Riot na mesma categoria. Não é nota de qualidade.', 'Origem de cada medida (extraída, calculada, estimada) no dicionário.', 'Mistura simulada: peso linear, giro pelo caminho curto, 0,2 s quando a tabela não diz (comunidade; o jogo não foi instrumentado).', 'Física em tempo real (molas, pano, olhar procedural) não aparece aqui.'])
+
+
+def quadros(quem, clipe, destino):
+    """Por quadro e por osso, sem resumo: posição (% da altura), giro local, escala, velocidade, aceleração, tranco, giro por segundo -> CSV"""
+    F = Fonte(quem)
+    c = F.clipe(clipe)
+    E, X = F.m['E'], c['W'][..., :3, 3] / F.m['alt'] * 100
+    ciclo = medir._fecha(X[:, E.infl], es.entre(c['R'][0], c['R'][-1])[E.infl])[0]
+    _, v, a, j, s = (list(medir.derivadas(X, c['fps'], ciclo)) + [None] * 5)[:5]
+    w = np.r_[es._giro(c['R']), np.zeros((1, len(E), 3))] * c['fps']
+    m = lambda y: np.linalg.norm(y, axis=-1)
+    with open(destino, 'w') as f:
+        f.write('quadro,ms,osso,pai,x,y,z,qx,qy,qz,qw,escala_x,escala_y,escala_z,vel,acel,tranco,estalido,giro_graus_s\n')
+        for i in range(len(X)):
+            for k in range(len(E)):
+                f.write(f"{i},{1000 * i / c['fps']:.1f},{E.nomes[k]},{E.nomes[E.pai[k]] if E.pai[k] >= 0 else ''}," + ','.join(f'{y:.4g}' for y in (*X[i, k], *c['R'][i, k], *c['S'][i, k], m(v[i, k]), m(a[i, k]), m(j[i, k]), m(s[i, k]), np.degrees(m(w[i, k])))) + '\n')
+    return len(X) * len(E)
+
+
+def gravar(quem, clipes=(), contra=None, saida=None, pares=None):
+    d = dados(quem, clipes, contra, pares)
+    p = Path(saida) if saida else BASE / 'exemplos' / (quem.replace(':', '_').replace('/', '_').removesuffix('.fantome').split('/')[-1] + '.html')
+    p.parent.mkdir(parents=True, exist_ok=True)
+    t = json.dumps(d, ensure_ascii=False, separators=(',', ':'), default=float)
+    p.with_suffix('.json').write_text(t)
+    p.write_text((Path(__file__).parent / 'relatorio.html').read_text().replace('/*DADOS*/null', t.replace('</', '<\\/')))
+    return p, d
