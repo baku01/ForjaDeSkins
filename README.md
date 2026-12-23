@@ -52,6 +52,20 @@ Trechos da saída real, com a skin de exemplo do manual.
 | **O portão antes de mostrar** | **O manual ilustrado** |
 | <img src="docs/img/portao.png" alt="O portão recusa a versão e diz o que falta" width="440"> | <img src="docs/img/manual.png" alt="Página do manual com as quatro poses da corrida" width="440"> |
 
+### O que a base ensina
+
+Medido nos arquivos do jogo e explicado em [`base/`](base/README.md). Clique para ampliar.
+
+| **O que há dentro de um campeão** | **A troca entre dois clipes** |
+|---|---|
+| <a href="docs/img/base/arquivos.png"><img src="docs/img/base/arquivos.png" alt="Malha, esqueleto, textura e clipe da Irelia, e o .bin que liga todos" width="440"></a> | <a href="docs/img/base/troca.png"><img src="docs/img/base/troca.png" alt="Lux passando de parada a correndo em uma reta de 0,2 segundo" width="440"></a> |
+| **O tempo de um golpe** | **Os princípios num golpe só** |
+| <a href="docs/img/base/golpe.png"><img src="docs/img/base/golpe.png" alt="Sete instantes do ataque da Lux e a duração de cada fase" width="440"></a> | <a href="docs/img/base/principios.png"><img src="docs/img/base/principios.png" alt="O martelo da Poppy: preparo, exagero, peso e acompanhamento" width="440"></a> |
+| **A Riot estica o membro no golpe** | **Um efeito é uma pilha de camadas** |
+| <a href="docs/img/base/estica.png"><img src="docs/img/base/estica.png" alt="O braço do Jax cresce 46 % no quadro 9" width="440"></a> | <a href="docs/img/base/camadas.png"><img src="docs/img/base/camadas.png" alt="Oito camadas de um impacto da Ahri e o resultado delas juntas" width="440"></a> |
+| **Cada papel tem a sua receita** | **Uma skin Ultimate por dentro** |
+| <a href="docs/img/base/papeis.png"><img src="docs/img/base/papeis.png" alt="Conjuração, golpe, míssil, impacto, área, indicador, rastro e aura" width="440"></a> | <a href="docs/img/base/ultimate.png"><img src="docs/img/base/ultimate.png" alt="As dez formas da Lux Elementalista e o quanto cada raridade muda de cor" width="440"></a> |
+
 ## Instalação
 
 ```sh
@@ -217,26 +231,15 @@ consultar qualquer clipe: `./f base ver garen Run:0,4,8`.
 
 ### Manual
 
-Quinze capítulos com desenhos, de "o que é um osso" a um ataque completo:
-[comece aqui](docs/manual/README.md). Oito dos 43 desenhos:
-
-| **As quatro poses da corrida** · [cap. 5](docs/manual/05_receitas.md) | **A linha de ação** · [cap. 4](docs/manual/04_peso_e_leitura.md) |
-|---|---|
-| <img src="docs/manual/img/ciclo_corrida.svg" alt="Contato, descida, passagem e subida, com a altura da bacia em cada uma" width="440"> | <img src="docs/manual/img/linha_acao.svg" alt="Quatro bonecos: reto, em C fechado, em C aberto e em S" width="440"> |
-| **O tempo de um ataque** · [cap. 5](docs/manual/05_receitas.md) | **Cada parte na sua hora** · [cap. 3](docs/manual/03_doze_principios.md) |
-| <img src="docs/manual/img/tempo_ataque.svg" alt="Preparo, golpe, passagem, espera e volta, com a velocidade da mão" width="440"> | <img src="docs/manual/img/sobreposicao.svg" alt="Quadril, peito, ombro, cotovelo e mão começando juntos e começando em sequência" width="440"> |
-| **O que há dentro de uma skin** · [cap. 1](docs/manual/01_como_uma_skin_e_feita.md) | **Como a malha segue o osso** · [cap. 1](docs/manual/01_como_uma_skin_e_feita.md) |
-| <img src="docs/manual/img/pecas.svg" alt="Malha, esqueleto, textura, clipes e BINs, e quem aponta para quem" width="440"> | <img src="docs/manual/img/pesos.svg" alt="Peso duro e peso repartido perto da junta" width="440"> |
-| **Como nasce uma partícula** · [cap. 10](docs/manual/10_efeitos.md) | **Fumaça e fogo que se desfazem** · [cap. 10](docs/manual/10_efeitos.md) |
-| <img src="docs/manual/img/particula.svg" alt="Emissor com tamanho, opacidade, velocidade e cor ao longo da vida" width="440"> | <img src="docs/manual/img/erosao.svg" alt="O mesmo mapa de cinzas cortado em quatro alturas" width="440"> |
-
-As figuras com modelos do jogo ficam fora do repositório: você gera as suas com
-`.venv/bin/python docs/manual/figuras_riot.py`.
+Quinze capítulos com 43 desenhos, de "o que é um osso" a um ataque completo:
+[comece aqui](docs/manual/README.md). As figuras do manual com modelos do jogo você gera na sua
+máquina, depois de montar o banco com `./f base tudo`.
 
 ## Segurança e privacidade
 
 - **O jogo nunca é alterado.** A Forja só lê a pasta dele. Não toca no processo, na memória nem no anticheat.
-- **Nenhum arquivo da Riot está aqui.** Cada pessoa extrai do próprio jogo. O `.gitignore` barra malhas,
+- **Nenhum arquivo do jogo está aqui.** Cada pessoa extrai do próprio. As imagens de campeões e efeitos
+  neste README são desenhos feitos pela Forja, para estudo; os personagens são da Riot Games. O `.gitignore` barra malhas,
   texturas, animações, o banco e os pacotes prontos.
 - **Tudo roda na sua máquina.** A rede só é usada para instalar as dependências, para baixar o
   dicionário de nomes do [CommunityDragon](https://raw.communitydragon.org/data/hashes/lol/) e, se você
