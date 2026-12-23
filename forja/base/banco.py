@@ -16,7 +16,7 @@ BYTES, SHA256 = 454594560, '7a9ab54dfd7b76fec1a7398a0276e30f3d89a2ab02d60d1c9973
 def baixar():
     """Traz o banco uma vez (455 MB) e confere byte a byte antes de pôr no lugar"""
     if os.environ.get('FORJA_SEM_REDE'):
-        raise SemBanco('o banco não está aqui e FORJA_SEM_REDE está ligado')
+        raise SemBanco('falta lol.sqlite e FORJA_SEM_REDE está ligado. Com o jogo instalado, rode ./f base tudo e ./f base curvas')
     BANCO.parent.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(BANCO.parent).free < BYTES + 1.5e9:
         raise SemBanco('sem espaço para o banco: ele tem 455 MB e o disco precisa ficar com 1,5 GB livre')
@@ -32,7 +32,7 @@ def baixar():
             raise SemBanco(f'o banco chegou diferente do publicado ({n} de {BYTES} bytes): rode de novo')
         tmp.rename(BANCO)
     except OSError as e:
-        raise SemBanco(f'não deu para baixar o banco ({e}). Sem rede? As faixas por categoria continuam em base/dados/*.json: ./f base faixa ataque')
+        raise SemBanco(f'não deu para baixar o banco ({e}). Com o jogo instalado, rode ./f base tudo e ./f base curvas. ./f base faixa ataque só descreve a categoria')
     finally:
         tmp.unlink(missing_ok=True)
 

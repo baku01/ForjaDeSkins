@@ -24,7 +24,9 @@ def perfil(P):
 
 def versao(P, rel):
     dados = [BASE/'dados'/n for n in ('intencoes.json','cor_padroes.json','estatistica.json')]
-    dados += [BANCO,Path(str(BANCO)+'-wal'),P.orig(rel),P.novo(rel),P.pasta/'estado.json']
+    dados += [BANCO,Path(str(BANCO)+'-wal'),P.pasta/'estado.json']
+    if rel:
+        dados += [P.orig(rel),P.novo(rel)]
     dados.extend(x for x in P.original.rglob('*') if x.is_file())
     return estado.marca_diagnostico(P.pasta,dados)
 
@@ -47,7 +49,7 @@ def medir(P,cfg,rel,arq):
     return r
 
 
-def diagnosticar(nome, acao='run', pedido='', regiao=None, clipe=None, usuario='local', pedido_id=None):
+def diagnosticar(nome, acao='run', pedido='', regiao=None, clipe=None, usuario='local', pedido_id=None, consulta=None):
     P = Projeto(nome)
     p = P.pasta
     hist = estado.ler(p) if (p/'estado.json').exists() else dict(pedidos=[],vereditos=[])
@@ -55,6 +57,10 @@ def diagnosticar(nome, acao='run', pedido='', regiao=None, clipe=None, usuario='
         pedido = estado.item(hist,pedido_id)['fala']
     if not pedido.strip():
         raise ValueError('informe o pedido literal ou seu ID')
+    if consulta is not None:
+        from . import braco
+        cfg = perfil(P) if (p/'decisao.json').is_file() else {}
+        return braco.diagnosticar(P,cfg,consulta,pedido,usuario)
     leitura = intencao.interpretar(pedido,('animacao','soltas','virada','troca','rosto','cor'))
     cromatico = leitura['cores'] or any(x['dominio']=='cor' for x in leitura['construtos'])
     regiao = regiao or ('rosto' if cromatico else 'tentaculos' if 'soltas' in leitura['regioes'] else 'corpo')

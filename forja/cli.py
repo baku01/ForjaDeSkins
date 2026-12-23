@@ -93,7 +93,8 @@ def testar(a):
     teste_forja.main()
     import teste_base
     ruins = teste_base.main()
-    for m in ('teste_cor', 'teste_vfx', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao'):                                       # provas soltas: cada uma é uma função que estoura se falhar
+    for m in ('teste_cor', 'teste_vfx', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
+              'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual'):                                       # provas soltas: cada uma é uma função que estoura se falhar
         for n, g in vars(__import__(m)).items():
             if n.startswith('teste_') and callable(g):
                 ruins += teste_base.uma(('vfx_' if m == 'teste_vfx' else '') + n[6:], g).startswith('REPROVADO')
@@ -245,6 +246,8 @@ def main():
         ('--contra', dict(default='todas', help='todas, raridade:base, raridade:legendary, classe:mage...')), ('--tudo', dict(action='store_true', help='mostra também o que está dentro da faixa')))
     from .decisao.comandos import registrar as registrar_decisao
     registrar_decisao(cmd)
+    from .referencias.comandos import registrar as registrar_referencia
+    registrar_referencia(cmd)
     from .base.comandos import registrar
     registrar(cmd)
     cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas', projeto=False)

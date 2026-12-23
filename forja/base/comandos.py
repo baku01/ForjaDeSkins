@@ -9,8 +9,8 @@ from . import BANCO, BASE
 ETAPAS = ('catalogo', 'extrair', 'trocas', 'direcao', 'estatistica', 'percepcao', 'dicionario')
 
 
-COMPLETA = ETAPAS + ('cor', 'vfx')
-OUTRAS = ('estado', 'tudo', 'relatorio', 'quadros', 'ver', 'medida', 'sql')
+COMPLETA = ETAPAS + ('curvas', 'cor', 'vfx')
+OUTRAS = ('restaurar', 'recursos', 'estado', 'tudo', 'relatorio', 'quadros', 'ver', 'medida', 'sql')
 
 
 def _ajuda():
@@ -27,6 +27,11 @@ def _roda(etapa, a):
         from . import extrair as m
         m.extrair(a.quem or None, n, a.prioridade)
         return m.erro_da_reta()
+    if etapa == 'curvas':
+        from ..decisao import sinais
+        if a.quem:
+            raise SystemExit('use ./f base curvas sem limitar campeões')
+        return sinais.extrair(n)
     if etapa == 'trocas':
         from . import trocas as m
         return m.rodar(a.quem or None, n)
@@ -57,6 +62,15 @@ def base(a):
     from . import consulta
     if a.completa and (a.acao != 'tudo' or a.quem):
         raise SystemExit('use ./f base tudo --completa sem limitar campeões')
+    if a.acao == 'restaurar':
+        from .pacote import restaurar
+        try:
+            return restaurar()
+        except (OSError, EOFError, sqlite3.Error) as e:
+            raise SystemExit(f'Falha ao restaurar as métricas do repositório: {e}') from e
+    if a.acao == 'recursos':
+        from ..decisao import sinais
+        return print(json.dumps(sinais.disponibilidade(cobertura=True), ensure_ascii=False))
     if a.acao in consulta.ACOES:
         return consulta.responder(a.acao, a.quem)
     if a.acao not in (*COMPLETA, *OUTRAS):
@@ -146,7 +160,7 @@ def base(a):
     from .banco import consultar
     print(_ajuda())
     if not BANCO.exists():
-        return print('o banco (455 MB) vem na primeira consulta')
+        return print('sem banco local. Veja ./f base recursos')
     print(BANCO, f'{BANCO.stat().st_size / 1e6:.0f} MB')
     for t in ('campeoes', 'skins', 'grafos', 'clipes', 'misturas', 'anms', 'medidas', 'cadeias', 'leis', 'trocas', 'passagens', 'viradas', 'olhar', 'cores', 'vfx_sistemas', 'vfx_emissores'):
         try:
@@ -159,9 +173,9 @@ def base(a):
 
 
 def registrar(cmd):
-    cmd('base', base, 'métricas originais da Riot (173 campeões, todas as skins): campeao, clipe, faixa, exemplos, parecidos, trocas_de, efeitos, esquema, medida, ver, relatorio, sql',
+    cmd('base', base, 'métricas originais da Riot (173 campeões, todas as skins): restaurar, recursos, curvas, campeao, clipe, faixa, exemplos, parecidos, trocas_de, efeitos, esquema, medida, ver, relatorio, sql',
         ('acao', dict(nargs='?', default='estado')), ('quem', dict(nargs='*', help='relatorio: QUEM [clipes]; quadros: QUEM CLIPE ou HASH; ver: QUEM CLIPE:0,4,8 ou HASH; medida: nome; sql: consulta; extrair/trocas: campeões')),
         ('--slot', dict(help='relatorio: CAMPEAO/ID dentro de um .fantome')),
         ('--slot-contra', dict(help='relatorio: CAMPEAO/ID no pacote de comparação')),
-        ('--completa', dict(action='store_true', help='tudo: inclui cor e VFX (horas, requer o jogo)')),
+        ('--completa', dict(action='store_true', help='tudo: inclui curvas, cor e VFX (horas, requer o jogo)')),
         ('--contra', dict(help='relatorio: com quem comparar (riot:PROJETO, campeão/skin, .fantome)')), ('--saida', dict()), ('--vistas', dict(default='jogo,lado', help='ver: jogo, frente, lado, costas, diagonal')), ('--processos', dict(type=int, default=4)), ('--prioridade', dict(default='baixa', choices=('baixa', 'normal'))), projeto=False)

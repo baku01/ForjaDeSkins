@@ -1,0 +1,59 @@
+{
+  "lol.sqlite": {
+    "meta": {
+      "patch": "16.24.8469498+branch.releases-16-24.content.release",
+      "versao_do_banco": "1"
+    },
+    "linhas": {
+      "meta": 3,
+      "sqlite_stat1": 1,
+      "medidas": 28133,
+      "cadeias": 144205,
+      "leis": 5828,
+      "ossos_feitos": 2040,
+      "extracoes": 28133,
+      "viradas": 39992,
+      "olhar": 124484,
+      "cores": 413,
+      "cores_formas": 258,
+      "vfx_sistemas": 33516,
+      "vfx_emissores": 212867,
+      "vfx_skins": 413,
+      "vfx_eventos": 14192,
+      "clipes": 141895,
+      "misturas": 533723,
+      "trilhas": 7467,
+      "mascaras": 5597,
+      "mecanismos": 35564,
+      "grafos": 3054,
+      "skins": 15329,
+      "campeoes": 392,
+      "anms": 35761,
+      "fases": 1195,
+      "vfx_tela": 420,
+      "trocas": 206583,
+      "fases_simuladas": 538,
+      "passagens": 22787,
+      "trocas_feitas": 406,
+      "corpos": 2048,
+      "tempos": 27482
+    },
+    "partes": 12,
+    "sha256": "bc3e6d1c4a686fc4977e55f3add557c7878abd0adeaea9b3fc5288b0c87f28f4",
+    "bytes": 464191488
+  },
+  "curvas.sqlite": {
+    "meta": {
+      "canais": "[\"quadril_inclina\", \"quadril_tomba\", \"quadril_gira\", \"quadril_lado\", \"quadril_frente\", \"quadril_alto\", \"coluna_inclina\", \"coluna_tomba\", \"coluna_gira\", \"cabeca_inclina\", \"cabeca_tomba\", \"cabeca_gira\", \"bracoE_frente\", \"bracoE_fora\", \"bracoE_alto\", \"bracoE_cotovelo\", \"bracoD_frente\", \"bracoD_fora\", \"bracoD_alto\", \"bracoD_cotovelo\", \"pernaE_frente\", \"pernaE_fora\", \"pernaE_alto\", \"pernaE_joelho\", \"pernaD_frente\", \"pernaD_fora\", \"pernaD_alto\", \"pernaD_joelho\"]",
+      "unidades": "{\"quadril_inclina\": \"graus\", \"quadril_tomba\": \"graus\", \"quadril_gira\": \"graus\", \"quadril_lado\": \"% da altura\", \"quadril_frente\": \"% da altura\", \"quadril_alto\": \"% da altura\", \"coluna_inclina\": \"graus\", \"coluna_tomba\": \"graus\", \"coluna_gira\": \"graus\", \"cabeca_inclina\": \"graus\", \"cabeca_tomba\": \"graus\", \"cabeca_gira\": \"graus\", \"bracoE_frente\": \"membros\", \"bracoE_fora\": \"membros\", \"bracoE_alto\": \"membros\", \"bracoE_cotovelo\": \"graus\", \"bracoD_frente\": \"membros\", \"bracoD_fora\": \"membros\", \"bracoD_alto\": \"membros\", \"bracoD_cotovelo\": \"graus\", \"pernaE_frente\": \"membros\", \"pernaE_fora\": \"membros\", \"pernaE_alto\": \"membros\", \"pernaE_joelho\": \"graus\", \"pernaD_frente\": \"membros\", \"pernaD_fora\": \"membros\", \"pernaD_alto\": \"membros\", \"pernaD_joelho\": \"graus\"}",
+      "formato": "dados: float32 little-endian, linhas = quadros, colunas = canais; NaN = o esqueleto não tem o osso"
+    },
+    "linhas": {
+      "curvas": 27746,
+      "meta": 3
+    },
+    "partes": 7,
+    "sha256": "76ba3c16e8f4b80251ae638b6c738fb6b578f43d5b2697ba598d848d8293f965",
+    "bytes": 281825280
+  }
+}

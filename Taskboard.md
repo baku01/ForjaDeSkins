@@ -66,3 +66,49 @@ Uma tentativa exportada por condição, com quatro sondas adicionais em C e D. B
 C teve menor erro nesses exemplos. D recuperou a preferência simulada e aumentou o erro técnico. Na demonstração a 30 Hz, a escolha mudou a primeira dose de 0,64615 para 0,48462 e de 0,08970 para 0,06727. Invalidar restaurou as ordens iniciais. Ataques não recuperaram os votos de corrida.
 
 A partida A só contém resultados da suíte e código congelado. Sem edição comparável anterior, não há resultado A reconstruído. Este experimento não compara sessões do mesmo modelo de IA. Faltam as condições completas em cinco tarefas, avaliação humana, tokens e custo por aprovação. Sem projeto real do usuário ou teste no cliente. Nenhuma API paga acionada.
+
+## Consulta por ação, parte e fase • partida 1379dfd6956344150dc8e3af5709e1498232af32 limpa
+|Tarefa|Responsável|Dependência|Teste|Resultado|Pendência|
+|---|---|---|---|---|---|
+|P0 recursos|Recursos|SQLite e jogo|base recursos, despacho e retomada, cópia limpa|ação antes rejeitada, CLI integrada, 27.482/27.483 compatíveis, 58 testes puros passaram sem bases instaladas|release 404 e patch das curvas locais desconhecido|
+|P1 trecho e CLI|Integração|P0, projeto e rig|senos 31 quadros, pausa 30/60 Hz, volta, ausência, aditivo, variante, duplicata, aprovação, troca de base|passou, uma curva na base mínima, percentis suprimidos|contato no cliente e função da mão externa desconhecidos|
+|P1 integração ponta a ponta|Integração|P1|fala e argumentos, Run e Idle1, curva por ID, SHA da pasta|passou, Run 4.599 bytes, 23 campeões e outra skin, Idle1 24 campeões, hash preservado|sem artefato aprovado para o caso real|
+|P2 controle|Controle e integração final por Integração|P1|testes.fluxo_local, controle_local, falhas injetadas|simulação em cópia, 0 a 4,001 graus, reversão idêntica|sem edição real, trecho real curto e mão sem função confirmada|
+|P2 recortes|Integração|catálogo, grafo, perfil|10 cadeias, 2 etapas de mistura, virada −90°, cor sintética por máscara|executado, estimativa de mistura separada do clipe|sem par direto nesse grafo, sem máscaras externas, colisões entre malhas e clique no cliente pendentes|
+|P2 prova|Prova|P1|427 candidatos, 343 únicos, campeão e skin inéditos|ganho incerto nos dois grupos, apuração A/B simulada passou|execuções pareadas do modelo, tokens reais e preferências humanas|
+|Regressão|Integração|núcleo e dados locais|./f testar|122 aprovações, 0 falhas, 3 pulados|2 ANM comprimidos e páginas do guia VFX ausentes nos projetos desta suíte|
+
+Comandos, números e limites em [consulta](docs/CONSULTA.md), [controle](docs/CONTROLE.md), [recursos](docs/RECURSOS.md) e [prova](docs/PROVA.md). As contagens de testes puros e da suíte completa se sobrepõem.
+
+## Pesquisa visual independente
+Partida 1379dfd com a consulta local ainda no diretório de trabalho. Congelamento anterior à edição em .cache/visual/inicial.diff e novos.tgz.
+
+|Frente|Responsável|Depende|Aceite|Evidência|Situação|
+|---|---|---|---|---|---|
+|Catálogo e tradução|Nomes|WAD do plugin e catálogo|pt, en, aproximada, chroma, forma, tema e dorsal|[Nomes](docs/NOMES.md), 9.328 registros, zed/13 e zed/68, 339 cadeias em 23 campeões|passou offline|
+|Render e cache|Integração|catálogo, cor e ver|PNG sem projeto, foco, câmera, material, invalidação|[Pesquisa](docs/REFERENCIAS.md), quatro ângulos, variantes, Rubi, armadura, asas e ombros abertos e inspecionados|passou, Glass de Janna ausente, câmera aproximada|
+|Fase e referência explícita|Fase e integração|sinais e consulta|mesmo evento, rig, ANM, índices e FPS|[Fase](docs/FASE.md), 17–21 a 30 Hz, 24 campeões sem projeto, 23 com projeto, 10/10, 0/20, 20/0 e pausas a 30 e 60 Hz|passou, empunhadura não confirmada|
+|Cadeias, mistura e virada|Integração|grafo e esqueleto|verificar ancestralidade, propagação e tipo de evidência|três cadeias de 10, 9 e 9 gomos, referência estimada de Morgana diverge da ascendência real, Idle1 passa por Run_In, filtro assinado −90°|exercitado, colisão entre malhas e clique no cliente pendentes|
+|Recursos|Integração|contratos já presentes no estado inicial|retomar curvas e executar sem base|testes.recursos_jogo extraiu 31 × 28 de Vayne a 30 Hz em base descartável, 27.482 pares locais compatíveis|passou, patch de curvas legado desconhecido|
+|Piloto|Piloto|snapshot anterior|quatro condições e cinco tarefas, lista C igual a D|[Piloto](docs/PILOTO.md), 20 sessões sintéticas, 95 chamadas, 35 PNGs abertos, 30 duelos simulados|3 testes passaram, faltam isolamento de processo para modelo real, orçamento e votos humanos|
+|Instruções e ponta a ponta|Integração|todas|pesquisa sem pasta de projeto e comparação de leitura|testes.referencias_jogo, FORJA_SKINS vazio permaneceu vazio. SHA-256 antes e depois do projeto real 29833989ee2b61cfa56c916e363cc681858f09d867f3002895ea24d3938d0f46. MP4 testado com geometria sintética|passou, sem sessão real de Claude Code|
+
+Arquivos de evidência locais em `.cache/visual/entrega`. A prévia antiga `base ver` funcionou sem projeto. Os comandos folha, tela e video preservam o contrato de projeto. A pesquisa usa a mesma leitura e rasterização de base ver. Os testes da suíte e das provas puras têm sobreposição.
+
+Rodada final de regressão visual. `./f testar` com 132 aprovações, zero falhas e três pulados por ausência dos dois exemplos ANM comprimidos e das páginas do guia VFX. `testes.puros` com 58 aprovações. Uma rodada intermediária detectou o manual ainda ausente, corrigido e conferido na repetição. `git diff --check` passou.
+
+### Ângulos e pranchas por animação
+|Frente|Responsável|Dependência|Critério|Evidência|Situação|
+|---|---|---|---|---|---|
+|Câmera livre|Integração|projeção de base.cor|oito rumos, câmera acima e abaixo e inclinação manual|volta.png e alturas.png abertas, mesma pose em cada prancha|passou|
+|Seleção por clipe|Integração|grafo local|listar variantes e produzir um PNG por animação|85 entradas em zed/13, Run_Base priorizado sobre Run_Homeguard, Attack1 e Spell3, cinco quadros por clipe inspecionados|passou, folhas isoladas sem efeitos do cliente|
+
+Exemplos locais em `.cache/visual/entrega`. Reprodução em [ângulos e animações](docs/REFERENCIAS.md#mais-ângulos-e-uma-prancha-por-animação).
+
+### Distribuição das métricas e consultas sem cliente
+
+|Frente|Responsável|Dependência|Aceite|Resultado|Pendência|
+|---|---|---|---|---|---|
+|Bancos versionados|Integração|SQLite, Python, núcleo local para a CLI|Restaurar offline em cópia limpa e repetir sem substituir|Passou com SHA-256 e quick_check, 27.746 curvas v3 e 27.482 pares compatíveis|Patch das curvas legadas desconhecido|
+|Braço esquerdo em zed/13|Integração|Run, apoio direito 35–65%|Comparar cliente e modo offline, impedir rede e abertura do cliente no teste offline|Cliente Run, sola estimada, quadros 17–21, amplitude 0,06361. Offline Run_Base, tornozelo, quadros 21–22, amplitude 0,008183. 24 campeões externos. testes.curvas_offline passou|Confirmar contato visualmente. Manter variante e detector constantes entre versões|
+|Regressão|Integração|FORJA_SEM_REDE=1 ./f testar|Sem falhas|133 passaram, zero falhas|3 pulados por falta de ANM comprimido e guia VFX|

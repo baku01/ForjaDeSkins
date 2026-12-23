@@ -17,7 +17,7 @@ Em Python: `from forja import decisao; decisao.diagnosticar('minha_skin', 'corre
 def __getattr__(nome):
     """Funções públicas, importadas só quando usadas"""
     from importlib import import_module
-    onde = dict(intencoes='intencao', interpretar='intencao',  diagnosticar='diagnostico', orientar='intervencao', validar='validacao', preferencias='memoria', testar='intervencao', avaliar='memoria', reverter='validacao')
+    onde = dict(consultar='local', intencoes='intencao', interpretar='intencao',  diagnosticar='diagnostico', orientar='intervencao', validar='validacao', preferencias='memoria', testar='intervencao', avaliar='memoria', reverter='validacao')
     if nome in onde:
         return getattr(import_module(f'.{onde[nome]}', __name__), nome)
     raise AttributeError(nome)

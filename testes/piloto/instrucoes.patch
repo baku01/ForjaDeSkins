@@ -1,0 +1,104 @@
+diff --git a/.agents/skills/achar-defeitos-nos-clipes/SKILL.md b/.agents/skills/achar-defeitos-nos-clipes/SKILL.md
+index ab805ab..6e853f0 100644
+--- a/.agents/skills/achar-defeitos-nos-clipes/SKILL.md
++++ b/.agents/skills/achar-defeitos-nos-clipes/SKILL.md
+@@ -5,6 +5,8 @@ description: "Caça defeito pequeno em TODOS os clipes: mão dentro da coxa, lí
+
+ # Procure o defeito, não a confirmação
+
++**Investigação** — `./f decidir consultar NOME` com `--json`. Recupere `--curva atual` e `--curva original`. Confira picos, contato, fechamento e oscilações fora do trecho. Sem contato confiável, fixe `--quadros A:B`. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
++
+ **Consulta antes da edição** — Cruze os intervalos do diagnóstico com chão, contatos, continuidade e eventos no arquivo reaberto. Ausência de pares de colisão deixa a cobertura incompleta. Fluxo comum em `docs/DECISAO.md`.
+
+
+diff --git a/.agents/skills/animar-corpo/SKILL.md b/.agents/skills/animar-corpo/SKILL.md
+index 1c64bc5..8460a60 100644
+--- a/.agents/skills/animar-corpo/SKILL.md
++++ b/.agents/skills/animar-corpo/SKILL.md
+@@ -5,6 +5,8 @@ description: "Anima o corpo do campeão: andar, corrida, ataque básico, magia,
+
+ # Animar o corpo
+
++**Investigação** — `./f decidir consultar NOME` com `--json`. Use `--clipe Run --regiao bracos --lado esquerdo --fase apoio_direito --janela 0.35:0.65` se essa for a janela escolhida. Compare a sola com a origem e o tornozelo com o catálogo. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
++
+ **Consulta antes da edição** — Investigue apoios, correlação e giros relativos com `./f decidir corrida NOME --clipe Run --json`. Em trocas ou viradas, confira o grafo e o par real. `decidir sequencias` é uma simulação. Fluxo comum em `docs/DECISAO.md`.
+
+
+diff --git a/.agents/skills/animar-tentaculo-pano-asa-cabelo/SKILL.md b/.agents/skills/animar-tentaculo-pano-asa-cabelo/SKILL.md
+index 6584e2d..3c258ad 100644
+--- a/.agents/skills/animar-tentaculo-pano-asa-cabelo/SKILL.md
++++ b/.agents/skills/animar-tentaculo-pano-asa-cabelo/SKILL.md
+@@ -5,6 +5,8 @@ description: "Move, prende e dá vida às partes soltas do personagem: tentácul
+
+ # Partes soltas
+
++**Investigação** — `./f decidir consultar NOME` com `--json`. Use `--dominio soltas --clipe Run --cadeia NOME_DO_OSSO --segmento ponta`. Confira todas as âncoras e cápsulas. Penetração entre malhas exige outra prova. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
++
+ **Consulta antes da edição** — Use `./f decidir diagnosticar NOME --pedido-id ID --acao run --regiao tentaculos --json`. Separe a fixação da base da resposta da ponta no referencial do tronco. Teste corpo e cadeia isolados e juntos. Fluxo comum em `docs/DECISAO.md`.
+
+
+diff --git a/.agents/skills/comparar-com-a-riot/SKILL.md b/.agents/skills/comparar-com-a-riot/SKILL.md
+index 94c0ec0..0e71dc1 100644
+--- a/.agents/skills/comparar-com-a-riot/SKILL.md
++++ b/.agents/skills/comparar-com-a-riot/SKILL.md
+@@ -5,6 +5,8 @@ description: "Responde com número e imagem se a Riot faz assim: quanto dura um
+
+ # Comparar com a Riot
+
++**Investigação** — `./f decidir consultar NOME` com `--json`. Confira `./f base recursos`. Compare janelas equivalentes com `--curva ID`. Informe o tamanho da amostra independente, a função da mão e o patch desconhecido quando aplicável. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
++
+ **Consulta antes da edição** — Recupere referências por propriedade antes da edição. Confira amostra, exclusões, patch, empates e cobertura. Verifique se o grupo de origem descreve o movimento atual. Fluxo comum em `docs/DECISAO.md`.
+
+
+diff --git a/.agents/skills/criticar-antes-de-mostrar/SKILL.md b/.agents/skills/criticar-antes-de-mostrar/SKILL.md
+index ba35c03..354a2ad 100644
+--- a/.agents/skills/criticar-antes-de-mostrar/SKILL.md
++++ b/.agents/skills/criticar-antes-de-mostrar/SKILL.md
+@@ -5,6 +5,8 @@ description: "Julga se o resultado está bom com olhos de quem não o fez, compa
+
+ # Criticar antes de mostrar
+
++**Investigação** — `./f decidir consultar NOME` com `--json`. Separe movimento observado no clipe, simulação do grafo com `--dominio troca --clipe Idle1 --para Run` e resposta ao clique no cliente. A curva de virada usa `--dominio virada --angulo -90`. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
++
+ **Consulta antes da edição** — Para alternativas cegas, inspecione os arquivos de `previas.cega` antes das medidas. Registre o parecer do crítico separado do voto humano e mantenha o portão de estado. Fluxo comum em `docs/DECISAO.md`.
+
+
+diff --git a/.agents/skills/escolher-cores-estilo-lol/SKILL.md b/.agents/skills/escolher-cores-estilo-lol/SKILL.md
+index abf53f8..4b38d46 100644
+--- a/.agents/skills/escolher-cores-estilo-lol/SKILL.md
++++ b/.agents/skills/escolher-cores-estilo-lol/SKILL.md
+@@ -5,6 +5,8 @@ description: "Define paleta, valor, saturação, contraste e foco para a skin pa
+
+ # Parecer do League
+
++**Investigação** — `./f decidir consultar NOME` com `--json`. Use `--dominio cor --material MATERIAL --mascara caminho.png`. Compare a mesma máscara em UV. Paleta global não mede a região. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
++
+ **Consulta antes da edição** — Consulte `./f cor NOME` e `./f decidir diagnosticar NOME --regiao rosto --pedido-id ID --json` com máscara mapeada. Compare área de destaque, fundos e materiais. Preserve a intenção e os pixels protegidos. Fluxo comum em `docs/DECISAO.md`.
+
+
+diff --git a/AGENTS.md b/AGENTS.md
+index 0ea223c..318ceed 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -22,6 +22,9 @@ Exemplo que roda do começo ao fim: `modelos/exemplo/README.md`. O que a Riot fa
+ 7. **Ferramenta limitou? Melhore a ferramenta** em `forja/` (Python) ou `nucleo/` (Rust), documente na skill e só então use na skin. Nada de contornar com script solto. Código de uma skin só fica em `skins/<nome>/` se não servir para outra.
+ 8. **Tudo que você gerar fica no projeto** (`skins/NOME/trabalho` ou `entrega/`), nunca só em `/tmp`.
+
++## Dúvida localizada
++Quando o pedido for só investigar, não registre pedido, não construa nem edite. Confira `./f base recursos` e use `./f decidir consultar NOME --pedido "fala literal" --json`. Fixe clipe, lado anatômico e janela quando necessário. Leia o resumo, confira o detector e recupere só o exemplo relevante repetindo os argumentos com `--curva ID`. Compare os mesmos eventos. Uma diferença estatística pode ser intencional. Só após pedido de edição reutilize o JSON em `diagnosticar --consulta` e ensaie em cópia. Veja [consulta e limites](docs/CONSULTA.md).
++
+ ## Volta de trabalho
+ 1. `./f estado situacao`: o que está aberto, aprovado e rejeitado. Queixa nova dele entra **literal** (`pedido`).
+ 2. Abra a skill de edição pela tabela. Consulte também o diagnóstico comum em `docs/DECISAO.md` antes de editar, mesmo sem pedido explícito de comparação. Cruze skills quando a hipótese envolver outra parte.
+diff --git a/docs/DECISAO.md b/docs/DECISAO.md
+index a558647..3ac3679 100644
+--- a/docs/DECISAO.md
++++ b/docs/DECISAO.md
+@@ -1,5 +1,7 @@
+ # Do pedido à cópia medida
+
++Para perguntas por parte, ação e fase, comece pela [consulta de leitura](CONSULTA.md).
++
+ > os tentáculos parecem colados nas costas
+
+ ## Demonstração reproduzível

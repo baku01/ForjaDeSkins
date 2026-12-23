@@ -43,6 +43,8 @@ def hashes(nome='hashes.game.txt', baixar=True):
     p = Path(os.environ.get('FORJA_HASHES', CACHE / 'hashes')) / nome
     if p.exists() or not baixar:
         return p
+    if os.environ.get('FORJA_SEM_REDE'):
+        raise SystemExit(f'Falta o dicionário local {nome}. Para curvas de uma referência sem cliente, use ./f decidir consultar --referencia ID --somente-base com clipe e lado.')
     p.parent.mkdir(parents=True, exist_ok=True)
     print('baixando', URL_HASHES + nome, flush=True)
     tmp = p.with_suffix('.parcial')
@@ -64,7 +66,7 @@ def wad_do_campeao(nome):
 
 
 class Projeto:
-    def __init__(self, nome):
+    def __init__(self, nome, *, leitura=False):
         p = Path(nome)
         self.pasta = p.resolve() if (p / 'skin.toml').exists() else SKINS / p.name
         arq = self.pasta / 'skin.toml'
@@ -80,7 +82,8 @@ class Projeto:
         self.trabalho = self.pasta / 'trabalho'
         self.pacote = self.trabalho / 'pacote'      # espelho dos caminhos internos do WAD
         self.entrega = self.pasta / 'entrega'
-        self.trabalho.mkdir(exist_ok=True)
+        if not leitura:
+            self.trabalho.mkdir(exist_ok=True)
 
     # cada `[modelo.<x>]` do TOML é uma malha do jogo (ex.: campeão e sombra)
     def modelos(self):

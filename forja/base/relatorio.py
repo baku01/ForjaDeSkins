@@ -93,7 +93,7 @@ def _pacote(q, slot=None):
 
 
 class Fonte:
-    def __init__(self, quem, slot=None):
+    def __init__(self, quem, slot=None, *, catalogo=False):
         riot = quem.startswith('riot:')
         q = quem.removeprefix('riot:')
         self.quem, self.novos = quem, None
@@ -102,8 +102,8 @@ class Fonte:
         if q.endswith('.fantome'):
             wad, ch, skin, dados = _pacote(q, slot)
             self._monta(Camadas(wad, dados=dados), ch, skin)
-        elif (SKINS / Path(q).name / 'skin.toml').exists():
-            p = Projeto(q)
+        elif not catalogo and ((Path(q) / 'skin.toml').is_file() or (SKINS / Path(q).name / 'skin.toml').exists()):
+            p = Projeto(q, leitura=True)
             m = p.cfg['modelo']['principal']
             ch, skin = p.campeao, int(''.join(c for c in Path(m['bin']).stem if c.isdigit()) or 0)
             if not riot and not p.pacote.is_dir():
@@ -121,7 +121,8 @@ class Fonte:
         e = next(e for e in fm.Bin(w.ler(f'data/characters/{ch}/skins/skin{skin}.bin')).entradas if fm.campo(e, 'skinMeshProperties') is not None)
         m = fm.campo(e, 'skinMeshProperties')
         h = lambda x: f'{x if isinstance(x, int) else fm.hash_caminho(x.lower()):016x}'
-        self.m = ex.abrir_modelo(w, ch, skin, h(fm.valor(m, 'skeleton')), h(fm.valor(m, 'simpleSkin')))
+        self.rig = h(fm.valor(m, 'skeleton'))
+        self.m = ex.abrir_modelo(w, ch, skin, self.rig, h(fm.valor(m, 'simpleSkin')))
         alvo = fm.valor(fm.campo(e, 'SkinAnimationProperties'), 'animationGraphData')
         L = []
         for s in dict.fromkeys((0, skin)):

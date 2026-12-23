@@ -17,5 +17,6 @@ if ! "$V" -c 'import numpy, PIL' 2>/dev/null; then
   else uv pip install --quiet --python "$V" -r requirements.txt; fi
 fi
 ./construir_nucleo.sh
+./f base restaurar
 ./f testar
 ./f diagnostico

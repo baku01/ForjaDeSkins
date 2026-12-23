@@ -60,7 +60,7 @@ def _regua(cat, col):
     return _escala(quadro(cat)[1][col])
 
 
-def distancias(cat, regiao, alvo, peso_contexto=1., modo='robusta', peso_locomocao=2.):
+def distancias(cat, regiao, alvo, peso_contexto=1., modo='robusta', peso_locomocao=2., treino=None):
     """alvo: {coluna: valor, 'locomocao': ...} -> (distância de cada clipe, {eixo: diferença em desvios})"""
     L, M = quadro(cat)
     D, P = {}, {}
@@ -68,7 +68,13 @@ def distancias(cat, regiao, alvo, peso_contexto=1., modo='robusta', peso_locomoc
         x = alvo.get(col)
         if x is None or col not in M or not np.isfinite(x):
             continue
-        m, s = _regua(cat, col)
+        if treino is None:
+            m, s = _regua(cat, col)
+        else:
+            v = M[col][treino]
+            if not np.isfinite(v).any():
+                continue
+            m, s = _escala(v)
         D[nome] = (M[col] - x) / s
         P[nome] = 1. if g == 'corpo' else peso_contexto
     if not D:
@@ -86,14 +92,14 @@ def distancias(cat, regiao, alvo, peso_contexto=1., modo='robusta', peso_locomoc
     return np.sqrt(d2 + peso_locomocao * fora), {k: X[:, i] for i, k in enumerate(D)}
 
 
-def escolher(cat, regiao, alvo, k=24, por_campeao=2, sem=(), **q):
+def escolher(cat, regiao, alvo, k=24, por_campeao=2, sem=(), aceitar=None, **q):
     """Os k clipes mais próximos, no máximo `por_campeao` de cada campeão. -> [(índice, distância, peso)], diferenças"""
     L, _ = quadro(cat)
     d, D = distancias(cat, regiao, alvo, **q)
     conta, r = {}, []
     for i in np.argsort(d, kind='stable'):
         ch = L[i]['ch']
-        if ch in sem or conta.get(ch, 0) >= por_campeao:
+        if (aceitar and not aceitar(L[i])) or ch in sem or conta.get(ch, 0) >= por_campeao:
             continue
         conta[ch] = conta.get(ch, 0) + 1
         r.append(int(i))

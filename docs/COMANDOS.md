@@ -4,6 +4,11 @@
 
 | Comando | Para quê |
 |---|---|
+| `./f referencia buscar "Dizimador de Galáxia" --json` | [Catálogo, tradução e render sem projeto](REFERENCIAS.md) |
+| `./f referencia render zed/13 --vistas frente,costas,perfil,3q,jogo --json` | abra o PNG com Read e confira em que pose e material foi desenhado |
+| `./f referencia comparar rakan/5 janna/67 morgana/80 --vistas costas,jogo --json` | prancha de escala comum |
+| `./f decidir consultar --referencia zed/13 --clipe Run --lado esquerdo --fase apoio_direito --json` | compare a referência com vizinhos, ou acrescente NOME após consultar para incluir o projeto |
+| `./f base recursos` | [Cobertura local e extração de curvas](RECURSOS.md) |
 | `./f decidir --help` | [Diagnóstico, edição em cópias e preferências](DECISAO.md) |
 | `./preparar.sh` | depois de clonar: ambiente, núcleo Rust, testes |
 | `./f diagnostico` | jogo, Blender, disco |

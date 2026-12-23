@@ -5,10 +5,14 @@ description: "Move, prende e dá vida às partes soltas do personagem: tentácul
 
 # Partes soltas
 
-**Consulta antes da edição** — Use `./f decidir diagnosticar NOME --pedido-id ID --acao run --regiao tentaculos --json`. Separe a fixação da base da resposta da ponta no referencial do tronco. Teste corpo e cadeia isolados e juntos. Fluxo comum em `docs/DECISAO.md`.
+Procure apêndices dorsais com `./f referencia buscar "apêndices dorsais articulados" --json`. Confirme em vistas de costas e de jogo com Read. Confronte os ancestrais reais da cadeia com a estimativa do portador. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
+
+**Investigação** — `./f decidir consultar NOME` com `--json`. Use `--dominio soltas --clipe Run --cadeia NOME_DO_OSSO --segmento ponta`. Confira todas as âncoras e cápsulas. Penetração entre malhas exige outra prova. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
+
+**Opções para investigar uma edição** — Use `./f decidir diagnosticar NOME --pedido-id ID --acao run --regiao tentaculos --json`. Separe a fixação da base da resposta da ponta no referencial do tronco. Teste corpo e cadeia isolados e juntos. Fluxo comum em `docs/DECISAO.md`.
 
 
-## Abra só a página da peça
+## Referências por peça
 | Peça | Leia |
 |---|---|
 | tentáculo, cauda, língua, garra ou braço extra | `references/tentaculos.md` |

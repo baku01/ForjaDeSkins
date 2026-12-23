@@ -60,6 +60,11 @@ def validar(nome,antes,depois):
     if sha(Q.novo(rel))!=a['sha'] or sha(Path(e['antes']))!=e['entrada']:
         raise ValueError('saída ou cópia inicial alterada')
     cfg = perfil(P)
+    if 'braco' in d:
+        from . import braco
+        z,falhas = braco.comparar(P,Q,cfg,rel,d)
+        return dict(esquema=1,antes=antes,depois=depois,sha=a['sha'],rejeicoes=falhas,
+                    inicial=d['atual'],medidas=z,observado=z['flexao_graus'],arquivo=e['melhor'],aprovacao=None)
     z = medir(Q,cfg,rel,Q.novo(rel))
     return dict(esquema=1,antes=antes,depois=depois,sha=a['sha'],rejeicoes=comparar(P,Q,cfg,rel,d['atual'],z),
                 previsto=a['previsto'],observado=a['observado'],arquivo=e['melhor'],aprovacao=None)

@@ -5,7 +5,11 @@ description: "Responde com número e imagem se a Riot faz assim: quanto dura um 
 
 # Comparar com a Riot
 
-**Consulta antes da edição** — Recupere referências por propriedade antes da edição. Confira amostra, exclusões, patch, empates e cobertura. Verifique se o grupo de origem descreve o movimento atual. Fluxo comum em `docs/DECISAO.md`.
+Busque a lembrança com `./f referencia buscar "nome" --json`. Renderize o ID e abra `imagem` via Read. Para várias referências, use `comparar` na ordem pedida. Guarde os IDs e a função de cada escolha. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
+
+**Investigação** — `./f decidir consultar NOME` com `--json`. Confira `./f base recursos`. Compare janelas equivalentes com `--curva ID`. Informe o tamanho da amostra independente, a função da mão e o patch desconhecido quando aplicável. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
+
+**Opções para investigar uma edição** — Escolha referências por propriedade quando úteis. Confira amostra, exclusões, patch, empates e cobertura. Verifique se o grupo de origem descreve o movimento atual. Fluxo comum em `docs/DECISAO.md`.
 
 
 Tudo está em `base/`. Comece por `base/README.md`: ele diz qual documento responde qual pergunta.
@@ -38,3 +42,5 @@ O desenho tem a pintura, sem luz, partículas nem material animado. A regra do p
 
 ## Mexer na base
 Conta nova: `forja/base/medir.py`, uma linha em `dicionario.py` e uma prova com sinal de resposta conhecida em `testes/teste_base.py`. Se a conta muda só alguns clipes, `extrair.reabrir("condição SQL")` marca só eles.
+
+Para examinar por animação, liste `./f referencia animacoes ID --json`. Use `./f referencia render ID --clipes Run,Attack1 --amostras 5 --vistas 3q --json`. Abra cada PNG com Read. Para inspecionar a mesma pose em oito direções, fixe --clipe e --quadros e use --vistas volta ou jogo360. Para ângulos livres, use giro:inclinação em graus. Confira a folha selecionada antes de concluir.

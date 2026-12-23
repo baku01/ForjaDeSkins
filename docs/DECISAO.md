@@ -1,5 +1,7 @@
 # Do pedido à cópia medida
 
+Para perguntas por parte, ação e fase, comece pela [consulta de leitura](CONSULTA.md).
+
 > os tentáculos parecem colados nas costas
 
 ## Demonstração reproduzível
@@ -11,6 +13,10 @@ FORJA_SEM_REDE=1 FORJA_SKINS="$PWD/.cache/auditoria" ./f decidir demonstrar arra
 ```
 
 O resultado aponta para `trabalho/demonstracao.json`, os pares de prévias e a cópia combinada. O roteiro registra dois pedidos em `estado.json`, constrói a origem, chama a CLI em processos separados e verifica os hashes depois de reconstruir as duas etapas juntas. Ele simula uma escolha, verifica seu efeito e a invalida. A cópia combinada usa os vencedores técnicos antes da simulação. Nunca instala ou publica.
+
+## Escolha da investigação
+
+Para [pesquisa visual](REFERENCIAS.md), basta a referência. Para [movimento](FASE.md), compare com ou sem projeto. A escolha de consultar, medir, explorar em Python ou combinar hipóteses é do agente. As orientações de edição abaixo só se aplicam a alterações autorizadas no projeto.
 
 ## Consulta antes da edição
 

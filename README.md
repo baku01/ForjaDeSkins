@@ -198,9 +198,11 @@ crítica de outro agente ou etapa refeita. Ele não prova que alguém enxergou a
 | cor e contraste com o mapa | [COR.md](base/COR.md) |
 | quanto confiar nos números | [PERCEPCAO.md](base/PERCEPCAO.md) |
 
-Os documentos e resumos já vêm prontos. O banco completo, de cerca de 470 MB, sai do seu jogo com
-`./f base tudo`: demora horas, pode ser interrompido e continua de onde parou. Com ele, dá para
-consultar qualquer clipe: `./f base ver garen Run:0,4,8`.
+O catálogo, as medidas e as curvas por quadro vêm compactados em [base/metricas](base/metricas).
+O preparo restaura os dois bancos ausentes. Para fazer isso separadamente, use
+`./f base restaurar` e confira com `./f base recursos`. Reserve 1 GB livre.
+As [consultas](docs/CONSULTA.md) funcionam offline com os dados disponíveis.
+Renderizar modelos ainda requer os arquivos locais do jogo. Veja a [procedência](docs/RECURSOS.md).
 
 ### Exemplo
 
@@ -212,7 +214,7 @@ começo ao fim, e o que deu errado ao fazê-los.
 - **O jogo nunca é alterado.** A Forja só lê a pasta dele. Não toca no processo, na memória nem no anticheat.
 - **Nenhum arquivo do jogo está aqui.** Cada pessoa extrai do próprio. As imagens de campeões e efeitos
   neste README são desenhos feitos pela Forja, para estudo; os personagens são da Riot Games. O `.gitignore` barra malhas,
-  texturas, animações, o banco e os pacotes prontos.
+  texturas, animações, os bancos de trabalho e os pacotes prontos.
 - **A Forja roda na sua máquina.** A rede só é usada para instalar as dependências, para baixar o
   dicionário de nomes do [CommunityDragon](https://raw.communitydragon.org/data/hashes/lol/) e, se você
   pedir, no estudo de vídeos públicos (`forja/base/video.py`).

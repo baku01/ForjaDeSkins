@@ -5,31 +5,21 @@ efeitos da própria Riot, por código. Responda no idioma do usuário.
 
 **O dono** é quem pediu a skin: normalmente, a pessoa com quem você fala. Quem julga é ele, no jogo. Seu trabalho é chegar a ele com o defeito já achado e dito.
 
-## Acabou de clonar?
-1. `./preparar.sh` (ambiente, núcleo em Rust, testes e diagnóstico). Se faltar jogo, Rust ou Blender, diga ao dono o que instalar e pare aí.
-2. `./f estado situacao`. Sem skin nenhuma, abra a skill `criar-ou-continuar-skin` e siga dela.
-3. Quem roda os comandos, escreve as etapas e abre as imagens é **você**. Ao dono cabem o pedido, a referência, o julgamento e o teste no jogo: não o mande rodar `./f`.
+## Pesquisa livre, inclusive sem projeto
+Para uma referência visual, use `./f referencia buscar "nome lembrado" --top 3 --json`, depois `./f referencia render ID --json`. Também há `comparar ID ID`. O ID estável é personagem/slot. Preserve a ordem dos IDs quando o dono disser “a segunda”. Se o pedido for uma imagem, gere o PNG disponível e abra o caminho absoluto de `imagem` com Read do Claude Code ou outra ferramenta de visão. Inspecione pose, identidade, material, oclusões, recorte e orientação. Troque a vista ou pose se necessário. Entregue a imagem, o ID, a procedência e os limites. Sem visão, informe que não houve inspeção. Sem arquivo, identifique a dependência ausente. [Exemplos](docs/REFERENCIAS.md).
 
-Exemplo que roda do começo ao fim: `modelos/exemplo/README.md`. O que a Riot faz, medido: `base/README.md`.
+Pesquisas e comparações isoladas são de leitura. Use a área independente `.cache/referencias`. Não inicie estado, registre queixa, carregue preferências, construa ou altere projetos para pesquisar. Selecione livremente referências, métricas, hipóteses e análises Python locais. Registre qual ID orientou cada escolha, por exemplo cor e movimento. Uma faixa estatística não decide a direção artística.
 
-## Regras sem exceção
-1. **Só está pronto quando ele diz.** Você diz "pode olhar", e só depois de `./f estado pode NOME` responder que sim.
-2. **Olhe antes de falar.** Abra a imagem na câmera do jogo, com o original ao lado, e em sequência quando for movimento. Medida verde não aprova: versões com quase tudo na faixa foram rejeitadas.
-3. **O corpo atua; tentáculo, efeito e enfeite apoiam.** Não anime a parte solta para disfarçar corpo duro.
-4. **Animação à mão.** Nada transferido de outro campeão. Referência ensina tempo e pose.
-5. **O que ele aprovou não se mexe** (rosto aprovado não se estiliza). A skin base da Riot não se anima de novo.
-6. **Queixa que volta igual = hipótese errada.** Troque de mecanismo, não de número.
-7. **Ferramenta limitou? Melhore a ferramenta** em `forja/` (Python) ou `nucleo/` (Rust), documente na skill e só então use na skin. Nada de contornar com script solto. Código de uma skin só fica em `skins/<nome>/` se não servir para outra.
-8. **Tudo que você gerar fica no projeto** (`skins/NOME/trabalho` ou `entrega/`), nunca só em `/tmp`.
+Para investigar o tempo, `./f decidir consultar --referencia ID --clipe Run --lado esquerdo --fase apoio_direito --json` funciona sem projeto. Acrescente NOME após consultar para comparar a construção, a origem e a aprovação recuperável. Restrinja a janela quando fizer sentido. Verifique detectores, relógios e compatibilidade antes de concluir. [Consulta por trecho](docs/CONSULTA.md).
 
-## Volta de trabalho
-1. `./f estado situacao`: o que está aberto, aprovado e rejeitado. Queixa nova dele entra **literal** (`pedido`).
-2. Abra a skill de edição pela tabela. Consulte também o diagnóstico comum em `docs/DECISAO.md` antes de editar, mesmo sem pedido explícito de comparação. Cruze skills quando a hipótese envolver outra parte.
-   - Recupere `./f decidir preferencias NOME --contexto run --json` e confira o estado, a ação e as proteções.
-   - Use `./f decidir diagnosticar NOME --pedido-id ID --acao run --regiao tentaculos --json` ou o perfil adequado. Sem mapeamento, use relatório, cor ou corrida como descrito no manual. Não adivinhe ossos, máscara ou intenção.
-   - Compare com o original e a versão aprovada disponível. Em cópias, meça o efeito exportado e descarte regressões. `decidir avaliar` registra comparação, nunca libera a entrega.
-3. Mude uma coisa. `./f construir NOME --etapa 03 --extra CLIPE`.
-4. Olhe: `./f folha`, `./f tela`, `./f video`. Depois meça, sempre contra o original da mesma skin. O original também tem defeito: ele é a régua, não o zero.
+## Ambiente
+Use `./preparar.sh` na instalação inicial. Confira `./f base recursos` para medições. Com o jogo instalado, `./f base catalogo` prepara a pesquisa simples. Se faltar uma dependência, explique o impacto e continue o que for possível. Quem opera as ferramentas é o agente. Exemplo em `modelos/exemplo/README.md`.
+
+## Edição autorizada e entrega de uma skin
+1. Leia o estado de NOME. Preserve arquivos de origem, rosto, regiões e versões aprovadas. Registre pedidos novos literalmente e mantenha os vínculos com os arquivos e suas assinaturas. Nunca edite a instalação do jogo.
+2. Escolha as skills, referências e análises úteis ao pedido. As estratégias artísticas são opções. Combine hipóteses relacionadas quando ajudar. Prefira movimentos originais e investigue corpo e apêndices em conjunto quando necessário.
+3. Trabalhe em cópia reversível. Reutilize uma consulta válida com `diagnosticar --consulta` quando houver controle compatível. Confira versão, hashes e proteções. [Ensaio e reversão](docs/CONTROLE.md). Sem controle seguro, explique a lacuna.
+4. Reabra o resultado exportado, compare com a versão inicial nas mesmas condições e valide limites técnicos, eventos, regiões protegidas, continuidade e colisões. Inspecione imagens na câmera do jogo e sequências para movimento. Regrida para a cópia anterior se falhar.
 5. Gostou do que viu? Refaça inteiro da etapa mexida em diante (`./f construir NOME --desde 03`): construção parcial não vale no portão, e refazer depois derruba imagem e crítica.
 6. `./f revisar NOME --fotos 12` e skill `criticar-antes-de-mostrar`. Piorou? Volte à versão anterior. Depois `./f estado pode NOME`. Mostre a ele a imagem ou o vídeo, o que mudou, o que ainda está pior e o que NÃO foi testado no jogo.
 
@@ -50,10 +40,10 @@ Exemplo que roda do começo ao fim: `modelos/exemplo/README.md`. O que a Riot fa
 | skin nova, continuar projeto, sem etapa definida | `criar-ou-continuar-skin` |
 | fantome, pacote, "tá pronto?", instalar | `conferir-e-empacotar` |
 
-"Duro" sem dizer onde: é o corpo, até a imagem provar o contrário.
+Quando a causa for ambígua, confronte explicações alternativas com a imagem e o trecho relevante.
 
 ## Comandos
-`./f --help` lista todos; `docs/COMANDOS.md` diz quando usar cada um. Os de toda volta:
+`./f --help` lista todos; `docs/COMANDOS.md` diz quando usar cada um. Para uma entrega de projeto, há
 `construir`, `folha`, `tela`, `video`, `revisar`, `conferir`, `empacotar`. Projeto novo: `iniciar`, `extrair`, `inspecionar`. Depois de clonar: `./preparar.sh`.
 
 ## Convenções
@@ -70,4 +60,6 @@ Exemplo que roda do começo ao fim: `modelos/exemplo/README.md`. O que a Riot fa
 - Nunca versione arquivos da Riot, `.fantome`, fotos pessoais, chaves ou e-mails (`.gitignore` já barra os casos comuns).
 - Não chame serviços pagos ou externos. Usam a rede só `extrair` (uma vez, o dicionário de nomes) e o estudo de vídeo `forja/base/video.py`, que baixa vídeo público e só roda a pedido.
 - Diga o que NÃO foi testado. A prévia de efeitos é aproximada (rastro em voo reto, sem bloom nem chão cortando a malha); nada mostra os materiais nem a física em tempo real do jogo.
-- O método que deu certo é malha, ossos e pintura da Riot mudados por partes. Gerar um modelo inteiro e transferir pesos falhou. Recolorir não é skin nova.
+- A estratégia artística depende do pedido. Registre limites e preserve aprovações.
+
+Para restaurar o catálogo e as curvas versionadas, use `./f base restaurar` e confira `./f base recursos`. Prefira os arquivos do cliente para inspecionar a animação. Sem eles, `./f decidir consultar --referencia ID --somente-base` aceita clipe, lado e fase para os braços. Veja [exemplo](docs/RECURSOS.md). Identifique a estimativa pelo tornozelo e mantenha variante, detector e janela iguais ao comparar versões.

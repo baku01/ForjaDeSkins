@@ -8,7 +8,7 @@ def main():
     os.environ['FORJA_SEM_REDE'] = '1'
     # Bloqueia a importação mesmo em uma máquina que já tem a extensão.
     sys.modules['forja.forja_nucleo'] = None
-    from . import teste_base, teste_cor, teste_forja, teste_audit_medidas, teste_audit_relatorio
+    from . import teste_recursos, teste_base, teste_cor, teste_forja, teste_audit_medidas, teste_audit_relatorio
     casos = {
         teste_audit_medidas: '''
             normalizador_so_ve_originais_do_treino defasa_constante_fraca_periodica_e_conhecida
@@ -32,12 +32,16 @@ def main():
             mando_do_corpo estudo dorso_de_lado esticar dorso_por_quadro arcos
         """,
     }
-    provas = unittest.TestSuite()
+    provas = unittest.defaultTestLoader.loadTestsFromModule(teste_recursos)
     for modulo, nomes in casos.items():
         for nome in nomes.split():
             prova = getattr(modulo, 'teste_' + nome)
             def executar(f=prova):
-                motivo = f()
+                if f in (teste_base.teste_sola_alta_sem_sola, teste_base.teste_locomocao):
+                    with teste_recursos.minima():
+                        motivo = f()
+                else:
+                    motivo = f()
                 if isinstance(motivo, str):
                     raise AssertionError(f'prova pura não executada: {motivo}')
             provas.addTest(unittest.FunctionTestCase(executar, description=nome))

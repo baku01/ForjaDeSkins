@@ -12,6 +12,7 @@ import os
 import re
 import sqlite3
 import time
+from contextlib import closing
 from functools import lru_cache
 import numpy as np
 from ..base import BASE, banco, medir
@@ -19,6 +20,7 @@ from ..esqueleto import orto
 
 ARQ = BASE / 'dados/curvas.sqlite'
 VERSAO = 3
+ARMA = re.compile(r'(?i)weapon|sword|blade|axe|gun|staff|shield|bow|spear|hammer|scythe|lance|dagger')
 LADOS = (('E', '_l', 1), ('D', '_r', -1))
 CANAIS = [f'quadril_{k}' for k in ('inclina', 'tomba', 'gira', 'lado', 'frente', 'alto')] + [f'{p}_{k}' for p in ('coluna', 'cabeca') for k in ('inclina', 'tomba', 'gira')] \
     + [f'braco{l}_{k}' for l in 'ED' for k in ('frente', 'fora', 'alto', 'cotovelo')] + [f'perna{l}_{k}' for l in 'ED' for k in ('frente', 'fora', 'alto', 'joelho')]
@@ -175,7 +177,7 @@ def corpo_em_numeros(E, C, alt, massa, cad):
         for k in ('tronco', 'cabeca', 'braco', 'perna', 'solto'):
             r[f'massa_{k}'] = float(massa.m[dono == k].sum())
         # braço que carrega arma não balança como braço livre: a malha dos ossos de arma, contra a do braço
-        arma = [i for i, n in enumerate(E.nomes) if re.search(r'(?i)weapon|sword|blade|axe|gun|staff|shield|bow|spear|hammer|scythe|lance|dagger', n)]
+        arma = [i for i, n in enumerate(E.nomes) if ARMA.search(n)]
         r['massa_arma'] = float(massa.m[arma].sum())
     return r
 
@@ -184,7 +186,7 @@ def corpo_em_numeros(E, C, alt, massa, cad):
 def _abrir(escrever=False):
     if not escrever:
         if not ARQ.exists():
-            banco.baixar('curvas')
+            raise banco.SemBanco('Falta curvas.sqlite. ' + _PREPARAR)
         return sqlite3.connect(f'file:{ARQ}?mode=ro', uri=True, timeout=60)
     c = sqlite3.connect(ARQ, timeout=60)
     c.execute('CREATE TABLE IF NOT EXISTS curvas(conteudo TEXT PRIMARY KEY, categoria TEXT, ch TEXT, skin INTEGER, skl TEXT, n INTEGER, fps REAL, ciclo INTEGER, versao INTEGER, dados BLOB)')
@@ -216,13 +218,43 @@ def _grupo(wad, ch, skin, skl, skn, itens):
 def extrair(processos=4):
     """Lê do jogo instalado os sinais de toda animação medida. Interrompeu? Rode de novo: faz só o que falta."""
     from concurrent.futures import ProcessPoolExecutor, as_completed
-    from ..projeto import _baixar
-    c = _abrir(True)
-    feito = {x[0] for x in c.execute('SELECT conteudo FROM curvas WHERE versao=?', (VERSAO,))}
+    from ..projeto import _baixar, pasta_do_jogo
+    if not banco.BANCO.is_file():
+        raise banco.SemBanco(_PREPARAR)
+    try:
+        with closing(banco.abrir(False)) as b:
+            patch = _metadados(b).get('patch')
+            tabelas = {r[0] for r in b.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            tempos = {r[0] for r in b.execute('SELECT conteudo FROM tempos')} if 'tempos' in tabelas else set()
+            corpos = set(b.execute('SELECT skl,ch,skin FROM corpos')) if 'corpos' in tabelas else set()
+        medidas = banco.consultar("""SELECT m.conteudo, m.anm, m.categoria, m.fps, m.ciclo, m.ch, m.skin, m.skl, s.skn, k.wad
+            FROM medidas m JOIN skins s ON s.ch=m.ch AND s.skin=m.skin JOIN campeoes k ON k.ch=m.ch WHERE m.aditivo=0""")
+        feito = set()
+        if ARQ.is_file():
+            with closing(_abrir()) as c:
+                meta = _metadados(c)
+                if not _canais_validos(meta) or (meta.get('patch') and meta['patch'] != patch):
+                    raise banco.SemBanco('Curvas incompatíveis. Guarde curvas.sqlite à parte antes de repetir ./f base curvas.')
+                feito = {(k, skl, ch, skin, cat, fps, ci) for k, skl, ch, skin, cat, fps, ci, n in c.execute(
+                    'SELECT conteudo,skl,ch,skin,categoria,fps,ciclo,n FROM curvas WHERE versao=?', (VERSAO,))
+                    if (n < 6 or k in tempos) and (skl, ch, skin) in corpos}
+    except (sqlite3.Error, ValueError, TypeError) as e:
+        raise banco.SemBanco(f'Esquema incompatível ({e}). ' + _PREPARAR) from e
     G = {}
-    for r in banco.consultar('SELECT m.conteudo, m.anm, m.categoria, m.fps, m.ciclo, m.ch, m.skin, m.skl, s.skn, k.wad FROM medidas m JOIN skins s ON s.ch=m.ch AND s.skin=m.skin JOIN campeoes k ON k.ch=m.ch WHERE m.aditivo=0'):
-        if r['conteudo'] not in feito:
+    for r in medidas:
+        if tuple(r[k] for k in ('conteudo', 'skl', 'ch', 'skin', 'categoria', 'fps', 'ciclo')) not in feito:
             G.setdefault((r['wad'], r['ch'], r['skin'], r['skl'], r['skn']), []).append((r['conteudo'], r['anm'], r['categoria'], r['fps'], r['ciclo']))
+    if not G:
+        print('Nenhuma animação pendente.' if medidas else 'Sem medidas. Rode ./f base tudo.')
+        return 0
+    jogo = json.loads((pasta_do_jogo() / 'content-metadata.json').read_text())['version']
+    if patch != jogo:
+        raise banco.SemBanco('Patch do catálogo ausente ou diferente do jogo. ' + _PREPARAR)
+    nova = not ARQ.is_file()
+    c = _abrir(True)
+    if nova:
+        c.execute("INSERT INTO meta VALUES('patch',?)", (patch,))
+    c.commit()
     tot, n, t0, marca, ruins = sum(map(len, G.values())), 0, time.time(), time.time(), []
     print(f'{tot} animações por ler, {len(G)} esqueletos', flush=True)
     os.environ['RAYON_NUM_THREADS'] = os.environ['OPENBLAS_NUM_THREADS'] = os.environ['VECLIB_MAXIMUM_THREADS'] = '1'
@@ -249,15 +281,112 @@ def extrair(processos=4):
                     print(f'{n}/{tot}  {marca - t0:.0f} s', flush=True)
     print(f'feito: {n} animações, {len(ruins)} falhas, {time.time() - t0:.0f} s' + ('; ' + '; '.join(ruins[:8]) if ruins else ''))
     c.close()
+    da_categoria.cache_clear()
     return n
 
 
 # ------------------------------------------------------------------ leitura
+_PREPARAR = 'Para bases ausentes, rode ./f base restaurar. Com o jogo instalado, rode ./f base tudo e depois ./f base curvas. Faixas gerais não descrevem o trecho.'
+_ESQUEMA = {
+    'medidas': 'conteudo ch skin skl categoria aditivo corpo_ok n fps ciclo anm',
+    'campeoes': 'ch locomocao classe papel',
+    'skins': 'ch skin raridade nome grafo escala',
+    'clipes': 'anm clipe grafo',
+    'tempos': 'conteudo',
+    'corpos': ('skl ch skin perna braco tronco pescoco ombros quadril_alto base curvado altura '
+               'massa_tronco massa_cabeca massa_braco massa_perna massa_solto massa_arma'),
+    'serie.curvas': 'conteudo categoria ch skin skl n fps ciclo versao dados'
+}
+
+
+def _metadados(c, prefixo=''):
+    return dict(c.execute(f"SELECT chave, valor FROM {prefixo}meta WHERE chave IN ('patch','versao_do_banco','canais','unidades')"))
+
+
+def _canais_validos(meta):
+    return json.loads(meta.get('canais', 'null')) == CANAIS and json.loads(meta.get('unidades', 'null')) == UNIDADE
+
+
+def disponibilidade(cobertura=False):
+    """Só leitura, mesmo online. A contagem completa é optativa, para ./f base recursos."""
+    r = dict(versao_canais=VERSAO, banco=banco.BANCO.is_file(), curvas=ARQ.is_file(), avisos=[])
+
+    def falha(estado, detalhe):
+        return dict(r, estado=estado, motivo=detalhe, preparar=_PREPARAR)
+
+    if not r['banco']:
+        return falha('banco_ausente', 'Falta lol.sqlite.')
+    try:
+        with closing(banco.abrir(False)) as c:
+            meta = _metadados(c)
+            r['patch'] = meta.get('patch')
+            if meta.get('versao_do_banco') not in (None, str(banco.VERSAO)):
+                return falha('esquema_antigo', 'Versão de lol.sqlite incompatível.')
+            if r['curvas']:
+                c.execute('ATTACH DATABASE ? AS serie', (ARQ.resolve().as_uri() + '?mode=ro',))
+            for tabela, cols in _ESQUEMA.items():
+                if '.' in tabela and not r['curvas']:
+                    continue
+                c.execute(f"SELECT {','.join(cols.split())} FROM {tabela} LIMIT 0")
+            if not r['curvas']:
+                return falha('curvas_ausentes', 'Falta curvas.sqlite. Se as medidas já existem, rode ./f base curvas.')
+            serie = _metadados(c, 'serie.')
+            r['patch_curvas'] = serie.get('patch')
+            if not _canais_validos(serie):
+                return falha('esquema_antigo', 'Ordem ou unidades dos canais incompatíveis.')
+            if not r['patch'] or not r['patch_curvas']:
+                r['avisos'].append('Patch desconhecido em uma das bases. Confirme a procedência.')
+            elif r['patch'] != r['patch_curvas']:
+                return falha('patch_incompativel', 'Os patches de lol.sqlite e curvas.sqlite diferem.')
+            if not c.execute('SELECT 1 FROM serie.curvas WHERE versao=? LIMIT 1', (VERSAO,)).fetchone():
+                if c.execute('SELECT 1 FROM serie.curvas LIMIT 1').fetchone():
+                    return falha('esquema_antigo', 'Nenhuma curva na versão atual.')
+                return falha('curvas_ausentes', 'Tabela de curvas vazia.')
+            if cobertura:
+                contagens = {t: c.execute(f'SELECT count(*) FROM {t}').fetchone()[0]
+                             for t in ('tempos', 'corpos', 'serie.curvas')}
+                contagens['versao_atual'] = c.execute('SELECT count(*) FROM serie.curvas WHERE versao=?', (VERSAO,)).fetchone()[0]
+                contagens['elegiveis'], contagens['compativeis'] = c.execute("""
+                    SELECT count(*), count(v.conteudo) FROM medidas m
+                    LEFT JOIN tempos t USING(conteudo)
+                    LEFT JOIN corpos o ON o.skl=m.skl AND o.ch=m.ch AND o.skin=m.skin
+                    LEFT JOIN serie.curvas v ON v.conteudo=t.conteudo AND v.skl=o.skl AND v.ch=o.ch AND v.skin=o.skin
+                        AND v.categoria=m.categoria AND v.ciclo=m.ciclo AND v.fps=m.fps AND v.versao=? AND v.n>=6
+                    WHERE m.aditivo=0 AND m.n>=6""", (VERSAO,)).fetchone()
+                r['cobertura'] = contagens
+                if not contagens['compativeis']:
+                    return falha('bases_incompativeis', 'Sem conteúdo comum com mesmo rig, ação, ciclo e FPS.')
+    except (sqlite3.Error, ValueError, TypeError) as e:
+        return falha('esquema_antigo', str(e))
+    return dict(r, estado='ok')
+
+
+def por_id(conteudo):
+    """Uma curva compatível com a medida identificada, sem cache nem consulta de categoria."""
+    if not ARQ.is_file() or not banco.BANCO.is_file():
+        return None
+    with closing(_abrir()) as c:
+        c.execute('ATTACH DATABASE ? AS catalogo', (banco.BANCO.resolve().as_uri() + '?mode=ro',))
+        meta = _metadados(c)
+        patch = _metadados(c, 'catalogo.').get('patch')
+        if not _canais_validos(meta) or (patch and meta.get('patch') and patch != meta['patch']):
+            return None
+        linha = c.execute("""SELECT v.ciclo,v.fps,v.n,v.dados FROM curvas v
+            JOIN catalogo.medidas m USING(conteudo,skl,ch,skin,categoria,fps,ciclo)
+            WHERE v.conteudo=? AND v.versao=? AND m.aditivo=0""", (conteudo, VERSAO)).fetchone()
+    if not linha:
+        return None
+    ciclo, fps, n, dados = linha
+    if not fps or not np.isfinite(fps) or fps <= 0 or not n or not dados or len(dados) != n * len(CANAIS) * 4:
+        return None
+    return bool(ciclo), fps, np.frombuffer(dados, '<f4').reshape(n, len(CANAIS)).astype(float)
+
+
 @lru_cache(8)
 def da_categoria(cat):
     """{conteudo: (ciclo, fps, sinais (n, 28))} de uma categoria inteira"""
     c = _abrir()
     try:
-        return {k: (bool(ci), f, np.frombuffer(d, '<f4').reshape(n, len(CANAIS)).astype(float)) for k, n, f, ci, d in c.execute('SELECT conteudo, n, fps, ciclo, dados FROM curvas WHERE categoria=? AND n>=6', (cat,))}
+        return {k: (bool(ci), f, np.frombuffer(d, '<f4').reshape(n, len(CANAIS)).astype(float)) for k, n, f, ci, d in c.execute('SELECT conteudo, n, fps, ciclo, dados FROM curvas WHERE categoria=? AND n>=6 AND versao=?', (cat, VERSAO))}
     finally:
         c.close()

@@ -3,8 +3,13 @@
 
 def registrar(cmd):
     cmd('decidir', executar, 'diagnóstico, controle, cópia de teste e memória local',
-        ('operacao',dict(choices='exemplo demonstrar diagnosticar orientar testar validar reverter preferencias avaliar corrida observar sequencias'.split())),
-        ('nome',dict(nargs='?')), ('--pedido',dict()), ('--pedido-id',dict()), ('--acao',dict(default='run')),
+        ('operacao',dict(choices='consultar exemplo demonstrar diagnosticar orientar testar validar reverter preferencias avaliar corrida observar sequencias'.split())),
+        ('nome',dict(nargs='?')), ('--pedido',dict()), ('--pedido-id',dict()), ('--acao',dict()),
+        ('--referencia',dict(help='ID do catálogo para comparar o mesmo trecho')), ('--lado',dict(choices=['esquerdo','direito'])), ('--fase',dict()), ('--janela',dict()),
+        ('--quadros',dict()), ('--ms',dict()), ('--top',dict(type=int,default=3)),
+        ('--dominio',dict(choices=['animacao','soltas','cor','troca','virada'])),
+        ('--cadeia',dict()), ('--segmento',dict()), ('--material',dict()), ('--mascara',dict()),
+        ('--para',dict()), ('--angulo',dict(type=float)), ('--curva',dict()), ('--somente-base',dict(action='store_true', help='braços da referência pelas curvas offline, sem abrir o cliente')), ('--consulta',dict()),
         ('--regiao',dict()), ('--clipe',dict()), ('--usuario',dict(default='local')),
         ('--diagnostico',dict()), ('--plano',dict()), ('--ensaio',dict()), ('--contexto',dict()),
         ('--meta',dict(type=float)), ('--orcamento',dict(type=int,default=7)),
@@ -41,8 +46,15 @@ def executar(a):
     if op=='sequencias':
         from .sequencias import demonstrar
         r = demonstrar()
-    elif not a.nome:
+    elif not a.nome and not (op=='consultar' and a.referencia):
         raise SystemExit('informe o nome')
+    elif op=='consultar':
+        from .local import consultar
+        try:
+            r = consultar(a.nome, **{k:getattr(a,k) for k in
+                'pedido acao clipe regiao lado fase janela quadros ms top curva referencia somente_base dominio cadeia segmento material mascara para angulo'.split()})
+        except ValueError as erro:
+            raise SystemExit(str(erro))
     elif op=='demonstrar':
         from .demonstracao import executar as demonstrar
         r = demonstrar(a.nome)
@@ -60,7 +72,9 @@ def executar(a):
     else:
         p = Projeto(a.nome).pasta
         if op=='diagnosticar':
-            r = diagnosticar(p,a.acao,a.pedido or '',a.regiao,a.clipe,a.usuario,a.pedido_id)
+            from pathlib import Path
+            q = json.loads(Path(a.consulta).read_text()) if a.consulta else None
+            r = diagnosticar(p,a.acao or 'run',a.pedido or '',a.regiao,a.clipe,a.usuario,a.pedido_id,consulta=q)
         elif op=='orientar':
             r = orientar(p,exige('diagnostico'),a.meta,a.ignorar,a.orcamento,a.simulado)
         elif op=='testar':

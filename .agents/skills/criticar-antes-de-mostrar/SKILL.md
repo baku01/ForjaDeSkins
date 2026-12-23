@@ -5,7 +5,11 @@ description: "Julga se o resultado está bom com olhos de quem não o fez, compa
 
 # Criticar antes de mostrar
 
-**Consulta antes da edição** — Para alternativas cegas, inspecione os arquivos de `previas.cega` antes das medidas. Registre o parecer do crítico separado do voto humano e mantenha o portão de estado. Fluxo comum em `docs/DECISAO.md`.
+A crítica de entrega se aplica à edição da skin. Para uma referência independente, abra o PNG por Read e confira identidade, pose, material e enquadramento. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
+
+**Investigação** — `./f decidir consultar NOME` com `--json`. Separe movimento observado no clipe, simulação do grafo com `--dominio troca --clipe Idle1 --para Run` e resposta ao clique no cliente. A curva de virada usa `--dominio virada --angulo -90`. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
+
+**Opções para investigar uma edição** — Para alternativas cegas, inspecione os arquivos de `previas.cega` antes das medidas. Registre o parecer do crítico separado do voto humano e mantenha o portão de estado. Fluxo comum em `docs/DECISAO.md`.
 
 
 Quem fez acha bom. Por isso o julgamento é de outro: um agente que **não viu o trabalho nem a sua explicação**.

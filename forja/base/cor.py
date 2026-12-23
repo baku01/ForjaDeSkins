@@ -593,7 +593,7 @@ def ler_malha(caminho):
 class Corpo:
     """Malha com as submeshes visíveis, em pose, com pontos espalhados pela área, quanto cada ponto está exposto e os fragmentos do desenho."""
 
-    def __init__(self, f, a, visivel, pose, pontos=20000, inclina=INCLINA):
+    def __init__(self, f, a, visivel, pose, pontos=20000, inclina=INCLINA, *, resolucao=SUPER):
         self.inclina = inclina                                 # 0 = na altura do personagem; a do jogo é 56 graus
         d = ler_malha(f.arq(a['skn']))
         self.subs = [s[0] for s in d['subs']]
@@ -613,7 +613,7 @@ class Corpo:
         u = self.V[np.unique(self.F)]
         self.pe, self.alt = float(u[:, 2].min()), float(np.ptp(u[:, 2]))
         self._espalha(pontos)
-        self._fragmentos()
+        self._fragmentos(resolucao)
 
     def _pose(self, pose, pos, n, ossos, w):
         if pose['X'] is not None:
@@ -656,13 +656,13 @@ class Corpo:
         self.exposto, self.peso = luz / np.maximum(cheio, 1e-6), (visto > 0).astype(float)
         self.peso[cheio < 1e-6] = 0
 
-    def _fragmentos(self):
+    def _fragmentos(self, resolucao=SUPER):
         """Todo pixel que cada triângulo cobre, na inclinação da câmera e SUPER px de altura, com profundidade; só as faces viradas para a câmera (o jogo não desenha o avesso)."""
         c, s = np.cos(self.inclina), np.sin(self.inclina)
         x, y, z = self.V[:, 0], -(self.V[:, 2] * c + self.V[:, 1] * s), self.V @ [0, -c, s]
         us = np.unique(self.F)
-        k = SUPER / np.ptp(y[us])
-        k = min(k, 4 * SUPER / np.ptp(x[us]))
+        k = resolucao / np.ptp(y[us])
+        k = min(k, 4 * resolucao / np.ptp(x[us]))
         X, Y = (x - x[us].min()) * k + 8, (y - y[us].min()) * k + 8
         self.px_por_m, self.origem = k, (x[us].min() - 8 / k, y[us].min() - 8 / k)     # origem: onde fica o canto do desenho, em metros da tela
         self.larg, self.altu = (int(np.ceil((np.ptp(c[us]) * k + 16) / 60)) * 60 for c in (x, y))

@@ -5,7 +5,11 @@ description: "Caça defeito pequeno em TODOS os clipes: mão dentro da coxa, lí
 
 # Procure o defeito, não a confirmação
 
-**Consulta antes da edição** — Cruze os intervalos do diagnóstico com chão, contatos, continuidade e eventos no arquivo reaberto. Ausência de pares de colisão deixa a cobertura incompleta. Fluxo comum em `docs/DECISAO.md`.
+Para um clipe do catálogo, a sequência e as curvas de `./f referencia render ID --clipe Run --fase apoio_direito --json` permitem conferir cada quadro sem abrir projeto. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
+
+**Investigação** — `./f decidir consultar NOME` com `--json`. Recupere `--curva atual` e `--curva original`. Confira picos, contato, fechamento e oscilações fora do trecho. Sem contato confiável, fixe `--quadros A:B`. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
+
+**Opções para investigar uma edição** — Cruze os intervalos do diagnóstico com chão, contatos, continuidade e eventos no arquivo reaberto. Ausência de pares de colisão deixa a cobertura incompleta. Fluxo comum em `docs/DECISAO.md`.
 
 
 O usuário vê o detalhe em um segundo; olhar três quadros bonitos não prova nada. **Parta do princípio de que há defeito** e prove o contrário.

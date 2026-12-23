@@ -29,7 +29,10 @@ def aplicar(P, rel, valores, entrada):
     if sha(src)!=entrada:
         raise ValueError('a etapa não reproduziu a entrada analisada')
     destino = P.saida(rel)
-    if rel.endswith('.tex'):
+    if 'braco' in valores:
+        from . import braco
+        braco.aplicar(P,cfg,rel,valores)
+    elif rel.endswith('.tex'):
         a,m = cores.ler(P.pasta,cfg,src)
         if 'bicolor' in valores:
             b = a.copy()
@@ -48,15 +51,20 @@ def orientar(nome, diagnostico, meta=None, ignorar=False, orcamento=7, simulado=
     p = P.pasta
     d = memoria.ler(p,diagnostico,'diagnostico')
     conferir(P,d)
+    if 'braco' in d and d.get('limite'):
+        raise ValueError(d['limite'])
     cfg = perfil(P)
     rel = d['arquivo']
     tex = rel.endswith('.tex')
     if rel in cfg.get('arquivos_protegidos',[]):
         raise ValueError('arquivo protegido por aprovação')
-    if not tex and d['atual']['localizacao'].get('causa')!='cadeia rígida' and meta is None:
-        raise ValueError('sem evidência de rigidez, reveja a hipótese')
     if not 1<=orcamento<=12:
         raise ValueError('orçamento de 1 a 12 alternativas')
+    if 'braco' in d:
+        from . import braco
+        return braco.orientar(P,d,diagnostico,meta,orcamento)
+    if not tex and d['atual']['localizacao'].get('causa')!='cadeia rígida' and meta is None:
+        raise ValueError('sem evidência de rigidez, reveja a hipótese')
     chave,controle = ('contraste','rosto.L') if tex else ('amp_ponta','soltas.segue')
     unidade,lo,hi,h = ('ΔL OKLab',-.2,.25,.025) if tex else PARAMETROS[controle][:4]
     y = d['atual'][chave]
@@ -173,9 +181,13 @@ def testar(nome,plano,previas=True):
     for i,valores in enumerate(l['candidatos']):
         Q = construir(P,l,valores,pasta/str(i))
         arquivo = Q.novo(rel)
-        z = medir(Q,cfg,rel,arquivo)
-        falhas = comparar(P,Q,cfg,rel,d['atual'],z)
-        if not rel.endswith('.tex'):
+        if 'braco' in d:
+            from . import braco
+            z,falhas = braco.comparar(P,Q,cfg,rel,d)
+        else:
+            z = medir(Q,cfg,rel,arquivo)
+            falhas = comparar(P,Q,cfg,rel,d['atual'],z)
+        if 'braco' not in d and not rel.endswith('.tex'):
             from ..trajeto import comparar as trajeto
             ponta = lambda r: 100*np.array(r['curvas']['mundo_m'])[:,-1]
             z['trajeto_cm'] = {k:v for k,v in trajeto(ponta(d['atual']),ponta(z)).items()
@@ -185,7 +197,7 @@ def testar(nome,plano,previas=True):
         if ganho <= (.002 if rel.endswith('.tex') else .1):
             falhas.append('sem ganho acima da resolução')
         x = valores.get(l['controle'],0)
-        tentativas.append(dict(valores=valores,previsto=l['inicial']+l['sensibilidade']*x,observado=valor,
+        tentativas.append(dict(valores=valores,previsto=l['inicial']+l['sensibilidade']*x if 'sensibilidade' in l else None,observado=valor,
             ganho=ganho,rejeicoes=falhas,arquivo=str(arquivo),sha=sha(arquivo),medidas=z))
     conferir(P,d)
     validas = [a for a in tentativas if not a['rejeicoes']]
@@ -200,7 +212,7 @@ def testar(nome,plano,previas=True):
     if anteriores%2:
         ordem.reverse()
     fotos = {}
-    if previas and melhor:
+    if previas and melhor and 'braco' not in d:
         from .previas import gerar
         for nome_,arquivos in [('comparacao',[antes,Path(melhor['arquivo'])]),('cega',[Path(x['arquivo']) for x in ordem])]:
             if len(arquivos)==2:
@@ -211,4 +223,4 @@ def testar(nome,plano,previas=True):
         pedido=d['pedido'],versao=d['versao'],antes=str(antes),entrada=l['entrada'],tentativas=tentativas,
         melhor=melhor['arquivo'] if melhor else None,ordem=ordem,previas=fotos,parecer=None,
         parada='grade limitada concluída' if melhor else 'sem ganho válido, manter origem',
-        custo=dict(segundos=time.monotonic()-t,tentativas=len(tentativas),sondas=4,api=0,tokens=None))
+        custo=dict(segundos=time.monotonic()-t,tentativas=len(tentativas),sondas=0 if 'braco' in d else 4,api=0,tokens=None))

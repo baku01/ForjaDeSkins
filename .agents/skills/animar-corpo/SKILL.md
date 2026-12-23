@@ -5,7 +5,11 @@ description: "Anima o corpo do campeão: andar, corrida, ataque básico, magia, 
 
 # Animar o corpo
 
-**Consulta antes da edição** — Investigue apoios, correlação e giros relativos com `./f decidir corrida NOME --clipe Run --json`. Em trocas ou viradas, confira o grafo e o par real. `decidir sequencias` é uma simulação. Fluxo comum em `docs/DECISAO.md`.
+Para observar o clipe sem projeto, use `./f referencia render ID --clipe Run --fase apoio_direito --foco braco_esquerdo --vistas frente --json`. As curvas ficam em detalhes. Confira a sequência com Read. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
+
+**Investigação** — `./f decidir consultar NOME` com `--json`. Use `--clipe Run --regiao bracos --lado esquerdo --fase apoio_direito --janela 0.35:0.65` se essa for a janela escolhida. Compare a sola com a origem e o tornozelo com o catálogo. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
+
+**Opções para investigar uma edição** — Investigue apoios, correlação e giros relativos com `./f decidir corrida NOME --clipe Run --json`. Em trocas ou viradas, confira o grafo e o par real. `decidir sequencias` é uma simulação. Fluxo comum em `docs/DECISAO.md`.
 
 
 O corpo atua; tentáculo, língua e efeito apoiam. Animação é feita à mão. Clipe de outro campeão ensina tempo e pose, nunca se transfere.
@@ -33,7 +37,7 @@ O corpo atua; tentáculo, língua e efeito apoiam. Animação é feita à mão. 
 | "parece menor" | altura da cabeça contra a skin PADRÃO | `references/medidas.md` |
 | membro dentro do corpo, peça que some | `./f revisar` | `references/cena-e-contato.md` e skill `achar-defeitos-nos-clipes` |
 
-Abra só a referência da linha. Clipe novo do zero: `poses-e-principios.md` e `cena-e-contato.md`.
+Escolha as referências pertinentes. Clipe novo do zero: `poses-e-principios.md` e `cena-e-contato.md`.
 
 ## Antes de escrever um clipe
 1. Diga numa frase o que o jogador precisa entender e o que o personagem sente. 2. Folha do original com 15 quadros. 3. Escreva só as três poses e olhe em `--vistas jogo`.
