@@ -495,6 +495,12 @@ def teste_portao_antes_de_mostrar():
     import contextlib, io, json, os, tempfile
     from forja import estado
     antes = estado.SKINS
+    from PIL import Image
+
+    def png(n):
+        b = io.BytesIO()
+        Image.new('RGB', (4, 4), (n, 0, 90)).save(b, 'PNG')
+        return b.getvalue()
 
     def roda(*a):
         s = io.StringIO()
@@ -516,8 +522,8 @@ def teste_portao_antes_de_mostrar():
             (p / 'skin.toml').write_text('etapas = ["01.py", "03.py"]'); (p / '01.py').write_text('import comum'); (p / '03.py').write_text('import clipes'); (p / 'clipes.py').write_text(''); (p / 'comum.py').write_text('')
             hora = [(p / 'comum.py').stat().st_mtime]
 
-            def poe(f, dado=b'\x89PNG....'):
-                hora[0] += 1; f.write_bytes(dado); os.utime(f, (hora[0], hora[0]))
+            def poe(f, dado=None):
+                hora[0] += 1; f.write_bytes(png(0) if dado is None else dado); os.utime(f, (hora[0], hora[0]))
 
             def constroi(*etapas, inteira=True):
                 poe(p / 'trabalho/pacote/a.anm')
@@ -549,14 +555,14 @@ def teste_portao_antes_de_mostrar():
             critica(('em_partes', 'nao', 'd')); assert pode()[0] and not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0] and 'quem fez discorda' in pode()[1]
             assert not roda('veredito', 'x', 'andar', 'rejeitado', 'continua duro')[0] and 'sem prova' in pode()[1] and 'continua duro' in roda('situacao', 'x')[1]
             for f, txt in (('v.png', 'ficou bom'), ('texto.png', vi)):
-                poe(p / 'trabalho' / f, b'oi' if f == 'texto.png' else b'\x89PNG'); assert roda('prova', 'x', 'andar', str(p / 'trabalho' / f), '--vi', txt)[0]
+                poe(p / 'trabalho' / f, b'oi' if f == 'texto.png' else png(1)); assert roda('prova', 'x', 'andar', str(p / 'trabalho' / f), '--vi', txt)[0]
         with skin() as (p, critica, constroi, poe):
             critica(('em_partes', 'nao_da_para_ver', 'escuro')); assert 'não conseguiu julgar' in pode()[1] and pode()[0]
             assert 'desconhecida' in critica(('pior_que_anterior', 'sim', ''))[1] and critica(cru='[1]')[0] and critica(cru='{"respostas": ["x"]}')[0]
             assert not critica(('pior_que_antes', 'sim', 'piorou'))[0] and 'pior_que_antes' in pode()[1]
         with skin() as (p, critica, constroi, poe):
             critica(('bracos', 'igual_ao_original', '')); assert not pode()[0] and 'o original faz igual' in pode()[1]
-            poe(p / 'trabalho/i.png', b'\x89PNG outra'); assert 'trocada' in pode()[1]
+            poe(p / 'trabalho/i.png', png(2)); assert 'trocada' in pode()[1]
         with skin('os efeitos parecem a skin original') as (p, critica, constroi, poe):
             critica(('defeito_do_pedido', 'igual_ao_original', '')); assert pode()[0]        # aqui ser igual é o defeito
         with skin() as (p, critica, constroi, poe):
@@ -582,11 +588,12 @@ def teste_portao_antes_de_mostrar():
             assert 'rosto' in pode()[1] and pode()[0]                                            # o `nao` não some com críticas novas
             assert critica(cru='{"respostas": [{"item": "andar", "pergunta": ["pes"], "resposta": "sim", "quadros": "1"}]}')[0]
         with skin() as (p, critica, constroi, poe):
-            roda('veredito', 'x', 'andar', 'aprovado', 'gostei'); assert not pode()[0]
+            roda('veredito', 'x', 'andar', 'aprovado', 'gostei')
+            assert pode()[0] and 'aprovado sem laudo' in pode()[1], pode()                      # o voto do dono não supre a validação guardada
             (p / 'clipes.py').write_text('b=1'); constroi(); assert 'depois da aprovação' in pode()[1]
         with skin() as (p, critica, constroi, poe):
             for k in range(3):                                                              # três versões não liberam a queixa central
-                (p / 'clipes.py').write_text(f'k={k}'); constroi(); poe(p / 'trabalho/i.png', b'\x89PNG%d' % k)
+                (p / 'clipes.py').write_text(f'k={k}'); constroi(); poe(p / 'trabalho/i.png', png(3 + k))
                 assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0] and not critica(nao)[0]
                 assert bool(pode()[0]) == (k < 2), (k, pode())
             assert not critica(('defeito_do_pedido', 'nao', 'persiste'))[0]

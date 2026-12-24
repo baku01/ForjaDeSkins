@@ -62,7 +62,9 @@ def _cadeias(F,clipe,segmento):
     return valores,c['categoria']
 
 
-def consultar(p,dominio,clipe,top,*,cadeia=None,segmento=None,material=None,mascara=None,para=None,angulo=None,referencia=None):
+def consultar(p,dominio,clipe,top,*,catalogo,cadeia=None,segmento=None,material=None,mascara=None,para=None,angulo=None,referencia=None):
+    """`catalogo`: a consulta já feita. Sem `ok`, para nas medidas do próprio alvo: nem faixa nem exemplos de outros campeões."""
+    provado = catalogo['estado']=='ok'
     if top<0:
         raise ValueError('top negativo')
     ch = referencia['ch'] if referencia else p.campeao
@@ -87,6 +89,8 @@ def consultar(p,dominio,clipe,top,*,cadeia=None,segmento=None,material=None,masc
                      limite='sem observação da orientação após clique no cliente')
             if not banco.BANCO.exists():
                 return r | dict(estado='banco ausente')
+            if not provado:
+                return r
             linhas = banco.consultar("""SELECT ch,grafo,clipe,valor,pico,pico_ms FROM viradas
                 WHERE motor='TurnAngle' AND aditivo=1 AND parte='cabeca' AND valor=? ORDER BY ch,grafo""",angulo)
             r['origens_catalogadas'] = [x for x in linhas if x['ch']==ch
@@ -103,6 +107,8 @@ def consultar(p,dominio,clipe,top,*,cadeia=None,segmento=None,material=None,masc
             r.update(metodo='simulação da mistura no grafo',unidade='ms',limite='sem observação no cliente')
             if not banco.BANCO.exists() or len(r['atual'])!=1:
                 return r | dict(estado='sem par direto comparável ou sem banco')
+            if not provado:
+                return r
             linhas = banco.consultar("""SELECT ch AS grafo,de,para,ms,origem FROM trocas
                 WHERE de=? AND para=? AND etapa='direta' AND principal=1 ORDER BY ch""",clipe,para)
             for x in linhas:
@@ -122,6 +128,8 @@ def consultar(p,dominio,clipe,top,*,cadeia=None,segmento=None,material=None,masc
                 r['original'] = _cadeias(fonte('riot:'),clipe,segmento)[0].get(cadeia)
             if not banco.BANCO.exists():
                 return r | dict(estado='banco ausente')
+            if not provado:
+                return r
             ref._cadeias.cache_clear()
             cand,_ = ref.soltas(cat,x['tipo'],x['gomos'],x['comp'],sem=(ch,),k=120)
             campo = 'giro_'+segmento

@@ -254,3 +254,123 @@ Assinatura `0c50a9d82a830cd8`, núcleo recompilado com a recusa de bytes sobrand
 | Suíte completa | saída 0, 245 linhas `ok`, 1 pulado pelas páginas locais do guia VFX ausentes, nenhum `ResourceWarning`, em `regressao.log`. `testes.referencias_jogo` saiu antes com 0, em `referencias-final.log` | o teste pulado segue sem cobertura |
 
 A passagem `874877d4a00ddd42` foi movida para `primeira-passagem/` e o piloto `ccd4f5516666d916` para `piloto-ccd4f551/`, ambos em `.cache/referencias/revisao/`. Sem aprovação de integração e sem teste no jogo.
+
+## 24/12/2026 — acervo integral e entrega em três provas
+
+Partida `main` em `e5dde9541d98934e63a7d1fe05fa70453b1074a8`, árvore com apenas `docs/pesquisa/` fora do Git. Cópia da partida em `.cache/referencias/integral/antes/`, com `commit`, `cobertura.json`, `avaliacao.json`, `tentaculos.json`, `detalhes.txt`, `indice.sqlite`, `forja/`, `testes/` e `manifesto.sha256`. As 12 entradas do manifesto conferiram com `shasum -a 256 -c`, a partir da raiz. `cobertura.json` registra patch `16.24.8469498+branch.releases-16-24.content.release`, 15.329 registros, 15.325 com fonte e `idx.detalhe` em 15.325.
+
+| Frente | Responsável | Estado | Evidência ou pendência |
+|---|---|---|---|
+| Coordenação, decisões e memória | Maestro | em curso | único canal entre especialistas |
+| Instruções e documentação do fluxo | Sonnet 5.6 Medium | escrito, aguarda revisão | [Validação](docs/VALIDACAO.md#três-provas-independentes), `AGENTS.md`, skill de crítica e os dois críticos |
+| Código e CLI | designado pelo Maestro | em curso | contrato final ainda não documentado |
+| Documentação do acervo | Sonnet 5.6 Medium | pendente | aguarda os detalhes finais |
+| Lacunas do portão | designado pelo Maestro | abertas | `revisar` não é exigido, defeito preexistente não barra, a primeira passagem não é registrada |
+
+Sem código, testes, índices reais, lotes, suíte completa, cliente ou skins alterados por esta frente. Sem aprovação.
+
+## 24/12/2026 — catálogo em toda comparação
+
+Regra do dono registrada em [Validação](docs/VALIDACAO.md#catálogo-em-toda-comparação). Esta tabela atualiza os responsáveis da entrada anterior. **O fluxo não está pronto.** Os contratos estão sendo integrados e a documentação operacional da CLI vem depois.
+
+| Responsável | Frente | Estado neste registro |
+|---|---|---|
+| Baluarte | plano e bloqueio | em curso |
+| Lume | séries e catálogo de comparações | em integração |
+| Silex | acervo | em integração |
+| Pulso | movimentos | em integração |
+| Trama | forma | em integração |
+| Faísca | VFX | em integração |
+| Nexo | ranking | em integração |
+| Crivo | testes | em curso |
+| Fólio | docs | instruções escritas, CLI pendente, aguarda revisão |
+| Prumo e Ábaco | revisões | pendentes |
+
+Lacunas abertas. O portão não exige os campos de catálogo, não barra defeito preexistente e pode registrar `igual_ao_original` como ressalva. `docs/PASSO_A_PASSO.md` ainda diz para medir e corrigir "até sobrar só o que o original também tem", o que contraria a regra e está fora do escopo desta edição.
+
+## 24/12/2026 — acervo, ranking e estado das provas
+
+Documentação em [Catálogo](docs/CATALOGO.md#acervo-integral-segunda-parte). Atualiza as lacunas das duas entradas anteriores, que ficam como histórico.
+
+| Frente | Situação no registro | Pendência |
+|---|---|---|
+| CLI do acervo e ranking opt-in | no código e documentada | contratos ainda mudando |
+| Lote de recursos | terminado, 15.329 slots, 0 falhas | 1.633 com ausências |
+| Movimento, forma e efeitos | amostras arquivadas, lote em andamento | sem conclusão |
+| Defeito preexistente e passagem cega | bloqueio e registro estão no código | `igual_ao_original` conta como aprovado nas intenções do pedido |
+| `docs/PASSO_A_PASSO.md` | corrigido | |
+| Testes | logs arquivados com falhas em `teste_integral` e `teste_inventario_integral` | corrigir e repetir |
+| Prova | nenhuma skin passou pelo ciclo novo | ciclo real, revisão independente e jogo |
+
+Sem aprovação.
+
+## 24/12/2026 — registro 3, séries e provas parciais
+
+Documentação em [Validação](docs/VALIDACAO.md#provas-reais-parciais). Atualiza a entrada anterior, que fica como histórico.
+
+| Frente | Situação no registro | Pendência |
+|---|---|---|
+| Registro 3 e CLI | `conferir` e `empacotar` consultam o catálogo. `igual_ao_original` só prova pedido de manter ou voltar | suíte sobre o código final |
+| Limites de séries e cache | documentados | ciclo real numa skin |
+| Queda simulada | três casos inconclusivos, disparo manual ou ausente | quatro pranchas sem inspeção, anel no q21, jogo |
+| Acervo e ranking | consultas reais com lacunas | lote, ranking e cliente seguem abertos |
+
+Sem aprovação.
+
+## 24/12/2026 — rodada real do acervo
+
+Documentação em [Catálogo](docs/CATALOGO.md#rodada-real-de-24122026) e [Validação](docs/VALIDACAO.md#provas-reais-parciais). Atualiza as entradas anteriores, que ficam como histórico.
+
+| Frente | Prova curta | Pendência |
+|---|---|---|
+| Lote | `lote5.json`, 9.188 pendentes feitos, 0 falhas. Repetição sem trabalho | nenhuma no lote, ausências e lacunas seguem |
+| Matriz | 392 entidades, 15.329 slots, 15 propriedades | efeitos, materiais, prévia, contato e cliente |
+| Descoberta e pranchas | primeiro lugar oculto, `nami/68`, `zed/31` e `sylas/46` abertos | ranking sem calibração, jogo |
+| Ranking | piloto MRR 0,21 → 0,58 entre índices | placar 2×2 |
+| Queda | seis páginas inspecionadas, halo em q21 e q33, recuperação parcial | gatilho real |
+| Portão | 9 de 9 defeitos sintéticos barrados, Zed local recusado | ciclo real numa skin |
+| Testes | logs finais sem falha, anteriores a mudanças no código | suíte em nova rodada |
+
+Sem aprovação.
+
+## 24/12/2026 — suíte, geração do pacote e variantes do braço
+
+Documentação em [Validação](docs/VALIDACAO.md#provas-reais-parciais) e [Catálogo](docs/CATALOGO.md#braço-nas-quatro-corridas). Atualiza as entradas anteriores, que ficam como histórico.
+
+| Frente | Prova curta | Pendência |
+|---|---|---|
+| Suíte | 308 ok, 0 reprovados, 1 pulado, 17:11:09 a 17:12:41 | vale só para o conteúdo testado |
+| Geração do pacote | pacote refeito pede validar e duas passagens novas | ciclo real numa skin |
+| Consulta inconclusiva | sem comparação, com controle válido | |
+| Bloqueios e portão | 9 de 9 sintéticos, Zed local recusado | jogo |
+| Braço | quatro variantes medidas, arma difere em `Run_Haste` | âncora de `Zed_Base_Haste` |
+| Placar 2×2 | | à parte |
+
+Sem aprovação.
+
+## 24/12/2026 — placar 2×2
+
+Documentação em [Catálogo](docs/CATALOGO.md#placar-22-de-24122026). Atualiza a pendência do placar, e as entradas anteriores ficam como histórico.
+
+| Frente | Prova curta | Pendência |
+|---|---|---|
+| Decisão | `manter`, ranking atual segue padrão | ranking novo segue opcional, por `--ranking novo` |
+| Pedidos | 48, com 8 independentes, objetivo `movimento` | descoberta livre `geral` não medida |
+| Perda | `velkoz/0` sai nos pedidos de tentáculo, apesar de `nami/51` e `zed/31` | |
+| Julgamento | até 12 de 64 julgados nos independentes | julgar mais resultados |
+| Latência | uma repetição, com trabalhos em paralelo | medição isolada |
+
+Sem aprovação.
+
+## 24/12/2026 — fechamento documental
+
+Documentação em [Catálogo](docs/CATALOGO.md#fechamento-do-placar) e [Validação](docs/VALIDACAO.md#provas-reais-parciais). A suíte de 308 ok das entradas anteriores fica como histórico.
+
+| Frente | Prova curta | Pendência |
+|---|---|---|
+| Suíte | 309 ok, 1 pulado, 0 falhas, 17:39:13 a 17:40:39, 67 arquivos estáveis | vale para o conteúdo testado |
+| Promoção | recall isolado não promove, reaplicação idêntica, `manter` | |
+| Busca e prancha | 8 IDs de D repetidos, `zoe/9` tapada em parte dos quadros | jogo |
+| Geral | | ciclo real numa skin e revisão independente |
+
+Sem aprovação.

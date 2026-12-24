@@ -5,6 +5,8 @@ description: "Esculpe, troca, corta ou acrescenta peças da malha: corpo novo, m
 
 # Malha
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 **Consulta antes da edição** — Se mudar UV ou pesos, refaça o diagnóstico das regiões afetadas, a visibilidade, as colisões e a leitura da paleta na câmera. Fluxo comum em `docs/DECISAO.md`.
 
 

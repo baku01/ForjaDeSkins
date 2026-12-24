@@ -10,6 +10,7 @@ from forja.decisao import diagnosticar, orientar, testar, validar, reverter, exe
 from forja.decisao.intervencao import sha
 from forja.esqueleto import base_jogo, mover, quat, rot
 from forja.projeto import Projeto
+from testes.catalogo_sintetico import base_sintetica
 
 
 def criar(p):
@@ -45,20 +46,20 @@ def consulta(p):
 def teste_controle_local():
     with TemporaryDirectory() as tmp:
         p = criar(Path(tmp)/'teste')
-        from forja.decisao.local import consultar
-        q = consultar(p,acao='run',clipe='Run',regiao='bracos',lado='esquerdo',quadros='24:36')
-        assert q['estado']=='ok'
-        d = diagnosticar(p,pedido='ensaiar a flexão do cotovelo esquerdo',consulta=q)
-        plano = orientar(p,d['id'],meta=4,orcamento=2)
-        e = testar(p,plano['id'])
-        v = validar(p,d['id'],e['id'])
-        assert not v['rejeicoes'] and v['aprovacao'] is None
-        assert v['observado'] > d['atual']['flexao_graus']
-        assert reverter(p,e['id'])['identico']
-        assert v['medidas']['janelas'][0]['frames']==q['atual']['janelas'][0]['frames']
-        assert v['medidas']['amplitude']>q['atual']['amplitude']
-        assert sha(p/'original/anim/run.anm')==q['atual']['sha256'] and not Projeto(p).pacote.exists()
-
+        with base_sintetica(Projeto(p)):
+            from forja.decisao.local import consultar
+            q = consultar(p,acao='run',clipe='Run',regiao='bracos',lado='esquerdo',quadros='24:36')
+            assert q['estado']=='ok'
+            d = diagnosticar(p,pedido='ensaiar a flexão do cotovelo esquerdo',consulta=q)
+            plano = orientar(p,d['id'],meta=4,orcamento=2)
+            e = testar(p,plano['id'])
+            v = validar(p,d['id'],e['id'])
+            assert not v['rejeicoes'] and v['aprovacao'] is None
+            assert v['observado'] > d['atual']['flexao_graus']
+            assert reverter(p,e['id'])['identico']
+            assert v['medidas']['janelas'][0]['frames']==q['atual']['janelas'][0]['frames']
+            assert v['medidas']['amplitude']>q['atual']['amplitude']
+            assert sha(p/'original/anim/run.anm')==q['atual']['sha256'] and not Projeto(p).pacote.exists()
 
 def teste_bloqueios_controle():
     with TemporaryDirectory() as tmp:

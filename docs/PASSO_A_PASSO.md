@@ -10,7 +10,7 @@
 6. **Efeitos** (`04_efeitos.py`). `inventario` para saber do que cada um é feito, forma nova em todas as texturas, BIN e textura juntos, materiais neutralizados, `vfx --exigir` para a leitura.
 7. **Física nas curvas**: `grafo.seguir_caminho` para tudo que pende.
 8. **Outras malhas**: sombra, clone, invocação, forma alternativa. Olhe risada, dança, recall e morte: é onde a skin antiga reaparece.
-9. **Revisão** (skill `achar-defeitos-nos-clipes`, depois `criticar-antes-de-mostrar`), medidas e correção até sobrar só o que o original também tem.
+9. **Revisão** (skill `achar-defeitos-nos-clipes`, depois `criticar-antes-de-mostrar`), medidas e correção. Existir no original não é aceite. O que sobrar, inclusive defeito preexistente, é corrigido ou declarado ao dono, conforme [Validação](VALIDACAO.md#existir-no-original-não-é-aceite).
 10. **Arte** (tela de carregamento, capa), `./f empacotar`, teste na ferramenta de treino do jogo.
 
 Ordem importa: malha muda UV, UV muda textura, ossos mudam animação. Mexeu na 01, rode 01 a 03.

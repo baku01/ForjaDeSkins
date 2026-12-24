@@ -92,7 +92,7 @@ def diagnosticar(quem, clipe='Run'):
     origem_nome = 'riot:' + quem if projeto else f'{F.ch}/{F.skin}' if quem.endswith('.fantome') and banco.BANCO.exists() else None
     O = relatorio.Fonte(origem_nome) if origem_nome else None
     d = relatorio.dados(F, [clipe], contra=O, pares=[])
-    saida = dict(esquema=1, quem=quem, clipe=clipe, cobertura=d['cobertura'], avisos=d['avisos'],
+    saida = dict(esquema=1, quem=quem, clipe=clipe, catalogo=d['catalogo'], cobertura=d['cobertura'], avisos=d['avisos'],
                  estatistica=d['conjuntos']['estatistica'], hipoteses=[], referencias={})
     if not d['clipes'] or d['clipes'][0]['categoria'] not in ('corre', 'corre_rapido') or d['clipes'][0]['aditivo']:
         return saida | dict(estado='corrida de corpo inteiro indisponível')

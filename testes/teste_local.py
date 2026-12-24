@@ -1,12 +1,37 @@
 """Aceite local. Execute python -m testes.teste_local para imprimir o resumo mínimo."""
+from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import numpy as np
 
+from forja import catalogo_comparacao, formatos as fm
+from forja.base import banco
 from forja.decisao import consultar, local, sinais, memoria
+from forja.esqueleto import Esqueleto, quat, rot
+from forja.projeto import Projeto
 from testes.teste_recursos import minima, ausente
 from testes.teste_controle_local import criar
+
+
+@contextmanager
+def catalogada():
+    """`minima` mais a tabela `anms`, sem a qual a consulta recusa o catálogo inteiro por incompleto."""
+    with minima() as chave:
+        with closing(banco.abrir()) as db, db:
+            db.execute('create table if not exists anms(anm,ch,conteudo)')
+            db.execute("insert into anms values('a','minimo',?)",(chave,))
+        yield chave
+
+
+def registrar(p):
+    """A arraia é objeto original: entra no catálogo sintético em uso pelo registro de produção, que assina as dependências."""
+    catalogo_comparacao.registrar_construcao(p,'arraia de ensaio, objeto original sem par na base')
+
+
+def provado(r, *ids):
+    c = r['catalogo']
+    assert c['estado']=='ok' and c['assinatura'] and {'local:arraia',*ids} <= {x['id'] for x in c['registros']}, c
 
 
 def teste_lateralidade():
@@ -51,12 +76,14 @@ def teste_pausa_e_volta():
 
 
 def teste_minima_local():
-    with TemporaryDirectory() as tmp, minima() as ident:
+    with TemporaryDirectory() as tmp, catalogada() as ident:
         p = criar(Path(tmp)/'teste')
+        registrar(p)
         def ler(**kw):
             return consultar(p,pedido='braço esquerdo rígido no meio do apoio do pé direito na corrida.',**kw)
         with patch.object(sinais,'da_categoria',side_effect=AssertionError):
             r = ler(curva=ident)
+        provado(r)
         assert r['escopo']['fase']=='apoio_direito'
         assert r['curva']['janelas'][0]['curva'] and r['amostra']['faixa'] is None
         assert r['amostra']['campeoes']==1 and not (p/'trabalho').exists()
@@ -66,12 +93,14 @@ def teste_minima_local():
         with ausente():
             offline = ler(quadros='24:36')
             assert offline['atual']['amplitude']==0 and not offline['exemplos']
+            assert offline['catalogo']['estado']=='inconclusivo' and not offline['diferencas']     # sem a base, só a medida local
         return r
 
 
 def teste_duplicata_local():
-    with TemporaryDirectory() as tmp, minima() as ident:
+    with TemporaryDirectory() as tmp, catalogada() as ident:
         p = criar(Path(tmp)/'teste')
+        registrar(p)
         original = local.ref.quadro
         from functools import lru_cache
         @lru_cache(None)
@@ -80,7 +109,29 @@ def teste_duplicata_local():
             return L+[L[0]|dict(ch='outro')],{k:np.repeat(v,2) for k,v in M.items()}
         with patch.object(local.ref,'quadro',duplicar):
             r = consultar(p,acao='run',lado='esquerdo',regiao='bracos')
+            provado(r)
             assert r['amostra']['duplicadas']==1 and r['amostra']['campeoes']==1
+
+
+def teste_sem_registro_ou_registro_vencido_nao_compara():
+    with TemporaryDirectory() as tmp, catalogada():
+        p = criar(Path(tmp)/'teste')
+        kw = dict(acao='run',lado='esquerdo',regiao='bracos')
+
+        def nada_comparado(motivo):
+            with patch.object(local,'_comparar',side_effect=AssertionError('comparou sem catálogo')):
+                r = consultar(p,**kw)
+            assert r['estado']!='ok' and r['catalogo']['estado']=='inconclusivo' and not r['catalogo']['assinatura'], r['catalogo']
+            assert motivo in r['catalogo']['motivo'], r['catalogo']['motivo']
+            assert r['atual']['estado']=='ok' and r['atual']['amplitude'] is not None       # a medida individual fica
+            assert 'amostra' not in r and not (r['exemplos'] or r['diferencas'] or r['favoravel'] or r['contraria']), r
+
+        nada_comparado('registrar_construcao')
+        registrar(p)
+        provado(consultar(p,**kw))                                                     # controle: o mesmo projeto, registrado
+        cfg = p/'decisao.json'
+        cfg.write_text(cfg.read_text()+' ')                                            # um byte a mais: a assinatura venceu
+        nada_comparado('outra versão')
 
 
 def teste_recortes():
@@ -111,10 +162,45 @@ def teste_aditivo_e_aprovacao():
         assert 'aditivo' in r['motivo'] and 'atual' not in r
 
 
+def teste_catalogo_vem_antes_de_comparar_e_inconclusivo_nao_julga():
+    """Com catálogo inconclusivo as medidas locais ficam, mas nada de delta nem de julgamento."""
+    with TemporaryDirectory() as tmp, minima():
+        p = criar(Path(tmp)/'teste')
+        P = Projeto(p)
+        E = Esqueleto(P.orig('corpo.skl'))
+        T,R,S,fps,_ = fm.ler_anm(P.orig('anim/run.anm'),E.sk)
+        fm.gravar_anm(P.saida('anim/run.anm'),T,R,S,E.sk,fps)                    # entregue: o braço como estava, parado
+        R[:,E.id('ombro_l')] = quat(rot((1,0,0), 28*np.sin(np.linspace(0,2*np.pi,len(R)))))
+        fm.gravar_anm(P.orig('anim/run.anm'),T,R,S,E.sk,fps)                     # no original ele balança: agora a excursão é menor
+        saidas, ordens, comparar = {}, {}, local._comparar
+        for estado in ('ok','inconclusivo'):
+            eventos = ordens[estado] = []
+
+            def catalogo(*a,**k):
+                eventos.append('catalogo')
+                return dict(estado=estado,motivo='' if estado=='ok' else 'ensaio: sem registro',registros=[],assinatura='x' if estado=='ok' else None)
+
+            def comparando(*a,**k):
+                eventos.append('comparar')
+                return comparar(*a,**k)
+
+            with patch.object(catalogo_comparacao,'consultar',catalogo), patch.object(local,'_comparar',comparando):
+                saidas[estado] = local.consultar(p,clipe='Run',lado='esquerdo',regiao='bracos')
+    bom, ruim = saidas['ok'], saidas['inconclusivo']
+    assert bom['atual']['amplitude'] < bom['original']['amplitude'] and bom['diferencas'] and bom['favoravel'], bom     # controle
+    falhas = [f'{k}: catálogo consultado na ordem {v}' for k,v in ordens.items() if not v or v[0]!='catalogo']
+    falhas += [f'inconclusivo publica {k}: {ruim.get(k)}' for k in ('diferencas','favoravel','contraria') if ruim.get(k)]
+    if ruim['estado']=='ok':
+        falhas.append('inconclusivo sai como ok')
+    assert not falhas, falhas
+
+
 if __name__=='__main__':
     teste_lateralidade()
     teste_pausa_e_volta()
     teste_duplicata_local()
+    teste_sem_registro_ou_registro_vencido_nao_compara()
     teste_recortes()
     teste_aditivo_e_aprovacao()
+    teste_catalogo_vem_antes_de_comparar_e_inconclusivo_nao_julga()
     print(memoria.serializar(teste_minima_local()))

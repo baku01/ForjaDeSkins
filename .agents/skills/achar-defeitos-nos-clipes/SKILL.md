@@ -5,6 +5,8 @@ description: "Caça defeito pequeno em TODOS os clipes: mão dentro da coxa, lí
 
 # Procure o defeito, não a confirmação
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 Para um clipe do catálogo, a sequência e as curvas de `./f referencia render ID --clipe Run --fase apoio_direito --json` permitem conferir cada quadro sem abrir projeto. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
 
 **Investigação** — `./f decidir consultar NOME` com `--json`. Recupere `--curva atual` e `--curva original`. Confira picos, contato, fechamento e oscilações fora do trecho. Sem contato confiável, fixe `--quadros A:B`. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
@@ -43,7 +45,7 @@ O usuário vê o detalhe em um segundo; olhar três quadros bonitos não prova n
 - **Da queixa que volta.** Voltou igual, a hipótese está errada: não ajuste o mesmo botão. Anote o rejeitado no `estado.json` da skin (`veredito`), com a frase dele.
 
 ## Aceitável
-Roçar abaixo de 1,5 cm; escuro dentro de escuro por um ou dois quadros num golpe rápido; o que o original também faz, na mesma medida.
+Roçar abaixo de 1,5 cm; escuro dentro de escuro por um ou dois quadros num golpe rápido. O que o original também faz **não entra aqui**: registre que é preexistente e corrija ou declare ao dono.
 Arma que nasce de propósito acusa "estalo". **Não aceite só pelo nome do osso:** meça também a distância dela até a mão, contra o original. Já aceitamos um estalo desses e a arma flutuava a 1,2 m da mão.
 
 Mão ou peça que entra no corpo: `references/contato.md` diz qual ferramenta usa cada caso.

@@ -5,6 +5,8 @@ description: "Pinta a textura do personagem: relevo, luz pintada, veias, densida
 
 # Textura
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 **Consulta antes da edição** — Compare a regra global com a máscara em cópias. Confira a textura reaberta após compressão, o alfa, o foco do rosto e os pixels protegidos em dois fundos. Fluxo comum em `docs/DECISAO.md`.
 
 
@@ -26,7 +28,7 @@ Relevo fino demais vira neve na câmera do jogo. Abaixe a frequência antes de b
 ## Textura esticada
 São dois problemas diferentes. `./f esticamento` separa:
 - **UV:** o mesmo pixel cobre mais numa direção. Corrija a UV: comprimento em metros, `dobras` em peça longa, ilhas em escala igual.
-- **Pose:** a pele estica quando a junta dobra. Um pouco é natural (o original tem ~3 % da área). Corrija pesos: `suavizar_pesos`.
+- **Pose:** a pele estica quando a junta dobra. O original tem ~3 % da área, o que serve de referência e não de aceite. Corrija pesos: `suavizar_pesos`.
 
 Detalhe com a mesma densidade em todas as peças. Compare o mesmo tamanho de tela, não a textura aberta.
 

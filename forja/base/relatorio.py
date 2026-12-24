@@ -4,13 +4,14 @@ QUEM: projeto (`minha_skin`), projeto original (`riot:minha_skin`), campeão ou 
 da categoria (posição entre os campeões, não nota). Estar fora da faixa é um convite a olhar, não um erro.
 """
 import collections
+import hashlib
 import json
 import sqlite3
 import tempfile
 import zipfile
 from pathlib import Path
 import numpy as np
-from .. import estudo as es, formatos as fm
+from .. import catalogo_comparacao, estudo as es, formatos as fm
 from ..projeto import SKINS, Projeto
 from . import BASE, banco, dicionario, direcao, extrair as ex, medir, trocas
 
@@ -30,6 +31,7 @@ class Camadas:
 
     def __init__(self, wad, pastas=(), dados=None):
         self.riot, self.sobre = fm.Wad(str(es.campeoes()[wad])), dict(dados or {})
+        self.lidos = {}                                                           # hash do caminho -> (resumo do conteúdo, veio do jogo instalado?)
         for p in pastas:                                                          # a última pasta manda
             for f in Path(p).rglob('*'):
                 if f.is_file():
@@ -38,7 +40,9 @@ class Camadas:
     def ler(self, k):
         k = k if isinstance(k, int) else fm.hash_caminho(k.lower())
         x = self.sobre.get(k)
-        return self.riot.ler(k) if x is None else x.read_bytes() if isinstance(x, Path) else x
+        b = self.riot.ler(k) if x is None else x.read_bytes() if isinstance(x, Path) else x
+        self.lidos[k] = hashlib.blake2b(b, digest_size=8).hexdigest(), x is None
+        return b
 
 
 def _catalogo_slots():
@@ -101,6 +105,7 @@ class Fonte:
             raise SystemExit('--slot só vale para .fantome')
         if q.endswith('.fantome'):
             wad, ch, skin, dados = _pacote(q, slot)
+            self.origem = dict(tipo='pacote', id=f'{ch}/{skin}')
             self._monta(Camadas(wad, dados=dados), ch, skin)
         elif not catalogo and ((Path(q) / 'skin.toml').is_file() or (SKINS / Path(q).name / 'skin.toml').exists()):
             p = Projeto(q, leitura=True)
@@ -108,12 +113,14 @@ class Fonte:
             ch, skin = p.campeao, int(''.join(c for c in Path(m['bin']).stem if c.isdigit()) or 0)
             if not riot and not p.pacote.is_dir():
                 raise SystemExit(f'{p.pacote} não existe: rode ./f construir {p.nome}')
+            self.origem = dict(tipo='riot' if riot else 'projeto', projeto=str(p.pasta))
             self._monta(Camadas(p.wad.lower(), (p.original,) if riot else (p.original, p.pacote)), ch, skin)
         else:
             ch, _, s = q.partition('/')
             r = banco.consultar('SELECT wad FROM campeoes WHERE ch=?', ch.lower())
             if not r:
                 raise SystemExit(f'{q!r}: não é projeto, .fantome, campeão nem campeão/skin')
+            self.origem = dict(tipo='jogo', id=f'{ch.lower()}/{int(s or 0)}')
             self._monta(Camadas(r[0]['wad']), ch.lower(), int(s or 0))
 
     def _monta(self, w, ch, skin):
@@ -122,7 +129,8 @@ class Fonte:
         m = fm.campo(e, 'skinMeshProperties')
         h = lambda x: f'{x if isinstance(x, int) else fm.hash_caminho(x.lower()):016x}'
         self.rig = h(fm.valor(m, 'skeleton'))
-        self.m = ex.abrir_modelo(w, ch, skin, self.rig, h(fm.valor(m, 'simpleSkin')))
+        self.malha = h(fm.valor(m, 'simpleSkin'))
+        self.m = ex.abrir_modelo(w, ch, skin, self.rig, self.malha)
         alvo = fm.valor(fm.campo(e, 'SkinAnimationProperties'), 'animationGraphData')
         L = []
         for s in dict.fromkeys((0, skin)):
@@ -337,8 +345,27 @@ def mistura(F, a, b, etapa='', saida=None):
                 falta_para_a_pose={k: np.round(falta[:, i], 1).tolist() for k, i in partes.items()}, velocidade={k: np.round(np.r_[v[:1, i], v[:, i]], 1).tolist() for k, i in partes.items()})
 
 
+def catalogar(F, O=None):
+    """O registro de cada lado: do projeto pela pasta, do pacote e do jogo pelo personagem/slot. Sem projeto também vale.
+    Toda animação da Riot que este lado já leu (clipe, troca, passagem, virada) tem de ser a que o banco mediu; no original e no jogo, também malha e esqueleto."""
+    lados = {}
+    for rotulo, X in (('quem', F), ('contra', O)):
+        if X is None:
+            continue
+        x = lados[rotulo] = dict(getattr(X, 'origem', {}))
+        if not x:
+            continue
+        da_riot = x['tipo'] in ('riot', 'jogo')                                   # em projeto e pacote, só o que não foi trocado e veio do jogo
+        lidos = {a: X.w.lidos.get(int(a, 16)) for a in {c['anm'] for c in X.G.C.values() if c['anm']}}
+        x['arquivos'] = dict(anms={f'{int(a, 16):016x}': y[0] for a, y in lidos.items() if y and (da_riot or y[1])}) | (dict(skn=X.malha, skl=X.rig) if da_riot else {})
+    r = catalogo_comparacao.consultar_lados(lados)
+    if any(x.get('tipo') == 'pacote' for x in lados.values()):
+        r['limites'] = ['.fantome: o registro é o do slot que ele troca; o conteúdo do pacote não vem do catálogo']
+    return r
+
+
 def dados(quem, clipes=(), contra=None, pares=None, *, slot=None, slot_contra=None):
-    """Tudo que a página mostra, já calculado"""
+    """Tudo que a página mostra, já calculado. Põe `quem` na faixa da Riot e contra `contra`: sem o registro dos dois lados no catálogo, recusa."""
     from .procedencia import conjuntos
     F = Fonte(quem, slot) if isinstance(quem, str) else quem
     O = Fonte(contra, slot_contra) if isinstance(contra, str) else contra
@@ -346,11 +373,20 @@ def dados(quem, clipes=(), contra=None, pares=None, *, slot=None, slot_contra=No
     contra = contra if O is None or isinstance(contra, str) else O.quem
     cobertura = {k: dict(solicitados=[], processados=[], ignorados=[]) for k in ('clipes', 'comparacoes', 'pares')}
     clips, comparacoes, transicoes = cobertura.values()
+    escolhidos = F.escolher(clipes, clips)
+    for pedido, _ in escolhidos if O is not None else ():
+        try:
+            O.clipe(pedido)                                                       # lê já, para a prova vir antes da conta
+        except FALHAS:                                                            # o motivo vai para `cobertura` logo abaixo
+            pass
+    lidos = lambda: [len(X.w.lidos) for X in (F, O) if X is not None]
+    catalogo = catalogo_comparacao.exigir(catalogar(F, O))
+    provados = lidos()
     fontes, avisos = conjuntos()
     est = json.loads((BASE / 'dados/estatistica.json').read_text()) if (BASE / 'dados/estatistica.json').exists() else {}
     fx = est.get('categorias', {})
     L = []
-    for pedido, c in F.escolher(clipes, clips):
+    for pedido, c in escolhidos:
         try:
             a, cad, _ = medir_clipe(F, c)
             meu, o = _curvas(F, c), None
@@ -394,9 +430,11 @@ def dados(quem, clipes=(), contra=None, pares=None, *, slot=None, slot_contra=No
         k = (c['motor'] or '').replace('ParametricUpdater', '')
         if k in direcao.VIRA + direcao.RUMO + direcao.OLHA:
             V += direcao._clipe(F.m, F.w, F.G, n, c, {})
+    if lidos() != provados:                                                       # trocas, passagens e viradas abriram outras animações
+        catalogo = catalogo_comparacao.exigir(catalogar(F, O))
     U = {k: d for k, d in dicionario.MEDIDAS.items() if any(k in l['medidas'] for l in L)}
-    return dict(cobertura=cobertura, conjuntos=fontes, avisos=avisos, quem=quem, contra=contra, campeao=F.ch, skin=F.skin, altura_m=round(F.m['alt'], 3), ossos=len(F.m['E']), clipes=L, trocas=T, viradas=[dict(v, curva=json.loads(v['curva'])) for v in V if v['mexe']], temas=TEMAS, dicionario=U,
-                notas=['Posição aproximada, centro do intervalo em empates. Faixa constante não discrimina. 50 = o campeão do meio da Riot na mesma categoria. Não é nota de qualidade.', 'Origem de cada medida (extraída, calculada, estimada) no dicionário.', 'Mistura simulada: peso linear, giro pelo caminho curto, 0,2 s quando a tabela não diz (comunidade; o jogo não foi instrumentado).', 'Física em tempo real (molas, pano, olhar procedural) não aparece aqui.'])
+    return dict(catalogo=catalogo, cobertura=cobertura, conjuntos=fontes, avisos=avisos, quem=quem, contra=contra, campeao=F.ch, skin=F.skin, altura_m=round(F.m['alt'], 3), ossos=len(F.m['E']), clipes=L, trocas=T, viradas=[dict(v, curva=json.loads(v['curva'])) for v in V if v['mexe']], temas=TEMAS, dicionario=U,
+                notas=[catalogo_comparacao.resumo(catalogo), 'Posição aproximada, centro do intervalo em empates. Faixa constante não discrimina. 50 = o campeão do meio da Riot na mesma categoria. Não é nota de qualidade.', 'Origem de cada medida (extraída, calculada, estimada) no dicionário.', 'Mistura simulada: peso linear, giro pelo caminho curto, 0,2 s quando a tabela não diz (comunidade; o jogo não foi instrumentado).', 'Física em tempo real (molas, pano, olhar procedural) não aparece aqui.'])
 
 
 def quadros(quem, clipe, destino):

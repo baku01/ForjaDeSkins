@@ -104,7 +104,31 @@ def _estrutura(alvo,base,p,clips):
     return d
 
 
-def _triagem(origem, componente, alvo, equivalentes, top, excluir):
+def _efeitos_presos(db, ref, p, acao):
+    """Somas dos efeitos que um evento prende aos ossos da peça. {} sem evento: disparo por script não aparece no grafo."""
+    if not re.fullmatch(r'\w+/\d+',ref):
+        return {}
+    ch,slot = ref.split('/')
+    from .formatos import H
+    nomes = {x for o in p['ossos'] for x in (o.lower(),f'{H(o):08x}')}
+    cat_ = cat._categoria(acao)
+    familia = acao in cat.ACOES or acao in cat.ACOES.values()
+    sistemas = {}
+    for r in db.execute('''select e.sistema,e.osso,e.clipe,e.categoria,s.desenham,s.emissores,s.malhas,s.dura_s,s.visivel_s from vfx_eventos e
+                           join vfx_sistemas s using(ch,skin,sistema) where e.ch=? and e.skin=? and e.osso is not null''',(ch,int(slot))):
+        if r['osso'].lower() in nomes and (r['categoria']==cat_ if familia else (r['clipe'] or '').lower()==acao):
+            sistemas[r['sistema']] = dict(r)
+    if not sistemas and (amp := cat._Ampliacao(db,id=ref)):
+        sistemas = amp.presos(ch,int(slot),p['ossos'][0],acao)
+    saida = {}
+    for k in cat.cr.OBJETIVOS['vfx']:
+        v = [x for s in sistemas.values() if (x := s.get(k)) is not None]
+        if v:
+            saida[k] = max(v) if k in ('dura_s','visivel_s') else sum(v)
+    return saida | (dict(sistemas=sorted(sistemas)) if sistemas else {})
+
+
+def _triagem(origem, componente, alvo, equivalentes, top, excluir, objetivo='movimento'):
     # Alterna achados nominais e vizinhos numéricos. O detalhe decide a anatomia.
     nomes = cat.buscar(componente,implementacao='esqueleto',modo='associada' if equivalentes else 'exata',
                        top=min(100,top*4))['candidatos']
@@ -119,9 +143,14 @@ def _triagem(origem, componente, alvo, equivalentes, top, excluir):
     if equivalentes:
         with closing(cat._abrir()) as db:
             cat._indice(db)
-            for dim in ('movimento','estrutura'):
+            # O objetivo abre a própria fila. Medida de repouso não depende da ação, e a lista sem ação cobre todos os slots.
+            proprias = [] if objetivo in ('movimento','estrutura','tempo','vfx') else [objetivo]
+            for dim in (*proprias,'movimento','estrutura'):
                 melhores = {}
-                for ch,slot,nome,_,m,_ in cat._itens(db,alvo.get('acao') or 'run'):
+                fixa = dim in proprias and dim not in cat.cr.POR_ACAO
+                for ch,slot,nome,_,m,_ in cat._itens(db,None if fixa else alvo.get('acao') or 'run'):
+                    if fixa and m.get('vertices') == 0:
+                        continue
                     d = cat.distancia(alvo['metricas'],m,dim,alvo.get('acao') or 'run')
                     ref = f'{ch}/{slot}'
                     if d and (d['distancia'],nome)<melhores.get(ref,(math.inf,'')):
@@ -173,10 +202,17 @@ def _movimento(a,b,acao):
     return d
 
 
+def _sem_dados(objetivo):
+    return dict(vfx='Nenhum evento de clipe prende efeito aos ossos das duas peças nas mesmas ações. Efeito de script não aparece no grafo.').get(
+        objetivo,'As peças não têm campos comuns suficientes deste objetivo. Os outros grupos continuam válidos.')
+
+
 def investigar(origem, componente, *, referencias=(), localizacao='', objetivo='movimento',
                acoes='idle,run,attack,spell', incluir_equivalentes=False, excluir='', top=8):
     if not componente or not 1<=top<=100:
         raise ValueError('informe --componente e top de 1 a 100')
+    if objetivo not in cat.ESCALAS and objetivo not in cat.cr.OBJETIVOS and objetivo != 'tempo':
+        raise ValueError('objetivo da investigação: ' + ', '.join(dict.fromkeys([*cat.cr.OBJETIVOS,*cat.ESCALAS,'tempo'])))
     fora = cat.termos(excluir)
     pedidos = [x.strip().lower() for x in acoes.split(',') if x.strip()]
     acoes = list(dict.fromkeys(ACOES.get(x,x) for x in pedidos if x not in fora))
@@ -189,7 +225,7 @@ def investigar(origem, componente, *, referencias=(), localizacao='', objetivo='
     base,faltas = _perfil(alvo,_leituras(origem,acoes))
     guia = base.get('run') or next(iter(base.values()),alvo)
     fila = ([(ref,None,'manual') for ref in referencias] if referencias else
-            _triagem(origem,componente,guia,incluir_equivalentes,top,fora))
+            _triagem(origem,componente,guia,incluir_equivalentes,top,fora,objetivo))
     with closing(cat._abrir()) as db:
         papeis = dict(db.execute('select ch,papel from campeoes'))
     grupos = {k:[] for k in dict.fromkeys([objetivo,'estrutura','forma','movimento','tempo','visual'])}
@@ -265,16 +301,25 @@ def investigar(origem, componente, *, referencias=(), localizacao='', objetivo='
             evidencias[chave] = dict(**_resumo(p,clips,lacunas),**({} if analogo and pedidas else ocultas),via=via,papel=papel,
                 classificacao='analogia a verificar' if analogo else 'indício nominal',
                 diferencas={k:[alvo[k],p[k]] for k in ('localizacao','hierarquia','ancora') if alvo[k]!=p[k]})
-            for dim in ('estrutura','forma','visual'):
+            # O objetivo novo entra pela porta das medidas que ele usa: repouso, ação ou efeito preso.
+            for dim in dict.fromkeys(['estrutura','forma','visual',*([objetivo] if objetivo in cat.cr.OBJETIVOS and objetivo not in (*cat.cr.POR_ACAO,'vfx') else [])]):
                 d = _estrutura(alvo,base,p,clips) if dim=='estrutura' else _contraste(alvo['metricas'],p['metricas'],dim)
                 if d:
                     grupos[dim].append(dict(id=chave,**d))
-            for dim in ('movimento','tempo'):
+            for dim in dict.fromkeys(['movimento','tempo',*([objetivo] if objetivo in (*cat.cr.POR_ACAO,'vfx') else [])]):
                 medidas = {}
                 for k in acoes:
                     if k in base and k in clips:
                         a,b = base[k],clips[k]
-                        d = _tempo(a,b) if dim=='tempo' else _movimento(a,b,k)
+                        if dim=='vfx':
+                            with closing(cat._abrir()) as db:
+                                cat._indice(db)
+                                x,y = (_efeitos_presos(db,r,q,k) for r,q in ((origem,alvo),(ref,p)))
+                            d = _contraste(x,y,'vfx',k)
+                            if d:
+                                d['sistemas'] = [x['sistemas'],y['sistemas']]
+                        else:
+                            d = _tempo(a,b) if dim=='tempo' else _movimento(a,b,k) if dim=='movimento' else _contraste(a['metricas'],b['metricas'],dim,k)
                         if d:
                             medidas[k] = d
                 if medidas:
@@ -286,6 +331,7 @@ def investigar(origem, componente, *, referencias=(), localizacao='', objetivo='
     rejeitados = [r for i,r in enumerate(rejeitados) if r not in rejeitados[:i]]
     return dict(origem=origem,alvo=_resumo(alvo,base,faltas),acoes=acoes,objetivo=objetivo,
                 rankings=grupos,evidencias=evidencias,descartes=rejeitados,
+                **({} if grupos[objetivo] or objetivo=='movimento' else dict(objetivo_sem_dados=_sem_dados(objetivo))),
                 limites='Amostra de cadeias. Visibilidade por submalha e folha. Cor difusa. DTW em fase. '
                         'Total 0 em aparece_em: nenhum evento do grafo mostra a peça. Forma, equipamento ou efeito podem mostrá-la. '
                         'Não confirma física, função, aparência em movimento ou uso no jogo.')

@@ -32,6 +32,9 @@ CAMADAS = {
     'interface': '__main__ cli base.comandos decisao.comandos referencias.comandos',
 }
 
+# Acervo integral. Sem condição de existência: módulo listado que sumir reprova, como qualquer outro.
+CAMADAS['casos'] += ' integral integral_medidas catalogo_integral acervo_forma acervo_vfx acervo_movimento catalogo_ranking catalogo_comparacao'
+
 
 def modulos():
     r = {}

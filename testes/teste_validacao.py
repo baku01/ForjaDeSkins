@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import numpy as np
 from forja import estado, estrutura, funcional, investiga as inv, portao
+from forja.decisao import exemplo
 from forja.projeto import Projeto
 
 
@@ -80,28 +81,19 @@ def teste_cenas_por_pedido():
 
 
 def teste_cena_medida_ate_portao():
-    from testes.teste_cena_validacao import cena
-    with cena() as (p, ver):
-        raiz = p.pasta
-        x = dict(id='p1', situacao='aberto')
-        pedido = dict(id='p1', fala='queda com efeito', antes_de='agora', clipes=['queda'],
-                      conclusao=dict(cenas={'queda': []}))
-        assert not inv._exigir_cenas(pedido, pedido['conclusao'])
-        medidas = dict(inv._medir_cenas(p, pedido))
-        assert medidas['queda']['ok'], medidas['queda']['pendencias']
-        pasta = raiz / '.investigacao'
-        pasta.mkdir(exist_ok=True)
-        (pasta/'p1.json').write_text(json.dumps(pedido))
-        laudo = dict(marca='m', ferramenta=portao.ferramenta(), investigacoes={'p1':'s'},
-                     excecoes=estado._assinatura([pasta/'aceitas.json']), cenas={'p1':medidas}, aceitas=[],
-                     itens=[dict(nome=n, ok=True) for n in ('cobertura','estrutura','regressoes','cena p1 queda')])
-        (p.trabalho/'validacao.json').write_text(json.dumps(laudo))
-        with patch.object(portao, 'pendencias', return_value=[]), patch.object(portao, 'entradas', return_value='s'), \
-                patch.object(estado, '_config', return_value=dict(sintetico=True)):
-            conferir = lambda: portao.portao(raiz, dict(pedidos=[x]), 'm')[0]
-            assert not conferir(), conferir()
-            Path(medidas['queda']['imagem']).write_bytes(b'alterada')
-            assert any('prancha' in s for s in conferir())
+    """A cena medida chega ao `estado pode` pelo plano real, e a prancha trocada depois é recusada."""
+    from testes.teste_integral import CASOS, ensaios
+    monta, fases = CASOS['d4_efeito_atrasado'][0]
+    with ensaios() as novo:
+        x = novo('cena', monta)
+        fases(x, 'partida')
+        fases(x, 'corrigida')
+        ok, tela = x.pode()
+        assert ok, tela[-900:]
+        laudo = json.loads((x.P.trabalho / 'validacao.json').read_text())
+        Path(laudo['cenas']['p1']['queda']['imagem']).write_bytes(b'alterada')
+        ok, tela = x.so_pode()
+        assert not ok and 'prancha' in tela, tela[-900:]
 
 
 def teste_pacote_com_indice_numerico():
@@ -121,13 +113,20 @@ def teste_pacote_com_indice_numerico():
 
 
 def teste_investigacao_ate_portao():
-    with TemporaryDirectory() as t, redirect_stdout(io.StringIO()), patch.object(estado, 'SKINS', Path(t).resolve()):
+    from forja.base import banco
+    from testes.catalogo_sintetico import cache_proprio, catalogo_pequeno, png
+    with cache_proprio(), TemporaryDirectory() as t, redirect_stdout(io.StringIO()), patch.object(estado, 'SKINS', Path(t).resolve()), \
+            patch.object(banco, 'BANCO', Path(t).resolve() / '.catalogo/lol.sqlite'), \
+            patch.object(portao, 'ferramenta', lambda f=portao.ferramenta(): f), patch.object(inv, 'ferramenta', lambda f=portao.ferramenta(): f):     # outra sessão edita forja/
         p = estado.SKINS / 'ensaio'
         p.mkdir()
-        (p / 'skin.toml').write_text('campeao="teste"\nversao="1"\netapas=[]\n[modelo.principal]\nbin="teste.bin"\nanimacoes="anims"')
+        (p / 'skin.toml').write_text('campeao="teste"\nversao="1"\netapas=[]\n[modelo.principal]\nskn="teste.skn"\nskl="teste.skl"\nbin="teste.bin"\nanimacoes="anims"\n[modelo.principal.texturas]\n"*"="pele.tex"')
         projeto = Projeto(p)
         (p / 'original/anims').mkdir(parents=True)
-        (p / 'original/anims/a_b_run.anm').write_bytes(b'a')
+        modelo = exemplo.criar(Path(t).resolve() / 'arquivos') / 'original'       # as séries integrais leem os arquivos
+        for origem, destino in (('corpo.skn', 'teste.skn'), ('corpo.skl', 'teste.skl'), ('anim/run.anm', 'anims/a_b_run.anm'), ('pele.tex', 'pele.tex')):
+            (p / 'original' / destino).write_bytes((modelo / origem).read_bytes())
+        catalogo_pequeno(banco.BANCO, projeto)
         estado.main(['iniciar', 'ensaio'])
         estado.main(['pedido', 'ensaio', 'pe', 'pé aberto na corrida', '--clipes', 'run'])
         e = estado.ler(p)
@@ -141,14 +140,15 @@ def teste_investigacao_ate_portao():
             inv.investigar(projeto, arg)
             recusa(lambda: inv.investigar(projeto, arg))
             ref = projeto.trabalho / 'vista.png'
-            ref.write_bytes(b'\x89PNG referencia')
+            ref.write_bytes(png(1))
             c = dict(causa='O pé aponta para fora durante o apoio e abre a silhueta.',
                      hipoteses=[dict(causa='pé', medida='run:pernas.pe_aponta_l', resultado='confirmada', porque='desvio de 32 graus durante o apoio'),
                                 dict(causa='joelho', medida='run:pernas.joelho_eixo_l', resultado='descartada', porque='o eixo coincide com o original')],
                      dependencias={'tronco': 'sem diferença no giro da bacia', 'troca': 'a entrada preserva o apoio'},
                      referencias=[dict(imagem='trabalho/vista.png', ensina='No quadro 2 o pé da referência aponta para a frente.'),
                                   dict(fonte='base/README.md', ensina='Conferir a origem dos dados.')],
-                     criterios=[dict(medida='run:pernas.pe_aponta_l', alvo='riot±8')])
+                     criterios=[dict(medida='run:pernas.pe_aponta_l', alvo='riot±8')],
+                     sem_protecao='cenário sintético: o único arquivo que muda é o do movimento pedido')
             arg.conclui = projeto.trabalho / 'causa.json'
             arg.conclui.write_text(json.dumps(c))
             recusa(lambda: inv.investigar(projeto, arg))
@@ -209,3 +209,10 @@ def teste_instrucoes_portateis():
     for tipo in ('pdf', 'pptx'):
         doc = f'docs/pesquisa/FORJA_ANIMACAO_E_VFX.{tipo}'
         assert doc in readme and (raiz / doc).is_file()
+
+
+if __name__ == '__main__':
+    for n, f in list(globals().items()):
+        if n.startswith('teste_'):
+            f()
+            print('ok  ', n[6:].replace('_', ' '))

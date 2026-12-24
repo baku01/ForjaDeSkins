@@ -5,6 +5,11 @@ efeitos da própria Riot, por código. Responda no idioma do usuário.
 
 **O dono** é quem pediu a skin: normalmente, a pessoa com quem você fala. Quem julga é ele, no jogo. Seu trabalho é chegar a ele com o defeito já achado e dito.
 
+## Catálogo em toda comparação
+Toda operação de comparação, em pesquisa ou edição, consulta um catálogo antes e anota fonte, registro, versão, hash,
+compatibilidade e incertezas. Registro necessário ausente ou incompatível dá resultado **inconclusivo**. Um recorte local
+basta, sem lote completo. Regra em [Validação](docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 ## Pesquisa livre, inclusive sem projeto
 Para descobrir peças sem conhecer o campeão, consulte [o catálogo semântico](docs/CATALOGO.md).
 Use `./f catalogo buscar "tentáculos" --json` e, se houver projeto, `./f catalogo semelhantes NOME --componente tentaculo`.
@@ -14,7 +19,7 @@ Não rode a indexação completa durante uma sessão de jogo.
 
 Para uma referência visual, use `./f referencia buscar "nome lembrado" --top 3 --json`, depois `./f referencia render ID --json`. Também há `comparar ID ID`. O ID estável é personagem/slot. Preserve a ordem dos IDs quando o dono disser “a segunda”. Se o pedido for uma imagem, gere o PNG disponível e abra o caminho absoluto de `imagem` com Read do Claude Code ou outra ferramenta de visão. Inspecione pose, identidade, material, oclusões, recorte e orientação. Troque a vista ou pose se necessário. Entregue a imagem, o ID, a procedência e os limites. Sem visão, informe que não houve inspeção. Sem arquivo, identifique a dependência ausente. [Exemplos](docs/REFERENCIAS.md).
 
-Pesquisas e comparações isoladas são de leitura. Use a área independente `.cache/referencias`. Não inicie estado, registre queixa, carregue preferências, construa ou altere projetos para pesquisar. Selecione livremente referências, métricas, hipóteses e análises Python locais. Registre qual ID orientou cada escolha, por exemplo cor e movimento. Uma faixa estatística não decide a direção artística.
+Pesquisas e comparações isoladas são de leitura. Use a área independente `.cache/referencias`. Não inicie estado, registre queixa, carregue preferências, construa ou altere projetos para pesquisar. Selecione livremente referências, métricas, hipóteses e análises Python locais. Registre qual ID orientou cada escolha, por exemplo cor e movimento. Uma faixa estatística não decide a direção artística. Um defeito que o original também tem não fica aceito por isso.
 
 Para investigar o tempo, `./f decidir consultar --referencia ID --clipe Run --lado esquerdo --fase apoio_direito --json` funciona sem projeto. Acrescente NOME após consultar para comparar a construção, a origem e a aprovação recuperável. Restrinja a janela quando fizer sentido. Verifique detectores, relógios e compatibilidade antes de concluir. [Consulta por trecho](docs/CONSULTA.md).
 
@@ -25,14 +30,18 @@ Use `./preparar.sh` na instalação inicial. Confira `./f base recursos` para me
 Siga [Investigação e validação](docs/VALIDACAO.md) a cada retomada. Releia o pedido literal e as rejeições.
 Antes da intervenção, use `./f investigar NOME ID` e fixe critérios com `--conclui`. Investigue a causa,
 as regiões ligadas e as consequências visuais. Preserve a escolha da solução. Ao delegar, repasse o escopo
-e os limites de recursos. Para crítica cega, envie somente a rodada e as mídias.
+e os limites de recursos.
+
+Toda entrega responde a [três provas independentes](docs/VALIDACAO.md#três-provas-independentes): o pedido e as
+rejeições, a qualidade do todo antes e depois (inclusive o defeito que já existia) e as regressões e regiões
+protegidas. O que já existia e o que ficou inconclusivo bloqueiam. A crítica cega segue as [duas passagens](docs/VALIDACAO.md#revisão-cega-em-duas-passagens).
 
 1. Leia o estado de NOME. Preserve arquivos de origem, rosto, regiões e versões aprovadas. Registre pedidos novos literalmente e mantenha os vínculos com os arquivos e suas assinaturas. Nunca edite a instalação do jogo.
 2. Escolha as skills, referências e análises úteis ao pedido. As estratégias artísticas são opções. Combine hipóteses relacionadas quando ajudar. Prefira movimentos originais e investigue corpo e apêndices em conjunto quando necessário.
 3. Trabalhe em cópia reversível. Reutilize uma consulta válida com `diagnosticar --consulta` quando houver controle compatível. Confira versão, hashes e proteções. [Ensaio e reversão](docs/CONTROLE.md). Sem controle seguro, explique a lacuna.
-4. Reabra o resultado exportado, compare com a versão inicial nas mesmas condições e valide limites técnicos, eventos, regiões protegidas, continuidade e colisões. Inspecione imagens na câmera do jogo e sequências para movimento. Regrida para a cópia anterior se falhar.
+4. Reabra o resultado exportado e compare a ação completa, com transições e dependências, com a partida e o original nas mesmas condições. Valide limites técnicos, eventos, regiões protegidas, continuidade e colisões. Inspecione imagens na câmera do jogo e sequências para movimento. Regrida para a cópia anterior se piorar.
 5. Gostou do que viu? Refaça inteiro da etapa mexida em diante (`./f construir NOME --desde 03`): construção parcial não vale no portão, e refazer depois derruba imagem e crítica.
-6. `./f revisar NOME --fotos 12`, `./f empacotar NOME`, `./f validar NOME` e skill `criticar-antes-de-mostrar`. Piorou? Volte à versão anterior. Depois `./f estado pode NOME`. Mostre a imagem ou o vídeo, o que mudou, o que ainda está pior e o que NÃO foi testado no jogo. Se o portão recusar, informe a pendência sem declarar conclusão.
+6. `./f revisar NOME --fotos 12`, `./f empacotar NOME`, `./f validar NOME` e skill `criticar-antes-de-mostrar`, com `./f estado cega` antes de `./f estado rodada`, o mesmo revisor nas duas e a resposta registrada por `./f estado critica`. Defeito relacionado e autorizado se corrige na mesma rodada, repetindo as verificações. Sem progresso, pare e entregue o diagnóstico, que não libera. Depois `./f estado pode NOME`. Mostre a imagem ou o vídeo, o que mudou, o que ainda está pior, as lacunas sem número e o que NÃO foi testado no jogo. Se o portão recusar, informe a pendência sem declarar conclusão.
 
 ## Qual skill abrir (`.agents/skills/<nome>/SKILL.md`)
 | Se o pedido fala de | Abra |

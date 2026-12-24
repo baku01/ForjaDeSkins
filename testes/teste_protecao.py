@@ -15,6 +15,7 @@ from forja.esqueleto import Esqueleto, base_jogo, mover, para_jogo, quat, rot
 from forja.projeto import Projeto
 
 RUN = 'anim/run.anm'
+from testes.catalogo_sintetico import base_sintetica, png
 
 
 def criar(p):
@@ -141,6 +142,27 @@ def teste_ausencia_declarada_nao_e_falha_de_selecao():
         # Nome que não existe é erro do seletor, com ou sem declaração.
         for z in (dict(submeshes=['caudda']), dict(ossos=['Tentacle99'])):
             assert compara(P, **z)[0] == compara(P, **z, ausente=motivo)[0] == 'inconclusiva'
+
+
+def teste_arma_passada_a_outra_submalha_nao_e_retirada():
+    """A arma muda de submalha, com ou sem 1 mm de deslocamento: a região declarada `ausente` continua na malha."""
+    from testes.teste_integral import boneco
+    respostas = {}
+    for mm in (0, 1):
+        with TemporaryDirectory() as t:
+            P, _ = boneco(Path(t) / 'a')
+
+            def passa(subs, idx, v):
+                L = list(subs)
+                k = next(i for i, x in enumerate(L) if x[0] == 'arma_r')
+                arma, rosto = L[k], L[k + 1]
+                v['p'][arma[1]:arma[1] + arma[2], 2] += .1 * mm                     # unidades do jogo: 1 = 1 cm
+                L[k:k + 2] = [(arma[0], arma[1], 0, arma[3], 0), (rosto[0], arma[1], arma[2] + rosto[2], arma[3], arma[4] + rosto[4])]
+                return L, idx, v
+            malha(P, passa)
+            respostas[f'{mm} mm'] = compara(P, nome='arma', submeshes=['arma_r'], clipes={}, compara=['forma', 'pesos', 'cor'],
+                                            ausente='o dono pediu a mao vazia nesta versao, sem a arma sintetica')
+    assert all(e == 'mudou' for e, _ in respostas.values()), respostas
 
 
 def teste_versao_invalida_e_inconclusiva():
@@ -451,70 +473,96 @@ def teste_esticar_so_com_diagnostico():
 
 
 # ------------------------------------------------------------------ do pedido ao portão
+def _com_rosto(p):
+    """Acrescenta no fim da malha original um rosto preso ao osso `Head`."""
+    from testes.teste_cena_validacao import _caixa
+    E = Esqueleto(p / 'original/corpo.skl')
+    d = fm.ler_skn(p / 'original/corpo.skn')
+    subs, idx, v = list(d['subs']), d['idx'], d['v']
+    x, f = _caixa(E.bind[E.id('Head'), :3, 3], (.1, .1, .1))
+    w = np.zeros(8, v.dtype)
+    w['p'], w['b'][:, 0], w['w'][:, 0], w['uv'] = para_jogo(x), E.id('Head'), 1, v['uv'][0]
+    subs.append(('rosto', len(v), 8, len(idx), 36))
+    fm.gravar_skn(p / 'original/corpo.skn', subs, np.r_[idx, (f[:, ::-1].ravel() + len(v)).astype(idx.dtype)], np.r_[v, w])
+
+
 def teste_protecao_ate_o_portao():
     with TemporaryDirectory() as t, redirect_stdout(io.StringIO()) as tela, patch.object(estado, 'SKINS', Path(t).resolve()):
         p = criar(estado.SKINS / 'ensaio')
         s = (p / 'skin.toml').read_text().replace('campeao="arraia"', 'campeao="arraia"\nversao="1"').replace('[modelo.principal]', '[modelo.principal]\nbin="a.bin"', 1)
         (p / 'skin.toml').write_text(s)
         P = Projeto(p)
-        estado.main(['iniciar', 'ensaio'])
-        estado.main(['pedido', 'ensaio', 'velho', 'a cor do rosto'])
-        estado.main(['veredito', 'ensaio', 'velho', 'aprovado', 'gostei'])
-        estado.main(['pedido', 'ensaio', 'pe', 'pé aberto na corrida', '--clipes', 'run'])
-        e = estado.ler(p)
-        medidas = lambda pe: dict(clipes={'principal:run': {'pernas.pe_aponta_l': pe, 'pernas.joelho_eixo_l': 20}}, contato={'principal:run': {}}, erros={}, lista={'principal': ['run']}, vfx={})
-        agora = medidas(42)
-        arg = SimpleNamespace(id='pe', aceita=None, conclui=None, tipo='movimento', clipes=None, antes=None, refaz=False, regiao='pernas', mostrar=3)
+        _com_rosto(p)                                  # a arraia não tem vértice na cabeça: sem rosto não há rosto a proteger
+        with base_sintetica(P):
+            estado.main(['iniciar', 'ensaio'])
+            estado.main(['pedido', 'ensaio', 'velho', 'a cor do rosto'])
+            estado.main(['veredito', 'ensaio', 'velho', 'aprovado', 'gostei'])
+            estado.main(['pedido', 'ensaio', 'pe', 'pé aberto na corrida', '--clipes', 'run'])
+            e = estado.ler(p)
+            medidas = lambda pe: dict(clipes={'principal:run': {'pernas.pe_aponta_l': pe, 'pernas.joelho_eixo_l': 20}}, contato={'principal:run': {}}, erros={}, lista={'principal': ['run']}, vfx={})
+            agora = medidas(42)
+            arg = SimpleNamespace(id='pe', aceita=None, conclui=None, tipo='movimento', clipes=None, antes=None, refaz=False, regiao='pernas', mostrar=3)
 
-        def recusa(f, palavra):
-            tela.truncate(0)
-            try:
-                f()
-            except SystemExit as x:
-                assert palavra in tela.getvalue() + str(x), (palavra, tela.getvalue(), x)
-            else:
-                raise AssertionError('devia recusar: ' + palavra)
-        with patch.object(inv, 'fotografia', lambda proj, orig=False: medidas(10) if orig else agora), \
-                patch.object(inv, '_estruturas', return_value=({'nova': {}, 'riot': {}}, {'riscos': []})):
-            inv.investigar(P, arg)
-            (P.trabalho / 'vista.png').write_bytes(b'\x89PNG referencia')
-            c = dict(causa='O pé aponta para fora durante o apoio e abre a silhueta.',
-                     hipoteses=[dict(causa='pé', medida='run:pernas.pe_aponta_l', resultado='confirmada', porque='desvio de 32 graus durante o apoio'),
-                                dict(causa='joelho', medida='run:pernas.joelho_eixo_l', resultado='descartada', porque='o eixo coincide com o original')],
-                     dependencias=dict(tronco='sem diferença no giro da bacia', troca='a entrada preserva o apoio'),
-                     referencias=[dict(imagem='trabalho/vista.png', ensina='No quadro 2 o pé da referência aponta para a frente.'), dict(fonte='base/README.md', ensina='Conferir a origem dos dados.')],
-                     criterios=[dict(medida='run:pernas.pe_aponta_l', alvo='riot±8'), dict(medida='run:pernas.joelho_eixo_l', alvo='riot±8')])
-
-            def conclui(**mais):
-                arg.conclui = P.trabalho / 'causa.json'
-                arg.conclui.write_text(json.dumps(c | mais))
+            def recusa(f, palavra):
+                tela.truncate(0)
+                try:
+                    f()
+                except SystemExit as x:
+                    assert palavra in tela.getvalue() + str(x), (palavra, tela.getvalue(), x)
+                else:
+                    raise AssertionError('devia recusar: ' + palavra)
+            with patch.object(inv, 'fotografia', lambda proj, orig=False: medidas(10) if orig else agora), \
+                    patch.object(inv, '_estruturas', return_value=({'nova': {}, 'riot': {}}, {'riscos': []})):
                 inv.investigar(P, arg)
-            recusa(conclui, 'já aprovou velho')
-            recusa(lambda: conclui(protege=[]), 'lista vazia')
-            recusa(lambda: conclui(sem_protecao='não precisa'), '40 letras')
-            recusa(lambda: conclui(protege=[dict(nome='cauda', submeshes=['rabo'])]), 'não acha rabo')
-            conclui(protege=[dict(nome='cauda', submeshes=['cauda'])])
-            guarda = p / '.investigacao/protecao_pe'
-            assert {f.relative_to(guarda).as_posix() for f in guarda.rglob('*') if f.is_file()} == {'corpo.skl', 'corpo.skn', 'pele.tex', RUN}
+                (P.trabalho / 'vista.png').write_bytes(png(1))
+                c = dict(causa='O pé aponta para fora durante o apoio e abre a silhueta.',
+                         hipoteses=[dict(causa='pé', medida='run:pernas.pe_aponta_l', resultado='confirmada', porque='desvio de 32 graus durante o apoio'),
+                                    dict(causa='joelho', medida='run:pernas.joelho_eixo_l', resultado='descartada', porque='o eixo coincide com o original')],
+                         dependencias=dict(tronco='sem diferença no giro da bacia', troca='a entrada preserva o apoio'),
+                         referencias=[dict(imagem='trabalho/vista.png', ensina='No quadro 2 o pé da referência aponta para a frente.'), dict(fonte='base/README.md', ensina='Conferir a origem dos dados.')],
+                         criterios=[dict(medida='run:pernas.pe_aponta_l', alvo='riot±8'), dict(medida='run:pernas.joelho_eixo_l', alvo='riot±8')])
 
-            agora = medidas(12)
-            malha(P, lambda subs, idx, v: v['p'].__setitem__(slice(0, subs[0][2]), v['p'][:subs[0][2]] * 1.05))
-            inv.validar(P, arg)
-            marca = estado.marca(p)
-            assert not portao.portao(p, e, marca)[0], portao.portao(p, e, marca)[0]
+                def conclui(**mais):
+                    arg.conclui = P.trabalho / 'causa.json'
+                    arg.conclui.write_text(json.dumps(c | mais))
+                    inv.investigar(P, arg)
+                recusa(conclui, 'já aprovou velho')
+                recusa(lambda: conclui(protege=[]), 'lista vazia')
+                recusa(lambda: conclui(sem_protecao='não precisa'), '40 letras')
+                recusa(lambda: conclui(protege=[dict(nome='cauda', submeshes=['rabo'])]), 'não acha rabo')
+                # O rosto foi aprovado sem medida guardada: só a cauda protegida não demonstra que ele segue igual.
+                conclui(protege=[dict(nome='cauda', submeshes=['cauda'])])
+                recusa(lambda: inv.validar(P, arg), 'regressao historico')
+                shutil.rmtree(p / '.investigacao')               # recomeça: a conclusão correta também é escrita antes de editar
+                arg.conclui = None
+                inv.investigar(P, arg)
+                rosto = dict(nome='rosto', submeshes=['rosto'], compara=['forma', 'pesos', 'cor', 'movimento'])
+                conclui(protege=[dict(nome='cauda', submeshes=['cauda']), rosto])
+                guarda = p / '.investigacao/protecao_pe'
+                assert {f.relative_to(guarda).as_posix() for f in guarda.rglob('*') if f.is_file()} == {'corpo.skl', 'corpo.skn', 'pele.tex', RUN}
 
-            laudo = p / 'trabalho/validacao.json'
-            v = json.loads(laudo.read_text())
-            v['itens'] = [i for i in v['itens'] if not i['nome'].startswith('protecao')]
-            laudo.write_text(json.dumps(v))
-            assert any('protecao pe' in x for x in portao.portao(p, e, marca)[0])
+                agora = medidas(12)
+                escala = lambda k: malha(P, lambda subs, idx, v: v['p'].__setitem__(slice(0, subs[0][2]), v['p'][:subs[0][2]] * k))
+                escala(1.05)                       # corpo inchado fora da região protegida: a cauda passa, a série do tronco não
+                recusa(lambda: inv.validar(P, arg), 'regressao secao')
+                shutil.copyfile(p / 'original/corpo.skn', P.saida('corpo.skn'))
+                escala(1.001)                      # mudança fora da região, dentro da folga das séries
+                inv.validar(P, arg)
+                marca = estado.marca(p)
+                assert not portao.portao(p, e, marca)[0], portao.portao(p, e, marca)[0]
 
-            malha(P, lambda subs, idx, v: v['p'].__setitem__(slice(-20, None), v['p'][-20:] + 1))
-            recusa(lambda: inv.validar(P, arg), 'cauda, mudou')
-            malha(P, lambda subs, idx, v: ([subs[0], ('cauda', subs[0][2], 0, subs[0][4], 0)], idx[:subs[0][4]], v[:subs[0][2]]))
-            recusa(lambda: inv.validar(P, arg), 'cauda, inconclusiva')
-            (guarda / 'corpo.skn').write_bytes(b'trocada')
-            recusa(lambda: inv.validar(P, arg), 'cópia de partida')
+                laudo = p / 'trabalho/validacao.json'
+                v = json.loads(laudo.read_text())
+                v['itens'] = [i for i in v['itens'] if not i['nome'].startswith('protecao')]
+                laudo.write_text(json.dumps(v))
+                assert any('protecao pe' in x for x in portao.portao(p, e, marca)[0])
+
+                malha(P, lambda subs, idx, v: v['p'].__setitem__(slice(-28, -8), v['p'][-28:-8] + 1))     # os 8 últimos são o rosto
+                recusa(lambda: inv.validar(P, arg), 'cauda, mudou')
+                malha(P, lambda subs, idx, v: ([subs[0], ('cauda', subs[0][2], 0, subs[0][4], 0)], idx[:subs[0][4]], v[:subs[0][2]]))
+                recusa(lambda: inv.validar(P, arg), 'cauda, inconclusiva')
+                (guarda / 'corpo.skn').write_bytes(b'trocada')
+                recusa(lambda: inv.validar(P, arg), 'cópia de partida')
 
 
 if __name__ == '__main__':

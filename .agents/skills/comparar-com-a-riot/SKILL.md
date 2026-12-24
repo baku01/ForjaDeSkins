@@ -5,6 +5,8 @@ description: "Responde com número e imagem se a Riot faz assim: quanto dura um 
 
 # Comparar com a Riot
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 Sem nome conhecido, use `./f catalogo buscar` com as propriedades em `docs/CATALOGO.md`. Compare a mesma ação com `catalogo comparar`. Verifique o clipe, as fases e a evidência da peça antes de transferir uma escolha.
 
 Busque a lembrança com `./f referencia buscar "nome" --json`. Renderize o ID e abra `imagem` via Read. Para várias referências, use `comparar` na ordem pedida. Guarde os IDs e a função de cada escolha. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
@@ -19,6 +21,8 @@ Tudo está em `base/`. Comece por `base/README.md`: ele diz qual documento respo
 O banco (`base/dados/lol.sqlite`) não vem no repositório: sem ele, só os resumos e documentos respondem. `./f base tudo` lê o jogo instalado e o cria; leva horas e pode ser interrompido.
 
 ## Antes de usar um número
+Saber que a Riot faz assim não torna o resultado aceitável.
+
 1. **Dentro da faixa da Riot não quer dizer bom.** Testamos numa skin: as queixas de quem a pediu caíram em medidas que estavam *mais* dentro da faixa que as outras (`base/PERCEPCAO.md`). Use a base para achar o que está estranho; julgue olhando a imagem (`./f tela`, `./f video`).
 2. **Compare com a categoria e com o corpo certos.** Quadrúpede, flutuante e serpente têm marcha diferente ou nenhuma. Os campeões se juntam pelo jeito de se deslocar (comum, saltador, deslizante), não pela classe do jogo: grupos em `base/dados/estatistica.json`, `natural`. No relatório, "Comparar com: quem se move do mesmo jeito" usa a faixa do grupo.
 3. **Leia a origem da medida** em `./f base medida NOME`: extraída, calculada, estimada ou inferida.

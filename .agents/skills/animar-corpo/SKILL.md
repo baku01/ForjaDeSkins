@@ -5,6 +5,8 @@ description: "Anima o corpo do campeão: andar, corrida, ataque básico, magia, 
 
 # Animar o corpo
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 Para observar o clipe sem projeto, use `./f referencia render ID --clipe Run --fase apoio_direito --foco braco_esquerdo --vistas frente --json`. As curvas ficam em detalhes. Confira a sequência com Read. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
 
 **Investigação** — `./f decidir consultar NOME` com `--json`. Use `--clipe Run --regiao bracos --lado esquerdo --fase apoio_direito --janela 0.35:0.65` se essa for a janela escolhida. Compare a sola com a origem e o tornozelo com o catálogo. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.

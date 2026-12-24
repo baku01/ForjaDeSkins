@@ -449,13 +449,16 @@ def _medir(pasta, modelo, clipe, original):
                     q = int(f.argmax())
                     pior = (f.max() * 100, q, 0., L[a][0][q, d[q].max(1).argmax()].tolist(), solto[a] + ' em ' + solto[b])
         r['apendice dentro de apendice'] = (pior[0], pior[1], float((total > .01).mean() * 100), pior[3], pior[4])
-    if n > 5:                                                          # aresta que espicha e volta em 4 quadros: osso com escala ou posição maluca
+    if n >= 5:                                                         # aresta que espicha e volta em 4 quadros: osso com escala ou posição maluca
         A = s.arestas
         P = s.posar(W, np.arange(len(m.pos))).astype('f4')
-        L = np.linalg.norm(P[:, A[:, 0]] - P[:, A[:, 1]], axis=-1) * (s.visto(W, A[:, 0], vis) & s.visto(W, A[:, 1], vis))
-        e = L[2:-2] - np.maximum(L[:-4], L[4:])
-        q, k = np.unravel_index(e.argmax(), e.shape)
-        r['estalo da malha'] = (e[q, k] * 100, int(q) + 2, float((e.max(1) > .08).mean() * 100), P[q + 2, A[k]].mean(0).tolist(), m.E.nomes[m.dom[A[k, 0]]])
+        L = np.linalg.norm(P[:, A[:, 0]] - P[:, A[:, 1]], axis=-1)
+        V = s.visto(W, A[:, 0], vis) & s.visto(W, A[:, 1], vis)
+        V = V[2:-2] & V[:-4] & V[4:]                                   # escondida numa das três poses não tem comprimento: não é 0, fica fora
+        if V.any():                                                    # sem aresta para comparar, a medida não existe
+            e = np.where(V, np.maximum(L[2:-2] - np.maximum(L[:-4], L[4:]), 0), -1)          # -1: nunca ganha de uma visível
+            q, k = np.unravel_index(e.argmax(), e.shape)
+            r['estalo da malha'] = (e[q, k] * 100, int(q) + 2, float((e.max(1) > .08).mean() * 100), P[q + 2, A[k]].mean(0).tolist(), m.E.nomes[m.dom[A[k, 0]]])
     pe = s.parte('Foot$|Toe$')
     P = s.posar(W, pe)
     z = P[..., 2]

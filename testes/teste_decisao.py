@@ -7,6 +7,7 @@ import numpy as np
 from forja.decisao import diagnosticar, orientar, testar, validar, avaliar, preferencias, reverter
 from forja.decisao import exemplo, memoria, movimento
 from forja.projeto import Projeto
+from testes.catalogo_sintetico import base_sintetica
 
 
 def teste_mesma_media_em_fases_opostas():
@@ -47,36 +48,36 @@ def teste_plano_obsoleto():
 def teste_exportacao_memoria_e_reversao():
     with TemporaryDirectory() as tmp:
         p = exemplo.criar(Path(tmp)/'teste')
-        for pedido,meta in [('os tentáculos parecem colados nas costas',9.6),('preto vermelho e roxo',.175)]:
-            d = diagnosticar(p,pedido=pedido)
-            l = orientar(p,d['id'],meta)
-            e = testar(p,l['id'],previas=False)
-            assert e['pedido']==pedido and len(e['ordem'])==2 and e['parecer'] is None
-            assert any(t['rejeicoes'] for t in e['tentativas'])
-            v = validar(p,d['id'],e['id'])
-            assert not v['rejeicoes'] and v['aprovacao'] is None
-            assert reverter(p,e['id'])['identico'] and not Projeto(p).pacote.exists()
-            assert memoria.ler(p,d['id'],'diagnostico')['esquema']==1
-            # Voto simulado na alternativa de menor dose, independentemente da letra.
-            i = next(i for i,x in enumerate(e['ordem']) if x['valores']==l['candidatos'][1])
-            avaliar(p,e['id'],'AB'[i],motivo='mais discreto',simulado=True)
-            assert not preferencias(p,{'acao':'ataque'}) and not preferencias(p,usuario='outro')
-            assert orientar(p,d['id'],meta)['preferencia'] is None
-            assert orientar(p,d['id'],meta,simulado=True)['candidatos'][0]==l['candidatos'][1]
-            avaliar(p,e['id'],'invalidar')
-            assert orientar(p,d['id'],meta,simulado=True)['candidatos']==l['candidatos']
-            avaliar(p,e['id'],'empate',regressao='tronco',simulado=True)
-            assert preferencias(p)[0]['regressao']=='tronco'
-            avaliar(p,e['id'],'esquecer')
-            assert preferencias(p,todas=True)==[]
-            Path(v['arquivo']).write_bytes(b'alterada')
-            try:
-                validar(p,d['id'],e['id'])
-            except ValueError as err:
-                assert 'alterada' in str(err)
-            else:
-                raise AssertionError('não detectou troca de arquivo')
-
+        with base_sintetica(Projeto(p)):
+            for pedido,meta in [('os tentáculos parecem colados nas costas',9.6),('preto vermelho e roxo',.175)]:
+                d = diagnosticar(p,pedido=pedido)
+                l = orientar(p,d['id'],meta)
+                e = testar(p,l['id'],previas=False)
+                assert e['pedido']==pedido and len(e['ordem'])==2 and e['parecer'] is None
+                assert any(t['rejeicoes'] for t in e['tentativas'])
+                v = validar(p,d['id'],e['id'])
+                assert not v['rejeicoes'] and v['aprovacao'] is None
+                assert reverter(p,e['id'])['identico'] and not Projeto(p).pacote.exists()
+                assert memoria.ler(p,d['id'],'diagnostico')['esquema']==1
+                # Voto simulado na alternativa de menor dose, independentemente da letra.
+                i = next(i for i,x in enumerate(e['ordem']) if x['valores']==l['candidatos'][1])
+                avaliar(p,e['id'],'AB'[i],motivo='mais discreto',simulado=True)
+                assert not preferencias(p,{'acao':'ataque'}) and not preferencias(p,usuario='outro')
+                assert orientar(p,d['id'],meta)['preferencia'] is None
+                assert orientar(p,d['id'],meta,simulado=True)['candidatos'][0]==l['candidatos'][1]
+                avaliar(p,e['id'],'invalidar')
+                assert orientar(p,d['id'],meta,simulado=True)['candidatos']==l['candidatos']
+                avaliar(p,e['id'],'empate',regressao='tronco',simulado=True)
+                assert preferencias(p)[0]['regressao']=='tronco'
+                avaliar(p,e['id'],'esquecer')
+                assert preferencias(p,todas=True)==[]
+                Path(v['arquivo']).write_bytes(b'alterada')
+                try:
+                    validar(p,d['id'],e['id'])
+                except ValueError as err:
+                    assert 'alterada' in str(err)
+                else:
+                    raise AssertionError('não detectou troca de arquivo')
 
 def teste_grupo_nao_e_vizinhanca():
     from forja.decisao.corrida import perfil_medido

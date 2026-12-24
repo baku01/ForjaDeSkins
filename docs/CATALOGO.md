@@ -30,6 +30,25 @@ Use o campo `id` (campeão/slot) para abrir uma referência. O identificador de 
 
 Em Python importe `buscar`, `detalhar`, `semelhantes`, `comparar` e `cobertura` de `forja.catalogo`. Para pranchas use `forja.catalogo_visual.renderizar(['sylas/46'], vistas='costas')`. A API de busca recebe os mesmos filtros nomeados da CLI. O índice é derivado de `base/dados/lol.sqlite`. Recupere a base com `./f base restaurar` se faltar. A extração detalhada exige o cliente correspondente.
 
+## Perspectiva de busca e ranking
+
+**Toda comparação consulta um catálogo antes**, conforme [Validação](VALIDACAO.md#catálogo-em-toda-comparação). Registro necessário ausente ou incompatível dá resultado inconclusivo.
+
+A ordem atual continua sendo a padrão. O ranking novo é opt-in.
+
+```sh
+./f catalogo buscar "tentáculos nas costas" --acao run --ranking novo --pecas --json
+./f catalogo buscar apendices --ranking novo --objetivo proporcao --top 8 --json
+./f catalogo buscar "tentáculos" --ranking novo --sem-ampliacao --json
+```
+
+- `--objetivo` é a perspectiva que pontua, como `proporcao`, `topologia`, `rigging`, `material`, `cor`, `movimento`, `interacao`, `sincronizacao` ou `vfx`. `estrutura`, `forma`, `visual` e `tempo` são apelidos. Sem ele, o ranking novo infere dos filtros e diz isso. Na busca com a ordem atual ele não ordena.
+- O ranking novo exige as condições na mesma peça e ação e separa `candidatos`, `aproximacoes`, `incertos` e `so_vfx`. Cada restrição sai como `atende`, `falta` (não medido) ou `viola`.
+- `sem_confirmacao` quer dizer que houve peças, mas nenhuma confirmou tudo.
+- `--sem-ampliacao` ignora os acervos integrais, para comparar no mesmo índice.
+
+**Limites de prova.** A pontuação ordena e não é probabilidade. A classe é `inferida`. `momento.comprovado` diz que o grafo mostra a peça naquele quadro, e a oclusão só o desenho revela. Mais sinal não é mais qualidade. A avaliação dos dois rankings ainda não demonstrou ganho com julgamentos independentes, por isso a ordem nova não é o padrão.
+
 ## Investigar antes de escolher
 
 `investigar` acompanha a mesma peça em todas as ações pedidas e devolve rankings separados por movimento, tempo, estrutura, forma e cor. Sem IDs, ele descobre candidatos. Com IDs, compara somente os informados.
@@ -254,3 +273,355 @@ O piloto usa 19 slots e não tem a cobertura do repouso. `indice.json` traz 93 l
 - O fechamento automático do dicionário de nomes só foi testado na saída normal do interpretador. Um `os.fork` manual faz o processo filho herdar a conexão aberta. A separação por PID não a fecha no filho.
 - `teste_instrucoes_portateis` exige os arquivos de `docs/pesquisa/`, que já existiam na máquina e não serão versionados. Numa cópia sem eles o teste falha e os links para o estudo ficam quebrados.
 - A suíte completa terminou com saída 0, com 245 linhas `ok`, 1 teste pulado pela falta das páginas locais do guia VFX e nenhum `ResourceWarning`, conforme `regressao.log`. Antes dela, a integração `testes.referencias_jogo` terminou com saída 0, com registro em `referencias-final.log`. Os dois ficam em `.cache/referencias/revisao/`.
+
+## Acervo integral, primeira parte
+
+Registro anterior, mantido como histórico. A [segunda parte](#acervo-integral-segunda-parte) atualiza domínios, comando, divisão da forma e lote.
+
+Registro de 24/12/2026, sobre alterações locais ainda em integração a partir de `e5dde95`, patch `16.24.8469498+branch.releases-16-24.content.release`. Não é resultado final, não aprova a integração e nada foi testado no jogo. A consulta de catálogo em comparações de projeto e o bloqueio de defeito preexistente estão no código, **em integração e sem aprovação**, com os [limites descritos](VALIDACAO.md#limites-da-ferramenta). A regra de trabalho está em [Validação](VALIDACAO.md#catálogo-em-toda-comparação).
+
+Os arquivos citados ficam em `.cache/referencias/integral/`, que não é versionado.
+
+### Linha de base
+
+A pasta `antes/` guarda o commit de partida, cópia do índice, do código e dos testes, avaliação, cobertura e um manifesto de hashes.
+
+| Cobertura antes | Slots | Percentual de 15.329 |
+|---|---:|---:|
+| Com alguma fonte | 15.325 | |
+| Detalhe no índice | 15.325 | 99,97 |
+| Equivalentes | 9.056 | 59,08 |
+| Elos | 1.775 | 11,58 |
+| Cor | 413 | 2,69 |
+| Efeitos | 413 | 2,69 |
+| Cor de formas | 132 | 0,86 |
+
+Detalhe no índice quer dizer repouso ou ação registrada, não todas as animações.
+
+### Denominadores do inventário
+
+De `inventario.json`, que leu a base e não o cliente. `base-estado.txt` confirma 392 campeões, 15.329 slots, 3.054 grafos, 141.895 clipes, 35.761 ANM e 28.133 animações distintas medidas, sem falhas.
+
+| Item | Quantidade |
+|---|---:|
+| Entidades | 392, sendo 173 campeões, 102 formas ou invocações e 117 do modo jade |
+| Slots com e sem malha | 15.325 e 4 |
+| Slots com e sem grafo | 15.293 e 36 |
+| Cromas e demais slots | 11.493 e 3.836 |
+| Grafos, e quantos são usados | 3.054 e 3.040 |
+| Conteúdos de ANM, todos medidos | 28.133 |
+| Slots com cor e com efeitos medidos | 413 e 413 |
+| Slots com forma de cor medida | 132, com 258 formas |
+
+Slot não equivale a skin comercial. No momento do inventário nenhum dos 174 WAD tinha sido lido para recursos, portanto órfãos e recursos ausentes não tinham cobertura. As transições com ponta fora do grafo são definições sem uso conhecido, não defeitos provados.
+
+### Domínios
+
+| Domínio | O que cobre | Situação |
+|---|---|---|
+| recursos | caminhos citados pelo BIN do slot e pelos BIN ligados | amostra arquivada |
+| forma | malha, rig, pesos e paleta em repouso | amostra arquivada |
+| movimento | animações por slot | módulo em integração, sem amostra arquivada aqui |
+| vfx | efeitos por slot | módulo em integração, sem amostra arquivada aqui |
+
+### Amostras arquivadas
+
+A amostra é uma escolha fixa que cobre primeiro os traços raros, como sem malha, sem grafo e croma, e depois os estratos. Ela não é aleatória e suas proporções não valem para o acervo.
+
+| Amostra | Slots | Estratos | Traços | Tempo | Acréscimo no índice |
+|---|---:|---:|---:|---:|---:|
+| forma, `forma1-e831bdbe4d5c` | 70 | 70 de 70 | 19 de 19 | 12,44 s | 917.504 bytes |
+| recursos, versão 1 | 48 | 48 de 70 | 19 de 19 | 4,35 s | 1.351.680 bytes |
+
+Os 70 slots de forma são **tentativas**, não sucessos.
+
+| Resultado da forma | Slots |
+|---|---:|
+| Completo | 24 |
+| Com lacunas, blocos medidos e alguma propriedade sem valor | 43 |
+| Parcial, falta um bloco inteiro | 1 |
+| Sem malha | 2 |
+
+Essa divisão vale para a assinatura da amostra e foi informada pela coordenação. `amostra-forma.json` registra apenas 70 processados e nenhuma falha de execução, o que não quer dizer completude. Mudou o código ou o núcleo, a assinatura muda e a contagem precisa ser refeita.
+
+A pasta também tem o registro de um lote de recursos que não havia terminado na leitura. Ele não entra aqui como resultado.
+
+### Comando de auditoria
+
+O código prevê `./f acervo`, com `inventariar`, `indexar`, `cobertura`, `ficha`, `comparar` e `impacto`. O comando já aparece em `./f --help`, mas continua em integração. O uso está em [Usar o acervo](#usar-o-acervo). Hoje a CLI responde `./f catalogo cobertura`, que conta as fontes do catálogo de componentes e não substitui o inventário integral.
+
+### Ressalvas
+
+- Presença na base não prova presença no jogo, e ausência também não prova.
+- Cobertura de repouso, de uma amostra ou de um domínio não vale para os outros.
+- Compare somente registros de mesma assinatura e patch. Sem isso, o resultado é inconclusivo.
+
+## Acervo integral, segunda parte
+
+Registro de 24/12/2026, patch `16.24.8469498+branch.releases-16-24.content.release`, código ainda mudando. Sem aprovação e sem teste no jogo. Os arquivos ficam em `.cache/referencias/integral/`, salvo quando indicado, e não são versionados.
+
+### Usar o acervo
+
+```sh
+./f acervo inventariar --json
+./f acervo inventariar --lista sem-malha --limite 20
+./f acervo cobertura zed/13 --json
+./f acervo indexar zed/13 --dominios forma,vfx
+./f acervo ficha zed/13 --dominios forma --json
+./f acervo comparar zed/13 sylas/0 --dominios forma --json
+./f acervo impacto sylas/0 --json
+./f acervo consultar zed/13 "braço esquerdo mais longo, do cotovelo, na corrida, de 35% a 65% do apoio direito" --json
+```
+
+`comparar` sempre situa os dois IDs no catálogo. `indexar` sem IDs nem `--todos` usa uma amostra fixa. Ele grava só no índice da cache, e não deve rodar em lote durante uma sessão de jogo.
+
+**Recuperação.** O lote pula o que já está feito na versão atual de cada domínio. `parada: interrompido` é retomado chamando o mesmo comando. `--repetir-falhas` tenta de novo o que falhou. Mudança de versão invalida só aquele domínio. Sem a base, use `./f base restaurar`.
+
+### Consulta de um braço
+
+`consultar` recebe um ID e um pedido em português. As opções `--clipe`, `--fase`, `--lado`, `--inicio`, `--fim`, `--componente` e `--osso` têm precedência sobre o texto. A leitura do texto usa regras de palavra, e cada parâmetro diz se veio do texto, de opção ou de suposição. O retorno traz evidências numeradas, contas derivadas e lacunas.
+
+`braco-consulta2.json` registra um pedido sobre `zed/13`. O relógio foi `Run_Base`, 30 fps e 29 quadros, com a janela de 0,35 a 0,65 do apoio direito nos quadros 17 a 21, por estimativa pela sola. Há 14 evidências. O braço mede 35,682 cm e o antebraço 32,12 cm no repouso. O fator sugerido de 1,0317 vem de um só corpo parecido, `sylas/0`. É um exemplo e não uma faixa.
+
+Na mesma resposta ficam abertos o índice de efeitos desatualizado para o slot, o efeito descartado, as outras variantes da corrida e o que nenhum domínio observa, como empunhadura no cliente, física e mistura de trilhas. A primeira tentativa, em `braco-consulta.log`, terminou em erro da ferramenta.
+
+### Denominadores que não se somam
+
+| Recorte | Denominador | O que cobre | Fonte |
+|---|---:|---|---|
+| Piloto anterior | 19 slots | 93 linhas, 5 ações, 2 falhas | `.cache/referencias/revisao/indice.json`, assinatura `0c50a9d82a830cd8` |
+| Cobertura antiga | 15.329 slots | 15.325 com detalhe no índice, sem significar todas as ações | `antes/cobertura.json` |
+| Amostras por domínio | 70 slots | forma, movimento e efeitos | `amostra-*.json` |
+| Amostra de recursos | 48 slots | 48 de 70 estratos | `amostra-recursos.json` |
+| Lote de recursos | 15.329 slots | só recursos | `lote-recursos.json` |
+
+`antes/manifesto.sha256` usa caminhos relativos à raiz do projeto. As 12 entradas conferiram.
+
+```sh
+shasum -a 256 -c .cache/referencias/integral/antes/manifesto.sha256
+```
+
+### Amostras
+
+| Domínio e versão | Resultado, de `amostra-4.json` |
+|---|---|
+| forma `forma1-e831bdbe4d5c` | 24 completos, 43 com lacunas, 1 parcial, 2 sem malha |
+| movimento `movimento-1.cd8d74ebe9` | 64 completos, 5 sem grafo, 1 sem rig |
+| vfx `acervo_vfx/1` | 67 ok, 3 parciais |
+
+`amostra-forma.json`, `amostra-movimento.json` e `amostra-vfx.json` registram 70 processados e nenhuma falha de execução cada um. Isso não é completude. A amostra cobre traços raros primeiro e suas proporções não valem para o acervo. A assinatura de forma mudou depois, então esses estados não descrevem a versão atual.
+
+### Lotes
+
+**Recursos.** `lote-recursos.json` terminou com 15.329 slots selecionados, 48 já prontos, 15.281 processados, nenhum restante e nenhuma falha, em 311,34 s. Acrescentou 99.418.112 bytes, com índice de 201.748.480 bytes. `amostra-4.json` conta 13.696 completos e 1.633 com ausências.
+
+**Movimento, forma e efeitos.** Não há conclusão. `lote.json` e `lote-retomado.json` terminaram como `interrompido`, depois de 231 e 98 slots processados. `retomada-estavel.json` processou 3 e deixou 15.216. A versão de forma mudou entre essas rodadas, por isso as contagens não se somam. `movimento-forma.log` mostra outro lote em andamento, que não entra como resultado.
+
+### Testes e provas pendentes
+
+Logs arquivados, que não repeti.
+
+| Log | Falhas registradas |
+|---|---|
+| `teste_integral.log`, 11h15 | cinco defeitos até o `pode`, exagero aceito por escrito, zero séries de regressão, troca de mídia com achado bloqueante, JSON como imagem |
+| `teste_inventario_integral.log`, 11h13 | consulta seletiva com peça ausente, ranking na mesma peça e ação, objetivo que muda a ordem, acervo de outra versão |
+
+Falta ainda repetir os testes na assinatura final, um ciclo real numa skin, revisão independente e teste no jogo. `pode-integral-zed.log` mostra o portão recusando `zed_simbiose`.
+
+## Rodada real de 24/12/2026
+
+Atualiza o lote e a matriz das seções anteriores sobre o acervo, que ficam como registro. Os relatórios estão em `.cache/referencias/integral`, fora do versionamento, no patch `16.24.8469498`. Os comandos abaixo seguem a ajuda da CLI. Os relatórios não guardam a linha exata que os gerou. Nada foi testado no jogo e nada está aprovado.
+
+### Lote e retomada
+
+`lote5.json` processou os 9.188 itens pendentes, sem restante e sem falha, em 1.413 s (movimento 9.188, forma 9.182, efeitos 9.182), com índice final de 804.855.808 bytes. `sem-duplicar.json`, rodado em seguida, encontrou 61.316 prontos e não processou nenhum. A forma de retomada é esta.
+
+```sh
+./f acervo indexar --todos --repetir-falhas --bloco 24 --piso-gb 4 --teto-gb 3 --json
+```
+
+Ela mede o que falta e tenta de novo o que falhou. Não rode durante uma sessão de jogo.
+
+### Cobertura
+
+`./f acervo cobertura --todos --matriz --json` gerou `matriz-final.json`, com 392 entidades e 15.329 slots. Por domínio, inventário, grafo, geometria, cinemática da base, recursos, movimento, forma e efeitos cobrem 100% do que se aplica. Cor e efeitos **da base** continuam em 413 slots (2,69%).
+
+Domínio coberto não quer dizer propriedade completa. Forma tem 3.524 slots completos, 11.594 com lacunas e 207 parciais, e recursos tem 1.633 com ausências. A disponibilidade por propriedade é esta.
+
+| Propriedade | Completa / aplicável | Resto |
+|---|---|---|
+| transições | 14.667 / 14.667 | |
+| movimento | 15.259 / 15.259 | |
+| UV | 15.321 / 15.325 | 2 incompletas, 2 indisponíveis |
+| encaixes | 5.470 / 5.473 | 3 desconhecidos |
+| clipes | 15.262 / 15.293 | 31 indisponíveis |
+| geometria | 15.230 / 15.325 | 95 incompletas |
+| cores | 13.616 / 15.325 | 1.483 incompletas, 226 indisponíveis |
+| pesos | 12.579 / 15.325 | 2.651 incompletos, 95 indisponíveis |
+| proporções | 10.761 / 15.325 | 2.334 incompletas, 2.230 indisponíveis |
+| variantes | 3.411 / 15.292 | 11.817 incompletas, 64 indisponíveis ou desconhecidas |
+| efeitos | 42 / 15.102 | 11.771 incompletos, 3.289 indisponíveis |
+| materiais | 0 / 7.904 | todos incompletos |
+| prévia | 0 / 15.329 | 15.062 sob demanda, sem teste slot a slot |
+| contato entre superfícies | 0 / 15.325 | sem suporte |
+| inspeção no cliente | 0 / 15.329 | sem suporte |
+
+As amostras (`amostra-*.json`) cobriram os 70 estratos e os 19 traços em forma, movimento e efeitos. Em recursos, 48 estratos.
+
+### Consultas
+
+| Frente | Comando | Resultado | Limite |
+|---|---|---|---|
+| Braço | `acervo consultar`, abaixo | `braco-final.json`, igual à consulta anterior fora das evidências | as lacunas descritas em [Validação](VALIDACAO.md#provas-reais-parciais) |
+| Impacto | `./f acervo impacto zed/13 --osso L_Elbow --json` | `impacto-final.json`, sem mudança | mesmos limites |
+| Descoberta | `./f catalogo buscar "tentaculos" --pecas --ranking novo --json` | 641 peças candidatas em 192 skins, 404 aproximações, 72 incertas e 1.880 só de efeito, em 8,7 s | a classe é inferida e a pontuação não mede qualidade |
+
+O pedido do braço vai inteiro.
+
+```sh
+./f acervo consultar zed/13 "Quero entender como construir um braço esquerdo mais longo. Mostre proporções em corpos semelhantes, a distribuição de pesos do cotovelo, o movimento durante os 35% a 65% do apoio do pé direito na corrida e o que acontece com a arma e o efeito presos à mão." --json
+```
+
+A busca livre pôs `illaoi/3`, `C_Tentacle1`, em primeiro. A ficha da peça (`primeira-por-peca.json`, por `./f acervo ficha illaoi/3 --componente C_Tentacle1 --dominios movimento --json`) mostra visibilidade zero nas 42 linhas de clipe, e a coordenação registrou a peça sem triângulos visíveis. **O primeiro lugar pode estar oculto.** Abra os seguintes e olhe.
+
+```sh
+./f catalogo render nami/68 --foco M_Tentacle1 --acao Spell1_To_Idle --amostras 5 --isolar --vistas costas,jogo --json
+./f catalogo render zed/31 --foco R_TopTentacle1 --acao Spell4 --amostras 5 --isolar --vistas costas,jogo --json
+./f catalogo render sylas/46 --foco L_WhipA --acao run --amostras 5 --isolar --vistas costas,jogo --json
+```
+
+No `render`, a peça vai em `--foco`. `--componente` é ignorado ali. A coordenação inspecionou as duas primeiras pranchas nos cinco quadros. Em `nami/68` a curvatura muda. Em `zed/31` a peça lê escura e o grafo a oculta em `Run_Base`, `Attack1` e `Spell1`. No quadro 0, de costas, ela fica tapada, com 54 pixels à frente do corpo. A terceira é `L_WhipA`, presa na região do cotovelo de `sylas/46`, em cinco quadros de `run`. As pranchas usam textura difusa e câmera aproximada, sem luz dinâmica, shader, emissão nem partículas. Não são o jogo.
+
+### Ranking
+
+`piloto-final/avaliacao.json` compara o índice base e o enriquecido em 19 skins.
+
+| Conjunto | MRR base → enriquecido | Recall base → enriquecido | Julgados no enriquecido |
+|---|---|---|---|
+| 4 consultas do piloto | 0,21 → 0,58 | 0,20 → 0,70 | 6 de 19 |
+| 16 consultas | 0,25 → 0,48 | 0,20 → 0,42 | 19 de 86 |
+
+A maioria dos retornos não foi julgada, e desconhecido não é negativo. O placar 2×2, índice por ranking, fica para outra rodada.
+
+### Braço nas quatro corridas
+
+A frase é a mesma do exemplo acima, com `--clipe` para cada variante. Trecho de 35% a 65% do apoio direito, estimado pela sola, a 30 fps.
+
+```sh
+P="Quero entender como construir um braço esquerdo mais longo. Mostre proporções em corpos semelhantes, a distribuição de pesos do cotovelo, o movimento durante os 35% a 65% do apoio do pé direito na corrida e o que acontece com a arma e o efeito presos à mão."
+./f acervo consultar zed/13 "$P" --json
+./f acervo consultar zed/13 "$P" --clipe Run_Fast --json
+./f acervo consultar zed/13 "$P" --clipe Run_Haste --json
+./f acervo consultar zed/13 "$P" --clipe Run_Homeguard --json
+```
+
+| Variante | Arquivo | Quadros do trecho / clipe | Cotovelo | Excursão da mão | `L_Arm_blade1` contra a mão |
+|---|---|---|---|---|---|
+| `Run_Base` | `braco-verificado.json` | 17–21 / 29 | 81–84° | 4,31 cm | não é rígida |
+| `Run_Fast` | `verificado-Run_Fast.json` | 17–20 / 31 | 113–118° | 2,59 cm | não é rígida |
+| `Run_Haste` | `verificado-Run_Haste.json` | 4–7 / 39 | 5,0–5,4° | 2,84 cm | acompanha a mão sem descer dela |
+| `Run_Homeguard` | `verificado-Run_Homeguard.json` | 18–20 / 35 | 93–95° | 7,31 cm | não é rígida |
+
+Em `Run_Haste`, se o braço mudar, a arma precisa ser regravada junto. Ali aparece também `Zed_Base_Haste`, desde o quadro 0, sem osso determinado. Não se sabe se ele é preso à mão. Nas outras três não apareceu efeito no trecho, o que não prova ausência no jogo. Cada número vale só para o trecho e a variante medidos. Empunhadura, física, mistura de trilhas e cliente não são observados, a detecção do apoio é estimativa e a faixa de proporção vem de um só corpo parecido.
+
+## Placar 2×2 de 24/12/2026
+
+Atualiza a pendência do placar registrada na rodada real. Cruza o índice (atual congelado ou ampliado) com o ranking (atual ou novo). **A decisão é `manter`: o ranking atual continua sendo o padrão.** O resumo registra 40 motivos. Os relatórios `resumo.json`, `diagnostico.json` e `criterio.json` estão em `.cache/referencias/integral/avaliacao_2x2`.
+
+```sh
+.venv/bin/python -B -m testes.avaliar_integral --ampliado .cache/referencias/catalogo/10d38b52b6db9a804619.sqlite --repeticoes 1 --destino .cache/referencias/integral/avaliacao_2x2
+```
+
+Rodou em 24/12, das 16:47:09 às 17:36:41, com uma repetição e outros trabalhos em paralelo. **A latência é só indicativa**, e a estabilidade entre repetições não foi conferida.
+
+São 48 pedidos: 4 do piloto, 20 controles exatos, 16 de reserva e 8 independentes. O avaliador fixa o objetivo `movimento`. O ranking atual ignora o objetivo, e só o novo ordena por ele. Este placar, portanto, não mede a descoberta livre com objetivo `geral`, como a busca da rodada real.
+
+O universo **livre** usa tudo o que cada índice tem. O **constante** limita a comparação às skins e às categorias de ação que os dois índices têm. A e B saem iguais nos dois, porque foram reaproveitados. C e D foram medidos de novo, e ali o efeito do corte é grande: o MRR de C vai de 0,222 para 0,463 e o Recall@8 de D vai de 0,438 para 0,604.
+
+### As 8 consultas independentes
+
+São correntes (4 ações), armas (3) e espinhos (1), famílias fora da calibração.
+
+**Universo livre.**
+
+| Condição | MRR | Recall@8 | nDCG@8 | Precisão mínima | Fração julgada | Diversidade campeão / família | Custo mediano (ms) | Bytes (soma das 8) |
+|---|---|---|---|---|---|---|---|---|
+| A: atual, ranking atual | 0,531 | 0,396 | 0,341 | 0,125 | 8/64 (0,125) | 0,61 / 0,58 | 660 | 61.211 |
+| B: atual, ranking novo | 0,000 | 0,000 | 0,000 | 0,000 | 0/1 (0,000) | 1,00 / 1,00 | 2.629 | 216.406 |
+| C: ampliado, ranking atual | 0,222 | 0,333 | 0,197 | 0,109 | 7/64 (0,109) | 0,39 / 0,38 | 9.004 | 107.956 |
+| D: ampliado, ranking novo | 0,451 | 0,438 | 0,318 | 0,141 | 9/64 (0,141) | 1,00 / 1,00 | 17.930 | 526.164 |
+
+**Universo constante.**
+
+| Condição | MRR | Recall@8 | nDCG@8 | Precisão mínima | Fração julgada | Diversidade campeão / família | Custo mediano (ms) | Bytes (soma das 8) |
+|---|---|---|---|---|---|---|---|---|
+| A: atual, ranking atual | 0,531 | 0,396 | 0,341 | 0,125 | 8/64 (0,125) | 0,61 / 0,58 | 660 | 61.211 |
+| B: atual, ranking novo | 0,000 | 0,000 | 0,000 | 0,000 | 0/1 (0,000) | 1,00 / 1,00 | 2.629 | 216.406 |
+| C: ampliado, ranking atual | 0,463 | 0,396 | 0,322 | 0,125 | 9/64 (0,141) | 0,59 / 0,44 | 6.838 | 87.119 |
+| D: ampliado, ranking novo | 0,453 | 0,604 | 0,388 | 0,188 | 12/64 (0,188) | 0,94 / 0,94 | 16.147 | 483.902 |
+
+B devolve 1 resultado nas 8 consultas. A diversidade 1,00 dele vem dessa única linha e não é qualidade.
+
+### Por consulta
+
+O avaliador marca **regressão** se algum positivo se perde ou se MRR, nDCG, recall ou precisão mínima caem, mesmo que outra medida suba.
+
+**Universo livre.** Cada célula traz o veredito, ΔMRR e ΔRecall@8.
+
+| Consulta | B−A | D−C | C−A | D−B |
+|---|---|---|---|---|
+| correntes run | regressão −0,25; −0,50 | regressão −0,13; 0 | ganho +0,08; 0 | ganho +0,20; +0,50 |
+| correntes attack | regressão −0,25; −0,33 | regressão +0,05; +0,33 | regressão −0,05; 0 | ganho +0,25; +0,67 |
+| correntes idle | igual 0; 0 | ganho +0,20; +0,50 | igual 0; 0 | ganho +0,20; +0,50 |
+| correntes spell | regressão −0,25; −0,33 | regressão −0,02; 0 | regressão −0,11; 0 | ganho +0,12; +0,33 |
+| armas run | regressão −1,00; −0,33 | ganho +0,13; 0 | regressão −0,80; 0 | ganho +0,33; +0,33 |
+| armas attack | regressão −1,00; −0,33 | ganho +0,80; 0 | regressão −0,80; 0 | ganho +1,00; +0,33 |
+| armas spell | regressão −1,00; −0,33 | ganho +0,80; 0 | regressão −0,80; 0 | ganho +1,00; +0,33 |
+| espinhos spell | regressão −0,50; −1,00 | regressão 0; 0 | regressão 0; −0,50 | ganho +0,50; +0,50 |
+
+**Universo constante.** Cada célula traz o veredito, ΔMRR e ΔRecall@8.
+
+| Consulta | B−A | D−C | C−A | D−B |
+|---|---|---|---|---|
+| correntes run | regressão −0,25; −0,50 | regressão −0,30; +0,50 | ganho +0,25; 0 | ganho +0,20; +1,00 |
+| correntes attack | regressão −0,25; −0,33 | regressão −0,25; +0,33 | ganho +0,25; 0 | ganho +0,25; +0,67 |
+| correntes idle | igual 0; 0 | ganho +0,20; +1,00 | igual 0; 0 | ganho +0,20; +1,00 |
+| correntes spell | regressão −0,25; −0,33 | regressão −0,06; +0,33 | regressão −0,05; 0 | ganho +0,14; +0,67 |
+| armas run | regressão −1,00; −0,33 | regressão −0,17; 0 | regressão −0,50; 0 | ganho +0,33; +0,33 |
+| armas attack | regressão −1,00; −0,33 | ganho +0,50; 0 | regressão −0,50; 0 | ganho +1,00; +0,33 |
+| armas spell | regressão −1,00; −0,33 | igual 0; 0 | igual 0; 0 | ganho +1,00; +0,33 |
+| espinhos spell | regressão −0,50; −1,00 | regressão 0; −0,50 | igual 0; 0 | ganho +0,50; +0,50 |
+
+Nos 48 pedidos, os vereditos são estes.
+
+| Universo | Par | Ganho | Regressão | Igual |
+|---|---|---|---|---|
+| livre | B−A | 2 | 22 | 24 |
+| livre | D−C | 9 | 15 | 24 |
+| livre | C−A | 4 | 12 | 32 |
+| livre | D−B | 11 | 3 | 34 |
+| constante | B−A | 2 | 22 | 24 |
+| constante | D−C | 7 | 21 | 20 |
+| constante | C−A | 12 | 6 | 30 |
+| constante | D−B | 11 | 3 | 34 |
+
+### A perda de `velkoz/0`
+
+Em quatro pedidos de tentáculo (`tentaculos` e `tentaculos esqueleto` do piloto, `tendrils` e `tentáculos sem vfx` da reserva), o ranking novo passa a trazer `nami/51` e `zed/31`, dois dos cinco alvos, e deixa de trazer `velkoz/0`. O saldo de recall é +0,2, mas o critério exige nenhum positivo perdido, e o pedido conta como regressão. Ocorre em B−A e em D−C, nos dois universos.
+
+### Limites
+
+A maioria dos resultados não foi julgada: nas 8 consultas, no máximo 12 de 64. Resultado desconhecido não é negativo, e por isso a precisão é um mínimo. Os independentes são poucos e não provam anatomia nem função. A reserva troca só a forma do pedido e reaproveita positivos da amostra que calibrou. Nada foi testado no jogo e nada está aprovado.
+
+### Fechamento do placar
+
+Depois da coleta, `promover` passou a seguir à risca o critério já publicado: ganho só de recall na reserva não promove (`teste_ganho_so_de_recall_na_reserva_nao_promove`). A função foi reaplicada aos itens de `diagnostico.json`. `promocao-verificada.json` saiu igual à decisão original, `manter` com 40 motivos, sem nova coleta nem mudança de ranking. No braço A, as 4 listas do piloto repetem as da coleta enriquecida em `antes/avaliacao.json`.
+
+Uma busca real com o ranking novo, pedido por opção, repetiu os 8 primeiros IDs de D em `tentaculos` (`busca-movimento.json`). O primeiro é `zoe/9`, `R_M_Tentacle1`, em `Recall`.
+
+```sh
+./f catalogo buscar "tentáculos" --ranking novo --objetivo movimento --pecas --json
+./f catalogo render zoe/9 --foco R_M_Tentacle1 --acao Recall --quadros 4,68,132,196,260 --isolar --vistas costas,jogo --json
+```
+
+A coordenação inspecionou a prancha (`vista-movimento.json`). No q4 a peça está tapada nas duas vistas e no q132, na vista de jogo. Em q196 e q260 aparece. **O primeiro lugar não garante que a peça se veja no quadro escolhido.** A ficha (`ficha-descoberta-movimento.json`) não traz valor de visibilidade para `Recall`. A prancha usa textura difusa e câmera aproximada, sem partículas nem luz do jogo. Repetir a lista não diz que ela é boa, e nada foi aprovado.

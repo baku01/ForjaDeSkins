@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sqlite3
 
 import numpy as np
 
@@ -302,7 +303,6 @@ def _comparar(r,alvo,vistos,top,curva):
 def consultar(nome=None, *, pedido='', acao=None, clipe=None, regiao=None, lado=None, fase=None,
               janela=None, quadros=None, ms=None, top=3, curva=None, dominio=None, referencia=None, somente_base=False, **selecao):
     """Relatório de leitura. --curva aceita atual, original ou o ID selecionado."""
-    from .. import estado
     if somente_base and (nome or not referencia or dominio not in (None,'animacao')):
         raise ValueError('--somente-base exige --referencia sem projeto e domínio de animação')
     if nome is None and referencia:
@@ -310,18 +310,55 @@ def consultar(nome=None, *, pedido='', acao=None, clipe=None, regiao=None, lado=
         if dominio in ('soltas','troca','virada'):
             from ..referencias import resolver
             from . import recortes
-            return recortes.consultar(None,dominio,clipe,top,referencia=resolver(referencia),**selecao)
+            ficha = resolver(referencia)
+            c = _catalogo(None,ficha['id'])
+            return _com_catalogo(recortes.consultar(None,dominio,clipe,top,catalogo=c,referencia=ficha,**selecao),c)
         if dominio not in (None,'animacao') or regiao not in (None,'bracos'):
             raise ValueError('para cor use referencia render com --material ou --foco')
         return consultar_catalogo(referencia,clipe,lado,fase,janela,quadros,ms,acao,top,curva,pedido,somente_base)
     p = Projeto(nome,leitura=True)
+    if referencia is not None:
+        referencia = _resolvida(referencia)
+    c = _catalogo(p,referencia)
+    r = _do_projeto(p,pedido,acao,clipe,regiao,lado,fase,janela,quadros,ms,top,curva,dominio,referencia,selecao,c)
+    return _com_catalogo(r,c)
+
+
+def _resolvida(referencia):
+    """O ID personagem/slot. Referência que não resolve segue como veio, e o catálogo a recusa."""
+    from ..referencias.busca import resolver
+    try:
+        return resolver(referencia)['id']
+    except (ValueError,KeyError,OSError,SystemExit,sqlite3.Error):
+        return str(referencia)
+
+
+def _catalogo(p,referencia=None):
+    """Vem antes de qualquer comparação. Quem compara recebe esta consulta e, sem `ok`, entrega só as medidas individuais."""
+    from ..catalogo_comparacao import consultar as catalogar
+    return catalogar(p.pasta if p else None,ids=() if referencia is None else (referencia,))
+
+
+def _com_catalogo(r,c):
+    """Anexa a consulta e, sem registro provado, diz por que não há comparação."""
+    r['catalogo'] = c
+    if c['estado']!='ok':
+        r.setdefault('limitacoes',[]).append('catálogo inconclusivo: '+c['motivo']+'. Só medidas individuais: nada foi comparado com original, aprovado, referência nem outros campeões')
+        if r.get('estado','ok')=='ok':
+            r['estado'] = 'catálogo inconclusivo'
+    return r
+
+
+def _do_projeto(p,pedido,acao,clipe,regiao,lado,fase,janela,quadros,ms,top,curva,dominio,referencia,selecao,catalogo):
+    from .. import estado
+    provado = catalogo['estado']=='ok'
     if top<0:
         raise ValueError('top negativo')
     if dominio and dominio!='animacao':
         if referencia is not None:
             raise ValueError('--referencia exige uma consulta de movimento dos braços')
         from . import recortes
-        return recortes.consultar(p,dominio,clipe,top,**selecao)
+        return recortes.consultar(p,dominio,clipe,top,catalogo=catalogo,**selecao)
     e = _escopo(p,pedido,acao,clipe,regiao,lado,fase,janela,quadros,ms)
     if referencia is not None:
         e['referencia'] = str(referencia)
@@ -380,16 +417,22 @@ def consultar(nome=None, *, pedido='', acao=None, clipe=None, regiao=None, lado=
     if e['fase'].startswith('apoio_'):
         limites.append('Apoio estimado, resolução de um quadro. Catálogo usa os 35% inferiores da excursão vertical do tornozelo relativo, sem sola.')
     limites.append('Função das mãos externas desconhecida. Rigs e durações podem diferir. Diferença pode ser intencional.')
-    if referencia is not None:
+    if referencia is not None and provado:
         from .fase_visual import anexar
         anexar(r,vistos,curva)
-    if r['disponibilidade']['estado']=='ok':
-        _comparar(r,alvo,vistos,top,curva)
-    else:
+    elif referencia is not None:
+        r['referencia'] = dict(id=referencia,estado='indisponível',motivo='não medida, catálogo inconclusivo',comparavel=False)
+    if r['disponibilidade']['estado']!='ok':
         limites.append('sem faixa externa, permanecem as medições locais disponíveis')
+    elif provado:
+        _comparar(r,alvo,vistos,top,curva)
     if curva and 'curva' not in r:
-        limites.append('ID ausente ou fora da seleção atual')
+        limites.append('ID ausente ou fora da seleção atual' if provado else 'curva externa não consultada, catálogo inconclusivo')
+    if a['detector'].startswith('tornozelo'):
+        limites.append('confirme o apoio por --quadros ou --ms antes de editar')
     r['diferencas'] = {}
+    if not provado:
+        return r
     def comparar(nome,x,y):
         if x is None or y is None:
             return
@@ -399,8 +442,6 @@ def consultar(nome=None, *, pedido='', acao=None, clipe=None, regiao=None, lado=
             r['favoravel' if delta<0 else 'contraria'].append('excursão menor que '+nome if delta<0 else 'excursão maior que '+nome)
     if referencia is not None and r['referencia'].get('comparavel'):
         r['diferencas']['referencia'] = round(a['amplitude']-r['referencia']['amplitude'],6)
-    if a['detector'].startswith('tornozelo'):
-        limites.append('confirme o apoio por --quadros ou --ms antes de editar')
     if r['aprovado']:
         comparar('aprovado',a['amplitude'],r['aprovado']['amplitude'])
     if r['original']:

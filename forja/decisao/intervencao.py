@@ -161,7 +161,7 @@ aplicar(Projeto(os.environ['FORJA_PROJETO']), {plano['arquivo']!r}, {valores!r},
 
 
 def testar(nome,plano,previas=True):
-    from .validacao import comparar
+    from .validacao import catalogar, comparar
     P = Projeto(nome)
     p = P.pasta
     t = time.monotonic()
@@ -175,6 +175,8 @@ def testar(nome,plano,previas=True):
         raise ValueError('espaço insuficiente para as cópias, reduza --orcamento')
     pasta = memoria.raiz(p)/uuid.uuid4().hex
     pasta.mkdir()
+    catalogo = catalogar(p)                       # uma consulta vale para todas as cópias: partem da mesma skin
+    sem_registro = [] if catalogo['estado']=='ok' else ['catálogo inconclusivo: '+catalogo['motivo']]
     antes = pasta/('antes'+P.novo(rel).suffix)
     shutil.copyfile(P.novo(rel),antes)
     tentativas = []
@@ -196,6 +198,7 @@ def testar(nome,plano,previas=True):
         ganho = abs(l['inicial']-l['meta'])-abs(valor-l['meta'])
         if ganho <= (.002 if rel.endswith('.tex') else .1):
             falhas.append('sem ganho acima da resolução')
+        falhas = falhas+sem_registro
         x = valores.get(l['controle'],0)
         tentativas.append(dict(valores=valores,previsto=l['inicial']+l['sensibilidade']*x if 'sensibilidade' in l else None,observado=valor,
             ganho=ganho,rejeicoes=falhas,arquivo=str(arquivo),sha=sha(arquivo),medidas=z))
@@ -220,7 +223,7 @@ def testar(nome,plano,previas=True):
                 dest.mkdir()
                 fotos[nome_] = gerar(P,cfg,rel,arquivos,dest)
     return memoria.salvar(p,'ensaio',plano=plano,diagnostico=l['diagnostico'],contexto=d['contexto'],usuario=d['usuario'],
-        pedido=d['pedido'],versao=d['versao'],antes=str(antes),entrada=l['entrada'],tentativas=tentativas,
+        pedido=d['pedido'],versao=d['versao'],catalogo=catalogo,antes=str(antes),entrada=l['entrada'],tentativas=tentativas,
         melhor=melhor['arquivo'] if melhor else None,ordem=ordem,previas=fotos,parecer=None,
         parada='grade limitada concluída' if melhor else 'sem ganho válido, manter origem',
         custo=dict(segundos=time.monotonic()-t,tentativas=len(tentativas),sondas=0 if 'braco' in d else 4,api=0,tokens=None))

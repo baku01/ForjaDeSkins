@@ -9,11 +9,15 @@ Quatro respostas, que não se confundem: `ok`, `mudou`, `ausente` (retirada decl
 O tempo do clipe é o do jogo: um quadro a cada `mTickDuration` da variante no grafo (base/MOTOR.md). Sem o campo, 30.
 Variante que passa a tocar o arquivo ou deixa de tocar também é mudança. A taxa escrita no ANM só vale se o projeto não declara `bin_anim`. Se há grafo e nenhuma variante toca
 o arquivo nas duas versões, ele não tem relógio no jogo: só as poses são comparadas, e o detalhe avisa.
+Região `ausente` só vale se a peça não continua na malha nova, nem movida ou deformada em outra submesh. O resultado traz `pegas`: as armas da partida que estavam inteiras na seleção,
+saíram e não têm no lugar superfície nova nem peça solta parecida nos mesmos ossos.
 NÃO prova: material, efeito, física ao vivo, visibilidade por evento, nem que a região continua bonita ao lado do que mudou.
 """
 import re
 import shutil
+from collections import Counter
 from functools import cached_property
+from types import SimpleNamespace
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from . import estado, formatos as fm
@@ -25,6 +29,7 @@ COMPARA = ('forma', 'pesos', 'cor', 'movimento')
 CAMPOS = {'nome', 'modelo', 'submeshes', 'ossos', 'ancora', 'clipes', 'compara', 'ausente'}
 FORMA, UV, PESO, MOVE = .0005, .002, .02, .002          # metros, fração da textura, peso, metros
 VOLTAS = 8                                              # repetições da textura num triângulo; acima disso ele cobre quase tudo e não diz nada
+MOVIDA, OCUPA, LUGAR = .2, .5, .015                      # fração dos triângulos que denuncia peça movida; fração do lugar ou do tamanho da arma, e metros, que denunciam outra no lugar
 TINTA, AREA = 16, .005                                  # níveis de 255, fração dos texels (recompressão muda poucos texels, pouco)
 
 
@@ -223,6 +228,105 @@ def _movimento(A, B, z):
     return r, vistos
 
 
+def _armas(L):
+    """{'arma:OSSO': vértices} da malha inteira, com o agrupamento e os nomes de `integral_medidas._empunhadura`."""
+    from .integral_medidas import ARMA, _corpo
+    E, M, corpo = L.E, L.M, set(_corpo(L.E).values())
+    sub, osso = (np.array([bool(re.search(ARMA, n, re.I)) for n in x.nomes]) for x in (M, E))
+    dom = M.b[np.arange(len(M.p)), M.w.argmax(1)]
+    v = np.unique(np.concatenate(M.F))
+    v = v[(sub[M.sub[v]] | osso[dom[v]]) & (sub[M.sub[v]] | ~np.isin(dom[v], list(corpo)))]
+    r = {}
+    for b in np.unique(dom[v]):
+        k = int(b)
+        while k not in corpo and E.pai[k] >= 0 and E.pai[k] not in corpo and (osso[E.pai[k]] or not osso[k]):
+            k = int(E.pai[k])
+        r.setdefault(f'arma:{E.nomes[k]}', []).extend(v[dom[v] == b].tolist())
+    return r
+
+
+def _conta(M, F):
+    """Triângulos pela posição dos três vértices, em décimos de milímetro."""
+    return [tuple(sorted(map(tuple, x))) for x in (np.round(M.p[F], 4) + 0.).tolist()]
+
+
+def _lados(M, F):
+    """Triângulos pelo comprimento dos lados: não muda quando a peça anda ou gira."""
+    p = M.p[F]
+    return [tuple(x) for x in np.round(np.sort(np.linalg.norm(p - np.roll(p, 1, 1), axis=2), 1), 4).tolist()]
+
+
+def _na_textura(M, F):
+    """Triângulos pelo lugar na textura: não muda quando a peça é deformada. None: sem área na textura, não identifica nada."""
+    u = M.uv[F]
+    a, b = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]
+    area = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])
+    return [tuple(sorted(map(tuple, x))) if s > 1e-8 else None for x, s in zip((np.round(u, 4) + 0.).tolist(), area)]
+
+
+def _tira(F, chaves, usados):
+    """As linhas de F cujo triângulo não está em `usados`, um por um."""
+    livre, k = Counter(usados), []
+    for x in chaves:
+        k.append(livre[x] <= 0)
+        livre[x] -= 1
+    return F[np.array(k, bool)] if len(F) else F
+
+
+def _retirada(A, B):
+    """O que saiu e o que é novo na malha: (triângulos da seleção, triângulos novos em B, motivo por que a seleção NÃO saiu ou '')."""
+    dentro = np.zeros(len(A.M.p), bool); dentro[A.sel] = True
+    T, U = np.concatenate(A.M.F), np.concatenate(B.M.F)
+    k = dentro[T].all(1)
+    saiu, resto = T[k], T[~k]
+    novos, perdidos = _tira(U, _conta(B.M, U), _conta(A.M, resto)), _tira(resto, _conta(A.M, resto), _conta(B.M, U))
+    if n := sum((Counter(_conta(A.M, saiu)) & Counter(_conta(B.M, novos))).values()):
+        return saiu, novos, f'{n} triângulos dela continuam na malha, fora da seleção'
+    for como, chave in (('com os mesmos lados', _lados), ('no mesmo lugar da textura', _na_textura)):       # a mesma peça, movida ou deformada
+        tinha, ha = Counter(chave(A.M, saiu)), Counter(chave(B.M, novos))
+        ha.subtract(chave(A.M, perdidos))                                       # o par espelhado que também foi mexido não é ela
+        n = sum(min(q, max(0, ha[x])) for x, q in tinha.items() if x is not None)
+        if n >= max(1, MOVIDA * len(saiu)):
+            return saiu, novos, f'{n} de {len(saiu)} triângulos {como} reaparecem em outro lugar da malha: a peça foi movida, não retirada'
+    return saiu, novos, ''
+
+
+def _equivalente(A, B, v, novos):
+    """'' ou o motivo: superfície nova que ocupa o lugar da arma `v`, ou peça solta nova, nos mesmos ossos e de tamanho parecido."""
+    from .integral_medidas import _pontos
+    if not len(novos):
+        return ''
+    F = np.concatenate(A.M.F)
+    F = F[np.isin(F, v).all(1)]
+    if not len(F):
+        return 'arma sem triângulo inteiro na partida'
+    def pontos(M, F, teto):
+        i, w = _pontos(SimpleNamespace(pos=M.p), F, teto)
+        return np.einsum('pik,pi->pk', M.p[i], w)
+    a, b = pontos(A.M, F, 1500), pontos(B.M, novos, 8000)
+    perto = np.concatenate([np.sqrt(((x[:, None] - b[None]) ** 2).sum(-1).min(1)) for x in np.array_split(a, max(1, len(a) // 128))]) <= LUGAR
+    if perto.mean() >= OCUPA:
+        return f'superfície nova em {perto.mean():.0%} do lugar dela'
+    dono = lambda L, i: np.array(L.nomes)[L.M.b[i, L.M.w[i].argmax(1)]]
+    ossos, vao = set(dono(A, np.asarray(v)).tolist()), lambda p: float(np.linalg.norm(np.ptp(p, axis=0)))
+    U = np.concatenate(B.M.F)
+    solda = np.unique(np.round(B.M.p, 4), axis=0, return_inverse=True)[1].ravel()
+    peca = np.arange(solda.max() + 1)
+    while True:                                                                 # cada peça ligada fica com o menor vértice dela
+        menor, antes = peca[solda[U]].min(1), peca.copy()
+        for c in range(3):
+            np.minimum.at(peca, solda[U[:, c]], menor)
+        peca = peca[peca]
+        if (peca == antes).all():
+            break
+    velhas = set(peca[solda[_tira(U, _conta(B.M, U), _conta(B.M, novos))[:, 0]]].tolist())
+    for q in set(peca[solda[novos[:, 0]]].tolist()) - velhas:
+        i = np.unique(U[peca[solda[U[:, 0]]] == q])
+        if np.isin(dono(B, i), list(ossos)).mean() > .5 and vao(B.M.p[i]) >= OCUPA * vao(A.M.p[v]):
+            return f'peça solta nova presa a {", ".join(sorted(ossos))}, em {", ".join(sorted(set(B.sub(i).tolist())))}'
+    return ''
+
+
 def comparar(antes, agora, cfg, z):
     """-> dict(nome, estado, detalhe). `antes` e `agora` abrem o arquivo exportado de cada versão pelo caminho interno."""
     diz = lambda e, t: dict(nome=z['nome'], estado=e, detalhe=t)
@@ -231,7 +335,17 @@ def comparar(antes, agora, cfg, z):
         _exige(len(A.sel), 'seleção vazia na versão de partida')
         B = _Lado(agora, cfg, z)
         if z.get('ausente'):
-            return diz('mudou', f'devia ter saído e ainda tem {len(B.sel)} vértices') if len(B.sel) else diz('ausente', z['ausente'])
+            if len(B.sel):
+                return diz('mudou', f'devia ter saído e ainda tem {len(B.sel)} vértices')
+            saiu, novos, ficou = _retirada(A, B)
+            if ficou:
+                return diz('mudou', f'devia ter saído: {ficou}')
+            _exige(len(saiu), 'nenhum triângulo inteiro na seleção de partida: não há como provar que saiu')
+            tem, sel = _armas(B), set(A.sel.tolist())
+            inteiras = {g: v for g, v in _armas(A).items() if g not in tem and sel.issuperset(v)}
+            outra = {g: x for g, v in inteiras.items() if (x := _equivalente(A, B, v, novos))}
+            return diz('ausente', z['ausente'] + ''.join(f'. {g} não foi dispensada: {x}' for g, x in outra.items())) | dict(
+                modelo=z.get('modelo', 'principal'), pegas={g: len(v) for g, v in inteiras.items() if g not in outra}, prova=dict(triangulos_retirados=len(saiu), triangulos_novos=len(novos), equivalentes=outra))
         _exige(len(B.sel), 'seleção vazia na versão nova. Se saiu de propósito, declare `ausente` com o motivo antes de editar')
         (ida, n), (volta, m) = _malha(A, B, z['compara']), _malha(B, A, z['compara'])
         r = list(dict.fromkeys(ida + volta))

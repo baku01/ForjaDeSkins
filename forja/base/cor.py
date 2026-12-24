@@ -1451,11 +1451,18 @@ def medir_projeto(proj):
     return l
 
 
+def _no_catalogo(proj):
+    """O registro da partida e o da skin 0, a outra ponta da conta. Sem ele não há comparação: recusa com o motivo."""
+    from ..catalogo_comparacao import consultar, exigir
+    return exigir(consultar(proj.pasta, ids=[f'{proj.campeao}/0']))
+
+
 def comparar(proj, contra='todas'):
     """proj: Projeto (ou nome). contra: 'todas' ou 'raridade:legendary' etc. -> {medida: dict(valor, percentil, faixa (p10, p90), desvio, contra_base)}; contra_base = o mesmo valor menos o da skin 0 do campeão, e o percentil disso entre as skins raras."""
     if not hasattr(proj, 'cfg'):
         from ..projeto import Projeto
         proj = Projeto(proj)
+    catalogo = _no_catalogo(proj)
     Z = json.loads(PADROES.read_text())
     l = medir_projeto(proj)
     b = (banco.consultar('SELECT * FROM cores WHERE ch = ? AND skin = 0', l['ch']) or [{}])[0]
@@ -1468,10 +1475,14 @@ def comparar(proj, contra='todas'):
         if q and b.get(k) is not None:
             d = l[k] - b[k]
             r[k]['contra_base'] = dict(valor=round(d, 4), faixa=(q['p10'], q['p90']), fora=bool(d < q['p10'] or d > q['p90']))
-    return r
+    return r | dict(catalogo=catalogo)
 
 
 def mostrar(r):
+    if 'catalogo' in r:
+        from ..catalogo_comparacao import resumo as registro
+        print(registro(r['catalogo']))
+        r = {k: x for k, x in r.items() if k != 'catalogo'}
     fora = sorted((k for k in r if r[k]['desvio']), key=lambda k: -abs(r[k]['desvio']))
     print(f'{len(r)} medidas, {len(fora)} fora da faixa p10–p90 da Riot')
     print(f'{"medida":28}{"nosso":>9}{"p10":>9}{"p90":>9}{"percentil":>11}{"desvio":>8}')
@@ -1486,6 +1497,8 @@ def comando(proj, a):
     Z = co.padroes()
     if a.contra not in Z['medidas']['jogo_L50']:
         raise SystemExit(f'grupo {a.contra!r} não existe. Há: ' + ', '.join(k for k in Z['medidas']['jogo_L50']))
+    from ..catalogo_comparacao import resumo as registro
+    print(registro(_no_catalogo(proj)))
     l = medir_projeto(proj)
     b = (banco.consultar('SELECT * FROM cores WHERE ch = ? AND skin = 0', l['ch']) or [{}])[0]
     print(f"{proj.nome} contra {Z['medidas']['jogo_L50'][a.contra]['n']} skins ({a.contra}) e contra a padrão do campeão")

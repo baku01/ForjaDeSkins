@@ -8,6 +8,7 @@ Tudo que sai daqui é MEDIDO nos arquivos. O que o arquivo não diz (curva da mi
 """
 import collections
 from collections.abc import Mapping
+import hashlib
 from operator import index
 import json
 import re
@@ -108,6 +109,28 @@ def raridade():
     return {x['id']: (x['name'], x['rarity']) for x in (r[0].values() if isinstance(r[0], dict) else r[0])}, {x['alias'].lower(): x['id'] for x in r[1]}
 
 
+def _patch_do_cliente():
+    """O patch do jogo instalado agora, o mesmo campo que o catálogo guarda. None se o cliente não disser. Lido a cada medição: o jogo se atualiza no meio de um lote."""
+    try:
+        return json.loads((pasta_do_jogo() / 'content-metadata.json').read_text())['version'] or None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _patch_se_igual(antes):
+    """O patch só vale para o que foi medido se era o mesmo antes e depois da medição."""
+    return antes if antes and antes == _patch_do_cliente() else None
+
+
+def _origem_comum(fontes):
+    """[(versão da extração, patch)] de cada fonte -> dict(versao, patch, fontes). Só há patch quando todas o provam, é um só e todas são desta extração.
+    Fonte antiga, sem patch, continua desconhecida: nunca herda o de hoje."""
+    fontes = [tuple(x) for x in fontes]
+    conta = collections.Counter(f'extração {v or "desconhecida"}, patch {p or "desconhecido"}' for v, p in fontes)
+    versao, patch = next(iter(set(fontes))) if len(set(fontes)) == 1 else (None, None)
+    return dict(versao=versao, patch=patch if versao == VERSAO else None, fontes=dict(sorted(conta.items())))
+
+
 def campeoes():
     return {p.name[:-11].lower(): p for p in sorted((pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client')) if '.' not in p.name[:-11] and p.name != 'TFTChampion.wad.client'}
 
@@ -141,6 +164,7 @@ def sistema():
     """Mede o que o grafo entrega ao motor, em todos os campeões. -> dict (também gravado em .cache/estudo/sistema.json)"""
     tempos, tipos, fase, curvas, cascata, meta = collections.defaultdict(list), collections.Counter(), {}, {}, collections.Counter(), {}
     por = collections.defaultdict(lambda: collections.defaultdict(list))
+    patch = _patch_do_cliente()
     for ch, p in campeoes().items():
         w = fm.Wad(p)
         g = grafo_de(w, ch)
@@ -181,7 +205,7 @@ def sistema():
         clipe = np.mean([any(y < 0 for y in v) for v in d.values()])
         r[k] = dict(campeoes=len(d), pares=sum(map(len, d.values())), com_clipe=round(float(clipe), 3), ms=[round(float(x) * 1000) for x in np.percentile(t, (10, 25, 50, 75, 90))] if t else None,
                     zero=round(float(np.mean([y == 0 for v in d.values() for y in v if y >= 0] or [0])), 3))
-    s = dict(misturas=r, fase=fase, viradas=curvas, cascata={str(k): v for k, v in cascata.items()})
+    s = dict(misturas=r, fase=fase, viradas=curvas, cascata={str(k): v for k, v in cascata.items()}, versao=VERSAO, patch=_patch_se_igual(patch))
     PASTA.mkdir(parents=True, exist_ok=True)
     (PASTA / 'sistema.json').write_text(json.dumps(s, indent=1))
     return s
@@ -420,6 +444,7 @@ def _conjunto(nome_):
         return nome_, -1
     alvo.parent.mkdir(parents=True, exist_ok=True)
     r = dict(conjunto=nome_, clipes={}, leis={}, tentado=VERSAO, nao_medidos={})
+    patch = _patch_do_cliente()
     try:
         w = fm.Wad(campeoes()[ch])
         b = fm.Bin(w.ler(f'data/characters/{ch}/skins/skin{sk}.bin'))
@@ -470,6 +495,7 @@ def _conjunto(nome_):
             r['leis'] = {E.nomes[c[0]]: l.ajuste() for (c, _), l in zip(cad, leis)}
     except (KeyError, StopIteration, ValueError, AttributeError, TypeError, IndexError) as e:
         r['erro'] = f'{type(e).__name__} {str(e)[:90]}'
+    r['patch'] = _patch_se_igual(patch)
     alvo.write_text(json.dumps(r))
     return nome_, len(r['clipes'])
 
@@ -556,7 +582,11 @@ def comparar_viradas(nome_, antes=None):
     from .esqueleto import Esqueleto
     from .projeto import Projeto
     P = Projeto(nome_)
-    L = [x for x in json.loads((PASTA / 'viradas.json').read_text()) if 60 <= abs(x['valor']) <= 120]
+    cat, fonte = _catalogo(P)
+    L = json.loads((PASTA / 'viradas.json').read_text())
+    regua = _da_regua(_origem_comum((x.get('versao'), x.get('patch')) for x in L), 'viradas.json', cat)
+    print('\n'.join((fonte, regua['linha'])) + '\n')
+    L = [x for x in L if 60 <= abs(x['valor']) <= 120]
     ref = collections.defaultdict(lambda: collections.defaultdict(list))
     for x in L:
         for k, v in _resumo_da_virada(x).items():
@@ -576,8 +606,9 @@ def comparar_viradas(nome_, antes=None):
         v = [float(np.median(x)) for x in c.values()]
         p = np.percentile(v, (10, 50, 90))
         a, b, d = nos[-90].get(k, 0), nos[90].get(k, 0), nos[180].get(k, 0)
-        print(f'| {k} | {len(v)} | {p[0]:.0f} – {p[1]:.0f} – {p[2]:.0f} | {a:.0f} / {b:.0f} | {f"{d / b:.2f}" if abs(b) > 2 else "—"} | {"dentro" if len(v) < 4 or p[0] <= (a + b) / 2 <= p[2] else "não mexe" if abs(a) + abs(b) < 4 else "fora"} |')
+        print(f'| {k} | {len(v)} | {p[0]:.0f} – {p[1]:.0f} – {p[2]:.0f} | {a:.0f} / {b:.0f} | {f"{d / b:.2f}" if abs(b) > 2 else "—"} | {regua["diz"]("dentro" if len(v) < 4 or p[0] <= (a + b) / 2 <= p[2] else "não mexe" if abs(a) + abs(b) < 4 else "fora")} |')
     mostrar_angulos(nos)
+    return _saiu(cat, regua)
 
 
 ANGULOS = (15, 30, 45, 60, 90, 135, 180)
@@ -669,9 +700,13 @@ def _virada(ch):
 
 def viradas():
     r = []
-    for ch in json.loads((PASTA / 'sistema.json').read_text())['viradas']:
+    sis = json.loads((PASTA / 'sistema.json').read_text())             # diz quais clipes medir: também é fonte
+    for ch in sis['viradas']:
+        patch = _patch_do_cliente()
         try:
-            r += _virada(ch)
+            L = _virada(ch)
+            origem = _origem_comum([(sis.get('versao'), sis.get('patch')), (VERSAO, _patch_se_igual(patch))])
+            r += [dict(x, versao=VERSAO, patch=origem['patch']) for x in L]
         except (KeyError, StopIteration, ValueError, TypeError, IndexError) as e:
             print('!', ch, type(e).__name__, str(e)[:80])
     (PASTA / 'viradas.json').write_text(json.dumps(r))
@@ -730,7 +765,7 @@ def medir_projeto(P, original=False, so=()):
         if fm.hash_caminho(rel.lower()) in aditivos:
             r['nao_medidos'][c] = 'trilha aditiva sem pose base'
         else:
-            tarefas.append((_medir_um, None, P.nome, rel, c, not original))
+            tarefas.append((_medir_um, None, str(P.pasta), rel, c, not original))      # pela pasta: o nome acharia outro projeto em skins/
     for c, x, cad, motivos in paralelo(tarefas, 3):
         r['cadeias'] = cad
         if motivos:
@@ -856,7 +891,7 @@ def _ler_padroes():
     return dados
 
 
-def _da_riot(versoes=None):
+def _da_riot(versoes=None, fontes=None):
     """{categoria: [(conjunto, clipe, traços, energia)]}"""
     r = collections.defaultdict(list)
     if versoes is None:
@@ -864,6 +899,8 @@ def _da_riot(versoes=None):
     for f in sorted((PASTA / 'medidas').glob('*.json')):
         j = json.loads(f.read_text())
         versoes[str(j.get('tentado', 'desconhecida'))] += 1
+        if fontes is not None:
+            fontes.append((j.get('tentado'), j.get('patch')))
         t = {c[0]: c[2] for c in j.get('cadeias', [])}
         for k, x in j['clipes'].items():
             if x['cat'] in SO_CICLO and not x['ciclo']:
@@ -876,14 +913,15 @@ def _da_riot(versoes=None):
 def padroes():
     """Um retrato estatístico por categoria, gravado em forja/padroes.json. Cada conjunto (campeão ou skin) pesa 1, tenha 1 ou 20 clipes na categoria."""
     from .projeto import paralelo
-    versoes = collections.Counter()
-    tudo = _da_riot(versoes)
+    versoes, fontes = collections.Counter(), []
+    tudo = _da_riot(versoes, fontes)
     saida = {}
     for cat, r, linha in paralelo([(_padrao, cat, l) for cat, l in sorted(tudo.items(), key=lambda x: -len(x[1])) if len(l) >= 60 and cat != 'outro'], 3):
         saida[cat] = r
         print(linha)
     sis = json.loads((PASTA / 'sistema.json').read_text())
-    PADROES.write_text(json.dumps(dict(versao=VERSAO, versoes_extracao=versoes, categorias=saida, misturas=sis['misturas'],
+    origem = _origem_comum([*fontes, (sis.get('versao'), sis.get('patch'))])
+    PADROES.write_text(json.dumps(dict(versao=VERSAO, versoes_extracao=versoes, patch=origem['patch'], fontes=origem['fontes'], categorias=saida, misturas=sis['misturas'],
                                        conjuntos=len({c for l in tudo.values() for c, *_ in l}), clipes=sum(map(len, tudo.values()))), ensure_ascii=False))
 
 
@@ -975,18 +1013,110 @@ def _nota(v, p):
     return 'dentro' if p[0] <= v <= p[4] else ('abaixo' if v < p[0] else 'acima')
 
 
-def _retrato(q, nome_):
+def _catalogo(P):
+    """Quem compara consulta antes: devolve o registro da partida do projeto ou recusa."""
+    from .catalogo_comparacao import consultar, exigir, resumo
+    r = exigir(consultar(P.pasta))
+    return r, resumo(r)
+
+
+def _arquivos_do_retrato(P, original, clipes):
+    """Os arquivos de que as medidas dependem, com o sha256 de cada um."""
+    f, cfg = P.orig if original else P.novo, P.modelos()['principal']
+    onde = P.anims('principal')
+    sha = lambda a: hashlib.sha256(a.read_bytes()).hexdigest() if a.is_file() else None
+    r = {k: sha(f(k)) for k in sorted({*(P.rel('principal', x) for x in ('skl', 'bin_anim') if x in cfg), *(onde[c] for c in clipes if c in onde)})}
+    return r | {'original:' + P.rel('principal', 'skl'): sha(P.orig(P.rel('principal', 'skl')))}
+
+
+def _selo(d):
+    return hashlib.sha256(json.dumps({k: v for k, v in d.items() if k != 'selo'}, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def guardar_retrato(P, nome_='agora', original=False, so=()):
+    """Mede e grava `projeto_<nome>.json` com a procedência: de qual pasta, de quais arquivos, do original ou da skin, e em qual registro do catálogo. -> (medidas, caminho)"""
+    from .catalogo_comparacao import consultar
+    clipes = [c for c in P.anims('principal') if not so or c in so]
+    antes = _arquivos_do_retrato(P, original, clipes)
+    r = medir_projeto(P, original, so)
+    if _arquivos_do_retrato(P, original, clipes) != antes:
+        raise SystemExit(f'{P.nome} mudou durante a medição: o retrato não foi gravado. Meça de novo')
+    cat = consultar(P.pasta)
+    d = json.loads(json.dumps(dict(r, projeto=P.nome, procedencia=dict(pasta=str(P.pasta), original=bool(original), arquivos=antes, catalogo=dict(
+        estado=cat['estado'], motivo=cat['motivo'], patch=cat['patch'], assinatura=cat['assinatura'], ids=[x['id'] for x in cat['registros']])))))
+    alvo = PASTA / f'projeto_{nome_}.json'
+    alvo.parent.mkdir(parents=True, exist_ok=True)
+    alvo.write_text(json.dumps(dict(d, selo=_selo(d))))
+    return r, alvo
+
+
+def _retrato(q, P, cat, original=None, falta_vale=False):
+    """Um retrato que se provou deste projeto. -> (clipes, linha que o identifica). `original`: exige que seja (ou que não seja) o da Riot.
+    `falta_vale`: arquivo ausente não entra na conta e a linha diz isso. Arquivo presente que não se prova sempre recusa."""
     arq = PASTA / f'projeto_{q}.json'
-    if not arq.exists() or json.loads(arq.read_text()).get('projeto', nome_) != nome_:
-        raise SystemExit(f'falta o retrato {q!r} do projeto: rode antes ./f estudo medir {nome_}' + ('' if q == 'agora' else f' --saida {q}'))
-    return json.loads(arq.read_text())['clipes']
+    refaz = ('Rode' if original or q == 'agora' else 'Com aquela versão construída, rode') + f' ./f estudo medir {P.nome}' + (' --original' if original else '') + ('' if q == 'agora' else f' --saida {q}')
+    if not arq.exists():
+        if falta_vale:
+            return {}, f'retrato {q!r}: ausente, coluna vazia'
+        raise SystemExit(f'falta o retrato {q!r} do projeto. {refaz}')
+
+    def recusa(porque):
+        raise SystemExit(f'COMPARAÇÃO RECUSADA, retrato {q!r} {porque} ({arq}). {refaz}, ou apague o arquivo')
+    try:
+        d = json.loads(arq.read_text())
+        x = d['procedencia']
+        pasta, eh_original, arquivos, c, clipes, selo = x['pasta'], x['original'], x['arquivos'], x['catalogo'], d['clipes'], d['selo']
+    except (ValueError, KeyError, TypeError):
+        recusa('sem procedência: não se sabe de qual projeto nem de quais arquivos veio')
+    if selo != _selo(d):
+        recusa('alterado depois de medido')
+    if pasta != str(P.pasta):
+        recusa(f'é de outro projeto, {d["projeto"]} em {pasta}')
+    if d.get('tentado') != VERSAO:
+        recusa(f'medido com a versão {d.get("tentado")}, a atual é {VERSAO}')
+    if original is not None and eh_original != original:
+        recusa('é da skin, não do original da Riot' if original else 'é do original da Riot, não da skin')
+    if c['estado'] != 'ok':
+        recusa(f'medido sem registro no catálogo ({c["motivo"]})')
+    if (c['patch'], c['ids']) != (cat['patch'], [y['id'] for y in cat['registros']]):
+        recusa(f'medido contra outro registro do catálogo, {", ".join(c["ids"])} no patch {c["patch"]}')
+    if c['assinatura'] != cat['assinatura']:
+        recusa(f'medido com o registro {str(c["assinatura"])[:16]} do catálogo, o de agora é {cat["assinatura"][:16]}: o banco mudou')
+    if sumiu := sorted(set(clipes) - set(P.anims('principal'))):
+        recusa(f'tem {len(sumiu)} clipes que o projeto não tem mais, como {sumiu[0]}')
+    partida = 'original:' + P.rel('principal', 'skl')
+    atuais = _arquivos_do_retrato(P, eh_original, [Path(k).stem for k in arquivos if k.endswith('.anm')])
+    if arquivos.get(partida) != atuais[partida]:
+        recusa('partiu de outro esqueleto original')
+    if (eh_original or q == 'agora') and (mudou := sorted(k for k in arquivos.keys() | atuais.keys() if arquivos.get(k) != atuais.get(k))):      # versão guardada com outro nome não tem mais os arquivos: vale pelo selo
+        recusa(f'velho: {len(mudou)} arquivos mudaram desde a medição, como {mudou[0]}')
+    return clipes, f'retrato {q!r}: {P.nome}, {"original da Riot" if eh_original else "skin"}, {len(clipes)} clipes, selo {selo[:16]}'
+
+
+def _da_regua(d, nome_, cat):
+    """A régua só avalia se for desta extração e do patch do catálogo. -> dict(estado, motivo, linha, diz), e `diz` marca cada avaliação que ela não sustenta."""
+    provada = d.get('versao') == VERSAO and bool(d.get('patch')) and d['patch'] == cat['patch']
+    fontes = d.get('fontes') or {}
+    de = 'mistura de fontes: ' + '; '.join(f'{k} ({n})' for k, n in fontes.items()) if len(fontes) > 1 else f'extração {d.get("versao") or "desconhecida"}, patch {d.get("patch") or "desconhecido"}'
+    linha = f'régua {nome_}: {de}, catálogo no patch {cat["patch"]}'
+    motivo = '' if provada else linha + '. INCONCLUSIVO: a faixa orienta, não aprova'
+    return dict(estado='ok' if provada else 'inconclusivo', motivo=motivo, linha=motivo or linha, diz=(lambda x: x) if provada else (lambda x: f'inconclusivo ({x})'))
+
+
+def _saiu(cat, regua):
+    """O que uma comparação do estudo devolve a quem a chama por código: a tabela é só impressa."""
+    return dict(estado=regua['estado'], motivo=regua['motivo'], catalogo=cat)
 
 
 def comparar(nome_, antes='antes', depois='agora', clipes=(), md=None):
     """Tabela por categoria: referência (p10–mediana–p90), original da Riot, antes, depois, desvio residual (em faixas p10–p90 fora dela) e avaliação."""
+    from .projeto import Projeto
+    P = Projeto(nome_, leitura=True)
+    cat, fonte = _catalogo(P)
+    (D, d_), (A, a_), (Z, z_) = _retrato(depois, P, cat, False), _retrato(antes, P, cat, None, True), _retrato('riot', P, cat, True, True)
     G = _ler_padroes()
-    _retrato(depois, nome_)
-    A, D, Z = (json.loads((PASTA / f'projeto_{q}.json').read_text())['clipes'] if (PASTA / f'projeto_{q}.json').exists() else {} for q in (antes, depois, 'riot'))
+    regua = _da_regua(G, 'padroes.json', cat)
+    saiu = _saiu(cat, regua)
     linhas, resumo = [], {}
     por = collections.defaultdict(list)
     for k in D:
@@ -1012,30 +1142,37 @@ def comparar(nome_, antes='antes', depois='agora', clipes=(), md=None):
                 ok[1] += fora(d) == 0
                 ok[2] += 1
             n = _nota(d, p)
-            linhas.append(f"| {rotulo} ({un}) | {f(p[0])} – {f(p[2])} – {f(p[4])} | {f(None if m.startswith('ap ') else med('z', m))} | {f(a)} | {f(d)} | {fora(d):.2f} | {n}{'' if a is None or n == 'dentro' and fora(a) == 0 else ' (era ' + _nota(a, p) + ')'} |")
+            linhas.append(f"| {rotulo} ({un}) | {f(p[0])} – {f(p[2])} – {f(p[4])} | {f(None if m.startswith('ap ') else med('z', m))} | {f(a)} | {f(d)} | {fora(d):.2f} | {regua['diz'](n + ('' if a is None or n == 'dentro' and fora(a) == 0 else ' (era ' + _nota(a, p) + ')'))} |")
         j = {q: [julgar(x[k], ref)[1:] for k in ks if k in x] for q, x in (('a', A), ('d', D), ('z', Z))}
         g = lambda q, i: (lambda v: f(float(np.median(v))) if v else '—')([y[i] for y in j[q] if y[i] is not None])
         linhas += [f"| Conjunto das medidas (Mahalanobis ÷ p90) | até 1 | {g('z', 0)} | {g('a', 0)} | {g('d', 0)} | | |", f"| Curva de energia (DTW ÷ p90) | até 1 | {g('z', 1)} | {g('a', 1)} | {g('d', 1)} | | |"]
         resumo[cat] = ok
-    topo = ['| Categoria | Medidas dentro da faixa: antes | depois | de |', '|---|---|---|---|'] + [f'| {k} | {a} | {b} | {c} |' for k, (a, b, c) in resumo.items()]
-    txt = '\n'.join(topo + linhas)
+    topo = [f"| Categoria | {regua['diz']('Medidas dentro da faixa')}: antes | depois | de |", '|---|---|---|---|'] + [f'| {k} | {a} | {b} | {c} |' for k, (a, b, c) in resumo.items()]
+    txt = '\n'.join([f'- {x}' for x in (fonte, d_, a_, z_, regua['linha'])] + [''] + topo + linhas)
     if md:
         Path(md).write_text(txt + '\n')
     print(txt)
+    return saiu
 
 
 def fora_da_faixa(nome_, depois='agora', clipes=()):
     """Clipe a clipe, só o que está fora de p10–p90 da categoria: a lista de trabalho."""
+    from .projeto import Projeto
+    P = Projeto(nome_, leitura=True)
+    cat, fonte = _catalogo(P)
+    D, d_ = _retrato(depois, P, cat, False)
     G = _ler_padroes()
-    D = _retrato(depois, nome_)
+    regua = _da_regua(G, 'padroes.json', cat)
+    print('\n'.join((fonte, d_, regua['linha'])))
     for k, x in D.items():
         c = categoria(k)
         if c not in G['categorias'] or clipes and not any(k.endswith('_' + q) for q in clipes):
             continue
         r, raro, d = julgar(x, G['categorias'][c])
-        P = G['categorias'][c]['medidas']
-        ruim = [f"{m} {v:.3g} [{P[m]['p'][0]:.3g}..{P[m]['p'][4]:.3g}]" for m, (v, q) in r.items() if _nota(v, P[m]['p']) != 'dentro']
-        print(f"{k.split('_', 2)[-1]:28s}{c:17s}{len(r) - len(ruim):3d}/{len(r)} dentro  conjunto {raro or 0:.2f}  curva {d or 0:.2f}  " + '; '.join(ruim))
+        M = G['categorias'][c]['medidas']
+        ruim = [f"{m} {v:.3g} [{M[m]['p'][0]:.3g}..{M[m]['p'][4]:.3g}]" for m, (v, q) in r.items() if _nota(v, M[m]['p']) != 'dentro']
+        print(f"{k.split('_', 2)[-1]:28s}{c:17s}{regua['diz'](f'{len(r) - len(ruim):3d}/{len(r)} dentro')}  conjunto {raro or 0:.2f}  curva {d or 0:.2f}  " + '; '.join(ruim))
+    return _saiu(cat, regua)
 
 
 # ------------------------------------------------------------------------------------------------------------------ transições
@@ -1121,15 +1258,23 @@ def transicoes(nome_=None, limite=0):
     from .projeto import paralelo
     arq = PASTA / 'transicoes.json'
     T = json.loads(arq.read_text()) if arq.exists() else {}
+    origens = T.pop('_origens', {})                                 # {campeão: [versão, patch]}. Campeão medido antes disto fica sem
     if nome_ is None:
         falta = [c for c in campeoes() if c not in T]
+        patch, novos = _patch_do_cliente(), []
         for c, l in paralelo([(_trocas_de, c) for c in falta[:limite or None]], 3) if falta else ():
             T[c] = l
-        arq.write_text(json.dumps(T))
+            novos.append(c)
+        patch = _patch_se_igual(patch) if novos else None
+        origens.update({c: [VERSAO, patch] for c in novos})
+        arq.write_text(json.dumps(dict(T, _origens=origens)))
         return print(len(T), 'campeões;', max(0, len(falta) - (limite or len(falta))), 'por fazer')
     from .esqueleto import Esqueleto
     from .projeto import Projeto
     P = Projeto(nome_)
+    cat, fonte = _catalogo(P)
+    regua = _da_regua(_origem_comum(origens.get(c, (None, None)) for c in T), 'transicoes.json', cat)
+    print('\n'.join((fonte, regua['linha'])) + '\n')
     lados = {}
     for quem, f in (('Riot', P.orig), ('nosso', P.novo)):
         E = Esqueleto(f(P.rel('principal', 'skl')))
@@ -1158,9 +1303,10 @@ def transicoes(nome_=None, limite=0):
               f"{np.median(z) if z else 0:9.0f}{len(n):13d}{np.mean([x[1] == 'clipe' for x in n]):6.0%}{pc([x[2] for x in n if x[1] != 'clipe'], (10, 50)):>9s}{np.median([x[4] for x in n]):8.1f}{max(x[4] for x in n):6.0f}{np.median([x[6] for x in n if x[6] is not None] or [0]):8.0f}")
         lim = np.percentile(g, 75)
         piores += [(x[4] / max(lim, 1), x) for x in n if x[4] > lim]
-    print('\nfora do p75 da Riot:')
+    print('\n' + regua['diz']('fora do p75 da Riot') + ':')
     for k, x in sorted(piores, key=lambda x: -x[0])[:40]:
         print(f'  {x[0]:18s}{x[1]:8s} {nome(x[7])} → {nome(x[8])}: {x[3]:.0f}° em {x[2]:.0f} ms = {x[4]:.0f} °/quadro ({k:.1f}x o p75 da Riot)')
+    return _saiu(cat, regua)
 
 
 def estudo(a):
@@ -1171,10 +1317,7 @@ def estudo(a):
     if a.parte == 'medir':                                       # guarda o retrato do projeto como está agora: serve de "antes"
         from .projeto import Projeto
         P = Projeto(a.alvo[0])
-        r = medir_projeto(P, a.original, [P.nome_anim(c) for c in a.alvo[1:]])
-        alvo = PASTA / f"projeto_{a.saida or 'agora'}.json"
-        alvo.parent.mkdir(parents=True, exist_ok=True)
-        alvo.write_text(json.dumps(dict(r, projeto=a.alvo[0])))
+        r, alvo = guardar_retrato(P, a.saida or 'agora', a.original, [P.nome_anim(c) for c in a.alvo[1:]])
         return print(len(r['clipes']), 'clipes medidos ->', alvo)
     if a.parte == 'viradas':
         return comparar_viradas(a.alvo[0]) if a.alvo else mostrar_viradas()

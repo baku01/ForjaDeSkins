@@ -185,6 +185,15 @@ O [fluxo de validação](docs/VALIDACAO.md) liga cada pedido à versão inicial,
 à crítica das imagens e ao pacote conferido. O comando `./f estado pode NOME` aponta o que ainda falta.
 Uma assinatura identifica o arquivo. A qualidade da animação ainda depende de julgamento visual e teste no jogo.
 
+A validação separa três provas, do pedido, da qualidade do todo e das regressões. A crítica tem uma passagem cega,
+sem a sua queixa, e outra informada, pelo mesmo revisor. Toda comparação consulta antes o catálogo local e é
+recusada sem registro. Esse fluxo ainda está em integração e não foi aprovado.
+
+`./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. A busca do
+catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392 entidades e
+15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
+superfícies e inspeção no cliente. [Resultados e limites](docs/CATALOGO.md#rodada-real-de-24122026).
+
 ### Base de conhecimento
 
 O [catálogo de componentes](docs/CATALOGO.md) encontra referências sem exigir nome de campeão. Comece pela peça

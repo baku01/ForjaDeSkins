@@ -73,6 +73,14 @@ def construir(a):
     print(f'próximo: ./f folha {p.nome} CLIPE:0,4,8 --contra   e abra a imagem')
 
 
+def estudo(a):
+    """As partes de ESTUDOS com um projeto resolvem pelo catálogo, como as outras comparações."""
+    from .estudo import estudo as faz
+    if a.parte in ESTUDOS and a.alvo:
+        exigir_catalogo(pj.Projeto(a.alvo[0]), argparse.Namespace(comando='estudo', contra=True))
+    return faz(a)
+
+
 def blender(a):
     """Sem MCP: código no Blender em segundo plano, com foto e resumo da cena."""
     from .imagens import ponte
@@ -95,7 +103,8 @@ def testar(a):
     ruins = teste_base.main()
     for m in ('teste_cor', 'teste_vfx', 'teste_catalogo', 'teste_catalogo_termos', 'teste_avaliacao_catalogo',
               'teste_protecao', 'teste_cena_validacao', 'teste_validacao', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
-              'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual', 'teste_arquitetura'):                                       # provas soltas: cada uma é uma função que estoura se falhar
+              'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual', 'teste_arquitetura',
+              'teste_integral', 'teste_inventario_integral', 'teste_avaliar_integral'):                                   # provas soltas: cada uma é uma função que estoura se falhar
         for n, g in vars(__import__(m)).items():
             if n.startswith('teste_') and callable(g):
                 ruins += teste_base.uma(('vfx_' if m == 'teste_vfx' else '') + n[6:], g).startswith('REPROVADO')
@@ -120,6 +129,11 @@ def conferir_pedido(p, a):
             except SystemExit:
                 if not pre or pre + nome not in p.anims(modelo):
                     raise
+
+
+def so_mexidos(p, a):
+    """Sem clipe pedido, deixa de fora o que é igual ao da Riot. Dizer que é igual já é comparar: roda depois de `exigir_catalogo`."""
+    modelo, pre = getattr(a, 'modelo', 'principal'), getattr(a, 'prefixo', None) or ''
     if a.comando in SO_MEXIDOS and not a.clipes and not pre and getattr(a, 'versao', 'nova') == 'nova' and not any(getattr(a, x, False) for x in ('regua', 'provar', 'refazer', 'original')):
         M, todos = p.mudados(modelo), len(p.anims(modelo))
         if not M:
@@ -128,6 +142,37 @@ def conferir_pedido(p, a):
         if len(M) < todos:
             print(f'{todos - len(M)} clipes iguais aos da Riot ficaram de fora; para medir um deles, dê o nome')
             a.clipes = [c if p.nome_anim(c := n.split('_', 2)[-1], modelo) == n else n for n in M]
+
+
+COMPARAM = set('estrutura funcional video arcos deforma pernas trajeto chao dorso colisao revisar ritmo movimento qualidade rosto inventario vfx estilo cor conferir empacotar'.split())      # sempre põem a skin contra a Riot
+ESTUDOS = ('viradas', 'transicoes', 'comparar', 'fora')                             # partes de `estudo` que põem um projeto contra a Riot
+
+
+def compara(a):
+    """Este pedido compara versões? `folha` e `cena` sem `--contra` e `tela` de uma versão só são prévia."""
+    contra = getattr(a, 'contra', None)
+    return a.comando in COMPARAM or contra not in (None, False) or a.comando == 'tela' and (a.medir or len(a.versoes) != 1)
+
+
+def exigir_catalogo(p, a):
+    """Toda comparação resolve pelo catálogo local. Sem registro que a sustente, para aqui com o motivo: nada é comparado às escuras."""
+    if not compara(a):
+        return
+    from . import integral
+    previa = f'\nPrévia sem comparar: ./f folha {p.nome} CLIPE, ./f cena {p.nome} CLIPE ou ./f tela {p.nome} CLIPE --versoes nova'
+    ids = [x if '/' in x else x + '/0' for x in a.contra] if isinstance(getattr(a, 'contra', None), list) else []
+    r = integral.consultar(p.pasta, ids)
+    if r['estado'] != 'ok':
+        sys.exit(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo: {r["motivo"]}{previa}')
+    print(f'catálogo: {", ".join(x["id"] for x in r["registros"])}, patch {r["patch"]}, assinatura {r["assinatura"][:16]}', file=sys.stderr)
+    versoes = [x.partition('=')[::2] if '=' in x else (x, x) for x in getattr(a, 'versoes', None) or ()]                    # o mesmo corte de `percepcao.comando`: a pasta pode ter `=`
+    for rotulo, pasta in [*versoes, *((x, x) for x in [getattr(a, 'versao', None)] if x)]:
+        if pasta in ('riot', 'nova'):
+            continue
+        nome, motivo = integral.vincular(p.pasta, pasta, r)
+        if not nome:
+            sys.exit(f'COMPARAÇÃO RECUSADA, versão {rotulo} sem vínculo com o catálogo: {motivo}{previa}')
+        print(f'versão {rotulo}: {nome}', file=sys.stderr)
 
 
 def quebrou(e):
@@ -157,6 +202,8 @@ def main():
             m = __import__(f'forja.{modulo}', fromlist=[func])
             p = pj.Projeto(a.projeto)
             conferir_pedido(p, a)
+            exigir_catalogo(p, a)
+            so_mexidos(p, a)
             return getattr(m, func)(p, a)
         return g
 
@@ -180,7 +227,9 @@ def main():
     cmd('investigar', tarde('investiga', 'investigar'), 'antes de mexer: fotografa a skin, aponta suspeitas na região do pedido e nas ligadas, e confere a sua conclusão (causa, hipóteses, referências, critérios)',
         ('id', dict(nargs='?', help='o pedido de ./f estado')), ('--clipes', dict(nargs='*')), ('--regiao', dict(choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--tipo', dict(choices=['mostrar', 'movimento', 'efeito', 'cor', 'forma', 'geral'])),
         ('--antes', dict(help='outro projeto como ponto de partida (ex.: a skin recebida); sem isto, a skin de agora')), ('--conclui', dict(help='JSON com a sua conclusão')), ('--refaz', dict(action='store_true')),
-        ('--aceita', dict(help='medida exata que piorou de propósito nesta versão')), ('--porque', dict()))
+        ('--aceita', dict(help='medida exata que piorou de propósito nesta versão')), ('--porque', dict()),
+        ('--exagero', dict(help='VERIFICACAO:CLIPE que o dono quer exagerada, ex.: joelho:run. Pede --ate, --referencia e --fala')), ('--ate', dict(type=float, help='teto do exagero, na unidade da verificação')),
+        ('--referencia', dict(help='personagem/slot do catálogo')), ('--fala', dict(help='trecho literal do dono')))
     cmd('validar', tarde('investiga', 'validar'), 'depois de mexer: cobertura, critérios, regressões, estrutura, integridade e pacote. Reutiliza medições compatíveis',
         ('--mostrar', dict(type=int, default=12)))
     cmd('construir', construir, 'executa as etapas do projeto', ('--etapa', dict(nargs='*', help='só estas: 03')), ('--desde', dict(help='desta em diante: 03 roda 03, 04...')),
@@ -233,7 +282,7 @@ def main():
     cmd('qualidade', tarde('qualidade', 'qualidade'), 'o movimento é bom, e não só muito? corpo x partes soltas, suavidade, arcos, contraste, sobreposição, batida; nota contra a Riot',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algum clipe ficar abaixo de 60')),
         ('--regua', dict(action='store_true', help='refaz a régua com campeões do jogo instalado')), ('--provar', dict(action='store_true', help='estraga clipes da Riot de propósito e confere que a nota cai')))
-    cmd('estudo', lambda a: __import__('forja.estudo', fromlist=['x']).estudo(a), 'mede as animações da Riot no jogo instalado e compara um projeto com os padrões', ('parte', dict(help='sistema, extrair, viradas, transicoes, padroes, medir, comparar, fora')),
+    cmd('estudo', estudo, 'mede as animações da Riot no jogo instalado e compara um projeto com os padrões', ('parte', dict(help='sistema, extrair, viradas, transicoes, padroes, medir, comparar, fora')),
         ('alvo', dict(nargs='*', help='conjuntos (evelynn, zed/skin13) ou o projeto')), ('--md', dict(help='grava a tabela neste arquivo')), ('--saida', dict(help='nome do retrato (medir) ou qual retrato julgar')), ('--original', dict(action='store_true', help='mede a animação da Riot em vez da nossa')), ('--limite', dict(type=int, default=0, help='quantos conjuntos nesta rodada')), projeto=False)
     cmd('rosto', tarde('rosto', 'rosto'), 'a boca atua? parada, estalo, emenda, queixo no peito; com fotos do rosto',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--fotos', dict(type=int, default=0, help='fotografa a boca fechada e aberta dos N primeiros')),
@@ -262,6 +311,8 @@ def main():
     registrar_referencia(cmd)
     from .catalogo import registrar as registrar_catalogo
     registrar_catalogo(cmd)
+    from .catalogo_integral import registrar as registrar_acervo
+    registrar_acervo(cmd)
     from .base.comandos import registrar
     registrar(cmd)
     cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas', projeto=False)

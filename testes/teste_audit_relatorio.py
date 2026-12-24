@@ -50,14 +50,31 @@ def teste_slots_pacote():
 
 def teste_cobertura_relatorio():
     from types import SimpleNamespace
+    from forja.decisao import exemplo
+    from forja.projeto import Projeto
+    from testes.catalogo_sintetico import base_sintetica
     fonte = object.__new__(r.Fonte)
     fonte.m, fonte.ch, fonte.skin, fonte.G = dict(alt=1, E=[]), 'prova', 0, SimpleNamespace(C={})
+    fonte.w = SimpleNamespace(lidos={})
     clipe = dict(nome='Run', categoria='corre', soma=False, R=range(7))
     with patch.object(r, 'Fonte', return_value=fonte), patch.object(r, 'medir_clipe', return_value=({}, [], [])), \
             patch.object(r, '_curvas', return_value={'calor': {'ossos': []}}), \
-            patch.object(fonte, 'clipe', side_effect=[clipe, SystemExit('ausente'), KeyError('original')]), \
+            patch.object(fonte, 'clipe', side_effect=[clipe, SystemExit('ausente'), KeyError('original'), KeyError('original')]), \
             patch.object(r, 'misturas', side_effect=SystemExit('sem par')):
-        d = r.dados('prova', ['Run', 'Outro'], 'original', [('Run', 'Outro')])
+        pede = lambda: r.dados('prova', ['Run', 'Outro'], 'original', [('Run', 'Outro')])
+        try:
+            pede()                                                                          # sem procedência não há comparação
+        except SystemExit as x:
+            assert 'catálogo' in str(x), x
+        else:
+            raise AssertionError('comparou sem procedência')
+        with tempfile.TemporaryDirectory() as t:
+            p = exemplo.criar(Path(t) / 'x')
+            fonte.origem = dict(tipo='projeto', projeto=str(p))
+            fonte.clipe.side_effect = [clipe, SystemExit('ausente'), KeyError('original'), KeyError('original')]
+            with base_sintetica(Projeto(p)):
+                d = pede()
+        assert d['catalogo']['estado'] == 'ok' and d['catalogo']['assinatura']
     c = d['cobertura']
     assert c['clipes']['solicitados'] == ['Run', 'Outro'] and c['clipes']['processados'] == ['Run']
     for k, msg in zip(('clipes', 'comparacoes', 'pares'), ('ausente', 'original', 'sem par')):

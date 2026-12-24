@@ -1,6 +1,6 @@
 """Confere os vínculos da validação sem importar o renderizador nem recalcular medidas."""
 import json
-from . import estado
+from . import estado, integral
 
 
 def ferramenta():
@@ -24,6 +24,7 @@ def entradas(p, inv):
             arquivos.append(p / ref['imagem'])
         if ref.get('arquivo'):
             arquivos.append(estado.RAIZ / ref['arquivo'])
+    arquivos.extend(f for f, _ in integral.arquivos_do_plano(p, inv))
     return estado._assinatura(arquivos)
 
 
@@ -64,7 +65,9 @@ def pendencias(p, x, inv):
     return erros
 
 
-def portao(p, e, m):
+def portao(p, e, m, revisao=False, so_base=False):
+    """`revisao`: cobra também as duas passagens do revisor, que só existem depois de `validar`. `so_base`: só o que torna qualquer comparação inválida
+    (investigação, plano, catálogo e laudo desta versão), para as passagens recusarem antes de o revisor olhar. -> (o que impede, ressalvas)"""
     d = p / '.investigacao'
     erros, avisos, assinaturas = [], [], {}
     for x in e['pedidos']:
@@ -91,11 +94,19 @@ def portao(p, e, m):
                 avisos.append(f"{i}: o movimento de {z['nome']} não foi comparado")
         if inv['antes_de'] != 'agora':
             avisos.append(f"{i}: investigação retrospectiva com {inv['antes_de']}")
+    if not any(x['situacao'] == 'aberto' for x in e['pedidos']):
+        erros.append('nenhum pedido em julgamento')
+    if so_base and not erros:
+        invs = {i: ler(d / f'{i}.json') for i in assinaturas}
+        planos, partidas, _, faltas = integral.abrir(p, e, invs)
+        erros = faltas or integral.recusas(p, planos, partidas, invs)
     v = ler(p / 'trabalho/validacao.json')
     if not v or v.get('marca') != m or v.get('ferramenta') != ferramenta():
         return erros + [f'medidas ausentes ou desatualizadas. Rode ./f validar {p.name}'], avisos
     if any(v['investigacoes'].get(i) != s for i, s in assinaturas.items()) or v.get('excecoes') != estado._assinatura([d / 'aceitas.json']):
         erros.append('investigação ou ressalvas mudaram. Repita ./f validar')
+    if so_base:
+        return erros, avisos
     obrigatorios = {'cobertura', 'estrutura', 'regressoes'}
     for i in assinaturas:
         inv = ler(d / f'{i}.json')
@@ -125,6 +136,11 @@ def portao(p, e, m):
             erros.append(f"{i['nome']}: {i['detalhe']}" + (f" ({i['lista'][0]})" if i['lista'] else ''))
     if obrigatorios:
         erros.append('verificações ausentes: ' + ', '.join(sorted(obrigatorios)))
+    if assinaturas:
+        invs = {i: ler(d / f'{i}.json') for i in assinaturas}
+        faltas, ditos, _ = integral.conferir(p, e, m, v, invs, estado._config(p), estado.selos(p, e) if revisao else None)
+        erros.extend(faltas)
+        avisos.extend(ditos)
     avisos.extend(v.get('avisos', []))
     avisos.extend(f"piora aceita em {z['medida']}: {z['porque']}" for z in v['aceitas'] if z['casos'])
     return erros, avisos

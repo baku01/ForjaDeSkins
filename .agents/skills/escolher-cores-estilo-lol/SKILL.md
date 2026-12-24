@@ -5,6 +5,8 @@ description: "Define paleta, valor, saturação, contraste e foco para a skin pa
 
 # Parecer do League
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 Para uma referência independente, use `./f referencia render ID --foco ombros --vistas frente,costas,3q --json`. Abra a imagem com Read. A paleta vem de pixels visíveis na primeira vista. Para textura, use --material com o nome da submalha. Proteja o rosto e as máscaras aprovadas. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
 
 **Investigação** — `./f decidir consultar NOME` com `--json`. Use `--dominio cor --material MATERIAL --mascara caminho.png`. Compare a mesma máscara em UV. Paleta global não mede a região. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.

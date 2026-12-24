@@ -5,6 +5,8 @@ description: "Cria e corrige efeitos visuais: partículas de Q, W, E, R, ataque,
 
 # Efeitos
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 **Consulta antes da edição** — Se mudar cor, compare paleta do corpo e VFX em `./f cor NOME` e na cena do clipe. Verifique o momento de impacto e não confunda cor de emissor com iluminação renderizada. Fluxo comum em `docs/DECISAO.md`.
 
 

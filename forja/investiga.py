@@ -3,6 +3,7 @@
   ./f investigar NOME ID                     antes de mexer: fotografa a skin de agora e levanta suspeitas (Riot × agora) na região do pedido E nas ligadas a ela
   ./f investigar NOME ID --conclui F.json    a sua conclusão: hipóteses, causa, referências vistas e critérios numéricos. O código confere cada um
   ./f investigar NOME --aceita "attack1:tronco.torcao" --porque "..."     escolha nesta versão
+  ./f investigar NOME ID --exagero joelho:run --ate 110 --referencia zed/13 --fala "..."     exagero que o DONO pediu, com alcance e teto
   ./f validar NOME                           depois de mexer: cobertura, critérios, regressões em TODOS os clipes e efeitos, estrutura, integridade e pacote
 
 `validar` reutiliza medidas pelo conteúdo das entradas. Contato é guardado por clipe e a análise funcional por modelo, pois compara emendas.
@@ -23,7 +24,7 @@ import sys
 import zipfile
 from pathlib import Path
 import numpy as np
-from . import estado, funcional as fu, protecao
+from . import estado, funcional as fu, integral, protecao
 from .portao import entradas, entrega, ferramenta, pendencias, portao
 from .projeto import CACHE, Projeto, paralelo
 
@@ -67,14 +68,22 @@ def _sha(*xs):
     return h.hexdigest()[:24]
 
 
-def _guardado(chave, faz):
-    f = GUARDA / f'{chave}.json'
-    if f.exists():
-        return json.loads(f.read_text())
-    r = faz()
-    GUARDA.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(r, default=float))
+def _guarda(chave):
+    """O que já foi medido sob esta chave, ou None. Arquivo ilegível é o mesmo que ausente: mede de novo."""
+    try:
+        return json.loads((GUARDA / f'{chave}.json').read_text(encoding='utf8'))
+    except (OSError, ValueError):
+        return None
+
+
+def _guardar(chave, r):
+    integral.trocar(GUARDA / f'{chave}.json', json.dumps(r, default=float))
     return r
+
+
+def _guardado(chave, faz):
+    r = _guarda(chave)
+    return _guardar(chave, faz()) if r is None else r
 
 
 def efeito(v, nome, px=90):
@@ -120,7 +129,7 @@ def fotografia(proj, orig=False, efeitos=True):
         if len(fu.curtos(proj, None, m)) != len(A):
             r['erros'][m] = 'nomes curtos ambíguos. Confira as variantes deste modelo'
         grafo = ab(proj.rel(m, 'bin_anim')) if proj.modelos()[m].get('bin_anim') else ''
-        base = _sha(skl, F, m, grafo)
+        base = _sha(skl, F, m, grafo, str(proj.pasta.resolve()))
         def todos(m=m, skl=skl):
             E, L = Esqueleto(skl), fu.curtos(proj, None, m)
             if fu.arcos.achar(E) is None:
@@ -140,13 +149,14 @@ def fotografia(proj, orig=False, efeitos=True):
                 k = 'ct_' + _sha(pele, ab(rel), n)
                 tarefas.append((m, n, k))
     from .contato import _medir
-    falta = [x for x in tarefas if not (GUARDA / f'{x[2]}.json').exists()]
+    contatos = {k: _guarda(k) for _, _, k in tarefas}
+    falta = [x for x in tarefas if contatos[x[2]] is None]
     if falta:
         print(f'  medindo contato em {len(falta)} clipes', flush=True)
         for (m, n, k), v in zip(falta, paralelo([(_medir, proj, m, n, orig) for m, n, _ in falta], 3)):
-            _guardado(k, lambda v=v: v)
+            contatos[k] = _guardar(k, v)
     for m, n, k in tarefas:
-        r['contato'][f'{m}:{fu.curto(n)}'] = {d: [float(x[0]), int(x[1]), float(x[2])] for d, x in _guardado(k, dict).items()}
+        r['contato'][f'{m}:{fu.curto(n)}'] = {d: [float(x[0]), int(x[1]), float(x[2])] for d, x in contatos[k].items()}
     if efeitos:
         try:
             v = Previa(proj, orig)
@@ -201,6 +211,49 @@ def _estruturas(proj):
     return {v: plano({k: d[k] for k in ('esqueleto', 'malha', 'pesos', 'proporcoes', 'mecanismos')}) for v, d in x['versoes'].items()}, x
 
 
+# ------------------------------------------------------------------ séries da ação inteira, para `integral`
+def _clipe_curto(r, nome):
+    """`integral_medidas` cala o giro em clipe de um quadro: aqui a ausência vira lacuna com o motivo."""
+    n = r['dependencias']['clipes'].get(nome, {}).get('quadros')
+    if n == 1 and not any(s['propriedade'] == 'passo_de_rotacao' for s in r['series']):
+        r['lacunas'].append(f'{nome}: clipe curto demais para passo_de_rotacao: 1 quadro, a conta precisa de 2')
+
+
+def _series(pasta, chave, orig):
+    """Um clipe, movimento e rosto. Erro vira lacuna com o motivo: sem série, o registro bloqueia."""
+    from . import integral_medidas
+    modelo, _, clipe = chave.partition(':')
+    nome = clipe if modelo == 'principal' else chave
+    try:
+        r = integral_medidas.medir(ProjetoExportado(pasta, leitura=True), [nome], original=orig)
+        _clipe_curto(r, nome)
+        return integral.normalizar(r)
+    except (SystemExit, OSError, KeyError, ValueError, TypeError, IndexError) as x:
+        return dict(series=[], lacunas=[f'{nome}: clipe não medido: {type(x).__name__}: {str(x)[:200]}'], arquivos={}, clipes={})
+
+
+def series_integrais(proj, chaves, orig=False):
+    """Séries dos clipes pedidos, no formato de `integral.normalizar`. Reaproveita por clipe: a chave diz projeto, versão e bytes do ANM, e a leitura confere cada arquivo que a medida abriu (as emendas abrem os vizinhos)."""
+    pasta, agora = proj.pasta, integral.manifesto(proj.pasta, orig)
+    visual = integral.selo({k: v for k, v in agora.items() if not k.endswith('.anm')})
+    base = _sha(ferramenta(), str(pasta.resolve()), visual, bool(orig), json.dumps(sorted(k for k in agora if k.endswith('.anm'))), json.dumps([proj.cfg['colisao'], proj.modelos()], sort_keys=True, default=str))
+    anm = integral.clipes(integral.modelos(proj.cfg), agora)
+    chave = lambda c: f'in_{_sha(base, c, anm[c], agora[anm[c]])}'
+    serve = lambda c, x: bool(x) and anm[c] in x['arquivos'] and all(agora.get(k) == s for k, s in x['arquivos'].items())
+    r = {c: x if serve(c, x := _guarda(chave(c))) else None for c in chaves}
+    if falta := [c for c in chaves if r[c] is None]:
+        print(f'  medindo a ação inteira em {len(falta)} clipes {"do original" if orig else "desta versão"}', flush=True)
+        for c, x in zip(falta, paralelo([(_series, str(pasta), c, orig) for c in falta], 3)):
+            r[c] = x
+            if serve(c, x):                                                  # clipe não medido, ou arquivo trocado no meio, não se guarda
+                _guardar(chave(c), x)
+    return integral.juntar(r[c] for c in chaves)
+
+
+def _chaves(proj, manifesto):
+    return sorted(integral.clipes(integral.modelos(proj.cfg), manifesto))
+
+
 # ------------------------------------------------------------------ investigar
 def _dir(p):
     d = p / '.investigacao'; d.mkdir(exist_ok=True)
@@ -229,7 +282,7 @@ def investigar(proj, a):
         if len(a.porque or '') < 40:
             sys.exit('diga em --porque (40 letras ou mais) por que esta piora é uma escolha e o que ela compra')
         f = d / 'aceitas.json'; L = _ler(f, [])
-        f.write_text(json.dumps([x for x in L if x['medida'] != a.aceita] + [dict(medida=a.aceita, marca=estado.marca(p), porque=a.porque, quando=estado.agora())], ensure_ascii=False, indent=1), encoding='utf8')
+        integral.trocar(f, json.dumps([x for x in L if x['medida'] != a.aceita] + [dict(medida=a.aceita, marca=estado.marca(p), porque=a.porque, quando=estado.agora())], ensure_ascii=False, indent=1))
         return print('guardada: o dono vai ouvir esta ressalva')
     if not a.id:
         sys.exit('qual pedido? ' + ', '.join(x['id'] for x in e['pedidos']))
@@ -238,6 +291,15 @@ def investigar(proj, a):
         sys.exit('ID inválido ou reservado')
     if a.conclui:
         return _concluir(proj, x, f, a)
+    if getattr(a, 'exagero', None):
+        inv = _ler(f) or sys.exit(f'{a.id}: sem investigação')
+        nome, _, clipe = a.exagero.partition(':')
+        ref, erros = integral.exagerar(p, x, e, inv, nome, clipe, a.ate, a.referencia, a.fala)
+        if erros:
+            sys.exit('\n'.join(erros))
+        inv['plano'] = ref
+        integral.trocar(f, json.dumps(inv, ensure_ascii=False, indent=1))
+        return print(f'plano v{ref["versao"]}: exagero de {a.exagero} até {a.ate:g}. Rode ./f validar {p.name}')
     tipo = a.tipo or x.get('tipo') or tipo_da(x['fala'])
     if tipo == 'geral' and re.search(r'\bqueda\b', x['fala'], re.I):
         tipo = 'movimento'
@@ -252,6 +314,11 @@ def investigar(proj, a):
     if antes.campeao != proj.campeao or antes.rel('principal', 'bin') != proj.rel('principal', 'bin'):
         sys.exit('a referência de partida precisa ter o mesmo campeão e slot')
     marca = estado.marca(p)
+    catalogo = integral.consultar(p)                                        # antes de comparar qualquer coisa
+    if catalogo['estado'] != 'ok':
+        sys.exit(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo: {catalogo["motivo"]}\nPrévia sem comparar: ./f folha {proj.nome} CLIPE')
+    if a.antes and (de_la := integral.consultar(antes.pasta))['estado'] != 'ok':
+        sys.exit(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo na versão de partida {a.antes}: {de_la["motivo"]}')
     R, N = fotografia(proj, True), fotografia(antes)
     estrutura, rx = _estruturas(antes)
     N['estrutura'] = estrutura['nova']
@@ -259,7 +326,7 @@ def investigar(proj, a):
     if estado.marca(p) != marca:
         sys.exit('a versão mudou durante a investigação')
     foto = d / f'antes_{_sha(json.dumps(N, sort_keys=True))[:12]}.json'
-    foto.write_text(json.dumps(N), encoding='utf8')
+    integral.trocar(foto, json.dumps(N))
     regs = [a.regiao] if a.regiao else regioes_da(x['fala'])
     todas = list(dict.fromkeys(y for r in regs for y in fu.regioes(r)))
     from .decisao.intencao import interpretar
@@ -267,11 +334,11 @@ def investigar(proj, a):
                suspeitas=_suspeitas(R, N, clipes, todas, 8 if len(clipes) < 8 else 3) if tipo in ('movimento', 'geral') else {},
                hipoteses_da_tabela=[dict(causa=h['causa'], olhe=h.get('olhe', '')) for c in interpretar(x['fala'])['construtos'] for h in c['hipoteses']],
                pesquisa=[f'docs/pesquisa p.{n}' for n in dict.fromkeys(n for r in ([*todas] if tipo in ('movimento', 'geral') else [tipo]) for n in PESQUISA.get(r, ()))], conclusao=None)
-    inv.update(sha_antes=estado.sha(foto), rejeicoes=x['rejeicoes'], ferramenta=ferramenta(), marca_antes=estado.marca(antes.pasta))
+    inv.update(catalogo=catalogo, catalogo_partida=de_la if a.antes else None, sha_antes=estado.sha(foto), rejeicoes=x['rejeicoes'], ferramenta=ferramenta(), marca_antes=estado.marca(antes.pasta))
     if re.search(r'queda|aterriss|impacto', x['fala'], re.I):
         inv['pesquisa'] += [f'docs/pesquisa p.{n}' for n in PESQUISA['efeito']]
         inv['ligadas'] = list(dict.fromkeys([*inv['ligadas'], 'efeito']))
-    f.write_text(json.dumps(inv, ensure_ascii=False, indent=1), encoding='utf8')
+    integral.trocar(f, json.dumps(inv, ensure_ascii=False, indent=1))
     print(f'# {a.id}: "{x["fala"]}"\ntipo {tipo}; região {", ".join(regs)}; ligadas a ela: {", ".join(inv["ligadas"]) or "nenhuma"}; clipes: {len(clipes)}')
     for c, L in inv['suspeitas'].items():
         print(f'\n{c}')
@@ -290,7 +357,9 @@ MODELO = '''{"causa": "a causa mecânica, não o sintoma",
  "criterios": [{"medida": "run:pernas.pe_aponta_l", "alvo": "riot±12"}, {"medida": "run:pernas.separa_pes", "alvo": "riot±8"}]}
 Sem região a proteger, troque `protege` por "sem_protecao": "o motivo".
 Para queda ou contraste inclua "cenas": {"nome_do_clipe": []}. A lista aceita disparos manuais como em ./f cena --mais.
-Se o pedido não envolve efeito, explique em "sem_cena" por que a composição não se aplica.'''
+Se o pedido não envolve efeito, explique em "sem_cena" por que a composição não se aplica.
+Opcionais: "direcao" (a direção artística sem citar a queixa, para a passagem cega), "intencoes" e "rejeicoes" ([{"fala": "trecho literal", "verifica": ["criterio:run:...", "visual"]}]),
+"muda" (arquivos além dos do pedido que a edição vai tocar, ex.: ["*.tex"]) e "id": "personagem/slot" em cada referência de outra skin, resolvida pelo catálogo.'''
 
 
 def _alvo(alvo, riot):
@@ -307,6 +376,9 @@ def _concluir(proj, x, f, a):
     if inv.get('conclusao') or inv['marca'] != estado.marca(proj.pasta):
         sys.exit('defina os critérios antes da edição. Para uma revisão retrospectiva use --refaz --antes PROJETO')
     c = json.loads(Path(a.conclui).read_text(encoding='utf8'))
+    catalogo = integral.consultar(proj.pasta, integral.externas(c))
+    if catalogo['estado'] != 'ok':
+        sys.exit(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo: {catalogo["motivo"]}')
     R, A, (E, _) = fotografia(proj, True), _ler(f.parent / inv['antes']), _estruturas(proj)
     erros, mede = [], inv['tipo'] in ('movimento', 'efeito')
     base = lambda m: valor(A, m, A['estrutura'])
@@ -385,6 +457,10 @@ def _concluir(proj, x, f, a):
         erros.append('criterios: um só número mede a manifestação. Acrescente um de outra propriedade ligada à causa')
     erros.extend(_deformacao(K, H))
     antes = proj if inv['antes_de'] == 'agora' else Projeto(inv['antes_de'], leitura=True)
+    if estado.marca(antes.pasta) != inv.get('marca_antes'):
+        erros.append('a versão de partida mudou desde a fotografia. Use --refaz')
+    if inv['antes_de'] != 'agora' and (r := integral.reconferir(antes.pasta, inv.get('catalogo_partida')))[0] != 'aprovado':
+        sys.exit(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo na versão de partida {inv["antes_de"]}: {r[1]}')
     if 'protege' in c and 'sem_protecao' in c:
         erros.append('use `protege` ou `sem_protecao`, não os dois')
     elif 'protege' in c:
@@ -392,12 +468,16 @@ def _concluir(proj, x, f, a):
         erros.extend(ruins)
         if not ruins and not c['protege']:
             erros.append('protege: lista vazia não protege nada. Se não há região a proteger, diga por quê em `sem_protecao`')
-        if estado.marca(antes.pasta) != inv.get('marca_antes'):
-            erros.append('a versão de partida mudou desde a fotografia. Use --refaz')
     elif 'sem_protecao' in c and len(str(c['sem_protecao']).strip()) < 40:
         erros.append('sem_protecao: diga em 40 letras ou mais por que nada precisa ficar igual')
     elif 'sem_protecao' not in c and (ok := [y['id'] for y in estado.ler(proj.pasta)['pedidos'] if y['situacao'] == 'aprovado']):
         erros.append(f'o dono já aprovou {", ".join(ok)}: declare em `protege` as regiões que não podem mudar, ou o motivo em `sem_protecao`')
+    e = estado.ler(proj.pasta)
+    erros.extend(integral.intencoes(x['fala'], integral.rejeicoes(e, x['id']), c)[2])
+    if ruins := [r['id'] for r in refs if r.get('id') and not integral.REF.fullmatch(str(r['id']))]:
+        erros.append(f'referencias: id no formato personagem/slot, não {", ".join(map(str, ruins))}')
+    if not isinstance(c.get('muda', []), list) or not all(isinstance(g, str) for g in c.get('muda', [])):
+        erros.append('muda: lista de arquivos ou padrões, ex.: ["*.tex"]')
     if erros:
         print('A INVESTIGAÇÃO AINDA NÃO FECHA:', *erros, sep='\n- ')
         sys.exit(1)
@@ -405,8 +485,16 @@ def _concluir(proj, x, f, a):
         pasta = f'protecao_{x["id"]}'
         inv['protegidos'] = dict(pasta=pasta, arquivos=protecao.congelar(proj, antes.novo, c['protege'], f.parent / pasta))
     inv['conclusao'] = {**c, 'quando': estado.agora(), 'marca': estado.marca(proj.pasta)}
-    f.write_text(json.dumps(inv, ensure_ascii=False, indent=1), encoding='utf8')
+    inv.pop('exageros', None)
+    m0, m1 = integral.manifesto(antes.pasta), integral.manifesto(proj.pasta, True)
+    partida = dict(origem=inv['antes_de'], pasta=str(antes.pasta), catalogo=inv.get('catalogo_partida'), marca=inv['marca_antes'], manifesto=m0, original=integral.selo(m1), dados=series_integrais(antes, _chaves(antes, m0)))
+    pedidos = ['principal:' + fu.curto(proj.nome_anim(n)) for n in inv['clipes']]
+    inv['plano'] = integral.planejar(proj.pasta, x, e, inv, proj.cfg, partida, series_integrais(proj, _chaves(proj, m1), True), pedidos, catalogo)
+    integral.trocar(f, json.dumps(inv, ensure_ascii=False, indent=1))
     print(f'{x["id"]}: investigação guardada. {len(K)} critérios, {falhava} ainda por cumprir na versão de partida.')
+    plano = _ler(proj.pasta / integral.PASTA / inv['plano']['arquivo'])
+    print(f'plano v{plano["versao"]}: {len(plano["esperados"])} verificações em {len(plano["acao"])} clipes ({", ".join(_curto(k) for k in plano["acao"])}). Já na partida, {len(plano["preexistentes"])} pedem correção ou investigação:',
+          *plano['preexistentes'][:8], sep='\n- ')
 
 
 def _exigir_cenas(inv, c):
@@ -549,6 +637,10 @@ def validar(proj, a):
         sys.exit('\n'.join(erros) or 'nenhum pedido aberto')
     assinaturas = {k: entradas(p, v) for k, v in I.items()}
     versao, pacote, excecoes = ferramenta(), estado._assinatura([entrega(p)]), estado._assinatura([d / 'aceitas.json'])
+    planos, comeco, aprovados, erros = integral.abrir(p, e, I)
+    erros += integral.recusas(p, planos, comeco, I)
+    if erros:
+        sys.exit('\n'.join(erros))
     avisos = []
     print('medindo e reutilizando comparações válidas...', flush=True)
     R, N = fotografia(proj, True), fotografia(proj)
@@ -639,19 +731,29 @@ def validar(proj, a):
              aceitas=[dict(z, casos=int(z['medida'] in P)) for z in aceitas], investigacoes=assinaturas,
              cenas=cenas, protecoes=protecoes,
              criterios={k: v['conclusao'].get('criterios', []) for k, v in I.items()}, regressoes=list(P.values()))
-    (proj.trabalho / 'validacao.json').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf8')
+    # Terceira parte: a ação inteira e o que os hashes dizem que mudou, contra original, partida e aprovadas
+    r['historico'] = {z['id']: {k['medida']: valor(N, k['medida'], E.get('nova')) for k in z.get('criterios') or []} for z in aprovados}
+    atual, riot = integral.manifesto(p), integral.manifesto(p, True)
+    alcance, _ = integral.expandir(planos, comeco, atual, proj.cfg, aprovados)
+    r['integral'], registro = integral.montar(p, e, m, r, I, proj.cfg, dict(
+        original=series_integrais(proj, [c for c in alcance if c in _chaves(proj, riot)], True), exportacao=series_integrais(proj, [c for c in alcance if c in _chaves(proj, atual)])))
+    if m != estado.marca(p) or versao != ferramenta():
+        sys.exit('a construção ou a ferramenta mudou durante a validação')
+    integral.trocar(proj.trabalho / 'validacao.json', json.dumps(r, ensure_ascii=False, indent=1))
     for i in itens:
         print(f'{"ok   " if i["ok"] else "falta" if i["ok"] is None else "FALHA"} {i["nome"]:28} {i["detalhe"]}')
         for z in i['lista'][:a.mostrar]:
             print('       -', z)
         if len(i['lista']) > a.mostrar:
             print(f'       ... e mais {len(i["lista"]) - a.mostrar}: trabalho/validacao.json')
+    for nome, n in integral.cobertura(registro).items():
+        print(f'prova de {nome:10} {n["aprovado"]} aprovadas, {n["reprovado"]} reprovadas, {n["inconclusivo"]} inconclusivas e {n["nao_executado"]} não executadas de {n["aplicaveis"]} aplicáveis ({n["para_o_revisor"]} esperam o revisor); {n["nao_aplicavel"]} não se aplicam')
     erros, avisos = portao(p, e, m)
     for aviso in avisos:
         print('Ressalva:', aviso)
     if erros:
         sys.exit('\n'.join(erros))
-    print('Medidas em ordem. Agora as provas e o crítico: ./f estado rodada ' + proj.nome)
+    print(f'Medidas em ordem. Agora as provas, a passagem cega (./f estado cega {proj.nome}) e a informada (./f estado rodada {proj.nome})')
 
 
 def _n(v):

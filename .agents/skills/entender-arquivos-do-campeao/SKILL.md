@@ -5,6 +5,8 @@ description: "Lê os arquivos de um campeão: malha, submesh, ossos, clipes, eve
 
 # Arquivos do campeão
 
+**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
+
 Use `./f catalogo detalhar ID --acao run` para rastrear ossos, pais, pesos, submalhas e curvas. Confira a procedência em `docs/CATALOGO.md`. Um nome com VFX pode identificar um osso de geometria ponderada.
 
 `./f inspecionar NOME --ossos --eventos --uv` antes de qualquer mudança. Anote: submeshes e quais começam escondidas, texturas por submesh, cadeias de ossos

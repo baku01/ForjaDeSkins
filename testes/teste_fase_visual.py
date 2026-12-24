@@ -8,6 +8,7 @@ import numpy as np
 
 from forja.decisao import fase_visual as fase, local
 from testes.teste_controle_local import criar
+from testes.teste_local import catalogada, provado, registrar
 from testes.teste_recursos import minima
 
 
@@ -48,8 +49,9 @@ def teste_alinhamento_visual():
 
 def teste_escolha_visual():
     from forja.referencias import busca
-    with TemporaryDirectory() as tmp,minima():
+    with TemporaryDirectory() as tmp,catalogada():
         p = criar(Path(tmp)/'teste')
+        registrar(p)
         escopo = dict(clipe='Run',lado='esquerdo',regiao='bracos',fase='clipe')
         ficha = dict(id='minimo/0',nome='Mínimo')
         def medir(quem,e,detalhe):
@@ -59,6 +61,7 @@ def teste_escolha_visual():
             return dados | local._trecho(e,serie,detalhe=detalhe),serie
         with patch.object(busca,'resolver',return_value=ficha), patch.object(fase,'_medir',medir):
             r = local.consultar(p,**escopo,referencia='123',curva='referencia')
+            provado(r,'minimo/0')
             assert r['escopo']['referencia']=='minimo/0'
             assert r['referencia']['comparavel'] and r['referencia']['amplitude']==0
             assert r['curva']['janelas'][0]['curva'] and r['amostra']['campeoes']==0
@@ -70,7 +73,25 @@ def teste_escolha_visual():
         assert not (p/'trabalho').exists()
 
 
+def teste_referencia_sem_registro_nao_e_medida_nem_comparada():
+    from forja.referencias import busca
+    proibido = lambda onde: patch.object(*onde,side_effect=AssertionError('comparou sem catálogo'))
+    with TemporaryDirectory() as tmp,catalogada():
+        p = criar(Path(tmp)/'teste')
+        escopo = dict(clipe='Run',lado='esquerdo',regiao='bracos',fase='clipe',curva='referencia')
+        # projeto sem registro; depois, projeto registrado com referência que a base não tem
+        for ident,motivo in (('minimo/0','registrar_construcao'),('outro/0',"'outro/0' ausente")):
+            if ident=='outro/0':
+                registrar(p)
+            with patch.object(busca,'resolver',return_value=dict(id=ident,nome='X')), proibido((fase,'_medir')), proibido((local,'_comparar')):
+                r = local.consultar(p,**escopo,referencia='123')
+            assert r['estado']!='ok' and r['catalogo']['estado']=='inconclusivo' and motivo in r['catalogo']['motivo'], r['catalogo']
+            assert r['referencia']['comparavel'] is False and r['referencia']['estado']=='indisponível' and 'amplitude' not in r['referencia']
+            assert r['atual']['estado']=='ok' and 'curva' not in r and 'amostra' not in r and not r['diferencas']
+
+
 if __name__=='__main__':
     teste_vinculo_visual()
     teste_alinhamento_visual()
     teste_escolha_visual()
+    teste_referencia_sem_registro_nao_e_medida_nem_comparada()

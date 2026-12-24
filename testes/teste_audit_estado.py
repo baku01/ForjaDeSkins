@@ -43,7 +43,9 @@ def teste_carimbos_independentes():
         anteriores = {'vereditos': [{'marca': estado.marca(p), 'juizo': 'aprovado'}],
                       'pedidos': [{'id': 'x', 'situacao': 'aprovado'}]}
         estado.gravar(p, anteriores)
-        assert not estado.falta(p, anteriores)[0]
+        # Aprovação sem laudo guardado não libera sozinha; os carimbos, porém, estão em dia.
+        impede = estado.falta(p, anteriores)[0]
+        assert len(impede) == 1 and 'aprovado sem laudo' in impede[0], impede
         (pacote / 'a.anm').write_bytes(b'outro')
         assert estado.desatualizadas(p) == ['01.py']
         estado.construiu(p, '01.py', estado.comeca(p, '01.py'))
@@ -113,3 +115,10 @@ def teste_veredito_da_prova_anterior():
         historico = estado.ler(p)
         assert historico['vereditos'][0]['marca'] == marca
         assert any('aprovação' in m for m in estado.falta(p, historico)[0])
+
+
+if __name__ == '__main__':
+    for n, f in list(globals().items()):
+        if n.startswith('teste_'):
+            f()
+            print('ok  ', n[6:].replace('_', ' '))

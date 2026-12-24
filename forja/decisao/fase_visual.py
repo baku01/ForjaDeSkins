@@ -146,6 +146,7 @@ def consultar_catalogo(ident,clipe,lado,fase,janela,quadros,ms,acao,top,curva,pe
     if top<0:
         raise ValueError('top negativo')
     ficha = resolver(ident)
+    c = local._catalogo(None,ficha['id'])
     sujeito = SimpleNamespace(nome=None,cfg={},campeao=ficha['ch'])
     e = local._escopo(sujeito,pedido,acao,clipe,'bracos',lado,fase,janela,quadros,ms)
     if not e['clipe'] or not e['lado']:
@@ -167,8 +168,8 @@ def consultar_catalogo(ident,clipe,lado,fase,janela,quadros,ms,acao,top,curva,pe
     if e['fase'].startswith('apoio_'):
         a['amplitude_proxy'] = local._trecho(e,serie)['amplitude']
         r['limitacoes'].append('compare a faixa com amplitude_proxy pelo tornozelo, sem sola no catálogo')
-    if r['disponibilidade']['estado']=='ok':
-        local._comparar(r,perfil,{local._assinatura(serie)},top,curva)
-    else:
+    if r['disponibilidade']['estado']!='ok':
         r['limitacoes'].append('somente medição local, sem faixa contextual')
-    return r
+    elif c['estado']=='ok':
+        local._comparar(r,perfil,{local._assinatura(serie)},top,curva)
+    return local._com_catalogo(r,c)
