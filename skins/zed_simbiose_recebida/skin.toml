@@ -1,0 +1,74 @@
+# Projeto de skin. Caminhos são os internos do WAD, em minúsculas.
+titulo = "RECEBIDA (só comparação)"
+versao = "1.7.0"
+tambem_em = [0]
+autor = "Forja de Skins"
+descricao = "Skin personalizada."
+campeao = "zed"
+wad = "Zed"
+
+# O que copiar do jogo (expressões regulares sobre o caminho interno)
+extrair = [
+  '^assets/characters/zed(shadow)?/skins/skin13/',
+  '^data/characters/zed(shadow)?/(skins|animations)/skin13\.bin$',
+]
+
+# BINs ligados a extrair (regex). É onde costumam estar as partículas. CUIDADO: um BIN com vários "SkinN" no nome
+# é partilhado; mudar nele muda também aquelas skins. Prefira os que citam só a sua e os chromas dela.
+ligados = []
+
+# Etapas de `./f construir`, em ordem. Crie os arquivos a partir das skills.
+etapas = []
+
+# Um bloco por malha (ex.: campeão, sombra, invocação).
+# Nomes reais: original/conteudo_do_wad.csv, criado por `./f extrair`.
+[modelo.principal]
+skn = "ASSETS/Characters/Zed/Skins/Skin13/Zed_Skin13.skn"
+skl = "ASSETS/Characters/Zed/Skins/Skin13/Zed_Skin13.skl"
+animacoes = "assets/characters/zed/skins/skin13/animations"
+bin = "data/characters/zed/skins/skin13.bin"
+bin_anim = "data/characters/zed/animations/skin13.bin"
+ocultar = ["Weapon1_MAT", "Weapon2_MAT", "WeaponB_MAT", "WeaponC_MAT", "WeaponD_MAT", "WeaponA_MAT", "Passive_MAT", "Body_MAT", "Head_MAT", "Blob_MAT", "Joke_Props_Mat", "Boombox_Mat"]                       # submeshes que o jogo começa escondendo (veja `inspecionar`)
+
+[modelo.principal.texturas]        # submesh = .tex; "*" é o padrão
+"*" = "assets/characters/zed/skins/skin13/zed_skin013_tx_cm.tex"
+Weapon1_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Weapon2_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponA_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponB_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponC_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponD_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Passive_Mat = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Blob_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Joke_Props_Mat = "assets/characters/zed/skins/skin13/zed_skin013_joke_tx_cm.tex"
+Boombox_Mat = "assets/characters/zed/skins/skin13/zed_skin013_dance_tx_cm.tex"
+
+[modelo.sombra]
+skn = "ASSETS/Characters/ZedShadow/Skins/Skin13/ZedShadow_Skin13.skn"
+skl = "ASSETS/Characters/ZedShadow/Skins/Skin13/ZedShadow_Skin13.skl"
+animacoes = "assets/characters/zedshadow/skins/skin13/animations"
+bin = "data/characters/zedshadow/skins/skin13.bin"
+bin_anim = "data/characters/zedshadow/animations/skin13.bin"
+ocultar = ["Silverware_Mat", "Boombox_Mat", "WeaponD_Mat"] 
+
+[modelo.sombra.texturas]
+"*" = "assets/characters/zed/skins/skin13/zed_skin013_tx_cm.tex"
+[colisao]
+apendices = '^Tent_'
+sempre = ["Suit_MAT"]
+pares = [["tentaculo","cabeca"],["tentaculo","tronco"],["tentaculo","braco"],["braco","tronco"],["braco","cabeca"],["braco","perna"],["lingua","tronco"]]
+[colisao.partes.tentaculo]
+ossos = "^Tent_.*_[3-6]$"
+[colisao.partes.braco]
+ossos = "^[LR]_(Elbow|Hand|Thumb.|Index.|Middle.|Ring.|Pinky.)$"
+[colisao.partes.perna]
+ossos = "^[LR]_(Hip|KneeUpper|KneeLower|Foot)$"
+submesh = ["Suit_MAT","Skin13_Mat"]
+[colisao.partes.cabeca]
+ossos = "^(Head|Jaw)$"
+submesh = ["Suit_MAT","Skin13_Mat"]
+[colisao.partes.tronco]
+ossos = "^(Spine[123]|RootUpper|Root_lower)$"
+submesh = ["Suit_MAT","Skin13_Mat"]
+[colisao.partes.lingua]
+ossos = "^Lingua_[2-5]$"

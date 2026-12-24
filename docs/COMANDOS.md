@@ -4,6 +4,10 @@
 
 | Comando | Para quê |
 |---|---|
+| `./f catalogo buscar "apêndices" --comportamento ondulacao` | [descobrir peças, métodos e limites](CATALOGO.md) |
+| `./f catalogo detalhar sylas/46 --componente L_WhipA --acao run` | abrir hierarquia, pesos e movimento |
+| `./f catalogo semelhantes NOME --componente tentaculo` | pesquisar pela estrutura, movimento ou cor de uma peça do projeto |
+| `./f catalogo investigar NOME --componente tentaculo --acoes idle,run,attack` | comparar a mesma peça por ação e ver onde cada referência está oculta ou imóvel |
 | `./f referencia buscar "Dizimador de Galáxia" --json` | [Catálogo, tradução e render sem projeto](REFERENCIAS.md) |
 | `./f referencia render zed/13 --vistas frente,costas,perfil,3q,jogo --json` | abra o PNG com Read e confira em que pose e material foi desenhado |
 | `./f referencia comparar rakan/5 janna/67 morgana/80 --vistas costas,jogo --json` | prancha de escala comum |
@@ -15,6 +19,11 @@
 | `./f iniciar NOME --campeao annie --skin 0` | cria o projeto |
 | `./f extrair NOME` | copia do jogo (nunca altera o jogo) e completa o `skin.toml` |
 | `./f inspecionar NOME [--ossos --eventos --uv]` | o que existe |
+| `./f estrutura NOME` | comparar topologia, pesos, ossos, movimento observado e grafo |
+| `./f funcional NOME run --regiao pernas --tudo` | examinar a cadeia e as regiões ligadas nos dois lados |
+| `./f investigar NOME ID` | [guardar o ponto de partida e definir critérios antes da edição](VALIDACAO.md) |
+| `./f validar NOME` | conferir cobertura, regressões, critérios, integridade e pacote |
+| `./f estado rodada NOME` | preparar as provas registradas para a crítica independente |
 | `./f construir NOME [--etapa 03] [--desde 03] [--rascunho]` | roda as etapas: todas, só uma, ou de uma em diante |
 | `./f folha NOME run:0,8 --vistas frente,jogo [--foco Head]` | imagem com quadros; `--contra --vistas todas` põe a Riot em cima, em todos os ângulos; `run@-90` prova a virada |
 | `./f video NOME idle1 run` | original e novo lado a lado; `--lento 3` câmera lenta; `--emenda idle1:0-20 run_in run:0-40 run@90:0-27` toca em sequência, com a mistura do grafo |

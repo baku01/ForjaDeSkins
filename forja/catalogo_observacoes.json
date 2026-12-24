@@ -1,0 +1,11 @@
+{
+  "16.24.8469498+branch.releases-16-24.content.release": {
+    "99e14d90e8b4ed60ddcc97b3ebd05042c332e10db7084a66b9912e9f69aace7d": {
+      "classe": "verificada visualmente",
+      "observacao": "Faixa roxa afilada e curva, de aspecto tentacular. A submalha esquerda reúne três pontas. A ancoragem no cotovelo vem do SKL.",
+      "pose": "Idle1 q0, costas, Whip_Left e L_WhipA isolados",
+      "sha256_prancha_material": "b8b5c75edd965f67fcf89f3caeb7cab22083577c4962296dfd563c86a8e3a227",
+      "sha256_prancha_ossos": "1c65590dda3e777e0e5f89ebda04a1a291b0a76ae05aa216530359b79996b2ca"
+    }
+  }
+}

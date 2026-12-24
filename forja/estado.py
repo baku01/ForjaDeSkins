@@ -3,8 +3,9 @@
   ./f estado iniciar NOME                               cria skins/NOME/estado.json
   ./f estado pedido  NOME ID "fala literal" [--clipes run attack1]
   ./f estado prova   NOME ID IMAGEM --vi "quadro 6: ..."   o que você VIU, com número de quadro
+  ./f estado rodada NOME                                material cego com assinatura das provas
   ./f estado critica NOME ARQUIVO.json                  resposta do crítico que não viu o trabalho
-  ./f estado contesta NOME ID PERGUNTA --vi "quadro 6: ..."  o crítico errou: vira ressalva, e o dono ouve os dois lados
+  ./f estado contesta NOME ID PERGUNTA --vi "quadro 6: ..."  registra discordância sem liberar reprovação central
   ./f estado pode    NOME                               pode mostrar ao dono? sai com 1 se não
   ./f estado veredito NOME ID aprovado|rejeitado "fala literal do dono"
   ./f estado situacao [NOME]                            resumo curto para começar a sessão
@@ -216,7 +217,8 @@ def perguntas():
 
 
 def sha(f):
-    return hashlib.sha256(f.read_bytes()).hexdigest()[:16]
+    with f.open('rb') as entrada:
+        return hashlib.file_digest(entrada, 'sha256').hexdigest()[:16]
 
 
 def pasta(nome):
@@ -273,10 +275,18 @@ def falta(p, e):
             impede.append(f"{x['id']}: a imagem foi trocada depois da prova: olhe e registre de novo")
         elif (p / v['imagem']).stat().st_mtime < feito:
             impede.append(f"{x['id']}: o pacote foi refeito depois da imagem")
+    from .portao import portao
     if not abertos:
+        if (p / 'trabalho/validacao.json').exists() or any((p / 'entrega').glob('*.fantome')):
+            erros, avisos = portao(p, e, m)
+            impede.extend(erros)
+            ressalva.extend(avisos)
         return impede, ressalva
-    # todas as críticas desta versão contam juntas: pode haver uma por item, e discordância entre críticos é dita
-    C = [c for c in e['criticas'] if c['marca'] == m and c.get('previa') == previa and datetime.fromisoformat(c['quando']).timestamp() + 1 >= feito]
+    erros, avisos = portao(p, e, m)
+    impede.extend(erros)
+    ressalva.extend(avisos)
+    selo = _rodada(p, e, previa)['rodada']
+    C = [c for c in e['criticas'] if c.get('rodada') == selo and c['marca'] == m and c.get('previa') == previa and datetime.fromisoformat(c['quando']).timestamp() + 1 >= feito]
     if not C:
         impede.append('sem crítica desta versão: skill criticar-antes-de-mostrar')
         return impede, ressalva
@@ -297,15 +307,17 @@ def falta(p, e):
         if not any(k[0] == i for k in votos):
             impede.append(f'{i}: o crítico não respondeu sobre ele')
         elif not any(r['resposta'] != 'nao_da_para_ver' for k, v in votos.items() if k[0] == i for r in v):
-            (ressalva if ultima else impede).append(f'{i}: o crítico não conseguiu julgar nada. Gere a imagem que ele pediu')
-        elif (i, 'defeito_do_pedido') not in votos:
-            ressalva.append(f'{i}: nenhum crítico disse se a queixa em si foi resolvida (defeito_do_pedido)')
+            impede.append(f'{i}: o crítico não conseguiu julgar nada. Gere a imagem que ele pediu')
+        elif not any(r['resposta'] != 'nao_da_para_ver' for r in votos.get((i, 'defeito_do_pedido'), [])):
+            impede.append(f'{i}: nenhum crítico disse se a queixa em si foi resolvida (defeito_do_pedido)')
     for (i, q), v in votos.items():
         ruim = [r for r in v if ruim_(r)]
         bom = [r for r in v if r not in ruim and r['resposta'] != 'nao_da_para_ver']
         diz = lambda r: f"{i}/{q}, quadros {r['quadros']}: {r.get('onde', '')}"
         defesa = next((d for d in reversed(e.get('contestadas', [])) if (d['item'], d['pergunta'], d['marca'], d.get('previa')) == (i, q, m, previa)), None)
-        if ruim and defesa and defesa['quando'] >= ruim[-1]['quando']:         # a defesa responde ao que já foi dito, não ao que ainda virá
+        if ruim and q in ('defeito_do_pedido', 'pior_que_antes'):
+            impede.append(diz(ruim[-1]))
+        elif ruim and defesa and defesa['quando'] >= ruim[-1]['quando']:
             ressalva.append(f"{diz(ruim[-1])} (quem fez discorda: {defesa['vi']})")
         elif ruim and len(ruim) >= len(bom):
             (ressalva if ultima else impede).append(diz(ruim[-1]))
@@ -327,6 +339,8 @@ def iniciar(a):
 
 
 def pedido(a):
+    if not re.fullmatch(r'[\w.-]+', a.id) or a.id in ('.', '..', 'aceitas') or a.id.startswith('antes_'):
+        sys.exit('ID inválido ou reservado para evidências')
     p = pasta(a.nome); e = ler(p)
     if any(x['id'] == a.id for x in e['pedidos']):
         sys.exit(f'{a.id!r} já existe. Queixa que voltou se registra com veredito ... rejeitado')
@@ -340,11 +354,18 @@ def citou(vi):
         sys.exit('diga o que você VIU, citando quadro (ex.: "quadro 6: o quadril já virou e o peito ficou")')
 
 
+def midia(f):
+    if not f.is_file() or f.suffix.lower() not in IMAGENS:
+        return False
+    with f.open('rb') as entrada:
+        cab = entrada.read(12)
+    return cab.startswith(ASSINATURA) or cab[4:8] == b'ftyp'
+
+
 def prova(a):
     p = pasta(a.nome); e = ler(p); x = item(e, a.id)
     f = Path(a.imagem).resolve()
-    cab = f.read_bytes()[:12] if f.is_file() else b''
-    if f.suffix.lower() not in IMAGENS or not (cab.startswith(ASSINATURA) or cab[4:8] == b'ftyp'):
+    if not midia(f):
         sys.exit(f'não é imagem nem vídeo que exista: {f}')
     if not any(f.is_relative_to((p / x).resolve()) for x in ('trabalho', 'entrega')):
         sys.exit(f'a prova fica em {p}/trabalho ou {p}/entrega: solta na pasta da skin ela contaria como código')
@@ -355,6 +376,28 @@ def prova(a):
         sys.exit('mesmo texto de outra prova: olhe esta imagem')
     x['prova'] = {'imagem': str(f.relative_to(p.resolve())), 'vi': a.vi, 'sha': sha(f), 'marca': marca(p), 'previa': marca_previa(p), 'quando': agora()}
     gravar(p, e)
+
+
+def _rodada(p, e, previa):
+    itens = []
+    for x in e['pedidos']:
+        if x['situacao'] != 'aberto':
+            continue
+        v = x.get('prova') or {}
+        itens.append(dict(id=x['id'], fala=x['fala'], clipes=x['clipes'], imagem=v.get('imagem'),
+                          sha=v.get('sha'), retornos=[j['fala'] for j in e['vereditos'] if j['id'] == x['id'] and j['juizo'] == 'rejeitado']))
+    return dict(skin=p.name, rodada=_assinatura([PERGUNTAS], previa, itens), pedidos=itens)
+
+
+def rodada(a):
+    p = pasta(a.nome)
+    previa = marca_previa(p)
+    e = ler(p)
+    dados = _rodada(p, e, previa)
+    for x in dados['pedidos']:
+        if not x['imagem'] or item(e, x['id'])['prova'].get('previa') != previa or not (p / x['imagem']).is_file() or sha(p / x['imagem']) != x['sha']:
+            sys.exit(f"{x['id']}: falta prova atual para a crítica")
+    print(json.dumps(dados, ensure_ascii=False, indent=2))
 
 
 def critica(a):
@@ -378,14 +421,20 @@ def critica(a):
             sys.exit(f"pergunta desconhecida: {r.get('pergunta')!r}. Há: " + ', '.join(sorted(conhece)))
         if r.get('item') not in ids:
             sys.exit(f"item desconhecido: {r.get('item')}")
-        if not str(r.get('quadros', '')).strip():
+        if not re.search(r'\d', str(r.get('quadros', ''))):
             sys.exit(f"{r['item']}/{r['pergunta']}: falta dizer os quadros")
+        x = item(e, r['item'])
+        if x['situacao'] != 'aberto' or not x.get('prova') or r.get('imagem') != x['prova']['imagem']:
+            sys.exit(f"{r['item']}: a resposta precisa citar a imagem da rodada")
     m = marca(p)
     previa = marca_previa(p)
-    if any(x['marca'] == m and x.get('previa') == previa and x['respostas'] == c['respostas'] for x in e['criticas']):
+    selo = _rodada(p, e, previa)['rodada']
+    if c.get('skin') != p.name or c.get('rodada') != selo or not str(c.get('quem') or '').strip():
+        sys.exit('crítica sem autoria ou de outra rodada. Envie ao crítico a saída de ./f estado rodada ' + p.name)
+    if any(x.get('rodada') == selo and x['respostas'] == c['respostas'] for x in e['criticas']):
         sys.exit('esta crítica já foi registrada')
     e['voltas'] += not e['criticas'] or e['criticas'][-1]['marca'] != m or e['voltas'] == 0       # volta = versão criticada, não crítica
-    e['criticas'].append({'quando': agora(), 'marca': m, 'previa': previa, 'quem': c.get('quem', '?'), 'respostas': c['respostas'], 'pior': c.get('pior', '')})
+    e['criticas'].append({'quando': agora(), 'marca': m, 'previa': previa, 'rodada': selo, 'quem': c['quem'], 'respostas': c['respostas'], 'pior': c.get('pior', '')})
     gravar(p, e)
     print('registrada; volta', e['voltas'], 'de', VOLTAS)
 
@@ -441,6 +490,8 @@ def situacao(a):
         if not (a.nome or e.get('ativa')):
             continue
         print(f"## {p.name}")
+        if any(x['situacao'] == 'aberto' for x in e['pedidos']):
+            print('Antes de editar, ./f investigar. Depois, ./f validar, prova, rodada, crítica e estado pode. Veja docs/VALIDACAO.md.')
         for x in e['pedidos']:
             r = f" (rejeitado {x['rejeicoes']}x)" if x['rejeicoes'] else ''
             print(f"- {'NÃO MEXER, aprovado' if x['situacao'] == 'aprovado' else 'ABERTO'}{r} {x['id']}: \"{x['fala']}\"")
@@ -486,6 +537,7 @@ def main(args=None):
     c(iniciar, ('nome', {}))
     c(pedido, ('nome', {}), ('id', {}), ('fala', {}), ('--clipes', dict(nargs='*', default=[])))
     c(prova, ('nome', {}), ('id', {}), ('imagem', {}), ('--vi', dict(required=True)))
+    c(rodada, ('nome', {}))
     c(critica, ('nome', {}), ('arquivo', {}))
     c(contesta, ('nome', {}), ('id', {}), ('pergunta', {}), ('--vi', dict(required=True)))
     c(pode, ('nome', {}))

@@ -18,6 +18,14 @@ for w in r['janelas']:
 
 Confira a folha, o hash do caminho ANM e o SHA-256 do arquivo usado no render. Use a mesma versão do rig. A fase `clipe` recorta o movimento pela duração total. A fase `apoio_direito` usa a duração de cada apoio. Sem janela, a consulta abrange a ocorrência inteira. O detector usa o contato estimado pela sola ou pelo tornozelo. Se o evento não for detectável no ANM, a referência fica sem janela confirmada. Os vizinhos estatísticos calculados pelos canais de tornozelo continuam identificados como estimativas.
 
+### Incerteza do apoio
+
+Em `medir.marcha`, apoio é a fração média por pé em que pelo menos um ponto está baixo e acompanha a esteira estimada. O mesmo ponto precisa passar nos dois testes. A altura deve ficar abaixo do mínimo mais 15% da excursão vertical média do pé (35% com um ponto), com tolerância mínima de 1% da altura do personagem. A diferença de velocidade horizontal deve ser menor que 35% da velocidade da esteira. Posição e velocidade usam alisamento gaussiano de 33 ms e a velocidade usa diferença central.
+
+Perto da troca de apoio, o filtro mistura chão e balanço. Uma transição brusca pode encurtar o apoio e uma saída suave pode prolongá-lo. Isso altera o duplo apoio e o voo. As faixas da base descrevem esse detector. Mesmo com a mesma taxa e o mesmo detector, o erro pode mudar entre versões.
+
+Em `apoio_direito` e `apoio_esquerdo`, a janela de 35% a 65% usa índices arredondados sobre cada trecho contínuo, incluindo as duas pontas. Um quadro perdido no meio divide a ocorrência. Recortes com menos de dois quadros são descartados. Confira os limites do evento e os quadros usados antes de atribuir uma mudança de amplitude ou de pico ao braço.
+
 ## Com projeto, somente leitura
 
 ```sh

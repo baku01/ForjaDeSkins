@@ -1,0 +1,44 @@
+{
+ "sobe_de_camada": [
+  "base.colorimetria -> base.cor",
+  "decisao.ajuste -> estudo",
+  "decisao.intervencao -> cli",
+  "decisao.memoria -> estado",
+  "decisao.sequencias -> base.trocas",
+  "decisao.sequencias -> virada",
+  "decisao.sinais -> base.banco",
+  "decisao.sinais -> base.extrair",
+  "decisao.sinais -> estudo",
+  "decisao.sinais -> projeto",
+  "escultura -> projeto",
+  "formatos -> esqueleto",
+  "referencias.prancha -> base.cor"
+ ],
+ "dominio_impuro": [
+  "base.colorimetria: arquivo",
+  "base.colorimetria: imprime",
+  "base.colorimetria: imprime",
+  "base.dicionario: arquivo",
+  "decisao.intencao: arquivo",
+  "decisao.intencao: encerra",
+  "decisao.sinais: arquivo",
+  "decisao.sinais: arquivo",
+  "decisao.sinais: arquivo",
+  "decisao.sinais: imprime",
+  "decisao.sinais: imprime",
+  "decisao.sinais: imprime",
+  "decisao.sinais: imprime",
+  "escultura: arquivo",
+  "escultura: arquivo"
+ ],
+ "ciclos": [
+  "base.colorimetria base.cor",
+  "base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo",
+  "catalogo catalogo_investigacao",
+  "cli decisao.braco decisao.comandos decisao.demonstracao decisao.diagnostico decisao.intervencao decisao.validacao",
+  "decisao.fase_visual decisao.local referencias referencias.animacoes referencias.render",
+  "esqueleto formatos",
+  "estado portao",
+  "inspecao previa_vfx regua_vfx"
+ ]
+}

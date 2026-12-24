@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from . import formatos as fm
 from .esqueleto import giro_entre, mover, orto, rot, suavizar, unit
+from .medidas import medir_forma
 
 
 @dataclass
@@ -767,62 +768,6 @@ def separar(E, W, cadeias, grossura, capsulas=(), firmes=None, ciclo=False, folg
             W[:, osso, :3, :3] = G @ W[:, osso, :3, :3]
             W[:, osso, :3, 3] = j[:, i]
     return W
-
-
-def medir_forma(X, raiz=None, max_atraso=15, quadros=60):
-    """Régua de corpo mole (tentáculo, cauda, língua): quanto a FORMA muda, não quanto a peça se desloca.
-
-    X: (n quadros, k+1 pontos raiz->ponta). raiz: (n, 3, 3) giro do corpo que segura a cadeia, para não contar o giro dele.
-    A dobra de cada junta interna é um vetor (2 eixos) num referencial transportado ao longo da própria cadeia: não muda
-    se a peça girar ou andar inteira. Devolve:
-      dobra      graus médios de dobra por junta (a curvatura)
-      amplitude  quanto a dobra de cada junta varia (2x o p95 do desvio da média, graus)
-      troca      graus por quadro que a dobra muda (p50)
-      atraso     quadros entre uma junta e a seguinte (>0 = a onda vai da raiz à ponta) e a correlação desse ajuste
-      forma      % do comprimento: distância média entre a forma de cada quadro e a mais diferente dela, já alinhadas
-    """
-    X = np.asarray(X, float)
-    n, k = len(X), X.shape[1] - 1
-    if raiz is not None:
-        X = np.einsum('nji,nkj->nki', raiz, X - X[:, :1])
-    d = unit(np.diff(X, axis=1))
-    ref = np.tile([1., 0, 0], (n, 1)) if abs(d[:, 0, 0].mean()) < .9 else np.tile([0, 1., 0], (n, 1))
-    ref = unit(ref - d[:, 0] * (ref * d[:, 0]).sum(-1, keepdims=True))
-    K = np.zeros((n, k - 1, 2))
-    for j in range(1, k):
-        a, b = d[:, j - 1], d[:, j]
-        v, c = np.cross(a, b), (a * b).sum(-1, keepdims=True)
-        ang = np.arccos(np.clip(c, -1, 1))
-        eixo = v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
-        K[:, j - 1] = np.degrees(ang) * np.c_[(eixo * ref).sum(-1), (eixo * np.cross(a, ref)).sum(-1)]
-        G = giro_entre(a, b)                                    # o referencial segue a cadeia sem torcer
-        ref = np.einsum('nij,nj->ni', G, ref)
-    D = K - K.mean(0)
-    amp = 2 * np.percentile(np.linalg.norm(D, axis=-1), 95, axis=0)
-    troca = np.percentile(np.linalg.norm(np.diff(K, axis=0), axis=-1), 50, axis=0) if n > 1 else 0 * amp
-    atraso, corr = [], []
-    m = min(max_atraso, n // 3)
-    lags = []
-    for q in range(-m, m + 1):                                  # todas as juntas de uma vez
-        a, b = D[max(0, -q):n - max(0, q), :-1], D[max(0, q):n - max(0, -q), 1:]
-        lags.append((a * b).sum((0, 2)) / np.maximum(1e-9, np.sqrt((a * a).sum((0, 2)) * (b * b).sum((0, 2)))))
-    for j in range(k - 2):
-        r = [x[j] for x in lags]
-        i = int(np.argmax(r))
-        fino = 0.
-        if 0 < i < len(r) - 1 and (den := r[i - 1] - 2 * r[i] + r[i + 1]) < 0:
-            fino = .5 * (r[i - 1] - r[i + 1]) / den
-        atraso.append(i - m + fino)
-        corr.append(r[i])
-    # forma no referencial de cada quadro: melhor rotação (Kabsch) entre pares de quadros
-    Y = X - X.mean(1, keepdims=True)
-    q = np.unique(np.linspace(0, n - 1, min(n, quadros)).astype(int)) if quadros < 60 else np.arange(0, n, max(1, n // 60))
-    u, _, v = np.linalg.svd(np.einsum('aki,bkj->abij', Y[q], Y[q]))
-    u[..., :, 2] *= np.sign(np.linalg.det(u @ v))[..., None]
-    dif = np.linalg.norm(np.einsum('aki,abij->abkj', Y[q], u @ v) - Y[q][None], axis=-1).mean(-1)
-    comp = np.linalg.norm(np.diff(X, axis=1), axis=-1).sum(1).mean()
-    return dict(dobra=np.linalg.norm(K, axis=-1).mean(0), amplitude=amp, troca=np.asarray(troca), atraso=np.array(atraso), corr=np.array(corr),
-                forma=float(100 * dif.max(1).mean() / comp), comprimento=float(comp))
 
 
 def resumo_forma(r):

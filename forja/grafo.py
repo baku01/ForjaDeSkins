@@ -372,3 +372,37 @@ def criar_clipe(b, nome, modelo, anm=None):
         return k
     raise ValueError(f'clipe {modelo} não existe')
 
+
+def grafo_de(w, ch, skin=0):
+    """(clipes {hash: Campo}, entrada do grafo) ou None"""
+    try:
+        b = fm.Bin(w.ler(f'data/characters/{ch}/animations/skin{skin}.bin'))
+    except KeyError:
+        return None
+    for e in b.entradas:
+        m = fm.valor(e, 'mClipDataMap')
+        if m:
+            return dict(m), e
+    return None
+
+
+def arquivo_do(c):
+    a = fm.campo(c, 'mAnimationResourceData')
+    return fm.valor(a, 'mAnimationFilePath') if a is not None else None
+
+
+def folhas(clipes, h, fundo=0):
+    """Clipes atômicos que um clipe pode tocar (seletor, sequência, paramétrico, condição, paralelo). -> [Campo]"""
+    c = clipes.get(h)
+    if c is None or fundo > 5:
+        return []
+    if arquivo_do(c) is not None:
+        return [c]
+    r = []
+    for f in fm.percorrer(c):
+        if f is not c and f.hash in (fm.H('mClipName'), fm.H('mTrueConditionClipName'), fm.H('mFalseConditionClipName')) and isinstance(f.dado, int):
+            r += folhas(clipes, f.dado, fundo + 1)
+    for q in ('mClipNameList',):
+        for x in fm.valor(c, q, []) or []:
+            r += folhas(clipes, x if isinstance(x, int) else x.dado, fundo + 1)
+    return r

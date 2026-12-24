@@ -181,10 +181,19 @@ Ficam em `.agents/skills/`.
 | julgar | `achar-defeitos-nos-clipes` · `criticar-antes-de-mostrar` · `comparar-com-a-riot` |
 | entregar | `conferir-e-empacotar` |
 
-O **portão** (`./f estado pode NOME`) recusa a versão enquanto faltar comparação com o original,
-crítica de outro agente ou etapa refeita. Ele não prova que alguém enxergou a imagem.
+O [fluxo de validação](docs/VALIDACAO.md) liga cada pedido à versão inicial, aos critérios de comparação,
+à crítica das imagens e ao pacote conferido. O comando `./f estado pode NOME` aponta o que ainda falta.
+Uma assinatura identifica o arquivo. A qualidade da animação ainda depende de julgamento visual e teste no jogo.
 
 ### Base de conhecimento
+
+O [catálogo de componentes](docs/CATALOGO.md) encontra referências sem exigir nome de campeão.
+Use `./f catalogo buscar "tentáculos"` ou compare uma peça do projeto com `./f catalogo semelhantes NOME --componente tentaculo`.
+
+**Como a Riot anima e faz efeitos** · [Ler o PDF](docs/pesquisa/FORJA_ANIMACAO_E_VFX.pdf) · [Abrir os slides](docs/pesquisa/FORJA_ANIMACAO_E_VFX.pptx)
+
+O estudo reúne observações de animação, cor e efeitos. Compare as medidas com o clipe e a variante em questão.
+As faixas descrevem as amostras estudadas e não estabelecem regras oficiais da Riot.
 
 `base/` guarda o que foi medido nos arquivos do jogo (patch 16.24), com a origem de cada número.
 

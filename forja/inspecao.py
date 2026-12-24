@@ -6,16 +6,13 @@ from .esqueleto import Esqueleto, para_interno
 
 # hashes de BIN mais úteis, para não exigir o dicionário completo
 def nomes_bin(*alvos):
+    from . import nomes
     from .projeto import hashes
-    alvos, achados = {f'{x:08x}': x for x in alvos if x}, {}
-    for arq in ('hashes.binfields.txt', 'hashes.bintypes.txt', 'hashes.binentries.txt', 'hashes.binhashes.txt'):
-        p = hashes(arq, baixar=False)
-        if p.exists() and alvos:
-            with open(p, encoding='utf8') as f:
-                for l in f:
-                    h, _, n = l.rstrip('\n').partition(' ')
-                    if h in alvos:
-                        achados.setdefault(alvos[h], n)
+    pasta, achados = hashes('hashes.binfields.txt', baixar=False).parent, {}
+    for x in alvos:
+        v = x and nomes.procurar(pasta, x, ('hashes.binfields.txt', 'hashes.bintypes.txt', 'hashes.binentries.txt', 'hashes.binhashes.txt'))
+        if v:
+            achados[x] = v[0]
     return achados
 
 

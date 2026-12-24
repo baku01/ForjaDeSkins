@@ -7,10 +7,10 @@ description: "Valida a skin e gera o pacote .fantome para testar no jogo. Use qu
 
 **Um comando pesado por vez.** A máquina trava com vários.
 
-1. `./f estado pode NOME`. Recusou? Resolva o que ele lista, ou diga ao dono, com as palavras do portão, o que falta.
+1. Confira a investigação e a reconstrução em `docs/VALIDACAO.md`.
 2. `./f conferir N`, `./f colisao N run idle1 attack1 --passo 5`, `./f esticamento N --passo 12`, `./f folha …`.
 3. `./f revisar N --fotos 12`, `./f ritmo N`, `./f estilo N --pose idle1:0` (skills `achar-defeitos-nos-clipes`, `animar-corpo`, `escolher-cores-estilo-lol`).
-4. `./f empacotar N`.
+4. `./f empacotar N` e `./f validar N`. Registre provas e crítica da rodada atual. Finalize com `./f estado pode N`.
 
 - **conferir:** 0 erros é obrigatório. Aviso de giro: abra os quadros vizinhos e decida; golpe rápido é legítimo.
 - **colisao:** leia "média de pares". Menos de ~10 é roçar; dezenas em muitos quadros é defeito. Configure os pares em `[colisao]`.

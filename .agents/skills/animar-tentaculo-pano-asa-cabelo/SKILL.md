@@ -5,7 +5,7 @@ description: "Move, prende e dá vida às partes soltas do personagem: tentácul
 
 # Partes soltas
 
-Procure apêndices dorsais com `./f referencia buscar "apêndices dorsais articulados" --json`. Confirme em vistas de costas e de jogo com Read. Confronte os ancestrais reais da cadeia com a estimativa do portador. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
+Comece por `./f catalogo buscar "apêndices" --comportamento ondulacao` e `./f catalogo semelhantes NOME --componente tentaculo` se houver projeto. Consulte `docs/CATALOGO.md`. Teste outra categoria com comportamento semelhante. Confira se os ossos são irmãos ou uma cadeia serial. Abra as vistas de costas e de jogo e compare a sequência no referencial do portador.
 
 **Investigação** — `./f decidir consultar NOME` com `--json`. Use `--dominio soltas --clipe Run --cadeia NOME_DO_OSSO --segmento ponta`. Confira todas as âncoras e cápsulas. Penetração entre malhas exige outra prova. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
 

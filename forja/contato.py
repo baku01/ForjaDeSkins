@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 from . import formatos as fm
 from .esqueleto import deformar, em_torno, rot, rot_livre, suavizar
+from .imagens import SEM_PARES
 
 _b = lambda a: np.ascontiguousarray(a, '<f4').tobytes()
 
@@ -40,16 +41,23 @@ class Pele:
         return np.flatnonzero(k)[::passo]
 
     def posar(self, W, ids, normal=False):
-        M = W @ self.E.inv
-        P = deformar(self.m.pos[ids], self.m.ossos[ids], self.m.w[ids], M)
+        ossos = self.m.ossos[ids]
+        if ossos.size:                                                # só os ossos que estes vértices usam: a conta é por osso, o resto era descartado
+            j, ossos = np.unique(ossos, return_inverse=True)
+            ossos = ossos.reshape(-1, 4)
+        else:
+            j = slice(None)
+        M = W[..., j, :, :] @ self.E.inv[j]
+        P = deformar(self.m.pos[ids], ossos, self.m.w[ids], M)
         if not normal:
             return P
-        Q = deformar(self.m.pos[ids] + .01 * self.n[ids], self.m.ossos[ids], self.m.w[ids], M) - P
+        Q = deformar(self.m.pos[ids] + .01 * self.n[ids], ossos, self.m.w[ids], M) - P
         return P, Q / np.maximum(np.linalg.norm(Q, axis=-1, keepdims=True), 1e-9)
 
     def visto(self, W, ids, vis):
         """(quadros, pontos) o ponto aparece? Submesh ligada e osso não encolhido."""
-        esc = np.cbrt(np.abs(np.linalg.det(W[:, :, :3, :3])))[:, self.m.dom[ids]] > .3
+        j, quem = np.unique(self.m.dom[ids], return_inverse=True)
+        esc = np.cbrt(np.abs(np.linalg.det(W[:, j, :3, :3])))[:, quem] > .3
         return esc & (True if vis is None else vis[:, self.sub[ids]])
 
 
@@ -84,7 +92,19 @@ def sem_escondido(C, ver):
 
 def profundidade(P, C, N, alcance=.17):
     """P (n,k,3) contra corpo C, N (n,m,3) -> normal (n,k,3) e metros para dentro (n,k)."""
-    r = np.frombuffer(fm.nu.penetrar(_b(P), _b(C), _b(N), P.shape[1], C.shape[1], alcance), '<f4').reshape(*P.shape[:2], 4)
+    # Limita também os buffers de conversão Python/Rust na consulta sem cache.
+    passo = max(1, (4 << 20) // max(1, C.shape[1] * 24))
+    if len(C) <= passo:
+        return _lido(fm.nu.penetrar(_b(P), _b(C), _b(N), P.shape[1], C.shape[1], alcance), P)
+    nor, d = np.empty(P.shape), np.empty(P.shape[:2])
+    for i in range(0, len(C), passo):
+        q = slice(i, i + passo)
+        nor[q], d[q] = profundidade(P[q], C[q], N[q], alcance)
+    return nor, d
+
+
+def _lido(bruto, P):
+    r = np.frombuffer(bruto, '<f4').reshape(*P.shape[:2], 4)
     return r[..., :3].astype(float), r[..., 3].astype(float)
 
 
@@ -95,28 +115,51 @@ class Corpo:
     próximo e conta como "fora". Cada volume é medido sozinho e vale o mais fundo.
     """
 
+    LIMITE = 32 << 20  # bytes para cópias do núcleo e células de todos os volumes
+
+    @property
+    def g(self):
+        # Quem recebe a lista pode mudar qualquer vértice ou normal a qualquer momento.
+        # Só reusamos grades enquanto os volumes são privados.
+        self._grades = None
+        return self._volumes
+
+    @g.setter
+    def g(self, volumes):
+        self._volumes, self._grades = volumes, None
+
     def __init__(self, pele, W, partes, vis=None, sempre=()):
-        self.g = []
+        self._volumes, self._grades = [], {}
         for ids in partes if isinstance(partes, (list, tuple)) else [partes]:
             C, N = pele.posar(W, ids, True)
             fixo = np.isin(pele.sub[ids], [i for i, x in enumerate(pele.m.nomes) if x in sempre])
             C, k = sem_escondido(C, pele.visto(W, ids, vis) | fixo)
-            self.g.append((C, N if k is None else np.take_along_axis(N, k[..., None], 1)))
+            self._volumes.append((C, N if k is None else np.take_along_axis(N, k[..., None], 1)))
 
     def recorte(self, Q, P=None, folga=.22):
         """Só os quadros Q e, com P, só o que passa perto desses pontos."""
         r = object.__new__(Corpo)
-        r.g = [(C[Q], N[Q]) for C, N in self.g]
+        r._grades = {}
+        if isinstance(Q, slice) and self._volumes:
+            Q = np.arange(len(self._volumes[0][0]))[Q]  # cópia independente mesmo se o dono expuser g
+        r._volumes = [(C[Q], N[Q]) for C, N in self._volumes]
         if P is not None:
-            perto = [((C > P.min(1, keepdims=True) - folga) & (C < P.max(1, keepdims=True) + folga)).all(-1).any(0) for C, _ in r.g]
-            r.g = [(C[:, k], N[:, k]) for (C, N), k in zip(r.g, perto) if k.any()]
+            perto = [((C > P.min(1, keepdims=True) - folga) & (C < P.max(1, keepdims=True) + folga)).all(-1).any(0) for C, _ in r._volumes]
+            r._volumes = [(C[:, k], N[:, k]) for (C, N), k in zip(r._volumes, perto) if k.any()]
         return r
 
     def medir(self, P):
         """-> normal (n,k,3), metros para dentro (n,k), índice do volume que manda (n,k)."""
         nor, d, qual = np.zeros(P.shape), np.zeros(P.shape[:2]), np.zeros(P.shape[:2], int)
-        for i, (C, N) in enumerate(self.g):
-            n2, d2 = profundidade(P, C, N)
+        limite = self.LIMITE // max(1, len(self._volumes))
+        for i, (C, N) in enumerate(self._volumes):
+            livre = limite - (C.size + N.size) * 4
+            if livre < limite // 2 or self._grades is None:
+                n2, d2 = profundidade(P, C, N)
+            else:
+                if i not in self._grades:
+                    self._grades[i] = fm.nu.Grade(_b(C), _b(N), len(C), C.shape[1], .17, livre)
+                n2, d2 = _lido(self._grades[i].penetrar(_b(P), P.shape[1]), P)
             m = d2 > d
             nor, d, qual = np.where(m[..., None], n2, nor), np.where(m, d2, d), np.where(m, i, qual)
         return nor, d, qual
@@ -164,9 +207,9 @@ def afastar(pele, W, membros, corpo, vis=None, ciclo=False, folga=.006, voltas=1
                 perto = alvo.recorte(Q)
             # membro atravessado tem normais opostas que se anulam: uma saída comum, do miolo daquela parte do corpo para o contato
             onde = (P * d[..., None] ** 2).sum(1) / np.maximum((d ** 2).sum(1), 1e-9)[:, None]
-            peso = np.stack([((d ** 2) * (qual == i)).sum(1) for i in range(len(perto.g))], 1)
+            peso = np.stack([((d ** 2) * (qual == i)).sum(1) for i in range(len(perto._volumes))], 1)
             fora = np.zeros((len(Q), 3))
-            for i, (C, _) in enumerate(perto.g):                       # miolo do volume mais invadido
+            for i, (C, _) in enumerate(perto._volumes):                # miolo do volume mais invadido
                 w = np.exp(-((C - onde[:, None]) ** 2).sum(-1) / .02)
                 fora += (peso.argmax(1) == i)[:, None] * (onde - (C * w[..., None]).sum(1) / np.maximum(w.sum(1), 1e-9)[:, None])
             fora /= np.maximum(np.linalg.norm(fora, axis=1, keepdims=True), .02)
@@ -357,9 +400,10 @@ def pisar(a, pele, folga=0., suave=1.2, ciclo=False):
 def _medir(pasta, modelo, clipe, original):
     from .imagens import Modelo
     from .projeto import Projeto
-    chave = (pasta, modelo, original)
+    proj = pasta if isinstance(pasta, Projeto) else Projeto(pasta)
+    chave = (type(proj), str(proj.pasta), modelo, original)
     if chave not in _medir.g:
-        _medir.g[chave] = Pele(Modelo(Projeto(pasta), modelo, original))
+        _medir.g[chave] = Pele(Modelo(proj, modelo, original))
     s = _medir.g[chave]
     m, cfg = s.m, s.m.proj.cfg
     W = m.matrizes(clipe) @ m.E.bind
@@ -437,9 +481,6 @@ def _originais(proj, modelo):
         for x in proj.trabalho.glob(f'revisao_original_{modelo}_*.json'):
             x.unlink()
     return p, json.loads(p.read_text(encoding='utf8')) if p.exists() else {}
-
-
-SEM_PARES = 'AVISO: nenhuma colisão foi conferida: o skin.toml não tem `pares` em [colisao] (modelo em modelos/exemplo/colisao.toml)'
 
 
 def revisar(proj, a):

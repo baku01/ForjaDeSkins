@@ -42,3 +42,11 @@ base/exemplos/
 
 base/dados/curvas.sqlite*
 skins/*/.decisoes/
+skins/*/.investigacao/
+
+# Conteúdo de pacote recebido ou extraído: malhas, texturas e animações do jogo
+skins/*/entrada/
+skins/*/original
+*.scb
+*.r3d2*
+*.tex_*

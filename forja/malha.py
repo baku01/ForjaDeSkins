@@ -203,7 +203,6 @@ def derreter(p, f, b, w, J, lados=12, passos=15, grossura=1.3, largura=.92, espi
     com espinhos curvos. Pesos vêm dos vértices originais: golpe, eventos e escala da Riot continuam valendo.
     -> p, f, uv, b, w. Peça que pertence a dois ossos rígidos deve ser separada antes: aqui os pesos se misturam e ela esticaria.
     """
-    from .escultura import pesos_vizinhos
     g = np.random.default_rng(semente)
     u = np.unique(f)
     k = g.dirichlet((1, 1, 1), (len(f), 24))
@@ -451,3 +450,16 @@ def fios(pares, uv, raio=.0045, aneis=6, lados=3, meia=False):
         t = np.stack([uv[0] + (uv[2] - uv[0]) * q[2][:, 0], uv[1] + (uv[3] - uv[1]) * q[2][:, 1]], -1)
         r.append((q[0], q[1], t, b, w, normais(q[0], q[1])))
     return juntar(*r)
+
+
+def pesos_vizinhos(p, base, b, w, J, k=8):
+    """Copia pesos da malha da Riot mais próxima: a peça nova mexe igual ao que está embaixo."""
+    B, S = np.zeros((len(p), 4), int), np.zeros((len(p), 4))
+    for i, x in enumerate(p):
+        d = np.linalg.norm(base - x, axis=1)
+        q = np.argpartition(d, k)[:k]
+        h = 1 / np.maximum(d[q], .004) ** 2
+        t = np.bincount(b[q].ravel(), (w[q] * h[:, None]).ravel(), J)
+        B[i] = np.argsort(-t)[:4]
+        S[i] = t[B[i]]
+    return B, S / S.sum(1, keepdims=True)

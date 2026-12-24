@@ -202,9 +202,31 @@ fn elf(s: &str) -> u32 { hash::elf(s) }
 #[pyfunction]
 fn hash_caminho(s: &str) -> u64 { hash::caminho(s) }
 
+/// Corpo posado com a grade de busca pronta (`contato::Grade`).
+#[pyclass]
+struct Grade(contato::Grade);
+
+#[pymethods]
+impl Grade {
+    #[new]
+    #[pyo3(signature = (c, n, quadros, m, alcance, limite=None))]
+    fn new(c: &[u8], n: &[u8], quadros: usize, m: usize, alcance: f32, limite: Option<usize>) -> Self {
+        let (c, n) = (f32s(c), f32s(n));
+        Grade(match limite {
+            Some(bytes) => contato::Grade::limitada(c, n, quadros, m, alcance, bytes),
+            None => contato::Grade::nova(c, n, quadros, m, alcance),
+        })
+    }
+
+    fn penetrar<'p>(&self, py: Python<'p>, p: &[u8], k: usize) -> Bound<'p, PyBytes> {
+        PyBytes::new(py, &em_bytes(&self.0.consultar(&f32s(p), k)))
+    }
+}
+
 #[pymodule]
 fn forja_nucleo(m: &Bound<PyModule>) -> PyResult<()> {
     m.add_class::<Campo>()?;
+    m.add_class::<Grade>()?;
     macro_rules! f { ($($x:ident),*) => { $(m.add_function(wrap_pyfunction!($x, m)?)?;)* } }
     f!(bin_ler, bin_gravar, wad_indice, wad_abrir, wad_montar, skn_ler, skn_gravar, skl_ler, skl_acrescentar, anm_ler, anm_chaves, anm_gravar,
        tex_ler, tex_gravar, ruido, rasterizar, desfocar, deformar, simular, penetrar, simplificar, fnv1a, elf, hash_caminho);

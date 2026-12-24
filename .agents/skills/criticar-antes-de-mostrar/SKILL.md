@@ -22,16 +22,16 @@ Quem fez acha bom. Por isso o julgamento é de outro: um agente que **não viu o
 
 ## Peça a crítica
 - **Claude Code e Cursor:** subagente `critico-de-skin`. **Codex:** agente `critico_de_skin`. Sem subagente: sessão nova, sem este histórico.
-- Mande **só**: nome da skin, ids e falas dos itens, caminhos das imagens. **Não mande** o que você mudou, as medidas, nem "acho que melhorou".
+- Depois de `./f validar NOME` e das provas, envie a saída de `./f estado rodada NOME` e as mídias indicadas. Omita a solução e as medidas. Siga `docs/VALIDACAO.md`.
 - Ele responde às perguntas de `references/perguntas.md` em JSON. Salve como veio em `skins/NOME/trabalho/` e registre: `./f estado critica NOME ARQUIVO.json`.
 
 ## Use a resposta
-- **`igual_ao_original`** não trava o portão, mas é dito ao dono.
+- **`igual_ao_original`** impede a entrega quando a semelhança é a queixa ou a pergunta exige efeito próprio.
 - **"Duro", "rápido" e "sem fluidez" ele não julga bem** em fotos: use `./f tela --video` (no ritmo do jogo), `./f arcos` e `./f qualidade` (estes dois na taxa do arquivo: clipe com ritmo próprio no grafo sai com outro tempo). Ele aponta bem o que tapa o corpo.
 - **Ele aponta, não decide:** reprovou até uma skin oficial da Riot. Discorda? `./f estado contesta NOME ID PERGUNTA --vi "quadro 6: ..."`; o dono ouve os dois lados.
 - **"nao" com quadro** é pista forte: abra a imagem nele. Se for defeito, conserte. Confira se o conserto **entrou na imagem**; nem sempre entra.
 - **Piorou em relação à versão anterior?** Volte a ela. A última nem sempre é a melhor.
-- **Três voltas no máximo.** Depois disso, mostre ao dono com os defeitos escritos. O crítico sempre acha algo.
+- A queixa central precisa de resposta conclusiva. Contestação e número de voltas não anulam uma reprovação em `defeito_do_pedido` ou `pior_que_antes`. Se faltar evidência, informe o bloqueio.
 - **O crítico não aprova nada.** Modelo que enxerga erra defeito de movimento e tende a dizer "sim". "Sem defeito visto" quer dizer só isso.
 
 ## Quando o dono disser "não era isso" sem dizer onde

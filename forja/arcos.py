@@ -9,28 +9,12 @@ import numpy as np
 from . import folhas, formatos as fm
 from .esqueleto import Esqueleto, suavizar
 from .projeto import CACHE
+from .anatomia import NOMES, achar
 
 REGUA = CACHE / 'arcos.json'
-NOMES = dict(quadril=('pelvis', 'c_pelvis', 'hips?', 'c_hips?', 'rootupper', 'c_root', 'root'), pescoco=('neck1?', 'c_neck1?', 'head', 'c_head'), cabeca=('head', 'c_head'),
-             ombro=('{}_shoulder', '{}_upperarm', '{}_uparm', '{}_arm'), cotovelo=('{}_elbow', '{}_forearm', '{}_lowerarm'), mao=('{}_hand', '{}_wrist'),
-             coxa=('{}_hip', '{}_thigh', '{}_upleg', '{}_upperleg', '{}_leg', '{}_kneeupper'), joelho=('{}_kneelower', '{}_knee', '{}_calf', '{}_lowerleg', '{}_shin'), pe=('{}_foot', '{}_ankle'),
-             dedo=('{}_toe[s1]?', '{}_ball', '{}_toebase', '{}_toe_1'))
 PARTES = ('tronco', 'mao', 'coxa', 'joelho', 'pe', 'quadril')
 DIZ = dict(arco='varre, graus', vel='velocidade, graus/s', acel='tranco, graus/s2', frente='abre e fecha, % da altura', caminho='caminho por s, % da altura', lado='vai de lado, % da altura', sobe='sobe e desce, % da altura',
            gira='gira, graus', torce='torce contra os ombros, graus', bamboleia='bamboleia, graus', torcevel='torção, graus/s')
-
-
-def achar(E):
-    """{parte: índice} pelos nomes que a Riot usa; as de par vêm como 'mao_l'. None se faltar tronco, braço ou perna."""
-    N = [n.lower() for n in E.nomes]
-    um = lambda ps: next((i for p in ps for i, n in enumerate(N) if re.fullmatch(p, n)), None)
-    r = {}
-    for k, ps in NOMES.items():
-        if '{}' in ps[0]:
-            r.update({f'{k}_{l}': um([p.format(l) for p in ps]) for l in 'lr'})
-        else:
-            r[k] = um(ps)
-    return r if all(v is not None for k, v in r.items() if not k.startswith('dedo')) else None
 
 
 def _passa(d, fps, ciclo):

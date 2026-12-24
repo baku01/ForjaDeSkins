@@ -1,7 +1,9 @@
 """Projeto de skin: `skins/<nome>/skin.toml` descreve campeão, slot e etapas."""
 from __future__ import annotations
 import csv
+import json
 import os
+import subprocess
 import re
 import shutil
 import sys
@@ -256,3 +258,14 @@ def completar(proj):
             cfg['ocultar'] = esc
         print(f'skin.toml completado pelo BIN ({m}): {novo["skn"].rsplit("/", 1)[-1]}, textura {str(tex).rsplit("/", 1)[-1]}')
     arq.write_text(t, encoding='utf8')
+
+
+def rodar_blender(script, trabalho, pasta, cena=None):
+    arq = Path(pasta) / (Path(script).stem + '.json')
+    arq.write_text(json.dumps(trabalho))
+    cmd = [blender(), '-b', *([str(cena)] if cena else []), '--factory-startup', '-t', '4', '--python-exit-code', '1',
+           '-P', str(Path(__file__).parent / 'blender' / script), '--', str(arq)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit('Blender falhou:\n' + '\n'.join((r.stdout + r.stderr).splitlines()[-25:]))
+    return r.stdout

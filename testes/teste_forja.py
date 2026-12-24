@@ -1,4 +1,5 @@
 """Provas sem nenhum arquivo da Riot + idas e voltas em toda skin já extraída. Uso: ./f testar"""
+import os
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -507,7 +508,9 @@ def teste_portao_antes_de_mostrar():
     @contextlib.contextmanager
     def skin(fala='todo duro'):
         """Skin de duas etapas, construída, com pedido `andar` e prova registrada. -> (pasta, critica(...), constroi(...), põe(...))"""
-        with tempfile.TemporaryDirectory() as t:
+        from unittest.mock import patch
+        # Isola a votação. O cruzamento com o laudo técnico tem testes em teste_validacao.
+        with tempfile.TemporaryDirectory() as t, patch('forja.portao.portao', return_value=([], [])):
             estado.SKINS = Path(t)
             p = Path(t) / 'x'; (p / 'trabalho/pacote').mkdir(parents=True)
             (p / 'skin.toml').write_text('etapas = ["01.py", "03.py"]'); (p / '01.py').write_text('import comum'); (p / '03.py').write_text('import clipes'); (p / 'clipes.py').write_text(''); (p / 'comum.py').write_text('')
@@ -523,7 +526,11 @@ def teste_portao_antes_de_mostrar():
                 hora[0] += 1; os.utime(p / 'trabalho/pacote/a.anm', (hora[0] - 60, hora[0] - 60))      # a crítica é de agora: o pacote tem de ser mais velho
 
             def critica(*r, item='andar', cru=None):
-                (p / 'trabalho/c.json').write_text(cru or json.dumps({'respostas': [dict(item=item, pergunta=q, resposta=x, quadros='6', onde=o) for q, x, o in r]}))
+                dados = json.loads(roda('rodada', 'x')[1])
+                if not any(q == 'defeito_do_pedido' for q, _, _ in r) and any(x != 'nao_da_para_ver' for _, x, _ in r):
+                    r = (*r, ('defeito_do_pedido', 'sim', 'visível'))
+                dados.update(quem='teste', respostas=[dict(item=item, pergunta=q, resposta=x, quadros='6', onde=o, imagem='trabalho/i.png') for q, x, o in r])
+                (p / 'trabalho/c.json').write_text(cru or '```json\n' + json.dumps(dados) + '\n```')
                 k = roda('critica', 'x', str(p / 'trabalho/c.json')); (p / 'trabalho/c.json').unlink(); return k
             constroi(); roda('iniciar', 'x'); roda('pedido', 'x', 'andar', fala)
             poe(p / 'trabalho/i.png'); assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0]
@@ -546,7 +553,7 @@ def teste_portao_antes_de_mostrar():
         with skin() as (p, critica, constroi, poe):
             critica(('em_partes', 'nao_da_para_ver', 'escuro')); assert 'não conseguiu julgar' in pode()[1] and pode()[0]
             assert 'desconhecida' in critica(('pior_que_anterior', 'sim', ''))[1] and critica(cru='[1]')[0] and critica(cru='{"respostas": ["x"]}')[0]
-            assert not critica(cru='```json\n' + json.dumps({'respostas': [dict(item='andar', pergunta='pior_que_antes', resposta='sim', quadros='2')]}) + '\n```')[0] and 'pior_que_antes' in pode()[1]
+            assert not critica(('pior_que_antes', 'sim', 'piorou'))[0] and 'pior_que_antes' in pode()[1]
         with skin() as (p, critica, constroi, poe):
             critica(('bracos', 'igual_ao_original', '')); assert not pode()[0] and 'o original faz igual' in pode()[1]
             poe(p / 'trabalho/i.png', b'\x89PNG outra'); assert 'trocada' in pode()[1]
@@ -568,7 +575,7 @@ def teste_portao_antes_de_mostrar():
         with skin() as (p, critica, constroi, poe):                                             # um crítico, um voto: vale a pior resposta dele
             critica(nao, ('em_partes', 'sim', 'c'), ('em_partes', 'sim', 'd')); assert pode()[0]
             assert 'reprovou' in roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[1]
-            assert not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0] and 'queixa em si' in pode()[1]
+            assert not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0]
             critica(('rosto', 'nao', 'e')); assert 'mesmo texto' in roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[1]
             for k in range(13):
                 critica(('pes', 'sim', str(k)))
@@ -578,10 +585,13 @@ def teste_portao_antes_de_mostrar():
             roda('veredito', 'x', 'andar', 'aprovado', 'gostei'); assert not pode()[0]
             (p / 'clipes.py').write_text('b=1'); constroi(); assert 'depois da aprovação' in pode()[1]
         with skin() as (p, critica, constroi, poe):
-            for k in range(3):                                                              # três VERSÕES criticadas: o defeito vira ressalva
+            for k in range(3):                                                              # três versões não liberam a queixa central
                 (p / 'clipes.py').write_text(f'k={k}'); constroi(); poe(p / 'trabalho/i.png', b'\x89PNG%d' % k)
                 assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0] and not critica(nao)[0]
                 assert bool(pode()[0]) == (k < 2), (k, pode())
+            assert not critica(('defeito_do_pedido', 'nao', 'persiste'))[0]
+            roda('contesta', 'x', 'andar', 'defeito_do_pedido', '--vi', vi)
+            assert pode()[0] and 'defeito_do_pedido' in pode()[1]
         with tempfile.TemporaryDirectory() as t:
             estado.SKINS = Path(t); assert 'Nenhuma skin' in roda('situacao')[1]
         assert all(map(estado.diz_pronto, ('Pronto! A skin já pode ser instalada', 'A skin está pronta.', 'Terminei a corrida.')))
@@ -818,3 +828,170 @@ def teste_arcos():
     r = ar._passa(np.stack([0 * a, np.sin(a), np.cos(a)], -1), 30., True)
     assert abs(r['arco'] - 20) < 1 and abs(r['vel'] - 10 * 2 * np.pi) < 4
     assert ar._passa(np.tile([0., 0, 1], (20, 1)), 30., False)['arco'] < 1e-3
+
+
+def teste_nomes_ordem_e_indice_refeito():
+    """Hash com dois nomes: vale a ordem pedida. Dicionário trocado: o índice é refeito."""
+    from forja import nomes
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d)
+        (t / 'hashes.bintypes.txt').write_text('0000000a Tipo\n0000000a Segundo\n', encoding='utf8')
+        (t / 'hashes.binfields.txt').write_text('0000000a Campo\n0000000b Seed \n', encoding='utf8')
+        ordem = ('hashes.binfields.txt', 'hashes.bintypes.txt')
+        assert nomes.procurar(t, 10, ordem) == ['Campo', 'Tipo'] and nomes.procurar(t, 10, ordem[::-1]) == ['Tipo', 'Campo']
+        assert nomes.procurar(t, 11, ordem) == ['Seed '] and nomes.procurar(t, 12, ordem) == []
+        (t / 'hashes.binfields.txt').write_text('0000000c Novo\n', encoding='utf8')
+        nomes._abertos.pop((os.getpid(), str(t))).close()                        # processo novo
+        assert nomes.procurar(t, 12, ordem) == ['Novo'] and nomes.procurar(t, 10, ordem) == ['Tipo']
+
+
+def teste_nomes_numpy_mapeamento_e_pasta_somente_leitura():
+    from collections.abc import Mapping
+    from unittest.mock import patch
+    from forja import estudo, nomes
+    with tempfile.TemporaryDirectory() as d:
+        pasta = Path(d)
+        h = np.uint32(3829795124)
+        (pasta / estudo.CLASSES[1]).write_text(f'{h:08x} AFKDetection2\n00000001 dois nomes\n')
+        with patch.object(estudo, 'hashes', lambda f: pasta/f), patch.object(nomes, '_criar', side_effect=PermissionError):
+            tabela = estudo._NomesBin()
+            assert tabela.get(h) == tabela[int(h)] == 'AFKDetection2'
+            assert isinstance(tabela, Mapping) and len(tabela) == 1 and list(tabela) == [int(h)]
+            assert h in tabela and 1 not in tabela and tabela.get(1, 'ausente') == 'ausente'
+            assert not (pasta/'nomes.sqlite').exists()
+            nomes._abertos.pop((os.getpid(), d)).close()
+
+
+def teste_nomes_mesmo_tamanho_e_horario():
+    from forja import nomes
+    with tempfile.TemporaryDirectory() as d:
+        pasta = Path(d)
+        p = pasta / nomes.ARQUIVOS[0]
+        p.write_text('00000001 Antes\n')
+        s = p.stat()
+        assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Antes']
+        outro = pasta / 'outro'
+        outro.write_text('00000001 Agora\n')
+        os.utime(outro, ns=(s.st_atime_ns, s.st_mtime_ns))
+        outro.replace(p)
+        assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Antes']
+        nomes._abertos.pop((os.getpid(), d)).close()
+        assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Agora']
+        nomes._abertos.pop((os.getpid(), d)).close()
+
+
+def teste_cinematica_nomes_proprios():
+    from forja import estudo
+    nomes = ['Root', 'Torso_A', 'Eyeball', 'L_Arm15', 'R_Arm15', 'L_Arm8', 'R_Arm8']
+    bind = np.tile(np.eye(4), (7, 1, 1))
+    bind[2, 2, 3] = 1
+    e = SimpleNamespace(nomes=nomes, bind=bind, pai=np.arange(7)-1)
+    w = np.tile(bind, (12, 1, 1, 1))
+    w[:, 3, 0, 3] = np.arange(12) * .01
+    r, sinais = estudo.cinematica(e, w, 10, [])
+    assert r['partes']['maoE']['vel'] == 10 and r['partes']['maoD']['vel'] == 0
+    assert r['quadril_vel'] == 0 and r['s'] == 1.1 and sinais == []
+    longo = np.tile(bind, (261, 1, 1, 1))
+    longo[:, 0, :3, :3] = rot((0, 0, 1), np.linspace(0, 180, 261))[:, :3, :3]
+    partes = estudo.cinematica(e, longo, 30, [])[0]['partes']
+    assert partes['quadril']['arco'] == 180 and partes['maoD']['arco'] == 0
+    motivos = []
+    w[-1, 0, 0, 3] = 11
+    assert estudo.cinematica(e, w, 10, [], motivos=motivos) is None and '11.000 m' in motivos[-1]
+    w[:, :, :3, 3] = 0
+    assert estudo.cinematica(e, w, 10, [], motivos=motivos) is None and 'aditivo' in motivos[-1]
+
+
+def teste_trilha_aditiva_no_seletor_e_na_folha():
+    from forja import estudo
+    C, H = fm.nu.Campo, fm.H
+    def folha(arq, trilha):
+        recurso = C(H('mAnimationResourceData'), 131, [C(H('mAnimationFilePath'), 16, arq)], 1)
+        return C(0, 131, [recurso, C(H('mTrackDataName'), 17, trilha)], 1)
+    trilha = C(0, 131, [C(H('mBlendMode'), 3, 2)], 1)
+    entrada = SimpleNamespace(dado=[SimpleNamespace(hash=H('mTrackDataMap'), dado=[(99, trilha)])])
+    seletor = C(0, 131, [C(H('mTrackDataName'), 17, 99), C(H('mClipName'), 17, 2)], 1)
+    clipes = {1: seletor, 2: folha('a', 0), 3: folha('b', H('Additive')), 4: folha('c', 0)}
+    assert estudo._arquivos_aditivos(clipes, entrada) == {fm.hash_caminho('a'), fm.hash_caminho('b')}
+
+
+def teste_versoes_das_medidas_e_dos_padroes():
+    import json
+    import warnings
+    from unittest.mock import patch
+    from forja import estudo
+    with tempfile.TemporaryDirectory() as d, patch.object(estudo, 'PASTA', Path(d)), patch.object(estudo, 'PADROES', Path(d)/'p.json'):
+        pasta = Path(d)/'medidas'
+        pasta.mkdir()
+        for v in (4, 5, estudo.VERSAO):
+            (pasta/f'{v}.json').write_text(json.dumps(dict(tentado=v, conjunto=str(v), clipes={'a': dict(cat='magia', cadeias=[])})))
+        (Path(d)/'sistema.json').write_text('{"misturas": {}}')
+        with warnings.catch_warnings(record=True) as avisos, patch('forja.projeto.paralelo', return_value=[]):
+            warnings.simplefilter('always')
+            estudo.padroes()
+            assert '4 (1)' in str(avisos[-1].message) and '5 (1)' in str(avisos[-1].message)
+            avisos.clear()
+            dados = estudo._ler_padroes()
+            assert dados['versao'] == estudo.VERSAO and dados['clipes'] == 3 and len(avisos) == 1
+            estudo.PADROES.write_text('{}')
+            estudo._ler_padroes()
+            assert 'desconhecida' in str(avisos[-1].message)
+            avisos.clear()
+            estudo.PADROES.write_text(json.dumps(dict(versao=estudo.VERSAO, versoes_extracao={estudo.VERSAO: 1})))
+            estudo._ler_padroes()
+            assert not avisos
+
+
+def teste_contato_reuso_e_mutacao():
+    from forja import contato
+    C = np.zeros((1, 1, 3))
+    N = np.array([[[1., 0, 0]]])
+    P = np.array([[[-.125, 0, 0]]])
+    pele = SimpleNamespace(posar=lambda *_: (C.copy(), N.copy()), visto=lambda *_: np.ones((1, 1), bool),
+                           sub=np.zeros(1, int), m=SimpleNamespace(nomes=[]))
+    corpo = contato.Corpo(pele, None, np.arange(1))
+    assert corpo.medir(P)[1].item() == .125
+    grade = corpo._grades[0]
+    assert corpo.medir(P)[1].item() == .125 and corpo._grades[0] is grade
+    recorte = corpo.recorte(slice(None))
+    c, n = corpo.g[0]
+    c += 1
+    assert corpo.medir(P)[1].item() == 0 and recorte.medir(P)[1].item() == .125
+    c -= 1
+    n *= -1
+    assert corpo.medir(P)[1].item() == 0
+    corpo.g = [(C, N)]
+    assert corpo.medir(P)[1].item() == .125
+    N *= -1
+    assert corpo.medir(P)[1].item() == 0
+    sem_cache = contato.Corpo(pele, None, np.arange(1))
+    sem_cache.LIMITE = 1
+    assert sem_cache.medir(-P)[1].item() == .125 and not sem_cache._grades
+    # Mais de 4 MiB de entradas, inclusive o último lote incompleto.
+    p = np.tile(-P, (180, 1, 1))
+    nor, d = contato.profundidade(p, np.tile(C, (180, 1000, 1)), np.tile(N, (180, 1000, 1)))
+    assert (d == .125).all() and (nor == N).all()
+
+
+def teste_contato_so_os_ossos_usados_da_o_mesmo():
+    """`posar` e `visto` calculam só os ossos dos pontos pedidos: a resposta é a da conta com todos."""
+    from forja import contato
+    from forja.esqueleto import deformar
+    g = np.random.default_rng(7)
+    J, V = 30, 40
+    pele = object.__new__(contato.Pele)
+    pele.E = SimpleNamespace(inv=np.eye(4)[None].repeat(J, 0) + g.normal(0, .01, (J, 4, 4)))
+    ossos = g.integers(3, 9, (V, 4))
+    w = g.random((V, 4)); w /= w.sum(1, keepdims=True)
+    pele.m = SimpleNamespace(pos=g.random((V, 3)), ossos=ossos, w=w, dom=ossos[:, 0])
+    pele.n, pele.sub = np.tile([0., 0, 1], (V, 1)), np.zeros(V, int)
+    W = np.eye(4)[None, None].repeat(5, 0).repeat(J, 1) + g.normal(0, .05, (5, J, 4, 4))
+    W[2, ossos[0, 0], :3, :3] *= .01                                           # osso encolhido num quadro: o ponto some
+    ids = np.arange(0, V, 3)
+    for X in (W, W[0]):
+        assert np.array_equal(pele.posar(X, ids), deformar(pele.m.pos[ids], ossos[ids], w[ids], X @ pele.E.inv))
+        for s in (slice(None, None, 3), slice(0, 0)):
+            assert np.array_equal(pele.posar(X, s), deformar(pele.m.pos[s], ossos[s], w[s], X @ pele.E.inv))
+    assert pele.posar(W, ids[:0]).shape == (5, 0, 3)
+    todos = np.cbrt(np.abs(np.linalg.det(W[:, :, :3, :3])))[:, pele.m.dom[ids]] > .3
+    assert np.array_equal(pele.visto(W, ids, None), todos) and not todos[2, 0] and todos[0, 0]
