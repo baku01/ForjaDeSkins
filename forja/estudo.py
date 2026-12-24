@@ -7,35 +7,60 @@
 Tudo que sai daqui é MEDIDO nos arquivos. O que o arquivo não diz (curva da mistura, velocidade de giro do modelo) é do motor e fica marcado como inferido.
 """
 import collections
+from collections.abc import Mapping
+from operator import index
 import json
 import re
+import warnings
 from functools import lru_cache
 from pathlib import Path
 import numpy as np
-from . import formatos as fm
+from . import formatos as fm, nomes
 from .projeto import CACHE, hashes, pasta_do_jogo
+from .anatomia import APENDICE, tipo_apendice
+from .medidas import _cadeias, _carrega, _curva32, _defasa, _giro, _qmul, _so_cadeias, entre, medir_forma_
+from .grafo import arquivo_do, folhas, grafo_de
 
 PASTA = CACHE / 'estudo'
-VERSAO = 4          # sobe quando a extração muda: refaz tudo
+VERSAO = 6          # arco completo e exclusões de cinemática
 RAROS = ('kLegendary', 'kMythic', 'kUltimate', 'kExalted', 'kTranscendent')
 CLASSES = ('hashes.bintypes.txt', 'hashes.binfields.txt', 'hashes.binhashes.txt')
 
 
+class _NomesBin(Mapping):
+    """hash -> nome de classe, campo, clipe ou osso, do dicionário da comunidade."""
+
+    def __init__(self):
+        self.pasta = [hashes(f) for f in CLASSES][0].parent   # baixa o que faltar
+        self.lidos = {}
+
+    def __iter__(self):
+        return nomes.chaves(self.pasta, CLASSES)
+
+    def __len__(self):
+        return sum(1 for _ in self)
+
+    def __getitem__(self, h):
+        try:
+            h = index(h)
+        except TypeError:
+            raise KeyError(h) from None
+        if not 0 <= h <= 0xffffffff:
+            raise KeyError(h)
+        if h not in self.lidos:
+            self.lidos[h] = next((a[0] for a in map(str.split, nomes.procurar(self.pasta, h, CLASSES)) if len(a) == 1), None)
+        if self.lidos[h] is None:
+            raise KeyError(h)
+        return self.lidos[h]
+
+
 @lru_cache
 def nomes_bin():
-    """hash -> nome de classe, campo, clipe ou osso, do dicionário da comunidade."""
-    t = {}
-    for f in CLASSES:
-        with open(hashes(f), encoding='utf8') as h:
-            for l in h:
-                a = l.split()
-                if len(a) == 2:
-                    t.setdefault(int(a[0], 16), a[1])
-    return t
+    return _NomesBin()
 
 
 def nome(h):
-    return nomes_bin().get(h, f'{h:08x}') if isinstance(h, int) else h
+    return nomes_bin().get(h, f'{h:08x}') if isinstance(h, (int, np.integer)) else h
 
 
 @lru_cache
@@ -87,39 +112,15 @@ def campeoes():
     return {p.name[:-11].lower(): p for p in sorted((pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client')) if '.' not in p.name[:-11] and p.name != 'TFTChampion.wad.client'}
 
 
-def grafo_de(w, ch, skin=0):
-    """(clipes {hash: Campo}, entrada do grafo) ou None"""
-    try:
-        b = fm.Bin(w.ler(f'data/characters/{ch}/animations/skin{skin}.bin'))
-    except KeyError:
-        return None
-    for e in b.entradas:
-        m = fm.valor(e, 'mClipDataMap')
-        if m:
-            return dict(m), e
-    return None
+@lru_cache(2)
+def _wads(pasta, _hora):
+    return {p.name[:-11].lower(): p for p in sorted(pasta.glob('*.wad.client')) if '.' not in p.name[:-11]}
 
 
-def arquivo_do(c):
-    a = fm.campo(c, 'mAnimationResourceData')
-    return fm.valor(a, 'mAnimationFilePath') if a is not None else None
-
-
-def folhas(clipes, h, fundo=0):
-    """Clipes atômicos que um clipe pode tocar (seletor, sequência, paramétrico, condição, paralelo). -> [Campo]"""
-    c = clipes.get(h)
-    if c is None or fundo > 5:
-        return []
-    if arquivo_do(c) is not None:
-        return [c]
-    r = []
-    for f in fm.percorrer(c):
-        if f is not c and f.hash in (fm.H('mClipName'), fm.H('mTrueConditionClipName'), fm.H('mFalseConditionClipName')) and isinstance(f.dado, int):
-            r += folhas(clipes, f.dado, fundo + 1)
-    for q in ('mClipNameList',):
-        for x in fm.valor(c, q, []) or []:
-            r += folhas(clipes, x if isinstance(x, int) else x.dado, fundo + 1)
-    return r
+def wad_catalogo(nome):
+    """WAD de qualquer modelo da base, inclusive o auxiliar TFTChampion, que não é campeão. A pasta só é relida quando a lista de arquivos muda."""
+    pasta = pasta_do_jogo() / 'DATA/FINAL/Champions'
+    return _wads(pasta, pasta.stat().st_mtime_ns)[nome]
 
 
 def categoria_do(clipes, h, cache):
@@ -201,63 +202,7 @@ def mostrar_sistema():
 
 
 # ------------------------------------------------------------------------------------------------------------------ cinemática
-APENDICE = (('cauda', r'tail'), ('asa', r'wing|feather'), ('tentaculo', r'^[lrc]_arm\d|tent|appendage|leg_?back|limb|claw|spike|scyth|hook|tendril'), ('cabelo', r'hair|braid|pony|bang|lock'),
-            ('pano', r'cape|cloth|skirt|scarf|coat|robe|ribbon|belt|cloak|loin|flap|sash|tassel|sleeve|drap|dress|bow'))
 FREQ, AMORT = np.array([.4, .6, .9, 1.3, 1.8, 2.5, 3.5, 5., 7.]), np.array([.15, .3, .5, .8, 1.2, 1.8])
-
-
-def tipo_apendice(n):
-    return next((k for k, r in APENDICE if re.search(r, n.lower())), 'outro')
-
-
-def _qmul(a, b):
-    x1, y1, z1, w1 = np.moveaxis(a, -1, 0)
-    x2, y2, z2, w2 = np.moveaxis(b, -1, 0)
-    return np.stack([w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2, w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2], -1)
-
-
-def _giro(q):
-    """(n, k, 4) -> vetor de rotação de um quadro para o outro, em radianos (n-1, k, 3), no referencial do próprio osso"""
-    d = _qmul(q[:-1] * [-1, -1, -1, 1], q[1:])
-    d *= np.where(d[..., 3:] < 0, -1, 1)
-    v = np.linalg.norm(d[..., :3], axis=-1, keepdims=True)
-    return d[..., :3] / np.maximum(v, 1e-9) * 2 * np.arctan2(v, d[..., 3:])
-
-
-def entre(a, b):
-    """graus entre duas orientações (quatérnios)"""
-    return np.degrees(2 * np.arccos(np.clip(np.abs((np.asarray(a) * np.asarray(b)).sum(-1)), 0, 1)))
-
-
-def _defasa(a, b, fps, volta=None):
-    """Quanto b chega depois de a em -200 a +400 ms, limitado a meio passo.
-    (None, correlação) para pico fraco ou ambíguo. Sem sinal, (None, 0)."""
-    n = min(len(a), len(b))
-    a, b = np.asarray(a, float)[:n], np.asarray(b, float)[:n]
-    if n < 6 or not np.isfinite(fps) or fps <= 0 or not np.isfinite([a, b]).all() or min(np.ptp(a), np.ptp(b)) == 0:
-        return None, 0.
-    m = max(0, min(max(2, int(round(.4 * fps))), n - 6))                            # clipe curto: atraso maior que ele não existe
-    ini, r = -(m // 2), []
-    if volta:
-        m = min(m, max(2, int(volta // 2)))
-        ini = max(ini, -m)
-    for l in range(ini, m + 1):
-        x, y = a[max(0, -l):n - max(0, l)], b[max(0, l):n - max(0, -l)]
-        if len(x) < 6:
-            r.append(-1.)
-            continue
-        x, y = x - x.mean(), y - y.mean()
-        r.append(float((x * y).sum() / max(np.sqrt((x * x).sum() * (y * y).sum()), 1e-9)))
-    i = int(np.argmax(r))
-    # Picos distintos com correlações iguais na precisão publicada, inclusive nos limites.
-    if r[i] <= .3 or any(j != i and round(v, 3) == round(r[i], 3)
-                         and (j == 0 or v >= r[j - 1]) and (j == len(r) - 1 or v >= r[j + 1])
-                         for j, v in enumerate(r)):
-        return None, round(r[i], 3)
-    f = 0.
-    if 0 < i < len(r) - 1 and (d := r[i - 1] - 2 * r[i] + r[i + 1]) < 0:
-        f = float(np.clip(.5 * (r[i - 1] - r[i + 1]) / d, -.5, .5))
-    return round((i + ini + f) * 1000 / fps, 1), round(r[i], 3)
 
 
 def _passo(loc, nomes):
@@ -267,11 +212,6 @@ def _passo(loc, nomes):
     a = loc[:-1, nomes.index('peE'), 1]
     F = np.abs(np.fft.rfft(a - a.mean()))
     return len(a) / (2 * (np.argmax(F[1:9]) + 1)) if len(F) > 9 and np.ptp(a) > 5 else None
-
-
-def _curva32(x, k=32):
-    x = np.interp(np.linspace(0, 1, k), np.linspace(0, 1, len(x)), x)
-    return [round(float(y), 3) for y in x / max(x.mean(), 1e-6)]
 
 
 def _osc(u, fps, ciclo):
@@ -295,7 +235,7 @@ NAO_E_APENDICE = r'(?i)spine|neck|buff|thumb|index|middle|ring|pinky|finger|toe|
 def correntes(E, maximo=10):
     """Cadeias de apêndice, mesmo quando o esqueleto não as liga (Evelynn: cada osso da cauda é filho solto): mesmo nome com número crescente,
     trechos que se continuam viram um só. -> [([ossos da base à ponta], osso do CORPO que a carrega)]"""
-    from .qualidade import partes
+    from .anatomia import partes
     grupos = collections.defaultdict(list)
     for i, n in enumerate(E.nomes):
         m = re.search(r'\d+(?!.*\d)', n)
@@ -334,15 +274,41 @@ def correntes(E, maximo=10):
     return sorted(fim, key=lambda x: (tipo_apendice(E.nomes[x[0][0]]) == 'outro', -passo(x[0]).sum()))[:maximo]
 
 
-def cinematica(E, W, fps, cadeias):
+def _arco(q):
+    # O menor produto escalar absoluto dá o maior ângulo. Limita a matriz temporária.
+    menor = min(np.abs(q[i:i + 128] @ q.T).min() for i in range(0, len(q), 128))
+    return round(float(np.degrees(2 * np.arccos(min(1., menor)))), 1)
+
+
+def _impedimento(E, W, p):
+    if len(W) < 2:
+        return
+    idx = list(p.values()) or list(range(len(E.bind)))
+    if np.ptp(E.bind[idx, :3, 3], axis=0).max() > .01 and np.ptp(W[..., :3, 3][:, idx], axis=1).max() < .001:
+        return 'ossos coincidentes em todos os quadros, possível aditivo sem pose base'
+    if 'quadril' in p:
+        raiz = p['quadril']
+        while E.pai[raiz] >= 0:
+            raiz = E.pai[raiz]
+        salto = np.linalg.norm(np.diff(W[:, raiz, :3, 3], axis=0), axis=1).max()
+        if salto > max(np.ptp(E.bind[idx, 2, 3]), .3):
+            return f'raiz desloca {salto:.3f} m em um quadro, acima de uma altura corporal'
+
+
+def cinematica(E, W, fps, cadeias, *, motivos=None):
     """W (n,J,4,4) em metros -> medidas de um clipe, sem escala (% da altura), em graus e segundos; e os sinais das cadeias para ajustar a lei."""
     from .esqueleto import orto, quat, unit
-    from .qualidade import medir, partes
+    from .anatomia import partes_com_reserva
+    from .medidas import qualidade as medir
+    p = partes_com_reserva(E)
+    if motivo := _impedimento(E, W, p):
+        if motivos is not None:
+            motivos.append(motivo)
+        return None
     m = medir(E, W, fps, [])
     if m is None:
         return _so_cadeias(E, W, fps, cadeias)
     r, energia = {k: round(v, 4) for k, v in m[0].items()}, m[1]
-    p = {k: i for k, i in partes(E).items() if i is not None}
     nomes, idx = list(p), list(p.values())
     alt = max(np.ptp(E.bind[idx, 2, 3]), .3)
     X = W[:, idx][..., :3, 3] / alt * 100
@@ -360,7 +326,7 @@ def cinematica(E, W, fps, cadeias):
     q95 = lambda x: float(np.percentile(x, 95))
     r['partes'] = {k: dict(vel=round(float(v[:, i].mean()), 1), vel95=round(q95(v[:, i]), 1), giro=round(float(wn[:, i].mean()), 1), giro95=round(q95(wn[:, i]), 1),
                            acel95=round(q95(np.linalg.norm(np.diff(w[:, i], axis=0), axis=-1) * fps), 0), amp=round(float(np.linalg.norm(np.ptp(loc[:, i], axis=0))), 1),
-                           arco=round(float(entre(q[:, i], q[:, i][:, None]).max()) if n < 260 else 0., 1)) for i, k in enumerate(nomes)}
+                           arco=_arco(q[:, i])) for i, k in enumerate(nomes)}
     volta = _passo(loc, nomes) if fecha else None
     vq = np.linalg.norm(np.diff(X[:, iq], axis=0), axis=-1) * fps
     r['quadril_vel'], r['quadril_sobe'] = round(float(vq.mean()), 1), round(float(np.ptp(X[:, iq, 2])), 2)
@@ -399,103 +365,6 @@ def cinematica(E, W, fps, cadeias):
     return r, sinais
 
 
-def _so_cadeias(E, W, fps, cadeias):
-    """Quem não tem corpo de gente (Vel'Koz, Zac): só os apêndices"""
-    n = len(W)
-    if n < 8 or not cadeias:
-        return None
-    fecha = np.linalg.norm(W[0, :, :3, 3] - W[-1, :, :3, 3], axis=-1).max() < .03 * max(np.ptp(E.bind[:, 2, 3]), .3)
-    r = dict(n=n, fps=round(fps, 2), s=round((n - 1) / fps, 3), ciclo=bool(fecha))
-    r['cadeias'], sinais, r['entre_cadeias'] = _cadeias(E, W, fps, cadeias, max(np.ptp(E.bind[:, 2, 3]), .3), fecha, None)
-    return r, sinais
-
-
-def _cadeias(E, W, fps, cadeias, alt, fecha, volta):
-    from .esqueleto import orto, quat, unit
-    q95 = lambda x: float(np.percentile(x, 95))
-    n, r, sinais, mexe = len(W), [], [], []
-    for c, base in cadeias:
-        Rb = orto(W[:, base, :3, :3] @ E.bind[base, :3, :3].T)
-        P = W[:, c][..., :3, 3]
-        comp = float(np.linalg.norm(np.diff(E.bind[c, :3, 3], axis=0), axis=-1).sum())
-        if comp < .03 or not np.isfinite(P).all() or np.linalg.norm(np.diff(P, axis=1), axis=-1).min() < 1e-5:         # encolhida a zero: escondida neste clipe
-            sinais.append(None)
-            continue
-        D = np.einsum('nji,nkj->nki', Rb, P - P[:, :1])                          # no referencial da base
-        y = D[:, [len(c) // 2, -1]] / np.maximum(np.linalg.norm(D[:, [len(c) // 2, -1]], axis=-1, keepdims=True), 1e-6)
-        ponta = np.linalg.norm(np.diff(D[:, -1], axis=0), axis=-1) / comp * fps    # comprimentos por segundo, sem a carona
-        qb = quat(Rb)
-        wb = _giro(qb[:, None])[:, 0] * fps
-        ab = np.gradient(np.einsum('nji,nj->ni', Rb, np.gradient(P[:, 0], axis=0) * fps), axis=0) * fps / comp
-        alfa = np.gradient(np.r_[wb, wb[-1:]], axis=0) * fps
-        dirs = unit(np.diff(np.einsum('nji,nkj->nki', Rb, P), axis=1))
-        g = np.degrees(np.arccos(np.clip((dirs[1:] * dirs[:-1]).sum(-1), -1, 1))) * fps          # graus/s de cada gomo, visto da base
-        k = np.linspace(0, dirs.shape[1] - 1, 5)
-        prende = lambda x: [round(float(np.interp(i, np.arange(len(x)), x)), 1) for i in k]
-        d = dict(gomos=len(c), comp=round(comp / alt, 3), giro=prende(g.mean(0)), giro95=prende(np.percentile(g, 95, axis=0)), ponta=round(float(ponta.mean()), 3), ponta95=round(q95(ponta), 3))
-        d['amp'] = prende(np.degrees(np.arccos(np.clip((dirs * unit(dirs.mean(0))).sum(-1), -1, 1))).std(0) * 1.0 + np.degrees(np.arccos(np.clip((dirs * unit(dirs.mean(0))).sum(-1), -1, 1))).mean(0))
-        if len(c) >= 4:
-            f = medir_forma_(np.einsum('nji,nkj->nki', Rb, P))
-            bom = f['corr'] > .4
-            d.update(dobra=prende(f['dobra']), varia=prende(f['amplitude']), atraso=round(float(np.median(f['atraso'][bom]) * 1000 / fps), 1) if bom.any() else None, onda=round(float(bom.mean()), 2), forma=round(f['forma'], 1))
-        eb = np.linalg.norm(wb, axis=-1) * comp + np.linalg.norm(np.diff(P[:, 0], axis=0), axis=-1) * fps               # quanto a base arrasta a cadeia
-        d['segue'] = _defasa(eb, ponta, fps, volta)
-        d['base'] = round(float(np.degrees(np.linalg.norm(wb, axis=-1)).mean()), 1)
-        d['propria'] = round(float(ponta.mean() * comp / max(ponta.mean() * comp + eb.mean(), 1e-6)), 3)                 # movimento próprio / (próprio + carona)
-        if not fecha:
-            alto = [np.flatnonzero(x > .25 * x.max()) for x in (eb, ponta)]
-            d['persiste'] = round((alto[1][-1] - alto[0][-1]) * 1000 / fps) if min(map(len, alto)) else None
-        gira = lambda M: np.einsum('nji,nj->ni', M, P[:, -1] - P[:, 0]) / comp
-        d['rumo'] = [round(float(x), 3) for x in gira(np.tile(np.eye(3), (n, 1, 1))).mean(0)]
-        d['curva'] = _curva32(ponta)
-        d['carrega'] = _carrega(Rb, unit(np.diff(P, axis=1)), fps, volta)
-        r.append({'nome': E.nomes[c[0]], **d})
-        s = np.r_[wb, wb[-1:]]
-        sinais.append((np.c_[alfa, ab], y, bool(fecha)))
-        mexe.append(y[:, 1] - y[:, 1].mean(0))
-    if len(mexe) > 1:
-        c = [abs(np.corrcoef(a @ np.linalg.svd(a, full_matrices=False)[2][0], b @ np.linalg.svd(b, full_matrices=False)[2][0])[0, 1]) for i, a in enumerate(mexe) for b in mexe[:i] if a.std() > 1e-3 and b.std() > 1e-3]
-        return r, sinais, round(float(np.nanmean(c)), 3) if c else None
-    return r, sinais, None
-
-
-def _carrega(Rb, dirs, fps, volta):
-    """Quanto do giro da base cada trecho da cadeia leva no MUNDO, e com que atraso: 1 = colado, 0 = fica parado no espaço, >1 = amplia. -> [[parte, ms, correlação] raiz, meio, ponta]"""
-    n, k = len(Rb), dirs.shape[1]
-    from .esqueleto import orto
-    M = orto(Rb.mean(0)[None])[0]
-    S = np.einsum('nij,kj->nik', Rb, M)                                           # giro desde a média
-    fi = np.stack([S[:, 2, 1] - S[:, 1, 2], S[:, 0, 2] - S[:, 2, 0], S[:, 1, 0] - S[:, 0, 1]], -1) / 2
-    fi = fi - fi.mean(0)
-    r = []
-    m = max(2, int(round(.4 * fps)))
-    m = min(m, max(2, int(volta))) if volta else m
-    m = max(0, min(m, n - 6))                                                     # clipe curto
-    for q in (0, (k - 1) // 2, k - 1):
-        y = dirs[:, q] - dirs[:, q].mean(0)
-        x = np.cross(fi, dirs[:, q].mean(0))
-        if np.abs(x).max() < .01 or np.abs(y).max() < .01:
-            r.append(None)
-            continue
-        melhor = (0, 0, 0)
-        for l in range(-2, m + 1):
-            a, b = (np.roll(x[:-1], l, 0), y[:-1]) if volta else (x[max(0, -l):n - max(0, l)], y[max(0, l):n - max(0, -l)])
-            if len(a) < 6:
-                continue
-            a, b = a - a.mean(0), b - b.mean(0)
-            xy, xx, yy = (a * b).sum(), (a * a).sum(), (b * b).sum()
-            c = xy / max(np.sqrt(xx * yy), 1e-9)
-            if c > melhor[2]:
-                melhor = (xy / max(xx, 1e-9), l * 1000 / fps, c)
-        r.append([round(float(z), 3) for z in melhor])
-    return r
-
-
-def medir_forma_(X):
-    from .tecido import medir_forma
-    return medir_forma(X, quadros=20)                                             # a forma mais diferente entre 20 quadros: 9x mais rápido que entre 60
-
-
 class Lei:
     """Uma lei só para a cadeia em TODOS os clipes: mola-amortecedor empurrada pela aceleração da base. R² validado em clipes que não entraram no ajuste."""
 
@@ -531,6 +400,14 @@ class Lei:
         return r
 
 
+def _arquivos_aditivos(clipes, entrada):
+    # A trilha pode pertencer ao seletor. Há grafos com trilha Additive e modo 1.
+    trilhas = {h for h, t in fm.valor(entrada, 'mTrackDataMap', []) or [] if fm.valor(t, 'mBlendMode', 0) == 2}
+    trilhas.add(fm.H('Additive'))
+    arquivos = (arquivo_do(f) for h, c in clipes.items() if fm.valor(c, 'mTrackDataName') in trilhas for f in folhas(clipes, h))
+    return {f if isinstance(f, int) else fm.hash_caminho(f.lower()) for f in arquivos}
+
+
 def _conjunto(nome_):
     """'evelynn' ou 'zed/13' -> mede todos os clipes atômicos do grafo que são deste conjunto; grava .cache/estudo/medidas/NOME.json (só números)"""
     import tempfile
@@ -542,13 +419,14 @@ def _conjunto(nome_):
     if _feito(nome_):
         return nome_, -1
     alvo.parent.mkdir(parents=True, exist_ok=True)
-    r = dict(conjunto=nome_, clipes={}, leis={}, tentado=VERSAO)
+    r = dict(conjunto=nome_, clipes={}, leis={}, tentado=VERSAO, nao_medidos={})
     try:
         w = fm.Wad(campeoes()[ch])
         b = fm.Bin(w.ler(f'data/characters/{ch}/skins/skin{sk}.bin'))
         esq = next(fm.valor(f, 'skeleton') for e in b.entradas for f in fm.percorrer(e) if f.hash == fm.H('skinMeshProperties'))
         g = grafo_de(w, ch, sk) or grafo_de(w, ch, 0)
-        clipes, _ = g
+        clipes, entrada = g
+        aditivos = _arquivos_aditivos(clipes, entrada)
         with tempfile.TemporaryDirectory(prefix='estudo_') as d:
             a = Path(d) / 'a'
             a.write_bytes(w.ler(esq if isinstance(esq, int) else esq.lower()))
@@ -565,12 +443,18 @@ def _conjunto(nome_):
                 if f in vistos or (sk and dono and dono[1] not in (f'skin{sk}', f'skin{sk:02d}', f'skin{sk:03d}')):
                     continue
                 vistos.add(f)
+                if f in aditivos:
+                    r['nao_medidos'][nome(h)] = 'trilha aditiva sem pose base'
+                    continue
                 try:
                     a.write_bytes(w.ler(f))
                     T, R, S, fps, _ = fm.ler_anm(a, E.sk)
                     if not 8 <= len(T) <= 900:
                         continue
-                    x = cinematica(E, E.fk(T, R, S), fps, cad)
+                    motivos = []
+                    x = cinematica(E, E.fk(T, R, S), fps, cad, motivos=motivos)
+                    if motivos:
+                        r['nao_medidos'][nome(h)] = motivos[0]
                 except (KeyError, ValueError, IndexError, np.linalg.LinAlgError):
                     continue
                 if x is None:
@@ -632,7 +516,7 @@ def _sobre_o_repouso(E, R):
 def _perfil_da_virada(E, W, W0, cad):
     """Quanto cada parte gira, tomba e desce em relação ao que seria sem a curva, quadro a quadro."""
     from .esqueleto import orto
-    from .qualidade import partes
+    from .anatomia import partes
     D = orto(W[..., :3, :3] @ np.swapaxes(W0[..., :3, :3], -1, -2))
     yaw = lambda i: np.degrees(np.unwrap(np.arctan2(D[:, i, 1, 0] - D[:, i, 0, 1], D[:, i, 0, 0] + D[:, i, 1, 1])))
     lado = lambda i: np.degrees(np.arctan2(D[:, i, 0, 2], D[:, i, 2, 2]))       # + = topo vai para +X (esquerda dele)
@@ -739,7 +623,7 @@ def _virada(ch):
     import tempfile
     from pathlib import Path
     from .esqueleto import Esqueleto, orto
-    from .qualidade import partes
+    from .anatomia import partes
     s = json.loads((PASTA / 'sistema.json').read_text())['viradas'][ch]
     w = fm.Wad(campeoes()[ch])
     b = fm.Bin(w.ler(f'data/characters/{ch}/skins/skin0.bin'))
@@ -822,18 +706,35 @@ def _medir_um(raiz, nome_, rel, clipe, so_nossas):
         velhas = set(Esqueleto(P.orig(P.rel('principal', 'skl'))).nomes)
         cad = [c for c in cad if E.nomes[c[0][0]] not in velhas]
     T, R, S, fps, _ = fm.ler_anm(f(rel), E.sk)
-    x = cinematica(E, E.fk(T, R, S), fps, cad) if 8 <= len(T) <= 400 else None
+    motivos = []
+    x = cinematica(E, E.fk(T, R, S), fps, cad, motivos=motivos) if 8 <= len(T) <= 400 else None
     if x:
         x[0]['cat'] = categoria(clipe)
-    return clipe, x and x[0], [[E.nomes[c[0]], len(c), tipo_apendice(E.nomes[c[0]]), E.nomes[b]] for c, b in cad]
+    return clipe, x and x[0], [[E.nomes[c[0]], len(c), tipo_apendice(E.nomes[c[0]]), E.nomes[b]] for c, b in cad], motivos
 
 
 def medir_projeto(P, original=False, so=()):
     """Mede os clipes do projeto do mesmo jeito que os da Riot. Só as cadeias que são nossas (as do modelo antigo ficam escondidas)."""
     from .projeto import paralelo
-    r = dict(conjunto=P.nome, clipes={})
-    for c, x, cad in paralelo([(_medir_um, None, P.nome, rel, P.nome_anim(c, 'principal'), not original) for c, rel in P.anims('principal').items() if not so or P.nome_anim(c, 'principal') in so], 3):
+    r = dict(conjunto=P.nome, clipes={}, nao_medidos={}, tentado=VERSAO)
+    aditivos = set()
+    if 'bin_anim' in P.cfg['modelo']['principal']:
+        caminho = P.rel('principal', 'bin_anim')
+        for entrada in fm.ler_bin(P.orig(caminho) if original else P.novo(caminho)).entradas:
+            clipes = dict(fm.valor(entrada, 'mClipDataMap', []) or [])
+            aditivos.update(_arquivos_aditivos(clipes, entrada))
+    tarefas = []
+    for c, rel in P.anims('principal').items():
+        if so and c not in so:
+            continue
+        if fm.hash_caminho(rel.lower()) in aditivos:
+            r['nao_medidos'][c] = 'trilha aditiva sem pose base'
+        else:
+            tarefas.append((_medir_um, None, P.nome, rel, c, not original))
+    for c, x, cad, motivos in paralelo(tarefas, 3):
         r['cadeias'] = cad
+        if motivos:
+            r['nao_medidos'][c] = motivos[0]
         if x:
             r['clipes'][c] = x
     return r
@@ -940,29 +841,50 @@ def _grupos(Z, w, ks=(2, 3, 4, 5), sorte=0):
     return melhor
 
 
-def _da_riot():
+def _avisar_versoes(origem, versoes):
+    if any(str(v) != str(VERSAO) for v in versoes):
+        resumo = ', '.join(f'{v} ({n})' for v, n in versoes.items())
+        warnings.warn(f'{origem}: versões de extração {resumo}, atual {VERSAO}. '
+                      'Medidas antigas podem incluir arcos zerados, aditivos ou saltos da raiz.', stacklevel=2)
+
+
+def _ler_padroes():
+    dados = json.loads(PADROES.read_text())
+    _avisar_versoes('Padrões', dados.get('versoes_extracao') or {'desconhecida': 1})
+    if dados.get('versao') != VERSAO:
+        warnings.warn(f"Padrões de versão {dados.get('versao', 'desconhecida')}, atual {VERSAO}.", stacklevel=2)
+    return dados
+
+
+def _da_riot(versoes=None):
     """{categoria: [(conjunto, clipe, traços, energia)]}"""
     r = collections.defaultdict(list)
+    if versoes is None:
+        versoes = collections.Counter()
     for f in sorted((PASTA / 'medidas').glob('*.json')):
         j = json.loads(f.read_text())
+        versoes[str(j.get('tentado', 'desconhecida'))] += 1
         t = {c[0]: c[2] for c in j.get('cadeias', [])}
         for k, x in j['clipes'].items():
             if x['cat'] in SO_CICLO and not x['ciclo']:
                 continue
             r[x['cat']].append((j['conjunto'], k, tracos(x, t), x.get('energia')))
+    _avisar_versoes('Medidas', versoes)
     return r
 
 
 def padroes():
     """Um retrato estatístico por categoria, gravado em forja/padroes.json. Cada conjunto (campeão ou skin) pesa 1, tenha 1 ou 20 clipes na categoria."""
     from .projeto import paralelo
-    tudo = _da_riot()
+    versoes = collections.Counter()
+    tudo = _da_riot(versoes)
     saida = {}
     for cat, r, linha in paralelo([(_padrao, cat, l) for cat, l in sorted(tudo.items(), key=lambda x: -len(x[1])) if len(l) >= 60 and cat != 'outro'], 3):
         saida[cat] = r
         print(linha)
     sis = json.loads((PASTA / 'sistema.json').read_text())
-    PADROES.write_text(json.dumps(dict(categorias=saida, misturas=sis['misturas'], conjuntos=len({c for l in tudo.values() for c, *_ in l}), clipes=sum(map(len, tudo.values()))), ensure_ascii=False))
+    PADROES.write_text(json.dumps(dict(versao=VERSAO, versoes_extracao=versoes, categorias=saida, misturas=sis['misturas'],
+                                       conjuntos=len({c for l in tudo.values() for c, *_ in l}), clipes=sum(map(len, tudo.values()))), ensure_ascii=False))
 
 
 def _padrao(cat, l):
@@ -1062,7 +984,7 @@ def _retrato(q, nome_):
 
 def comparar(nome_, antes='antes', depois='agora', clipes=(), md=None):
     """Tabela por categoria: referência (p10–mediana–p90), original da Riot, antes, depois, desvio residual (em faixas p10–p90 fora dela) e avaliação."""
-    G = json.loads(PADROES.read_text())
+    G = _ler_padroes()
     _retrato(depois, nome_)
     A, D, Z = (json.loads((PASTA / f'projeto_{q}.json').read_text())['clipes'] if (PASTA / f'projeto_{q}.json').exists() else {} for q in (antes, depois, 'riot'))
     linhas, resumo = [], {}
@@ -1104,7 +1026,7 @@ def comparar(nome_, antes='antes', depois='agora', clipes=(), md=None):
 
 def fora_da_faixa(nome_, depois='agora', clipes=()):
     """Clipe a clipe, só o que está fora de p10–p90 da categoria: a lista de trabalho."""
-    G = json.loads(PADROES.read_text())
+    G = _ler_padroes()
     D = _retrato(depois, nome_)
     for k, x in D.items():
         c = categoria(k)

@@ -6,28 +6,15 @@ O que cada número quer dizer está em `dicionario.py`; número sem verbete lá 
 """
 import re
 import numpy as np
-from .. import arcos, deforma, estudo as es
+from .. import medidas as es
+from ..anatomia import corpo, tipo_apendice
 from ..esqueleto import orto, quat, para_interno
-from ..qualidade import _liso, partes as partes_qualidade
+from ..medidas import _liso
 
 SIGMA = 1 / 30                                                                    # s
 PONTAS = ('cabeca', 'mao_l', 'mao_r', 'pe_l', 'pe_r', 'cotovelo_l', 'cotovelo_r', 'joelho_l', 'joelho_r')
 GOLPES = ('ataque', 'critico', 'magia')
 MARCHAS = ('anda', 'corre', 'corre_rapido')
-
-
-def corpo(E):
-    """{parte: índice}, só as que existem. Junta os nomes de `arcos` (com ombro e coxa) aos de `qualidade`."""
-    N, r = [n.lower() for n in E.nomes], {}
-    um = lambda ps: next((i for p in ps for i, n in enumerate(N) if re.fullmatch(p, n)), None)
-    for k, ps in arcos.NOMES.items():
-        for l in ('_l', '_r') if '{}' in ps[0] else ('',):
-            r[k + l] = um([p.format(l[1:]) for p in ps])
-    q = partes_qualidade(E)
-    for a, b in dict(quadril='quadril', peito='peito', cabeca='cabeca', mao_l='maoE', mao_r='maoD', cotovelo_l='cotE', cotovelo_r='cotD', joelho_l='joeE', joelho_r='joeD', pe_l='peE', pe_r='peD').items():
-        if q[b] is not None and (r.get(a) is None or a in ('quadril', 'peito')):
-            r[a] = q[b]
-    return {k: i for k, i in r.items() if i is not None}
 
 
 def pe_a_cabeca(E, C):
@@ -531,7 +518,7 @@ def _pose(E, W, X, C, q):
 
 
 def _estica(E, W, fps, x):
-    m = deforma.medir(E, W)
+    m = es.esticamento(E, W)
     if not m:
         return {}
     alto, baixo = max(m, key=lambda k: m[k].max()), min(m, key=lambda k: m[k].min())
@@ -543,7 +530,7 @@ def _estica(E, W, fps, x):
         r['strain_recupera_ms'] = float(volta[0] * 1000 / fps) if len(volta) else None
         i = np.flatnonzero(k[:t + 1] < .25 * k[t])
         r['strain_entra_ms'] = float((t - i[-1]) * 1000 / fps) if len(i) else None
-        o = deforma.fator(E, W, m[alto], alto)
+        o = es.fator(E, W, m[alto], alto)
         r['strain_vel'] = float(o['junto'])
         r['strain_vel_pico'] = float(o['vel'] * fps)
     return r
@@ -563,11 +550,11 @@ def _fundo(P, A, B, raio):
     return raio - _norma(P - A - t[..., None] * d)
 
 
-def _cadeias(E, W, X, C, fps, cad, alt, ciclo, caps):
+def _cadeias(E, W, X, C, fps, cad, alt, ciclo, caps, blocos=None):
     if not cad or len(W) < 8:
         return [], []
     r = []
-    L, sinais, _ = es._cadeias(E, W, fps, cad, alt, ciclo, None)
+    L, sinais, _ = es._cadeias(E, W, fps, cad, alt, ciclo, None, blocos=blocos)
     for x in L:
         c, b = next((c, b) for c, b in cad if E.nomes[c[0]] == x['nome'])
         P = X[:, c]
@@ -584,7 +571,7 @@ def _cadeias(E, W, X, C, fps, cad, alt, ciclo, caps):
         ex_ = E.bind[c[1:], :3, 3] - E.bind[c[:-1], :3, 3]
         ex_ = ex_ / np.maximum(_norma(ex_), 1e-9)[:, None]
         tor = np.abs(np.degrees(2 * np.arctan((z_[..., :3] * ex_).sum(-1) / np.where(np.abs(z_[..., 3]) < 1e-9, 1e-9, z_[..., 3]))))
-        l = dict(torcao=float(tor.mean()), torcao_max=float(np.percentile(tor, 95)), cadeia=x['nome'], tipo=es.tipo_apendice(x['nome']), gomos=x['gomos'], comp=x['comp'], freq_hz=f, freq_95=f95, curvatura=float((dob.sum(1) / np.maximum(comp, 1e-6)).mean()), dobra=float(dob.mean()), dobra_max=float(np.percentile(dob, 95)),
+        l = dict(torcao=float(tor.mean()), torcao_max=float(np.percentile(tor, 95)), cadeia=x['nome'], tipo=tipo_apendice(x['nome']), gomos=x['gomos'], comp=x['comp'], freq_hz=f, freq_95=f95, curvatura=float((dob.sum(1) / np.maximum(comp, 1e-6)).mean()), dobra=float(dob.mean()), dobra_max=float(np.percentile(dob, 95)),
                  giro_raiz=x['giro'][0], giro_meio=x['giro'][2], giro_ponta=x['giro'][4], amp_raiz=x['amp'][0], amp_ponta=x['amp'][4], ponta_vel=x['ponta'], ponta_vel95=x['ponta95'], ponta_tranco=float(np.sqrt((dj ** 2).sum(-1).mean())), atraso_gomo_ms=x.get('atraso'), onda=x.get('onda'),
                  forma=x.get('forma'), segue_ms=x['segue'][0], segue_corr=x['segue'][1], propria=x['propria'], persiste_ms=x.get('persiste'), base_giro=x['base'], estica=float(comp.max() / max(comp.min(), 1e-6) - 1), congela=float((_norma(np.diff(D[:, -1], axis=0)) < .02).mean()))
         for k, z in zip(('raiz', 'meio', 'ponta'), x['carrega']):

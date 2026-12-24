@@ -214,7 +214,7 @@ def _versao():
     fontes = [Path(m.__file__) for m in (ver,cor,fm,prancha,qualidade,angulos)] + [Path(__file__)]
     fontes.append(Path(__file__).with_name('animacoes.py'))
     fontes += list((RAIZ/'forja').glob('forja_nucleo.*'))
-    fontes += [RAIZ/'forja'/n for n in ('esqueleto.py','estudo.py','decisao/fase_visual.py',
+    fontes += [RAIZ/'forja'/n for n in ('esqueleto.py','anatomia.py','medidas.py','estudo.py','grafo.py','nomes.py','decisao/fase_visual.py',
                'decisao/sinais.py','decisao/local.py','decisao/corrida.py','base/relatorio.py','base/medir.py')]
     return chave([hash_de(p.read_bytes()) for p in fontes])
 

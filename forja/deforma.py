@@ -6,49 +6,7 @@ import json
 from pathlib import Path
 import numpy as np
 from .arcos import achar
-
-MEMBROS = dict(braco=('ombro', 'cotovelo'), antebraco=('cotovelo', 'mao'), coxa=('coxa', 'joelho'), canela=('joelho', 'pe'), pe=('pe', 'dedo'))
-
-
-def medir(E, W):
-    """{membro: comprimento/repouso por quadro (n,)}: 'braco_l', ..., 'tronco', 'pescoco', e 'mao_l'/'cabeca' = tamanho (média das escalas do osso)."""
-    o, r = achar(E), {}
-    if o is None:
-        return None
-    d = lambda a, b: np.linalg.norm(W[:, o[a], :3, 3] - W[:, o[b], :3, 3], axis=1) / max(1e-6, np.linalg.norm(E.bind[o[a], :3, 3] - E.bind[o[b], :3, 3]))
-    esc = lambda i: np.linalg.norm(W[:, i, :3, :3], axis=1).mean(1) / np.linalg.norm(E.bind[i, :3, :3], axis=0).mean()
-    for k, (a, b) in MEMBROS.items():
-        for l in 'lr':
-            if f'{b}_{l}' in o and o[f'{b}_{l}'] is not None:
-                r[f'{k}_{l}'] = d(f'{a}_{l}', f'{b}_{l}')
-    c, i = [], o['pescoco']                                                       # a coluna é medida pela soma dos gomos: dobrar não encurta
-    while i >= 0 and i != o['quadril']:
-        c.append(i); i = E.pai[i]
-    c.append(o['quadril'])
-    f = lambda M: sum(np.linalg.norm(M[..., a, :3, 3] - M[..., b, :3, 3], axis=-1) for a, b in zip(c, c[1:]))
-    r['tronco'] = f(W) / f(E.bind)
-    for l in 'lr':
-        r[f'mao_{l}'] = esc(o[f'mao_{l}'])
-    r['cabeca'] = esc(o['cabeca'])
-    return r
-
-
-PONTA = dict(braco='cotovelo', antebraco='mao', coxa='joelho', canela='pe', pe='dedo', mao='mao')
-
-
-def fator(E, W, k, nome):
-    """O fator de distorção de um membro: {estica, q, achata, qa, dura, vel, junto}.
-
-    estica/achata: maior e menor tamanho (1 = repouso) e o quadro; dura: quadros acima da metade do pico; vel: cm por quadro da ponta do membro, no quadro do pico e nos dois vizinhos;
-    junto: correlação entre tamanho e velocidade da ponta (o esticão que serve ao movimento anda junto com ela; o que não anda é defeito)."""
-    o, (m, _, l) = achar(E), nome.rpartition('_')
-    i = o.get(f'{PONTA[m]}_{l}') if m in PONTA else o['pescoco']
-    x = W[:, i, :3, 3]
-    v = np.r_[0, np.linalg.norm(np.diff(x, axis=0), axis=1)] * 100
-    q, d = int(k.argmax()), k - 1
-    return dict(estica=float(k.max()), q=q, achata=float(k.min()), qa=int(k.argmin()), dura=int((d > d.max() / 2).sum()) if d.max() > .03 else 0, vel=float(v[max(0, q - 1):q + 2].max()),
-                junto=float(np.corrcoef(d, v)[0, 1]) if np.ptp(d) > .01 and np.ptp(v) > 1 else 0.)
-
+from .medidas import MEMBROS, PONTA, esticamento as medir, fator
 
 def comando(proj, a):
     """./f deforma: fator de distorção por clipe e membro, Riot e nosso lado a lado. Só mostra membro que passa de --minimo em um dos dois."""

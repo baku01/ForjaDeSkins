@@ -1,0 +1,435 @@
+"""Queda e efeitos no MESMO relógio e na mesma câmera: `analisar(proj, 'spell4', mais=['R_Land@12:Buffbone_Glb_Ground_Loc'])`.
+
+Mede no clipe quando o pé toca, a bacia chega ao fundo e assenta, e quando cada efeito começa, tem o pico e some DENTRO da cena, tapado pelo corpo quando for o caso.
+Grava uma prancha: sequência de quadros vizinhos, linha do tempo e as poses principais sobre três chãos, sem e com efeito. Sem evidência, a resposta é `inconclusivo`, com o motivo
+em `pendencias`; nunca um "passou" por falta de medida. `ok` diz que a medição fechou. Não diz que a queda é boa nem que o jogo mostra igual.
+
+`fonte` de cada efeito: grafo_original (a Riot dispara igual), grafo_da_skin (evento posto ou mudado pela skin), manual (só existe em `mais`; o disparo real não foi achado).
+"""
+import contextlib
+from collections import Counter
+import sys
+from types import SimpleNamespace
+import numpy as np
+from PIL import Image, ImageDraw
+from . import anatomia, chao, folhas, formatos as fm, funcional, inventario as iv
+from .base import cor
+from .previa_vfx import CHAO, OLHO, RASTRO, Palco, Previa, disparos, eventos_de_efeito, soltar
+
+FUNDOS = dict(bilgewater=16., rift=25., aram=33.)                      # L* mediano do chão dos mapas, sem luz assada (base/COR.md, "Contra o cenário")
+VISTO = .09                                                            # diferença de cor que conta como efeito: a mesma de `investiga.efeito`
+RESTO = .1                                                             # começo e fim: acima desta parte do pico
+MINIMO = .05                                                           # leitura (% da tela x contraste) abaixo disto = não aparece
+RECORTE = 10.                                                          # L* que separa o contorno do chão, como em base/COR.md
+TOQUE = 3.                                                             # % da altura: pé a menos disto do chão está apoiado
+ASSENTA = 1.                                                           # % da altura: bacia a menos disto da pose final está parada
+PARADA = 3.                                                             # % da altura por segundo: acima disto a bacia ainda está a caminho
+RUIDO = .1                                                             # % da altura num passo: abaixo disto é tremor do arquivo, não movimento
+SEGURA = 200.                                                          # ms: parada final mais curta que isto vale, mas com aviso
+IGUAL = 1.                                                             # L*: contorno abaixo disto não se distingue do chão
+TETO, SOBRA = 144, 5.                                                  # quadros na prancha; segundos medidos depois do disparo
+MEDE, PX, POR_LINHA = 120, 210, 8
+
+
+def marcos(z, pes, fps):
+    """z: altura da bacia; pes: ponto mais baixo dos pés (nan = escondido), ambos em % da altura do campeão. -> ({marco: quadro}, medidas, pendências)"""
+    m, falta = {}, []
+    queda = funcional._queda(z, fps) if len(z) > 2 else {}
+    if not queda:
+        return m, {}, ['queda não detectada: a bacia não cai 12% da altura a mais de 60%/s neste clipe']
+    v = np.gradient(z) * fps
+    q = int(v.argmin())
+    b = q + int(z[q:].argmin())
+    ar = np.flatnonzero(pes[:b + 1] > TOQUE) if pes is not None else []
+    if not len(ar):
+        falta.append('contato indefinido: ' + ('sem pele de pé reconhecida' if pes is None else 'o pé nunca sai do chão antes do fundo da queda (o salto pode vir do jogo, não do clipe)'))
+    elif ar[-1] >= b or np.isnan(pes[ar[-1] + 1]):
+        falta.append('contato indefinido: o pé ainda está no ar, ou escondido, quando a bacia chega ao ponto mais baixo')
+    elif ar[-1] + 1 <= int(z[:q + 1].argmax()):
+        falta.append('contato indefinido: o último toque do pé é anterior ao começo da queda')
+    else:
+        m['contato'] = int(ar[-1]) + 1
+    subiu, passos = float(z[-1] - z[b]), np.diff(z[b:])
+    anda = np.flatnonzero(np.abs(passos) > max(PARADA / fps, RUIDO))
+    desde = b + int(anda[-1]) + 1 if len(anda) else b                      # daqui ao fim nenhum passo se nota
+    segura = len(z) - 1 - desde
+    deriva = float(z[-1] - z[desde])                                       # passos pequenos que somados ainda são subida
+    parada = segura >= 2 and not (abs(deriva) > RUIDO and abs(deriva) / segura * fps > PARADA)
+    k = min(max(2, len(z) // 8, round(.2 * fps)), len(passos))
+    media = float(z[-1] - z[-1 - k]) / k * fps if k else 0.
+    ultimo = float(passos[-1]) * fps if k else 0.
+    estado = 'sem_retorno' if subiu <= ASSENTA else 'estabilizada' if parada else 'parcial'
+    if max(subiu, queda['compressao']) <= ASSENTA:                         # no limite, o fundo já conta como assentado
+        falta.append('sem compressão medível: a bacia não afunda abaixo da pose final. A recuperação pode estar no clipe seguinte')
+    else:
+        m['compressao'] = b
+        if estado == 'estabilizada':
+            m['recuperacao'] = b + int(np.flatnonzero(np.abs(z[b:] - z[-1]) > ASSENTA)[-1]) + 1
+        else:
+            falta.append(f'recuperação não termina no clipe: no último quadro (q{len(z) - 1}) a bacia está {subiu:.1f}% da altura acima do fundo'
+                         + (f' e ainda se move (último passo {ultimo:+.1f}%/s, média final {media:+.1f}%/s)' if not parada else ', parada no nível do fundo') + '. Confira a emenda')
+    retorno = dict(estado=estado, quadro_fundo=b, altura_fundo_pct=round(float(z[b]), 2), ultimo_quadro=len(z) - 1, altura_final_pct=round(float(z[-1]), 2), subiu_pct=round(subiu, 2),
+                   estabilidade_local=dict(parada=bool(parada), desde_quadro=desde, duracao_ms=round(segura / fps * 1000, 1), ultimo_passo_pct_s=round(ultimo, 2)),
+                   tendencia_media=dict(pct_s=round(media, 2), quadros=k))
+    return m, {k: round(float(x), 2) for k, x in queda.items()} | dict(pico_da_queda=q, retorno=retorno), falta
+
+
+def _bacia_parada(proj, P, i, alt, original):
+    """Altura da bacia no começo do idle1 da mesma versão, em % da altura: para onde a volta deveria levar. None sem idle1."""
+    try:
+        T, R, S = fm.ler_anm((proj.orig if original else proj.novo)(proj.anims()[proj.nome_anim('idle1')]), P.m.E.sk)[:3]
+    except (SystemExit, FileNotFoundError):
+        return None
+    return float(P.m.E.fk(T[:1], R[:1], S[:1])[0, i, 2, 3] / alt * 100)
+
+
+def envelope(F, q0, aberto):
+    """Leitura por quadro -> (início, pico, fim, trechos acesos [[de, até]]). fim None = ainda aparece no último quadro medido, ou não tem fim (laço)."""
+    vivo = np.flatnonzero(F > RESTO * F.max())
+    trechos = [[q0 + int(x[0]), q0 + int(x[-1])] for x in np.split(vivo, np.flatnonzero(np.diff(vivo) > 1) + 1)]      # efeito que pisca apaga no meio
+    return trechos[0][0], q0 + int(F.argmax()), None if aberto or vivo[-1] == len(F) - 1 else trechos[-1][1], trechos
+
+
+def _tom(L):
+    """O chão da prévia com outra claridade L*."""
+    c = cor.linear(np.array(CHAO))
+    return cor.srgb(c * ((L + 16) / 116) ** 3 / (c @ [.2126, .7152, .0722]))
+
+
+def _vizinhos(m, r):
+    """Soma num quadrado de lado 2r+1 em volta de cada pixel."""
+    c = np.pad(np.pad(m.astype(float), r).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    k = 2 * r + 1
+    return c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]
+
+
+def contorno(img, corpo):
+    """O corpo se separa do que está em volta? Borda de dentro contra os vizinhos de fora: diferença de L* mediana e % da borda acima de RECORTE. None sem borda."""
+    L, r = cor.lab(img)[..., 0], max(2, len(img) // 60)
+    fora = _vizinhos(~corpo, r)
+    borda = corpo & (_vizinhos(~corpo, 1) > .5)
+    if not borda.any():
+        return None
+    d = np.abs(L[borda] - _vizinhos(np.where(corpo, 0, L), r)[borda] / np.maximum(fora[borda], 1))
+    return dict(dL=round(float(np.median(d)), 1), recorte_pct=round(100 * float((d > RECORTE).mean()), 1))
+
+
+def contraste(sem, com, corpo):
+    """Uma pose num chão, sem e com os efeitos. `efeito`: quanto muda o que está por baixo, e que parte do corpo ele cobre."""
+    m = np.abs(com - sem).max(-1) > VISTO
+    r = dict(corpo_sem_efeito=contorno(sem, corpo), corpo_com_efeito=contorno(com, corpo), efeito=None)
+    if m.any():
+        a, b = cor.lab(com[m]), cor.lab(sem[m])
+        r['efeito'] = dict(area_pct=round(100 * float(m.mean()), 2), dL=round(float(np.median(a[:, 0] - b[:, 0])), 1), dE=round(float(np.median(cor.ciede2000(a, b))), 1),
+                           cobre_corpo_pct=round(100 * float(m[corpo].mean()), 1) if corpo.any() else None)
+    return r
+
+
+def _textura(P, q):
+    """Claridade só da textura no que aparece, pesada pela área dos triângulos: sem luz, chão nem efeito."""
+    m = P.m
+    vis = m.mostra(P.clipe, [q])[0][m.M]
+    F, M, V = m.F[vis], m.M[vis], m.poses(P.clipe, [q])[0]
+    w, uv, c = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1), m.uv[F].mean(1), np.zeros((len(F), 3))
+    for k in np.unique(M):
+        t, i = P.tex[k], M == k
+        c[i] = t[(uv[i, 1] * t.shape[0]).astype(int) % t.shape[0], (uv[i, 0] * t.shape[1]).astype(int) % t.shape[1]]
+    L = cor.lab(c)[:, 0] if len(F) else np.zeros(0)
+    o = np.argsort(L)
+    s = w[o].cumsum()
+    return {f'L{p}': round(float(L[o][min(np.searchsorted(s, p / 100 * s[-1]), len(o) - 1)]), 1) for p in (10, 50, 90)} if len(F) and s[-1] > 0 else None
+
+
+def _materiais(proj, original):
+    from .inspecao import materiais
+    abre = proj.orig if original else proj.novo
+    x = materiais(SimpleNamespace(orig=abre, rel=proj.rel), 'principal').get('overrides', [])
+    return dict(simulado=False, trocas=[{k: f'{v:08x}' if isinstance(v, int) else v for k, v in o.items()} for o in x], limite='brilho, reflexo e camadas do shader só existem no jogo')
+
+
+def _emissores(v, s):
+    """Emissores ligados de um sistema e dos filhos que ele solta."""
+    return [e for n in dict.fromkeys([s, *(f for e in v.S[s] for f in v._filhos(e))]) for e in v.S[n] if not fm.valor(e, 'disabled')]
+
+
+def _camera(P, toca, v, ate):
+    """Largura e centro fixos em que cabem o corpo do clipe inteiro e os efeitos presos a osso."""
+    pts = []
+    for q in sorted({int(x) for x in np.linspace(0, len(P.W) - 1, min(len(P.W), 24))}):
+        P.desenhar(q, 8, 620., (0, 0, 0))
+        V, F, _ = P.pele
+        if len(F):
+            T = V[np.unique(F)] @ OLHO.T
+            pts += [T.min(0), T.max(0)]
+    for x in toca if pts else ():
+        if not x['voo']:
+            r = min(max([f['tamanho'] for f in map(iv.emissor, _emissores(v, x['efeito'])) if not f['malha']] or [0]), 400.)
+            for q in (x['quadro'], ate):
+                c = OLHO @ P.osso(x['osso'], q)[1]
+                pts += [c - r, c + r]
+    a, b = (np.min(pts, 0), np.max(pts, 0)) if pts else (np.zeros(3), np.zeros(3))
+    return max(420., 1.12 * float((b - a)[:2].max())), tuple(float(x) for x in np.r_[(a + b)[:2] / 2, 0] @ OLHO)
+
+
+def _bloco(im, txt, marca=False):
+    s = Image.new('RGB', (im.shape[1], im.shape[0] + 26), (92, 62, 12) if marca else (0, 0, 0))
+    s.paste(Image.fromarray(np.uint8(np.clip(im, 0, 1) * 255)), (0, 26))
+    for i, t in enumerate(txt[:2]):
+        ImageDraw.Draw(s).text((3, 1 + 12 * i), folhas.limpo(t)[:34], fill='white')
+    return s
+
+
+def _linha_do_tempo(m, efeitos, ini, fim, n, fps):
+    """Corpo e efeitos na mesma régua de quadros: traço = aparece, risco branco = pico."""
+    larg, nome = PX * POR_LINHA, 330
+    im = Image.new('RGB', (larg, 40 + 18 * len(efeitos)), (18, 20, 26))
+    d, x = ImageDraw.Draw(im), lambda q: nome + (q - ini) / max(1, fim - ini) * (larg - nome - 90)
+    dentro = lambda q: ini <= q <= fim
+    passo = max(1, round((fim - ini) / 12))
+    for q in range(ini, fim + 1, passo):
+        d.text((x(q), 2), f'q{q}', fill=(150, 156, 168))
+    d.text((4, 20), 'corpo', fill='white')
+    d.line((x(ini), 27, x(min(fim, n - 1)), 27), fill=(110, 116, 130), width=2)
+    for k, q in m.items() if n - 1 in m.values() or not dentro(n - 1) else [*m.items(), ('fim do clipe', n - 1)]:
+        if not dentro(q):
+            continue
+        d.line((x(q), 18, x(q), im.height), fill=(200, 140, 40))
+        d.text((x(q) + 3, 14), k, fill=(255, 190, 80))
+    j = 0
+    for i, e in enumerate(efeitos):
+        y = 38 + 18 * i
+        j += e['inicio'] is not None
+        d.text((4, y), folhas.limpo(f"{f'e{j}' if e['inicio'] is not None else 'nao aparece'}: {e['efeito'][-28:]} ({e['fonte']})"), fill='white')
+        if e['inicio'] is not None:
+            for a, f in e['aceso']:
+                a, f = max(ini, a), min(fim, f)
+                if a > f:                                                  # trecho fora da janela cortada
+                    continue
+                d.rectangle((x(a), y + 3, x(f) + 2, y + 10), fill=(60, 140, 220) if e['fim'] is not None else (120, 90, 190))
+            if dentro(e['pico']):
+                d.rectangle((x(e['pico']) - 1, y, x(e['pico']) + 1, y + 13), fill='white')
+    return im
+
+
+def _eventos(variantes):
+    """Compara inclusive a multiplicidade, o pai e o relógio de cada variante."""
+    return Counter((x['clipe'], round(1 / (x['tick'] or (1/30)), 4), *e)
+                   for x in variantes for e in x['eventos'])
+
+
+def analisar(proj, clipe, *, mais=(), saida=None, original=False, queda=True):
+    """-> dict pronto para JSON: ok, situacao, pendencias, imagem, cliente e as medidas. `queda=False`: só o contraste com os efeitos, nas poses de pico e no quadro final; o corpo não é medido. `mais`: como em `./f cena`, efeito@quadro:osso[:rapidez[:altura[:frente]]]."""
+    r = dict(ok=False, situacao='inconclusivo', clipe=clipe, original=bool(original), queda=bool(queda), pendencias=[], avisos=[], imagem='', imagens=[], cliente=[], relogio={}, camera={}, corpo={}, efeitos=[], contraste=[],
+             parametros=dict(visto=VISTO, resto=RESTO, minimo=MINIMO, recorte_dL=RECORTE, toque_pct=TOQUE, assenta_pct=ASSENTA, parada_pct_s=PARADA, ruido_pct=RUIDO, segura_ms=SEGURA, igual_dL=IGUAL, teto_quadros=TETO, sobra_s=SOBRA, px_medida=MEDE, fundos_L=FUNDOS),
+             estimativas=[*(['contato, compressão e recuperação saem da malha e da bacia no .anm, sem chão nem deslocamento do jogo'] if queda else []),
+                          f'começo e fim do efeito = {RESTO:.0%} da leitura do próprio pico, cada efeito medido sozinho na cena, no chão da prévia'],
+             simulacoes=['partículas da prévia: sem bloom, luz do mapa, névoa nem colisão com o terreno; sorteio fixo', 'luz do corpo aproximada; chão liso na claridade dos mapas'])
+    falta, avisa, cliente = r['pendencias'], r['avisos'], r['cliente']
+    cliente.append('ver a queda no jogo: instante do toque, deslocamento, interrupções, bloom e material' if queda else 'ver o contraste no jogo: bloom, luz do mapa e material')
+    try:
+        P, v = Palco(proj, clipe, original), Previa(proj, original)
+    except (SystemExit, FileNotFoundError, KeyError, ValueError, StopIteration) as x:
+        falta.append(f'a cena não pôde ser lida: {type(x).__name__}: {x}')
+        return r
+    n, fps = len(P.W), P.fps
+    ms = lambda q: None if q is None else round(q / fps * 1000, 1)
+
+    # relógio e variantes
+    nomes = {}
+    V = eventos_de_efeito(proj, P.rel, original=original)
+    with contextlib.suppress(OSError, SystemExit):                     # dicionário não baixado: fica o hash
+        from .inspecao import nomes_bin
+        nomes = nomes_bin(*{x['clipe'] for x in V})
+    nome = lambda k: nomes.get(k, f'{k:08x}')
+    base = V if original else eventos_de_efeito(proj, P.rel, original=True)
+    riot = {e[:3] for x in base for e in x['eventos']}
+    antes, agora = _eventos(base), _eventos(V)
+    def listar(contador):
+        return [dict(variante=nome(k), fps=hz, chave=h, osso=osso, quadro=q, fim=fim, herdado=pai)
+                for k,hz,h,osso,q,fim,pai in contador.elements()]
+    r['eventos'] = dict(originais=listar(antes), atuais=listar(agora), ausentes=listar(antes - agora))
+    for e in r['eventos']['ausentes']:
+        falta.append(f"{e['variante']}: evento original ausente ou alterado em q{e['quadro']:g}, chave {e['chave']}, osso {e['osso']}")
+    ritmos = sorted({round(1 / x['tick'], 2) if x['tick'] else 30. for x in V})
+    r['relogio'] = dict(fps=fps, quadros=n, resolucao_ms=round(1000 / fps, 1), fonte='mTickDuration do grafo' if any(x['tick'] and round(1 / x['tick'], 2) == fps for x in V) else 'padrão de 30, o grafo não diz',
+                        variantes=[dict(clipe=nome(x['clipe']), fps=round(1 / x['tick'], 2) if x['tick'] else 30., eventos_de_efeito=len(x['eventos'])) for x in V])
+    if len(ritmos) > 1:
+        falta.append(f'variantes do grafo tocam este .anm em ritmos diferentes ({", ".join(f"{x:g}" for x in ritmos)}). Medido só a {fps:g}')
+    if not V:
+        avisa.append('nenhum clipe do grafo toca este .anm: ritmo e eventos são suposição')
+
+    # corpo: sem pedido de queda, nada é medido nem suposto
+    i = anatomia.partes_com_reserva(P.m.E).get('quadril')
+    c = anatomia.partes_com_reserva(P.m.E).get('cabeca')
+    alt = float(P.m.E.bind[c, 2, 3]) if c is not None else 0.
+    if not queda:
+        m, med, f = {}, {}, []
+    elif i is None or alt <= 0:
+        m, med, f = {}, {}, ['queda sem medida: esqueleto sem bacia ou cabeça reconhecida']
+    else:
+        partes = {k: np.where(z > 900, np.nan, z / alt) for k, z in chao.medir(P.m, P.clipe).items()}     # cm / m = % da altura; peça escondida vem como 1000
+        pes = partes.get('pé')
+        m, med, f = marcos(P.W[:, i, 2, 3] / alt * 100, pes if pes is not None and np.isfinite(pes).any() else None, fps)
+        if volta := med.get('retorno'):
+            if volta['estado'] == 'estabilizada' and volta['estabilidade_local']['duracao_ms'] < SEGURA:
+                avisa.append(f"a bacia só fica parada nos últimos {volta['estabilidade_local']['duracao_ms']:.0f} ms do clipe: confira se é repouso ou pausa antes da emenda")
+            parada = _bacia_parada(proj, P, i, alt, original)
+            volta['altura_idle1_pct'], volta['residual_para_idle1_pct'] = (None, None) if parada is None else (round(parada, 2), round(parada - volta['altura_final_pct'], 2))
+            if parada is not None and volta['estado'] == 'estabilizada' and abs(volta['residual_para_idle1_pct']) > TOQUE:
+                avisa.append(f"a bacia para no clipe a {volta['residual_para_idle1_pct']:+.1f}% da altura do idle1: estável, mas o resto da volta fica para a emenda")
+        med['primeiro_toque_por_parte'] = {k: int(q[0]) if len(q := np.flatnonzero(z <= TOQUE)) else None for k, z in partes.items()}
+    falta += f
+    r['corpo'] = dict(marcos={k: dict(quadro=q, ms=ms(q)) for k, q in m.items()}, **med)
+
+    # efeitos: cada um sozinho na cena, na mesma câmera
+    toca, fora = disparos(proj, P, v, mais, original=original)
+    falta += fora
+    if not toca:
+        falta.append('nenhum efeito para medir: nem o grafo nem `mais` disparam um. Se quem solta é o código do jogo, informe em `mais`')
+    larg, centro = _camera(P, toca, v, n - 1)
+    r['camera'] = dict(largura=round(larg, 1), centro=[round(x, 1) for x in centro], fixa=True)
+    guarda = {}
+
+    def corpo(q, px, fundo=CHAO, chave=''):
+        k = min(max(int(q), 0), n - 1), px, chave
+        if k not in guarda:
+            if len(guarda) >= 96:                                    # cada quadro da prancha ocupa cerca de 1 MB
+                guarda.clear()
+            guarda[k] = *P.desenhar(q, px, larg, centro, fundo=fundo), P.pele
+        img, v.fundura, P.pele = guarda[k]
+        return img
+
+    def cena(q, px, quais, *fundo):
+        img = corpo(q, px, *fundo).copy()
+        for x in quais:
+            soltar(P, v, x, q, img, px, larg, centro)
+        return img
+
+    for x in toca:
+        fichas = [iv.emissor(e) for e in _emissores(v, x['efeito'])]
+        laco = any(f['laco'] for f in fichas)
+        q0 = max(0, int(np.ceil(x['quadro'])))
+        ate = max(n - 1, q0 + 2) if laco else q0 + 3 + int(np.ceil(min(max([f['fim'] for f in fichas] or [0.]), SOBRA) * fps))
+        D = [np.abs(cena(q, MEDE, [x]) - corpo(q, MEDE)).max(-1) for q in range(q0, ate + 1)]
+        F = np.array([np.where(d > VISTO, d, 0).sum() for d in D]) / MEDE ** 2 * 100
+        e = dict(efeito=x['efeito'], fonte='manual' if x['fonte'] == 'manual' else 'grafo_original' if original or (x['chave'], fm.H(x['osso']), x['quadro']) in riot else 'grafo_da_skin',
+                 sistema_no_original=x['efeito'] in v.O, ancora=x['osso'], disparo=dict(quadro=x['quadro'], ms=ms(x['quadro'])), laco=laco, inicio=None, pico=None, fim=None, leitura=round(float(F.max()), 3))
+        r['efeitos'].append(e)
+        if x['quadro'] > n - 1:
+            falta.append(f"{x['efeito']}: disparo no quadro {x['quadro']:g}, depois do fim do clipe ({n - 1})")
+        if x['fonte'] == 'manual':
+            cliente.append(f"{x['efeito']}: disparo posto à mão no quadro {x['quadro']:g}. Confirmar no jogo quem o solta e quando")
+            if len(x['candidatos']) > 1:
+                falta.append(f"{x['efeito']}: o nome pedido serve para {len(x['candidatos'])} efeitos ({', '.join(x['candidatos'][:4])}). Escreva o nome inteiro")
+            if g := [y for y in toca if y['fonte'] == 'grafo' and y['efeito'] == x['efeito']]:
+                falta.append(f"{x['efeito']}: pedido à mão no quadro {x['quadro']:g}, mas o grafo já o solta no {', '.join(format(y['quadro'], 'g') for y in g)}. Aparece duas vezes; escolha um relógio")
+        else:
+            e['variantes'] = [dict(clipe=nome(k), herdado_do_pai=h) for k, h in x['variantes'].items()]
+            e['fora_das_variantes'] = [nome(y['clipe']) for y in V if y['clipe'] not in x['variantes']]
+            if e['fora_das_variantes']:
+                cliente.append(f"{x['efeito']}: só {len(x['variantes'])} de {len(V)} variantes do clipe o soltam. Conferir qual delas o jogo toca")
+            if x['fim_marcado'] is not None and x['fim_marcado'] >= 0:
+                e['fim_marcado'] = float(x['fim_marcado'])
+                cliente.append(f"{x['efeito']}: o evento marca fim no quadro {x['fim_marcado']:g}, que a prévia não corta")
+        camadas = sorted({b for a, b in v.fora if a == x['efeito'] and b})
+        if camadas:
+            e['camadas_fora'] = camadas
+            avisa.append(f"{x['efeito']}: {len(camadas)} camadas sem textura ou malha lida ficaram fora da prévia")
+        if any(v._classe(y) in RASTRO for y in _emissores(v, x['efeito'])):
+            e['rastro'] = 'segue o osso do clipe; no jogo segue também o deslocamento'
+        if F.max() < MINIMO:
+            falta.append(f"{x['efeito']}: não aparece na cena (leitura {F.max():.3f}). Pode estar tapado, fora do quadro, sem textura lida ou apagado")
+            continue
+        e['inicio'], e['pico'], e['fim'], e['aceso'] = envelope(F, q0, laco)
+        e['ms'] = dict(inicio=ms(e['inicio']), pico=ms(e['pico']), fim=ms(e['fim']))
+        if 'contato' in m:
+            e['contra_contato_ms'] = {k: ms(e[k] - m['contato']) if e[k] is not None else None for k in ('inicio', 'pico', 'fim')}
+        borda = np.zeros((MEDE, MEDE), bool)
+        borda[[0, -1]] = borda[:, [0, -1]] = True
+        if any((d[borda] > VISTO).any() for d in D):
+            e['cortado'] = True
+            avisa.append(f"{x['efeito']}: passa da borda da câmera fixa; a leitura é só do que cabe")
+        if laco:
+            cliente.append(f"{x['efeito']}: laço sem fim próprio. Quem o apaga é o jogo")
+            (falta if queda else avisa).append(f"{x['efeito']}: laço, fim não medido. A prévia não sabe quando o jogo o apaga")
+        elif e['fim'] is None:
+            falta.append(f"{x['efeito']}: ainda aparece {(ate - q0) / fps:.1f} s depois do disparo. Fim não medido")
+
+    # sequência
+    vistos = [e for e in r['efeitos'] if e['inicio'] is not None]
+    if 'contato' in m and vistos:
+        r['impactos_no_contato'] = [e['efeito'] for e in vistos if not e['laco']
+                                    and any(a <= m['contato'] <= b for a,b in e['aceso'])]
+        if not r['impactos_no_contato']:
+            falta.append(f"nenhum efeito de impacto aceso no contato estimado em q{m['contato']}")
+    if m:
+        ini = max(0, min([*m.values(), med['pico_da_queda'], *(e['inicio'] for e in vistos)]) - round(.2 * fps))
+        fim = max([*m.values(), *(e['fim'] if e['fim'] is not None else e['pico'] for e in vistos)]) + 2
+    elif vistos and not queda:
+        ini = max(0, min(e['inicio'] for e in vistos) - round(.2 * fps))
+        fim = max(e['fim'] if e['fim'] is not None else e['pico'] for e in vistos) + 2
+    else:
+        ini, fim = 0, max([n - 1, *(e['fim'] if e['fim'] is not None else e['pico'] for e in vistos)])
+    ultimo = ini + TETO - 1
+    if queda and 'recuperacao' not in m:                                   # a volta não terminou: mostra o clipe até o fim, mesmo além do teto
+        fim, ultimo = max(fim, n - 1), max(ultimo, n - 1)
+    if fim > ultimo:
+        (falta if queda else avisa).append(f'sequência cortada: vai do {ini} ao {ultimo} e precisava chegar ao {fim}')
+        fim = ultimo
+    r['sequencia'] = dict(de=ini, ate=fim, passo=1, mostra_fim_do_clipe=ini <= n - 1 <= fim)
+    if fim >= n:
+        r['estimativas'].append(f'depois do quadro {n - 1} o corpo fica parado na última pose; no jogo já entrou o clipe seguinte')
+    marca = {}
+    for k, q in m.items():
+        marca.setdefault(q, []).append(k)
+    volta = r['corpo'].get('retorno')
+    marca.setdefault(n - 1, []).append('fim do clipe' + (f" {volta['estado']} {volta['subiu_pct']:+.1f}%" if volta else ''))
+    for j, e in enumerate(vistos, 1):
+        for k in ('inicio', 'pico', 'fim'):
+            if e[k] is not None:
+                marca.setdefault(e[k], []).append(f'{k} e{j}')
+    quadros = [_bloco(cena(q, PX, toca), (f'q{q}  {ms(q):.0f} ms' + ('  (depois do clipe)' if q >= n else ''), ', '.join(marca.get(q, []))), q in marca) for q in range(ini, fim + 1)]
+    linhas = [_linha_do_tempo(m, r['efeitos'], ini, fim, n, fps)] + [folhas.tira(x) for x in folhas.fatias(quadros, POR_LINHA)]
+
+    # contraste: textura, corpo no chão e efeito medidos cada um por si
+    poses = {}
+    for k, q in [*m.items(), *((f'pico e{j}', e['pico']) for j, e in enumerate(vistos, 1))]:
+        poses.setdefault(q, []).append(k)
+    if not queda or 'recuperacao' not in m and poses:                                    # sem pose assentada, vale a última que o clipe tem
+        poses.setdefault(n - 1, []).append('ultimo quadro')
+    r['textura'] = {}
+    prancha = {f: [] for f in FUNDOS}
+    for q, k in sorted(poses.items()):
+        r['textura'][str(q)] = _textura(P, min(q, n - 1))
+        aceso, sem_borda, sem_efeito = any(a <= q <= b for e in vistos for a, b in e['aceso']), [], []
+        for f, L in FUNDOS.items():
+            sem = corpo(q, PX, _tom(L), f)
+            mascara, com = v.fundura > -1e8, cena(q, PX, toca, _tom(L), f)
+            x = dict(quadro=q, pose=k, fundo=f, **contraste(sem, com, mascara))
+            r['contraste'].append(x)
+            a, b = x['corpo_sem_efeito'], x['corpo_com_efeito']
+            prancha[f] += [_bloco(sem, (f'q{q} {", ".join(k)}', f'{f} sem efeito dL {a["dL"] if a else "?"}')), _bloco(com, (f'q{q}', f'{f} com efeito dL {b["dL"] if b else "?"}'))]
+            if any(y is None or y['dL'] < IGUAL for y in (a, b)):
+                sem_borda.append(f)
+            if aceso and not x['efeito']:
+                sem_efeito.append(f)
+            if a and b and b['dL'] < RECORTE <= a['dL']:
+                avisa.append(f'q{q} em {f}: com o efeito o contorno do corpo cai de {a["dL"]} para {b["dL"]} L*')
+        if sem_borda:
+            falta.append(f'q{q} ({", ".join(k)}): contorno do corpo sem contraste medível em {", ".join(sem_borda)}. Corpo escondido, fora do quadro ou da cor do chão')
+        if sem_efeito:
+            falta.append(f'q{q} ({", ".join(k)}): há efeito aceso, mas sem contraste medível em {", ".join(sem_efeito)}')
+    r['material'] = _materiais(proj, original)
+    if not r['contraste']:
+        falta.append('contraste não medido: sem marco do corpo nem efeito visível para escolher as poses')
+    elif not any(x['efeito'] for x in r['contraste']):
+        falta.append('contraste do efeito não medido: nenhum aparece nas poses escolhidas')
+    for grupo in zip(*(folhas.fatias(x, POR_LINHA) for x in prancha.values())):
+        linhas.append(folhas.pilha([folhas.tira(x) for x in grupo]))
+    destino = saida or proj.trabalho / 'previas' / f"cena_validacao_{clipe.replace('/', '_')}{'_original' if original else ''}.png"
+    with contextlib.redirect_stdout(sys.stderr):                       # quem chama pode estar imprimindo o JSON
+        r['imagens'] = [str(x) for x in folhas.gravar(destino, linhas)]
+    r['imagem'] = r['imagens'][0]
+    r['ok'] = not falta
+    r['situacao'] = 'medido' if r['ok'] else 'inconclusivo'
+    return r

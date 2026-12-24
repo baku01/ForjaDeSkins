@@ -22,10 +22,11 @@ pub fn ler(d: &[u8]) -> Res<Skn> {
         return Err("não é SKN".into());
     }
     let (maior, menor) = (r.u16()?, r.u16()?);
-    if maior != 2 && maior != 4 {
+    if !matches!((maior, menor), (0 | 1, 1) | (2 | 4, _)) {
         return Err(format!("SKN {maior}.{menor} não suportado"));
     }
-    let n = r.u32()?;
+    // 0.1 começa pelas contagens de índices e vértices, sem tabela de materiais.
+    let n = if maior == 0 { 0 } else { r.u32()? };
     let mut subs = vec![];
     for _ in 0..n {
         let nome = Leitor::novo(&[r.bytes(64)?, &[0]].concat()).cstr()?;
@@ -40,6 +41,25 @@ pub fn ler(d: &[u8]) -> Res<Skn> {
         r.bytes(40)?;
     }
     let (idx, v) = (r.bytes(ni * 2)?.to_vec(), r.bytes(nv * tam)?.to_vec());
+    if maior < 2 {
+        if maior == 0 {
+            subs.push(Sub { nome: String::new(), faixa: [0, nv as u32, 0, ni as u32] });
+        }
+        for sub in &subs {
+            let [v0, qtd_v, i0, qtd_i] = sub.faixa.map(u64::from);
+            if v0 + qtd_v > nv as u64 || i0 + qtd_i > ni as u64 || qtd_i % 3 != 0 {
+                return Err(format!("faixa inválida na submalha {}", sub.nome));
+            }
+        }
+        if ni % 3 != 0 || idx.chunks_exact(2).any(|par| u16::from_le_bytes([par[0], par[1]]) as usize >= nv) {
+            return Err("triângulos incompletos ou com vértice inexistente".into());
+        }
+        // Estes formatos acabam no último vértice: sobra é contagem errada, e ela desloca a malha.
+        let sobra = d.len() - r.o;
+        if sobra != 0 {
+            return Err(format!("SKN {maior}.{menor}: {sobra} bytes além dos {ni} índices e {nv} vértices declarados"));
+        }
+    }
     Ok(Skn { subs, flags, tipo, tam, idx, v, cauda: d[r.o..].to_vec() })
 }
 

@@ -5,6 +5,8 @@ description: "Responde com número e imagem se a Riot faz assim: quanto dura um 
 
 # Comparar com a Riot
 
+Sem nome conhecido, use `./f catalogo buscar` com as propriedades em `docs/CATALOGO.md`. Compare a mesma ação com `catalogo comparar`. Verifique o clipe, as fases e a evidência da peça antes de transferir uma escolha.
+
 Busque a lembrança com `./f referencia buscar "nome" --json`. Renderize o ID e abra `imagem` via Read. Para várias referências, use `comparar` na ordem pedida. Guarde os IDs e a função de cada escolha. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
 
 **Investigação** — `./f decidir consultar NOME` com `--json`. Confira `./f base recursos`. Compare janelas equivalentes com `--curva ID`. Informe o tamanho da amostra independente, a função da mão e o patch desconhecido quando aplicável. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.

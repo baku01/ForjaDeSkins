@@ -93,8 +93,9 @@ def testar(a):
     teste_forja.main()
     import teste_base
     ruins = teste_base.main()
-    for m in ('teste_cor', 'teste_vfx', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
-              'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual'):                                       # provas soltas: cada uma é uma função que estoura se falhar
+    for m in ('teste_cor', 'teste_vfx', 'teste_catalogo', 'teste_catalogo_termos', 'teste_avaliacao_catalogo',
+              'teste_protecao', 'teste_cena_validacao', 'teste_validacao', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
+              'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual', 'teste_arquitetura'):                                       # provas soltas: cada uma é uma função que estoura se falhar
         for n, g in vars(__import__(m)).items():
             if n.startswith('teste_') and callable(g):
                 ruins += teste_base.uma(('vfx_' if m == 'teste_vfx' else '') + n[6:], g).startswith('REPROVADO')
@@ -171,6 +172,17 @@ def main():
     cmd('inspecionar', tarde('inspecao', 'inspecionar'), 'malha, materiais, ossos, animações e eventos',
         ('--modelo', dict(default='principal')), ('--ossos', dict(action='store_true')),
         ('--eventos', dict(action='store_true')), ('--uv', dict(action='store_true', help='desenha a UV sobre a textura')))
+    cmd('estrutura', tarde('estrutura', 'comando'), 'raio-X comparado com a Riot: ossos, cadeias, malha, topologia, proporções, pesos, graus de liberdade e mecanismos do jogo',
+        ('clipes', dict(nargs='*', help='só estes na conta dos graus de liberdade')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se houver diferença grave')))
+    cmd('funcional', tarde('funcional', 'comando'), 'como cada junta funciona no clipe inteiro (eixo, orientação, torção, alcance, fase, contra-giro, esticar), Riot x antes x agora, com as regiões ligadas',
+        ('clipes', dict(nargs='*', help='sem clipe: onde cada um mais se afasta do original')), ('--regiao', dict(default='corpo', choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--modelo', dict(default='principal')),
+        ('--tudo', dict(action='store_true', help='os dois lados, mesmo iguais ao original')), ('--mostrar', dict(type=int, default=5)))
+    cmd('investigar', tarde('investiga', 'investigar'), 'antes de mexer: fotografa a skin, aponta suspeitas na região do pedido e nas ligadas, e confere a sua conclusão (causa, hipóteses, referências, critérios)',
+        ('id', dict(nargs='?', help='o pedido de ./f estado')), ('--clipes', dict(nargs='*')), ('--regiao', dict(choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--tipo', dict(choices=['mostrar', 'movimento', 'efeito', 'cor', 'forma', 'geral'])),
+        ('--antes', dict(help='outro projeto como ponto de partida (ex.: a skin recebida); sem isto, a skin de agora')), ('--conclui', dict(help='JSON com a sua conclusão')), ('--refaz', dict(action='store_true')),
+        ('--aceita', dict(help='medida exata que piorou de propósito nesta versão')), ('--porque', dict()))
+    cmd('validar', tarde('investiga', 'validar'), 'depois de mexer: cobertura, critérios, regressões, estrutura, integridade e pacote. Reutiliza medições compatíveis',
+        ('--mostrar', dict(type=int, default=12)))
     cmd('construir', construir, 'executa as etapas do projeto', ('--etapa', dict(nargs='*', help='só estas: 03')), ('--desde', dict(help='desta em diante: 03 roda 03, 04...')),
         ('--rascunho', dict(action='store_true', help='etapas pesadas em meia resolução, para olhar rápido')),
         ('--extra', dict(nargs='*', default=[])))
@@ -248,6 +260,8 @@ def main():
     registrar_decisao(cmd)
     from .referencias.comandos import registrar as registrar_referencia
     registrar_referencia(cmd)
+    from .catalogo import registrar as registrar_catalogo
+    registrar_catalogo(cmd)
     from .base.comandos import registrar
     registrar(cmd)
     cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas', projeto=False)

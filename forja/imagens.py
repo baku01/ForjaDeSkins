@@ -9,21 +9,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from . import folhas, formatos as fm, grafo, projeto as pj, virada
 from .esqueleto import Esqueleto, deformar, para_interno, rot
+from .projeto import rodar_blender
 
 VISTAS = {'frente': (-1.2, -5, .9), 'costas': (1.6, 5, 1.2), 'lado': (5, -.6, .8), 'jogo': (-1.2, -4, 4.4),
           'reta': (0, -5, 0), 'verso': (0, 5, .2), 'direita': (-5, -.6, .8), 'cima': (0, -.6, 6)}
+SEM_PARES = 'AVISO: nenhuma colisão foi conferida: o skin.toml não tem `pares` em [colisao] (modelo em modelos/exemplo/colisao.toml)'
 TODAS = ('frente', 'costas', 'lado', 'direita', 'cima', 'jogo')
-
-
-def rodar_blender(script, trabalho, pasta, cena=None):
-    arq = Path(pasta) / (Path(script).stem + '.json')
-    arq.write_text(json.dumps(trabalho))
-    cmd = [pj.blender(), '-b', *([str(cena)] if cena else []), '--factory-startup', '-t', '4', '--python-exit-code', '1',
-           '-P', str(Path(__file__).parent / 'blender' / script), '--', str(arq)]
-    r = subprocess.run(cmd, capture_output=True, text=True)
-    if r.returncode:
-        raise SystemExit('Blender falhou:\n' + '\n'.join((r.stdout + r.stderr).splitlines()[-25:]))
-    return r.stdout
 
 
 class Modelo:
@@ -203,7 +194,7 @@ def tempo_da_mistura(proj, modelo, original, de, para):
     b = fm.ler_bin((proj.orig if original else proj.novo)(proj.rel(modelo, 'bin_anim')))
     e, C = next((e, dict(m)) for e in b.entradas if (m := fm.valor(e, 'mClipDataMap')))
     h = lambda x: x if isinstance(x, int) else fm.hash_caminho(x.lower())
-    dono = {k: {h(es.arquivo_do(f)) for f in es.folhas(C, k)[:1] if es.arquivo_do(f)} for k in C}
+    dono = {k: {h(grafo.arquivo_do(f)) for f in grafo.folhas(C, k)[:1] if grafo.arquivo_do(f)} for k in C}
     v = [float(fm.valor(x, 'mTime', .2) or 0.) for k, x in fm.valor(e, 'mBlendDataTable', []) or []
          if x.classe != fm.H('TransitionClipBlendData') and h(de) in dono.get(k >> 32, ()) and h(para) in dono.get(k & 0xffffffff, ())]
     return max(v) if v else .2
@@ -305,7 +296,6 @@ def colisao(proj, a):
     """Tabela: % de quadros com cruzamento e média de pares, original x nova."""
     cfg = proj.cfg['colisao']
     if not cfg['pares']:
-        from .contato import SEM_PARES
         sys.exit(SEM_PARES)
     clipes = [c for c in a.clipes] or list(proj.anims(a.modelo))
     d = _pasta(proj, 'colisao')

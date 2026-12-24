@@ -23,14 +23,13 @@ import numpy as np
 from . import formatos as fm
 from .esqueleto import Esqueleto, orto
 from .movimento import _barras
+from .anatomia import PARTES, partes
+from .medidas import _corr, _liso, qualidade as medir
 
 REGUA = Path(__file__).with_name('regua_qualidade.json')          # só percentis: nenhum dado da Riot
 CAMPOS = ('corpo', 'mando', 'segue', 'liso', 'quebra', 'contraste', 'estalo', 'juntos', 'batida', 'pé')
 PESO = dict(corpo=2, mando=2, segue=1, liso=2, quebra=1.5, contraste=1, estalo=1.5, juntos=1, batida=1, pé=1)
 RUIM = dict(corpo='menos', mando='menos', segue='menos', liso='menos', quebra='mais', contraste='ambos', estalo='ambos', juntos='mais', batida='menos', pé='mais')
-PARTES = dict(quadril=('RootUpper', 'Pelvis', 'C_Pelvis', 'Hip', 'Pevis', 'C_Hip', 'Waist'), peito=('Spine3', 'Chest', 'Spine2', 'C_Chest', 'Spine_c', 'Spine_b', 'Spine', 'Torso_A'), cabeca=('Head', 'C_Head'), maoE=('L_Hand',), maoD=('R_Hand',),
-              cotE=('L_Elbow', 'L_Forearm', 'L_Forarm'), cotD=('R_Elbow', 'R_Forearm', 'R_Forarm'), joeE=('L_KneeLower', 'L_Knee', 'L_Calf'), joeD=('R_KneeLower', 'R_Knee', 'R_Calf'), peE=('L_Foot',), peD=('R_Foot',))
-
 _BASES = ('Attack', 'Attack1', 'Attack2', 'Attack3', 'Attack4', 'Attack5', 'Crit', 'Crit1', *(f'Spell{i}{x}' for i in range(1, 5) for x in ('', 'A', 'B', 'C', '_Cast', '_Hit', '_Dash', '_Channel', '_1', '_2')),
           *(x + y for x in ('Run', 'Idle', 'Run_Fast', 'Run_Homeguard', 'Run_Haste', 'Channel') for y in ('', '1', '2', '3', '4', '_Base', '_Normal')),
           'Joke', 'Joke_Loop', 'Dance', 'Dance_Loop', 'Laugh', 'Laugh_Loop', 'Taunt', 'Taunt_Loop', 'Recall', 'Death', 'Respawn', 'Winddown')
@@ -52,14 +51,6 @@ def tipo(nome):
     return 'golpe' if re.search(r'attack|spell|crit', n) else 'ciclo' if re.search(r'idle|run|haste|channel', n) else 'gesto'
 
 
-def partes(E):
-    baixo = [x.lower() for x in E.nomes]
-    r = {k: next((baixo.index(x.lower()) for x in v if x.lower() in baixo), None) for k, v in PARTES.items()}
-    if r['quadril'] is None:                                     # bacia sem nome (Vi, Diana, Volibear): é de onde sai a coxa
-        r['quadril'] = next((int(E.pai[baixo.index(x)]) for x in ('l_hip', 'spine1', 'spine') if x in baixo and E.pai[baixo.index(x)] >= 0), None)
-    return r
-
-
 def soltas(E, fora=()):
     """Correntes de 3 ou mais ossos ligados de mesmo nome (Tail1 > Tail2 > Tail3): cauda, asa, trança, tentáculo. -> [[ossos da base à ponta]]"""
     raiz = lambda i: re.sub(r'\d+', '#', E.nomes[i])
@@ -74,88 +65,6 @@ def soltas(E, fora=()):
             if len(c) >= 3:
                 r.append(c)
     return r
-
-
-def _corr(a, b):
-    a, b = a - a.mean(), b - b.mean()
-    return float((a * b).sum() / max(np.sqrt((a * a).sum() * (b * b).sum()), 1e-9))
-
-
-def _liso(P, fps):
-    """P (n,k,3) -> LDLJ médio das pontas em janelas de meio segundo, pesado pela rapidez."""
-    v = np.diff(P, axis=0) * fps
-    j = np.diff(v, 2, axis=0) * fps ** 2
-    L = max(6, min(len(v), int(round(fps / 2))))
-    s, soma, peso = np.linalg.norm(v, axis=-1), 0., 0.
-    for i in range(0, max(1, len(v) - L + 1), max(1, L // 3)):
-        pico = s[i:i + L].max(0)
-        T = min(L, len(v) - i) / fps
-        J = (j[i:i + L - 2] ** 2).sum(-1).sum(0) / fps * T ** 3 / np.maximum(pico, 1e-6) ** 2
-        w = pico * (pico > 5)                                   # quase parado não tem forma para medir
-        soma, peso = soma - (np.log(np.maximum(J, 1e-3)) * w).sum(), peso + w.sum()
-    return soma / peso if peso else np.nan
-
-
-def medir(E, W, fps, cadeias, contra=None):
-    """W (n,J,4,4) em metros. -> ({medida: valor}, energia do corpo por quadro). contra: energia do mesmo clipe da Riot."""
-    from . import regua
-    p = regua.partes(E)
-    q = p.get('quadril')
-    if q is None or len(p) < 7 or len(W) < 8:
-        return None
-    z = E.bind[list(p.values()), 2, 3]
-    X = W[..., :3, 3] / max(np.ptp(z), .3) * 100                # % da altura do pé à cabeça
-    B = orto(W[:, q, :3, :3])
-    pontas = [i for k, i in p.items() if k != 'quadril']
-    r = {}
-    dentro = np.einsum('nji,nkj->nki', B, X[:, pontas] - X[:, [q]])
-    atua = np.linalg.norm(np.diff(dentro, axis=0), axis=-1)
-    r['corpo'] = atua.mean() * fps
-    mundo = np.linalg.norm(np.diff(X[:, [q] + pontas], axis=0), axis=-1)
-    energia = mundo.mean(1)
-    if cadeias:
-        s = []
-        for c in cadeias:
-            base = int(E.pai[c[0]])
-            b = orto(W[:, base, :3, :3])
-            ponta = X[:, c[len(c) // 2:]]
-            visto = np.linalg.norm(np.diff(np.einsum('nji,nkj->nki', b, ponta - X[:, [base]]), axis=0), axis=-1)
-            s.append(np.minimum(visto, np.linalg.norm(np.diff(ponta, axis=0), axis=-1)).mean(1))         # de carona no corpo ou cravada no chão, não está agindo
-        s = np.mean(s, 0)
-        r['mando'] = atua.mean() / max(atua.mean() + s.mean(), 1e-6)
-        c = [_corr(energia[:len(energia) - l], s[l:]) for l in range(0, min(9, len(s) - 5))]
-        r['segue'], r['atraso'] = max(c), int(np.argmax(c))
-    ext = [p[k] for k in ('cabeca', 'maoE', 'maoD', 'peE', 'peD') if k in p]
-    r['liso'] = _liso(X[:, ext], fps)
-    v = np.diff(X[:, ext], axis=0)
-    s = np.linalg.norm(v, axis=-1)
-    w = np.minimum(s[1:], s[:-1])
-    ang = np.degrees(np.arccos(np.clip((v[1:] * v[:-1]).sum(-1) / np.maximum(s[1:] * s[:-1], 1e-9), -1, 1)))
-    r['quebra'] = float((ang * w).sum() / max(w.sum(), 1e-9))
-    o = np.sort(energia)
-    n = len(o)
-    r['contraste'] = float((2 * np.arange(1, n + 1) - n - 1) @ o / max(n * o.sum(), 1e-9))
-    r['estalo'] = float(energia.max() / max(energia.mean(), 1e-6))
-    g = [atua[:, [pontas.index(p[k]) for k in ks if k in p]].mean(1) for ks in (('peito',), ('cabeca',), ('maoE',), ('maoD',), ('peE',), ('peD',)) if any(k in p for k in ks)]
-    r['juntos'] = float(np.mean([_corr(a, b) for i, a in enumerate(g) for b in g[:i]]))
-    pes = [p[k] for k in ('peE', 'peD') if k in p]
-    if pes:
-        f = X[:, pes]
-        apoio = (f[1:, :, 2] < f[..., 2].min(0) + 3) & (f[:-1, :, 2] < f[..., 2].min(0) + 3)
-        d = np.diff(f[..., :2], axis=0)
-        e = []
-        for k in range(len(pes)):                               # pé de apoio só tem dois estados certos: parado, ou levado pelo chão que corre (velocidade constante)
-            x = d[apoio[:, k], k]
-            r_ = np.linalg.norm(x, axis=-1)
-            leva = np.median(x[r_ > .5 * r_.max()], 0) if len(x) and r_.max() > 0 else 0.
-            e.append(np.minimum(r_, np.linalg.norm(x - leva, axis=-1)))
-        e = np.concatenate(e)
-        r['pé'] = float(e.mean()) if len(e) else np.nan
-    if contra is not None:
-        t = np.linspace(0, 1, 40)
-        a, b = (np.interp(t, np.linspace(0, 1, len(x)), x) for x in (energia, contra))
-        r['batida'] = max(_corr(a[max(0, k):40 + min(0, k)], b[max(0, -k):40 - max(0, k)]) for k in range(-2, 3))
-    return {k: float(x) for k, x in r.items()}, energia
 
 
 TIPO = dict(ataque='golpe', critico='golpe', magia='golpe', corre='ciclo', anda='ciclo', corre_rapido='ciclo', parado='ciclo', parado_variante='ciclo',

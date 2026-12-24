@@ -1,6 +1,7 @@
 # Perguntas do crítico
 
-Toda resposta cita quadros.
+Para cada pedido, responda `defeito_do_pedido` e as perguntas aplicáveis. Copie a rodada recebida.
+Toda resposta cita o caminho exato da imagem, quadros numerados e o que é visível. Se a comparação for insuficiente, diga qual vista ou sequência falta.
 
 | Resposta | Quando |
 |---|---|
@@ -32,7 +33,7 @@ Toda resposta cita quadros.
 `pior_que_antes` é a única em que `sim` é ruim. Responda só às perguntas que cabem no clipe.
 
 ```json
-{"skin": "NOME", "quem": "critico-de-skin",
+{"skin": "NOME", "quem": "critico-de-skin", "rodada": "COPIE_DA_RODADA",
  "respostas": [{"item": "ID_DO_PEDIDO", "pergunta": "em_partes", "resposta": "nao", "quadros": "5 a 8", "onde": "quadril e peito viram no mesmo quadro; no original o peito chega 2 depois", "imagem": "trabalho/x.png"}],
  "pior": "o defeito que o dono veria primeiro, em uma frase"}
 ```

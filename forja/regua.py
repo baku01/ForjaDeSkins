@@ -3,6 +3,7 @@ import json
 from functools import cache
 from pathlib import Path
 import numpy as np
+from .anatomia import PROPRIOS, corpo_amplo as corpo, partes_com_reserva as partes
 
 
 def arquivo(nome):
@@ -71,28 +72,3 @@ def clipes(nome, cats=None):
     return E, r
 
 
-# Cinco campeões com osso de nome próprio (Vel'Koz, Zac, Lillia, Rek'Sai, Skarner): sem isto ficariam fora da régua
-PROPRIOS = dict(quadril=('pelvis_skn', 'root'), peito=('spine3_skn', 'torso_a', 'upper_spine3', 'c_toparmor1'), cabeca=('head_skn', 'eyeball'), mao=('{}_palm_skn', '{}_claw', '{}_arm15'),
-                cotovelo=('{}_armnoodle3_skn', '{}_claw_a', '{}_elbowlower', '{}_arm8'), pe=('{}_toe_skn', '{}_legfront_d', '{}_front_foot', '{}_front_kneelower'),
-                joelho=('{}_legnoodle3_skn', '{}_legfront_b', '{}_front_knee', '{}_front_kneeupper'))
-
-
-def corpo(E):
-    """{parte: índice do osso}: o reconhecimento da base mais os nomes próprios acima"""
-    from .base import medir
-    C, N = medir.corpo(E), [n.lower() for n in E.nomes]
-    for k, v in PROPRIOS.items():
-        for l in ('_l', '_r') if '{}' in v[0] else ('',):
-            if k + l not in C and (n := next((x for p in v if (x := p.format(l[1:])) in N), None)):
-                C[k + l] = N.index(n)
-    return C
-
-
-def partes(E):
-    """As partes do corpo com os nomes de `qualidade`; esqueleto de nomes próprios passa pelo reconhecimento acima"""
-    from .qualidade import partes as comuns
-    p = {k: i for k, i in comuns(E).items() if i is not None}
-    if len(p) < 7:
-        C = corpo(E)
-        p.update({b: C[a] for a, b in dict(quadril='quadril', peito='peito', cabeca='cabeca', mao_l='maoE', mao_r='maoD', cotovelo_l='cotE', cotovelo_r='cotD', joelho_l='joeE', joelho_r='joeD', pe_l='peE', pe_r='peD').items() if a in C})
-    return p

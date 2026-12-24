@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 from .esqueleto import unit
+from .malha import pesos_vizinhos
 
 
 @dataclass
@@ -97,7 +98,7 @@ def malhar(f, lo, hi, passo):
 
 def esculpir(musculos, passo=.014, triangulos=4500, relevo=None, metade=True):
     """-> p, f, uv, ilha. `metade`: só x >= 0 com costura exata em x = 0, para `espelhar`."""
-    from .imagens import rodar_blender
+    from .projeto import rodar_blender
     c = np.array([[*m.a] for m in musculos] + [[*m.b] for m in musculos if m.b is not None])
     folga = max(max(np.ravel(m.r)) for m in musculos) + .04
     lo, hi = c.min(0) - folga, c.max(0) + folga
@@ -269,15 +270,3 @@ def vestir(f, p, n, teto=.06, raio=.055, sobra=.0):
         r[a:a + 1000] = w @ d / w.sum(1, keepdims=True)
     return r
 
-
-def pesos_vizinhos(p, base, b, w, J, k=8):
-    """Copia pesos da malha da Riot mais próxima: a peça nova mexe igual ao que está embaixo."""
-    B, S = np.zeros((len(p), 4), int), np.zeros((len(p), 4))
-    for i, x in enumerate(p):
-        d = np.linalg.norm(base - x, axis=1)
-        q = np.argpartition(d, k)[:k]
-        h = 1 / np.maximum(d[q], .004) ** 2
-        t = np.bincount(b[q].ravel(), (w[q] * h[:, None]).ravel(), J)
-        B[i] = np.argsort(-t)[:4]
-        S[i] = t[B[i]]
-    return B, S / S.sum(1, keepdims=True)

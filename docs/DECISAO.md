@@ -78,7 +78,7 @@ Apresente somente `previas.cega` durante a escolha. A ordem alterna por contexto
 
 A, B, empate e nenhuma são respostas válidas. Repetir o voto corrige a escolha. Invalidar exclui da recuperação e esquecer remove o voto local, preservando o ensaio técnico. O escopo inclui projeto, usuário, ação, região e arquivo. Uma regressão localizada impede reutilização automática. --simulado separa testes de avaliações humanas. O modelo pareado só é avaliado com pelo menos 30 escolhas humanas comparáveis, em reserva temporal de 20%, sem ativação automática. Sem resposta não há aprovação.
 
-Faça revisão independente e rode `./f revisar NOME --fotos 12`, as provas, a crítica e `./f estado pode NOME` na versão final. Somente o dono dá o veredito. Uma comparação técnica de demonstração não satisfaz esse portão.
+Siga o [fluxo de investigação e validação](VALIDACAO.md) desde a versão inicial até a crítica da versão final. Somente o dono dá o veredito. Uma comparação técnica de demonstração não satisfaz esse portão.
 
 ## Reprodução da auditoria
 

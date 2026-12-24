@@ -109,7 +109,8 @@ def batida(E, W, C, fps):
     if not m or 'quadril' not in C:
         return None
     q = C['quadril']
-    X = np.einsum('nji,nkj->nki', orto(W[:, q] @ E.inv[q]), W[:, m, :3, 3] - W[:, [q], :3, 3])
+    pos = W[..., :3, 3]
+    X = np.einsum('nji,nkj->nki', orto(W[:, q] @ E.inv[q]), pos[:, m] - pos[:, [q]])
     v = np.linalg.norm(medir.derivadas(X, fps, False, 1)[1], axis=-1)
     return int(v.max(1).argmax())
 
@@ -129,7 +130,7 @@ def ajustar(E, clipe, fps, p, ciclo=None, C=None, cad=None, alt=None):
     R = _unir(R)
     W0 = E.fk(T, R, S)
     if ciclo is None:
-        ciclo = medir._fecha(W0[:, E.infl, :3, 3] / (alt or 1.8) * 100, es.entre(R[0], R[-1])[E.infl])[0]
+        ciclo = medir._fecha(W0[..., :3, 3][:, E.infl] / (alt or 1.8) * 100, es.entre(R[0], R[-1])[E.infl])[0]
     alt = alt or medir.altura(E, C)
     soltos = {i for c, _ in cad for i in c}
     O = _ossos(E, C, soltos)
@@ -137,7 +138,9 @@ def ajustar(E, clipe, fps, p, ciclo=None, C=None, cad=None, alt=None):
     janela = np.ones(n) if ciclo else np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / max(2., .12 * n))
     # 1. tempo do golpe: a batida, o começo e o fim ficam onde estão
     if not ciclo and (q('tempo.preparo') or q('tempo.segura')):
-        b, x = batida(E, W0, C, fps) or n // 3, np.arange(n, dtype=float)
+        b, x = batida(E, W0, C, fps), np.arange(n, dtype=float)
+        if b is None:
+            b = n // 3
         u, v = x[:b + 1] / max(b, 1), (x[b:] - b) / max(n - 1 - b, 1)
         x = np.r_[b * u ** (1 + q('tempo.preparo')), (b + (n - 1 - b) * v ** (1 + q('tempo.segura')))[1:]]
         i = np.minimum(x.astype(int), n - 2)

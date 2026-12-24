@@ -4,6 +4,7 @@ Aproxima emissores: quadrados virados para a câmera ou deitados, malhas .scb, f
 erosão, soma e alfa, distorção, efeitos filhos, malha presa ao personagem (em pose parada) e rastros, na câmera do jogo. Sistema com rastro
 VOA a `VOO` unidades por segundo, como um projétil. Serve para comparar leitura, massa e cor; o tempo exato e o brilho final são do jogo.
 """
+from types import SimpleNamespace
 import numpy as np
 from PIL import Image, ImageDraw
 from . import efeitos as ef, folhas, formatos as fm, grafo, inventario as iv
@@ -281,7 +282,8 @@ class Palco:
         from .imagens import Modelo
         from .inspecao import materiais
         self.m, self.clipe, self.proj = Modelo(proj, modelo, original), clipe, proj
-        self.k = 100. * (materiais(proj, modelo).get('escala') or 1.)
+        abre = SimpleNamespace(orig=proj.orig if original else proj.novo, rel=proj.rel)         # a escala é a da versão desenhada, não sempre a da Riot
+        self.k = 100. * (materiais(abre, modelo).get('escala') or 1.)
         rel = proj.anims(modelo)[proj.nome_anim(clipe, modelo)]
         T, R, S, _, _ = fm.ler_anm((proj.orig if original else proj.novo)(rel), self.m.E.sk)
         self.fps = grafo.ritmo(proj, rel, modelo, original)
@@ -301,16 +303,17 @@ class Palco:
         J = np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]])
         return J @ orto(a[None])[0] @ J.T, self._jogo(p) * self.k
 
-    def desenhar(self, q, px, larg, centro, onde=(0, 0, 0)):
+    def desenhar(self, q, px, larg, centro, onde=(0, 0, 0), fundo=CHAO):
         """-> (imagem, profundidade por pixel)"""
         q = int(np.clip(round(q), 0, len(self.W) - 1))
-        img = np.ones((px, px, 3)) * CHAO
+        img = np.ones((px, px, 3)) * fundo
         img *= (.9 + .25 * ruido(np.stack([*(Y := grade(px, px)), 0 * Y[0]], -1), 7, 4, 3))[..., None]
         V = self._jogo(self.m.poses(self.clipe, [q])[0]) * self.k + onde
         vis = self.m.mostra(self.clipe, [q])[0][self.m.M]
         F, M = self.m.F[vis], self.m.M[vis]
         fora = V[F][:, :, 1].max(1) > -1                                 # o que está debaixo do chão o terreno do jogo esconde
         F, M = F[fora], M[fora]
+        self.pele = V, F, self.m.uv
         T = (V - centro) @ OLHO.T
         n = np.cross(T[F[:, 1]] - T[F[:, 0]], T[F[:, 2]] - T[F[:, 0]])
         luz = np.clip(.72 + .38 * (np.abs(n[:, 2]) / np.maximum(np.linalg.norm(n, axis=1), 1e-9)), 0, 1.1)
@@ -332,46 +335,81 @@ def _projetil(origem, giro, rapidez):
     return lambda t: (lambda idade, preso: (giro, origem + frente * rapidez * (t if preso else t - idade)))
 
 
+def eventos_de_efeito(proj, rel, modelo='principal', original=False):
+    """Variantes do grafo que tocam o .anm `rel`: [dict(clipe, tick, eventos)]. Evento: (chave do efeito, osso, quadro, fim marcado ou None, herdado do pai); chave e osso em hash."""
+    if 'bin_anim' not in proj.cfg['modelo'][modelo]:
+        return []
+    r, pais = [], grafo.eventos_dos_pais(proj, modelo, original)
+    for k, c, anm in grafo.clipes(proj, modelo, original):
+        if anm == rel:
+            ev = [(e, h) for h, L in ((False, valor(c, 'mEventDataMap')), (True, pais.get(k))) for _, e in L or [] if e.classe == H('ParticleEventData')]
+            r.append(dict(clipe=k, tick=valor(c, 'mTickDuration'), eventos=[
+                (valor(e, 'mEffectKey'), valor(par, 'mBoneName') if par is not None else None, float(valor(e, 'mStartFrame') or 0), valor(e, 'mEndFrame'), h)
+                for e, h in ev for par in valor(e, 'mParticleEventDataPairList') or [None]]))
+    return r
+
+
+def disparos(proj, P, v, mais=(), modelo='principal', original=False):
+    """O que o clipe do Palco P solta: [dict(efeito, osso, quadro, voo, fonte 'grafo' ou 'manual', ...)] e [o que não dá para desenhar, com o motivo]."""
+    r, fora, ossos = {}, [], {H(n): n for n in P.m.E.nomes}
+    for x in eventos_de_efeito(proj, P.rel, modelo, original):
+        for chave, osso, q0, fim, herdado in x['eventos']:
+            s, n = v.filhos.get(chave), ossos.get(osso)
+            s = v.filhos.get(s, s)
+            if s not in v.S or not n:
+                fora.append(f'evento do grafo no quadro {q0:g}: ' + (f'o osso {osso or 0:08x} de {s} não existe no esqueleto' if s in v.S else f'a chave {chave or 0:08x} não leva a nenhum efeito lido'))
+                continue
+            d = r.setdefault((s, n, q0), dict(efeito=s, osso=n, quadro=q0, voo=None, fonte='grafo', chave=chave, variantes={}, fim_marcado=fim))
+            d['variantes'][x['clipe']] = herdado
+    r = list(r.values())
+    for x in mais or []:                                               # Q_Mis@7.5:osso:rapidez:altura:frente
+        n, _, resto = x.partition('@')
+        c = [k for k in v.S if n and k.lower().endswith(n.lower())]
+        c = [k for k in c if k.lower() == n.lower()] or c              # nome inteiro não é ambíguo
+        try:
+            q0, osso, *voo = resto.split(':')
+            if len(voo) > 3:
+                raise ValueError
+            q0, voo, osso = float(q0), [float(y) for y in voo] or None, ossos.get(H(osso))
+        except ValueError:
+            fora.append(f'{x}: use efeito@quadro:osso[:rapidez[:altura[:frente]]]')
+            continue
+        if c and osso and np.isfinite([q0, *(voo or [])]).all():
+            r.append(dict(efeito=c[0], osso=osso, quadro=q0, voo=voo, fonte='manual', candidatos=c))
+        else:
+            fora.append(f'{x}: ' + ('efeito não encontrado' if not c else 'osso não encontrado' if not osso else 'número inválido'))
+    return r, list(dict.fromkeys(fora))
+
+
+def soltar(P, v, x, q, img, px, larg, centro):
+    """Pinta em `img` um disparo como está no quadro q. Antes, `P.desenhar` no mesmo quadro e a profundidade dele em `v.fundura`."""
+    t, centro, v.corpo = (q - x['quadro']) / P.fps, np.array(centro, float), P.pele       # textura presa ao corpo acompanha a pose do clipe
+    if t < 0:
+        return img
+    if x['voo']:
+        rapidez, alto, frente = [*x['voo'], 0., 0.][:3]
+        lugar = _projetil(P.osso(x['osso'], x['quadro'])[1] * [1, 0, 1] + [0, alto, frente], np.eye(3), rapidez)(t)
+    else:
+        def lugar(idade, preso):
+            return P.osso(x['osso'], q if preso else q - idade * P.fps)     # o efeito herda o GIRO do osso, não só o lugar: o c_buffbone_glb_layout_loc vem virado 180 graus (ver base/VFX.md)
+    return v.quadro(x['efeito'], t, px, larg, centro=centro, img=img, voa=False, lugar=lugar)
+
+
 def _cena(proj, original, a):
     """Tira de um clipe com os efeitos que o grafo dele dispara e os que `--mais` pede."""
     clipe, _, qs = a.clipe.partition(':')
     qs = [float(x) for x in qs.split(',')] if qs else list(range(0, 13, 2))
     P, v = Palco(proj, clipe, original, a.modelo), Previa(proj, original)
-    acha = lambda n: next((k for k in v.S if k.lower().endswith(n.lower())), None)
-    toca, pais = [], grafo.eventos_dos_pais(proj, a.modelo, original)
-    for k, c, anm in grafo.clipes(proj, a.modelo, original):
-        if anm == P.rel:
-            for _, e in [*(valor(c, 'mEventDataMap', []) or []), *pais.get(k, [])]:
-                s = v.filhos.get(valor(e, 'mEffectKey')) if e.classe == H('ParticleEventData') else None
-                s = v.filhos.get(s, s)
-                ossos = {H(n): n for n in P.m.E.nomes}
-                for par in (valor(e, 'mParticleEventDataPairList') or []) if s in v.S else ():
-                    n, q0 = ossos.get(valor(par, 'mBoneName')), float(valor(e, 'mStartFrame') or 0)
-                    if n and (s, n, q0) not in [x[:3] for x in toca]:
-                        toca.append((s, n, q0, None))
-    for x in a.mais or []:                                             # Q_Mis@7.5:osso:rapidez:altura:frente
-        n, _, r = x.partition('@')
-        q0, osso, *r = r.split(':')
-        if acha(n):
-            toca.append((acha(n), osso, float(q0), [float(y) for y in r] or None))
+    toca, fora = disparos(proj, P, v, a.mais, a.modelo, original)
+    if fora:
+        print('fora da cena: ' + '; '.join(fora))
     tira = []
     for q in qs:
-        img, P0 = P.desenhar(q, a.px, a.largura, a.centro)
-        v.fundura = P0
-        for s, osso, q0, voo in toca:
-            t = (q - q0) / P.fps
-            if t < 0:
-                continue
-            if voo:
-                rapidez, alto, *frente = [*voo, 0.][:3] if len(voo) > 1 else (voo[0], 0., 0.)
-                o = P.osso(osso, q0)[1] * [1, 0, 1] + [0, alto, 0] + [0, 0, frente[0] if frente else 0.]
-                lugar = _projetil(o, np.eye(3), rapidez)(t)
-            else:
-                def lugar(idade, preso, osso=osso, q=q):
-                    return P.osso(osso, q if preso else q - idade * P.fps)     # o efeito herda o GIRO do osso, não só o lugar: o c_buffbone_glb_layout_loc vem virado 180 graus (ver base/VFX.md)
-            v.quadro(s, t, a.px, a.largura, centro=np.array(a.centro, float), img=img, voa=False, lugar=lugar)
+        img, v.fundura = P.desenhar(q, a.px, a.largura, a.centro)
+        for x in toca:
+            soltar(P, v, x, q, img, a.px, a.largura, a.centro)
         tira.append(img)
-    return qs, tira, [f'{s}@{q0:g}:{o}' for s, o, q0, _ in toca]
+    return qs, tira, [f"{x['efeito']}@{x['quadro']:g}:{x['osso']}" for x in toca]
 
 
 def cena(proj, a):

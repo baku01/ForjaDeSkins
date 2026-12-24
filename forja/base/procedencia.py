@@ -9,15 +9,17 @@ from pathlib import Path
 from . import BASE, LOCAL, banco
 
 # Etapa, resumo, módulos cuja mudança exige rever a comparação.
+LEITURA = '../estudo ../grafo ../nomes ../formatos ../esqueleto ../anatomia ../medidas'
+MOVIMENTO = 'extrair medir catalogo ' + LEITURA
 RESUMOS = {
-    'extrair': ('erro_interpolacao', 'extrair medir'),
-    'trocas': ('trocas_resumo', 'trocas medir'),
-    'direcao': ('virada_modelo sequencia', 'direcao medir'),
-    'estatistica': ('estatistica', 'estatistica medir extrair'),
-    'percepcao': ('percepcao pesos', 'percepcao medir'),
+    'extrair': ('erro_interpolacao', MOVIMENTO),
+    'trocas': ('trocas_resumo', 'trocas ' + MOVIMENTO),
+    'direcao': ('virada_modelo sequencia', 'direcao trocas ' + MOVIMENTO),
+    'estatistica': ('estatistica', 'estatistica dicionario direcao trocas ' + MOVIMENTO),
+    'percepcao': ('percepcao pesos', 'percepcao estatistica dicionario direcao trocas ' + MOVIMENTO),
     'dicionario': ('dicionario', 'dicionario'),
-    'cor': ('cor_padroes', 'cor colorimetria'),
-    'vfx': ('vfx_resumo', 'efeitos_censo efeitos_resumo'),
+    'cor': ('cor_padroes', 'cor colorimetria ../qualidade ../percepcao ../inventario ../previa_vfx ' + LEITURA),
+    'vfx': ('vfx_resumo', 'efeitos_censo efeitos_resumo ../efeitos cor ' + LEITURA),
 }
 
 
@@ -33,7 +35,10 @@ def _patch():
 def _versao(modulos):
     h = hashlib.sha256()
     for m in modulos.split():
-        h.update(Path(__file__).with_name(m + '.py').read_bytes())
+        h.update((Path(__file__).parent / (m + '.py')).read_bytes())
+    if '../formatos' in modulos.split():
+        for p in sorted(Path(__file__).parents[1].glob('forja_nucleo.*')):
+            h.update(p.read_bytes())
     return h.hexdigest()
 
 

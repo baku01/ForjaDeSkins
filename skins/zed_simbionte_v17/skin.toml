@@ -1,0 +1,80 @@
+titulo = "Zed Simbionte"
+versao = "1.7.0"
+tambem_em = [0]          # a skin padrão também vira o simbionte: não precisa ter a Destruidor de Galáxias
+autor = "Forja de Skins"
+descricao = "Zed vira um simbionte: corpo, cabeça, tentáculos, garras, pintura, efeitos e 25 animações feitas à mão. Na risada, dança, recall, morte e num idle, o simbionte se abre e mostra o Zed. Funciona na skin padrão do Zed e na Destruidor de Galáxias."
+campeao = "zed"
+wad = "Zed"
+extrair = [
+  '^assets/characters/zed(shadow)?/skins/skin13/',
+  '^data/characters/zed(shadow)?/(skins|animations)/skin13\.bin$',
+]
+# BINs que só esta skin e os chromas dela usam: é onde estão as partículas
+ligados = ['multi_skins_skin13_.*skin29\.bin$']
+etapas = ["01_malha.py", "02_textura.py", "03_animacao.py", "06_sombra.py", "04_efeitos.py", "05_arte.py"]
+
+[modelo.principal]
+skn = "assets/characters/zed/skins/skin13/zed_skin13.skn"
+skl = "assets/characters/zed/skins/skin13/zed_skin13.skl"
+animacoes = "assets/characters/zed/skins/skin13/animations"
+bin = "data/characters/zed/skins/skin13.bin"
+bin_anim = "data/characters/zed/animations/skin13.bin"
+ocultar = ["Weapon1_MAT","Weapon2_MAT","WeaponB_MAT","WeaponC_MAT","WeaponD_MAT","WeaponA_MAT","Passive_Mat","Body_MAT","Head_MAT","Blob_MAT","Joke_Props_Mat","Boombox_Mat"]
+[modelo.principal.texturas]
+"*" = "assets/characters/zed/skins/skin13/zed_skin013_tx_cm.tex"
+Weapon1_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Weapon2_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponA_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponB_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponC_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+WeaponD_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Passive_Mat = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Blob_MAT = "assets/characters/zed/skins/skin13/zed_skin013_weapons_tx_cm.tex"
+Joke_Props_Mat = "assets/characters/zed/skins/skin13/zed_skin013_joke_tx_cm.tex"
+Boombox_Mat = "assets/characters/zed/skins/skin13/zed_skin013_dance_tx_cm.tex"
+
+[modelo.sombra]
+skn = "assets/characters/zedshadow/skins/skin13/zedshadow_skin13.skn"
+skl = "assets/characters/zedshadow/skins/skin13/zedshadow_skin13.skl"
+animacoes = "assets/characters/zedshadow/skins/skin13/animations"
+bin = "data/characters/zedshadow/skins/skin13.bin"
+bin_anim = "data/characters/zedshadow/animations/skin13.bin"
+ocultar = ["Silverware_Mat","Boombox_Mat","WeaponD_MAT"]
+[modelo.sombra.texturas]
+"*" = "assets/characters/zedshadow/skins/skin13/zed_skin013_shadow_tx_cm.tex"
+Shadow_Weapons_Mat = "assets/characters/zedshadow/skins/skin13/zed_skin013_weapons_shadow_tx_cm.tex"
+WeaponD_MAT = "assets/characters/zedshadow/skins/skin13/zed_skin013_weapons_shadow_tx_cm.tex"
+
+[colisao]
+apendices = '^Tent_'          # `revisar` também mede um atravessando o outro
+chapa_uv = [0.6887, 0.285, 0.6999, 0.385]     # olhos e garganta: chapas sem volume, não dizem o que é dentro da cabeça
+sempre = ["Suit_MAT"]          # conta como corpo mesmo quando a casca toma o lugar dele
+pares = [["lingua", "tronco"], ["braco", "tronco"], ["braco", "cabeca"], ["braco", "perna"], ["tentaculo", "cabeca"], ["tentaculo", "tronco"], ["tentaculo", "braco"], ["tentaculo", "perna"], ["gosma", "cabeca"]]
+[colisao.partes.braco]
+ossos = "^[LR]_(Elbow|Hand|Thumb.|Index.|Middle.|Ring.|Pinky.|Weapon[^D].*|Blob.)$"
+[colisao.partes.perna]
+ossos = "^[LR]_(Hip|KneeUpper|KneeLower|Foot)$"
+submesh = ["Suit_MAT", "Skin13_Mat"]
+[colisao.partes.tentaculo]
+ossos = "^Tent_.*_[3-6]$"
+[colisao.partes.gosma]
+ossos = "^Gos_.*_2$"
+[colisao.partes.lingua]
+ossos = "^Lingua_[2-5]$"
+[colisao.partes.cabeca]
+ossos = "^(Head|Jaw)$"
+submesh = ["Suit_MAT", "Skin13_Mat"]
+[colisao.partes.tronco]
+ossos = "^(Spine[123]|RootUpper|Root_lower)$"
+submesh = ["Suit_MAT", "Skin13_Mat"]
+
+[trajeto.original]          # `./f trajeto`: as garras das costas do Zed e os tentáculos que fazem o papel delas
+cima_e = "L_CritA_."
+cima_d = "R_CritA_."
+baixo_e = "L_CritB_."
+baixo_d = "R_CritB_."
+[trajeto.novo]
+cima_e = "Tent_AE_."
+cima_d = "Tent_AD_."
+baixo_e = "Tent_BE_."
+baixo_d = "Tent_BD_."

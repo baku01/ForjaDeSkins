@@ -27,7 +27,7 @@ def _fases(m, c, valores):
         sola = [m['massa'].sola(E, i, alt) for i in pes]
         X = np.stack([np.stack([W[:, i] @ p for i, p in lado], 1)[..., :3] for lado in sola], 1)
     else:
-        X = W[:, pes, :3, 3]
+        X = W[..., :3, 3][:, pes]
     contatos, fps = {}, c['fps']
     medir.marcha(X / alt * 100, fps, contatos=contatos)
     giros = {}

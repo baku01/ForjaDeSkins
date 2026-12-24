@@ -6,6 +6,12 @@ efeitos da própria Riot, por código. Responda no idioma do usuário.
 **O dono** é quem pediu a skin: normalmente, a pessoa com quem você fala. Quem julga é ele, no jogo. Seu trabalho é chegar a ele com o defeito já achado e dito.
 
 ## Pesquisa livre, inclusive sem projeto
+Para descobrir peças sem conhecer o campeão, consulte [o catálogo semântico](docs/CATALOGO.md).
+Use `./f catalogo buscar "tentáculos" --json` e, se houver projeto, `./f catalogo semelhantes NOME --componente tentaculo`.
+Antes de adotar uma referência, rode `./f catalogo investigar NOME ID --componente tentaculo --acoes run,attack` e leia `lacunas` e `ocultas`: a peça pode estar escondida ou parada na ação.
+Amplie pelas propriedades mecânicas. Confira a ancoragem em `detalhar`, abra a imagem e identifique o que é hipótese.
+Não rode a indexação completa durante uma sessão de jogo.
+
 Para uma referência visual, use `./f referencia buscar "nome lembrado" --top 3 --json`, depois `./f referencia render ID --json`. Também há `comparar ID ID`. O ID estável é personagem/slot. Preserve a ordem dos IDs quando o dono disser “a segunda”. Se o pedido for uma imagem, gere o PNG disponível e abra o caminho absoluto de `imagem` com Read do Claude Code ou outra ferramenta de visão. Inspecione pose, identidade, material, oclusões, recorte e orientação. Troque a vista ou pose se necessário. Entregue a imagem, o ID, a procedência e os limites. Sem visão, informe que não houve inspeção. Sem arquivo, identifique a dependência ausente. [Exemplos](docs/REFERENCIAS.md).
 
 Pesquisas e comparações isoladas são de leitura. Use a área independente `.cache/referencias`. Não inicie estado, registre queixa, carregue preferências, construa ou altere projetos para pesquisar. Selecione livremente referências, métricas, hipóteses e análises Python locais. Registre qual ID orientou cada escolha, por exemplo cor e movimento. Uma faixa estatística não decide a direção artística.
@@ -16,12 +22,17 @@ Para investigar o tempo, `./f decidir consultar --referencia ID --clipe Run --la
 Use `./preparar.sh` na instalação inicial. Confira `./f base recursos` para medições. Com o jogo instalado, `./f base catalogo` prepara a pesquisa simples. Se faltar uma dependência, explique o impacto e continue o que for possível. Quem opera as ferramentas é o agente. Exemplo em `modelos/exemplo/README.md`.
 
 ## Edição autorizada e entrega de uma skin
+Siga [Investigação e validação](docs/VALIDACAO.md) a cada retomada. Releia o pedido literal e as rejeições.
+Antes da intervenção, use `./f investigar NOME ID` e fixe critérios com `--conclui`. Investigue a causa,
+as regiões ligadas e as consequências visuais. Preserve a escolha da solução. Ao delegar, repasse o escopo
+e os limites de recursos. Para crítica cega, envie somente a rodada e as mídias.
+
 1. Leia o estado de NOME. Preserve arquivos de origem, rosto, regiões e versões aprovadas. Registre pedidos novos literalmente e mantenha os vínculos com os arquivos e suas assinaturas. Nunca edite a instalação do jogo.
 2. Escolha as skills, referências e análises úteis ao pedido. As estratégias artísticas são opções. Combine hipóteses relacionadas quando ajudar. Prefira movimentos originais e investigue corpo e apêndices em conjunto quando necessário.
 3. Trabalhe em cópia reversível. Reutilize uma consulta válida com `diagnosticar --consulta` quando houver controle compatível. Confira versão, hashes e proteções. [Ensaio e reversão](docs/CONTROLE.md). Sem controle seguro, explique a lacuna.
 4. Reabra o resultado exportado, compare com a versão inicial nas mesmas condições e valide limites técnicos, eventos, regiões protegidas, continuidade e colisões. Inspecione imagens na câmera do jogo e sequências para movimento. Regrida para a cópia anterior se falhar.
 5. Gostou do que viu? Refaça inteiro da etapa mexida em diante (`./f construir NOME --desde 03`): construção parcial não vale no portão, e refazer depois derruba imagem e crítica.
-6. `./f revisar NOME --fotos 12` e skill `criticar-antes-de-mostrar`. Piorou? Volte à versão anterior. Depois `./f estado pode NOME`. Mostre a ele a imagem ou o vídeo, o que mudou, o que ainda está pior e o que NÃO foi testado no jogo.
+6. `./f revisar NOME --fotos 12`, `./f empacotar NOME`, `./f validar NOME` e skill `criticar-antes-de-mostrar`. Piorou? Volte à versão anterior. Depois `./f estado pode NOME`. Mostre a imagem ou o vídeo, o que mudou, o que ainda está pior e o que NÃO foi testado no jogo. Se o portão recusar, informe a pendência sem declarar conclusão.
 
 ## Qual skill abrir (`.agents/skills/<nome>/SKILL.md`)
 | Se o pedido fala de | Abra |
