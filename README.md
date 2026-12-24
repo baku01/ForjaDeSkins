@@ -187,8 +187,21 @@ Uma assinatura identifica o arquivo. A qualidade da animação ainda depende de 
 
 ### Base de conhecimento
 
-O [catálogo de componentes](docs/CATALOGO.md) encontra referências sem exigir nome de campeão.
-Use `./f catalogo buscar "tentáculos"` ou compare uma peça do projeto com `./f catalogo semelhantes NOME --componente tentaculo`.
+O [catálogo de componentes](docs/CATALOGO.md) encontra referências sem exigir nome de campeão. Comece pela peça
+e acrescente onde ela fica, a ação ou o comportamento.
+
+```sh
+./f catalogo buscar "tentáculos"
+./f catalogo buscar "tentáculos nas costas durante a corrida" --pecas --json
+./f catalogo semelhantes NOME --componente tentaculo
+```
+
+`--pecas` mostra também as alternativas de cada ID, as recusas e as posições no ranking. A
+[lista completa de termos](docs/VOCABULARIO_CATALOGO.md) traz as formas aceitas, as negações e os limites. Uma
+busca sem resultado não prova que a peça não exista no jogo.
+
+A busca serve para descobrir referências e não valida nenhuma edição. Para conferir uma skin alterada, siga a
+[investigação e validação](docs/VALIDACAO.md).
 
 **Como a Riot anima e faz efeitos** · [Ler o PDF](docs/pesquisa/FORJA_ANIMACAO_E_VFX.pdf) · [Abrir os slides](docs/pesquisa/FORJA_ANIMACAO_E_VFX.pptx)
 

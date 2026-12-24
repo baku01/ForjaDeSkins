@@ -112,6 +112,17 @@ def campeoes():
     return {p.name[:-11].lower(): p for p in sorted((pasta_do_jogo() / 'DATA/FINAL/Champions').glob('*.wad.client')) if '.' not in p.name[:-11] and p.name != 'TFTChampion.wad.client'}
 
 
+@lru_cache(2)
+def _wads(pasta, _hora):
+    return {p.name[:-11].lower(): p for p in sorted(pasta.glob('*.wad.client')) if '.' not in p.name[:-11]}
+
+
+def wad_catalogo(nome):
+    """WAD de qualquer modelo da base, inclusive o auxiliar TFTChampion, que não é campeão. A pasta só é relida quando a lista de arquivos muda."""
+    pasta = pasta_do_jogo() / 'DATA/FINAL/Champions'
+    return _wads(pasta, pasta.stat().st_mtime_ns)[nome]
+
+
 def categoria_do(clipes, h, cache):
     """Pelo nome do clipe no grafo; se o nome não é conhecido, pelo nome do arquivo que ele toca."""
     if h not in cache:

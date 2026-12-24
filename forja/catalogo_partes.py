@@ -302,7 +302,7 @@ def aparicoes(id, submalhas):
     """Em quais clipes cada submalha aparece e a partir de que quadro. Lê só o grafo e os eventos."""
     from .base.ver import _vis
     ch, slot = id.lower().split('/')
-    f = cores.DoJogo(estudo.campeoes()[banco.consultar('SELECT wad FROM campeoes WHERE ch=?', ch)[0]['wad']])
+    f = cores.DoJogo(estudo.wad_catalogo(banco.consultar('SELECT wad FROM campeoes WHERE ch=?', ch)[0]['wad']))
     try:
         ficha = cores.Ficha(f, ch, int(slot))
         g = ficha.grafo()
@@ -336,7 +336,7 @@ def extrair(id, acao=None, cor=False):
     if not registros or not all(registros[0][k] for k in ('skl', 'skn')):
         raise ValueError(f'{id}: sem SKL/SKN na base')
     r = registros[0]
-    f = cores.DoJogo(estudo.campeoes()[r['wad']])
+    f = cores.DoJogo(estudo.wad_catalogo(r['wad']))
     try:
         arquivos = [r['skl'], r['skn']]
         anim = None

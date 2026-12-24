@@ -259,3 +259,132 @@ def teste_versoes_das_medidas():
             for modulo in modulos.split():
                 alterado = Path(modulo).name + '.py'
                 assert pr._versao(modulos) != inicial[etapa], (etapa, modulo)
+
+
+def teste_consulta_verificavel():
+    from testes.piloto_catalogo import PEDIDOS
+    itens = [
+        ('a', 1, 'BackTentacle', 'malha', {}, 'cores.submeshes'),
+        ('b', 2, 'L_WhipA', 'esqueleto', dict(ancora='Elbow', localizacao='bracos', gomos=6), 'SKL/SKN'),
+        ('c', 3, 'L_WhipB', 'esqueleto', dict(ancora='Spine', localizacao='costas', gomos=4,
+            visibilidade={'fracao': 0}), 'SKL/SKN'),
+        ('d', 4, 'Tentacle1', 'esqueleto', dict(localizacao='costas', gomos=6, visibilidade={'fracao': 1},
+            onda=.75, atraso_gomo_ms=32, amp_ponta=10), 'SKL/SKN'),
+        ('d', 4, 'Tentacle2', 'esqueleto', dict(localizacao='quadril', gomos=3), 'SKL/SKN'),
+        ('e', 5, 'OrganicTentacle', 'vfx', {}, 'vfx_sistemas')]
+    with patch.object(c,'_abrir'), patch.object(c,'_indice',return_value='patch'), patch.object(c,'_skin',return_value={}), \
+            patch.object(c,'_itens',side_effect=lambda db,a,e: [] if a=='spell9' else itens):
+        for q,(texto,filtros) in PEDIDOS.items():
+            x,y = c.buscar(q), c.buscar(texto, **filtros)
+            assert all(x[k] == y[k] for k in ('filtros','estado','exclusoes','candidatos'))
+        assert c.termos(next(iter(PEDIDOS))) == {'tentaculo','costas'}
+        d = c.buscar(next(iter(PEDIDOS)), pecas=True)
+        assert list(d['pecas_por_id']) == ['d/4']
+        assert d['exclusoes']['oculta pelo grafo']==1
+        assert c.buscar('tentáculos na habilidade E')['filtros']['acao']=='spell3'
+        assert c.buscar('tentáculos na Spell4_Dash')['filtros']['acao']=='spell4_dash'
+        assert c.buscar('tentáculos',acao='spell9')['estado']=='acao_sem_cobertura'
+        assert c.buscar('asas')['estado']=='sem_correspondencia'
+        assert c.buscar('asas helicoidais')['estado']=='expressao_desconhecida'
+        assert c.buscar('apêndices com movimento orgânico')['candidatos'][0]['id']=='d/4'
+        assert c.buscar('apêndices de aparência orgânica')['candidatos'][0]['id']=='e/5'
+        assert c.buscar('tentáculos nos braços')['candidatos'][0]['motivos']['analogia']
+        d = c.buscar('tentaculos',pecas=True,top=1)
+        assert len(d['candidatos'])==1 and len(d['pecas_por_id']['d/4'])==2
+        assert {x['ranking']['motivo'] for x in d['pecas_por_id']['d/4']} == {'outra peça da skin','no topo'}
+        assert c.buscar('tentáculos sem VFX')['exclusoes']['exclusão: vfx']==1
+        for acao in ('attack1','spell3_a'):
+            r = c.buscar('tentáculos', acao=acao, excluir=acao)
+            assert not r['candidatos'] and acao in r['filtros']['nao_resolvidos']
+        assert not c._combina(dict(ossos=['BackTentacle'], submalhas=[], metricas={}, localizacao='bracos'), 'tentáculos nas costas')
+
+
+def teste_repeticao_independe_da_ordem_de_leitura():
+    linhas = [('x', 0, 'Tentacle1', 'esqueleto', dict(gomos=n), 'SKL/SKN') for n in (2, 6)]
+    for itens in (linhas, linhas[::-1]):
+        with patch.object(c,'_abrir'), patch.object(c,'_indice',return_value='patch'), \
+                patch.object(c,'_skin',return_value={}), patch.object(c,'_itens',return_value=itens):
+            r = c.buscar('tentáculos', pecas=True)
+        assert r['examinadas'] == 2 and r['exclusoes'] == {'repetição': 1}
+        assert r['candidatos'][0]['evidencia']['gomos'] == 6
+
+
+def teste_observacao_exige_a_mesma_sequencia():
+    patch = '16.24.8469498+branch.releases-16-24.content.release'
+    import json
+    from pathlib import Path
+    notas = json.loads(Path(c.__file__).with_name('catalogo_observacoes.json').read_text())[patch]
+    for assinatura, registro in notas.items():
+        for anm, obs in registro['sequencias'].items():
+            p = dict(assinatura=assinatura, anm=anm, folha=obs['folha'])
+            assert c._observacao(p, patch, obs['id'])['quadros'] == obs['quadros']
+            assert not c._observacao(p, patch, 'outro')
+            assert not c._observacao(p | dict(anm='outro'), patch, obs['id'])
+            assert not c._observacao(p | dict(folha='outra'), patch, obs['id'])
+
+
+def teste_catalogo_grafo_prevalece_no_mesmo_anm():
+    import sqlite3, json
+    from contextlib import closing
+    with closing(sqlite3.connect(':memory:')) as db:
+        db.row_factory = sqlite3.Row
+        db.executescript("""attach ':memory:' as idx;
+            create table idx.detalhe (id, acao, chave, dados);
+            create table idx.elos (ch,skin,cadeia,categoria,linha);
+            create table cores_formas(ch,skin,forma,origem);
+            create table cores(ch,skin,submeshes,mat_emissivo);
+            create table vfx_sistemas(ch,skin,sistema,distorce,erosao,emissores,malhas,slot);
+            insert into idx.elos values ('x',0,'Tentacle1','corre',1);
+            create table medidas(conteudo,anm);
+            insert into medidas values ('abc','001');
+            create table cadeias(conteudo,segue_corr,""" + ','.join(c.CAMPOS) + """);
+            insert into cadeias(conteudo) values ('abc');""")
+        p = dict(ossos=['Tentacle1'],metricas={},localizacao='tronco',ancora='Spine',
+                 hierarquia='serial',assinatura='a',submalhas=['A'],visibilidade={'fracao':0},anm='001')
+        db.execute('insert into idx.detalhe values(?,?,?,?)',('x/0','run',c._versao(),json.dumps([p])))
+        assert not list(c._itens(db,'run_rare'))
+        assert [x[4]['visibilidade']['fracao'] for x in c._itens(db,'run')] == [0,0]
+        assert [x[4]['visibilidade']['fracao'] for x in c._itens(db) if x[2]=='Tentacle1'] == [0,0]
+        db.execute("update medidas set anm='002'")
+        assert 'visibilidade' not in list(c._itens(db,'run'))[-1][4]
+
+
+def teste_wad_catalogo_resolve_auxiliar_sem_virar_campeao():
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from forja import estudo
+    with TemporaryDirectory() as t:
+        pasta = Path(t) / 'DATA/FINAL/Champions'
+        pasta.mkdir(parents=True)
+        for n in ('Ahri.wad.client', 'Ahri.pt_BR.wad.client', 'TFTChampion.wad.client'):
+            (pasta / n).write_bytes(b'')
+        with patch.object(estudo, 'pasta_do_jogo', return_value=Path(t)):
+            assert estudo.wad_catalogo('ahri') == pasta / 'Ahri.wad.client'
+            assert estudo.wad_catalogo('tftchampion') == pasta / 'TFTChampion.wad.client'
+            assert estudo.campeoes() == {'ahri': pasta / 'Ahri.wad.client'}
+
+
+def teste_piloto_indice_recusa_par_repetido_ou_ausente():
+    import importlib, json, sqlite3
+    piloto = importlib.import_module('testes.piloto_catalogo')
+    pares = [('a/0', ''), ('a/0', 'run'), ('b/1', ''), ('b/1', 'run')]
+    def preparar(linhas):
+        db = sqlite3.connect(':memory:')                     # preparar() fecha a conexão
+        db.execute("attach ':memory:' as idx")
+        db.execute('create table idx.detalhe (id, acao, chave, dados)')
+        db.executemany('insert into idx.detalhe values(?,?,?,?)',
+                       [(ref, acao, f'v{i}', json.dumps([{}])) for i, (ref, acao) in enumerate(linhas)])
+        with patch.object(piloto, 'IDS', ['a/0', 'b/1']), patch.object(piloto, 'ACOES', ['', 'run']), \
+                patch.object(c, '_abrir', return_value=db), patch.object(c, '_indice', return_value='patch'), \
+                patch.object(c, '_versao', return_value='v'), patch.object(c, 'detalhar'), \
+                patch.object(c, '_skin', return_value=dict(skl=1, skn=2)):
+            return piloto.preparar()
+    r = preparar(pares)
+    assert [(x['id'], x['acao']) for x in r['linhas']] == pares and r['falhas'] == {}
+    for caso, linhas in (('repetido', pares + pares[-1:]), ('ausente', pares[:-1]), ('troca', pares[:-1] + pares[:1])):
+        try:
+            preparar(linhas)
+        except ValueError as e:
+            assert 'cache incompleta' in str(e), (caso, e)
+        else:
+            raise AssertionError('aceitou par ' + caso)

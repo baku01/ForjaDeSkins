@@ -3,6 +3,7 @@
 Cada processo reutiliza a primeira leitura da pasta. Na abertura conferimos tamanho, mtime, ctime e inode.
 Cada linha guarda o arquivo de origem: há hashes com nomes diferentes em arquivos diferentes, e quem consulta escolhe a ordem.
 """
+import atexit
 import os
 import sqlite3
 from operator import index
@@ -11,6 +12,16 @@ from pathlib import Path
 VERSAO = 1
 ARQUIVOS = ('hashes.bintypes.txt', 'hashes.binfields.txt', 'hashes.binentries.txt', 'hashes.binhashes.txt')
 _abertos = {}
+
+
+@atexit.register
+def fechar(pasta=None):
+    """Libera o dicionário de uma pasta ou, na saída, os do processo atual."""
+    pasta = None if pasta is None else str(Path(pasta))                # a mesma forma da chave: barra final não conta
+    for chave in list(_abertos):
+        pid, caminho = chave
+        if pid == os.getpid() and (pasta is None or caminho == pasta):
+            _abertos.pop(chave).close()
 
 
 def _linhas(p, arq):
@@ -73,7 +84,11 @@ def _abrir(pasta):
             c = sqlite3.connect(destino.resolve().as_uri() + '?mode=ro', uri=True, check_same_thread=False)
         except (OSError, sqlite3.OperationalError):
             c = sqlite3.connect(':memory:', check_same_thread=False)
-            _preencher(c, pasta, assinatura)
+            try:
+                _preencher(c, pasta, assinatura)
+            except BaseException:
+                c.close()
+                raise
         _abertos[chave] = c
     return _abertos[chave]
 

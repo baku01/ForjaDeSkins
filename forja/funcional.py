@@ -8,7 +8,7 @@ no mesmo dossiê, porque o conserto numa quase sempre mexe na outra. O número �
 import json
 import re
 import numpy as np
-from . import arcos, formatos as fm
+from . import arcos, formatos as fm, grafo
 from .deforma import medir as tamanhos
 from .esqueleto import Esqueleto, orto, quat
 from .estrutura import versoes
@@ -136,6 +136,12 @@ def cadeias_soltas(E, o):
     return r
 
 
+def encolhe_que_fica(t):
+    """Encurtamento residual no último oitavo. O movimento de outra junta não define a janela."""
+    fim = t[-max(2, len(t) // 8):]
+    return max(0., 1 - float(np.median(fim))) if len(fim) and np.isfinite(fim).all() else np.nan
+
+
 def medir(E, W, fps):
     """{região: {propriedade: número}}. Nada aqui depende da malha; `nan` = não se aplica."""
     o = arcos.achar(E)
@@ -205,6 +211,7 @@ def medir(E, W, fps):
     i = _abre(f_(t), t[:, 2])
     T['tronco_inclina'], T['tronco_varre'] = float(np.median(i)), _faixa(i)
     T['tronco_estica'], T['tronco_encolhe'] = float(tam['tronco'].max()), float(tam['tronco'].min())
+    T['encolhe_que_fica'] = encolhe_que_fica(tam['tronco'])
     T['sobe_bacia'], T['altura_bacia'] = _faixa(p['quadril'][:, 2]) / alt * 100, float(p['quadril'][:, 2].mean() / alt * 100)
     T.update(_queda(p['quadril'][:, 2] / alt * 100, fps))
     T['atraso_peito'] = _atraso(p['quadril'] - p['quadril'].mean(0), p['pescoco'] - p['pescoco'].mean(0), fps, ciclo)
@@ -235,6 +242,8 @@ def medir(E, W, fps):
 
 
 def nota(prop):
+    if prop in ('tronco_estica', 'tronco_encolhe'):
+        return NOTA['razao']
     return NOTA[next(u for k, u in UNIDADE if prop.startswith(k))]
 
 
@@ -242,11 +251,16 @@ def ler(proj, abre, clipes, modelo='principal', E=None):
     """{clipe curto: medir()}. Clipe que não existe nesta versão fica de fora."""
     E = E or Esqueleto(abre(proj.rel(modelo, 'skl')))
     r, poses, o = {}, {}, arcos.achar(E)
+    ritmos = {}
+    grafo_declarado = proj.modelos()[modelo].get('bin_anim')
+    if grafo_declarado:
+        b = abre(proj.rel(modelo, 'bin_anim'))
+        ritmos = grafo._ritmos(str(b), b.stat().st_mtime_ns)
     for c, rel in clipes.items():
         f = abre(rel)
         if f.exists():
             T, R, S, fps = fm.ler_anm(f, E.sk)[:4]
-            r[c] = medir(E, E.fk(T, R, S), float(fps) or 30.)
+            r[c] = medir(E, E.fk(T, R, S), ritmos.get(fm.hash_caminho(rel.lower()), 30.) if grafo_declarado else fps)
             poses[c] = np.asarray(R, float)
     if o:
         for c, d in trocas(E, poses, o).items():
@@ -277,8 +291,8 @@ def pioras(riot, antes, agora, folga=1.):
     R, A, N, r = linhas(riot), linhas(antes), linhas(agora), []
     for k in R.keys() & A.keys() & N.keys():
         u = nota(k.split('.', 1)[1])
-        da, dn = abs(A[k] - R[k]) / u, abs(N[k] - R[k]) / u
-        if dn > da + folga and dn > 1.5:
+        da, dn = ((max(0., v - R[k]) if k.endswith('.encolhe_que_fica') else abs(v - R[k])) / u for v in (A[k], N[k]))
+        if dn > da + folga + 1e-9 and dn > 1.5 + 1e-9:
             r.append((k, R[k], A[k], N[k], round(dn - da, 1)))
     return sorted(r, key=lambda x: -x[4])
 

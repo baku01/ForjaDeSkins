@@ -93,7 +93,8 @@ def testar(a):
     teste_forja.main()
     import teste_base
     ruins = teste_base.main()
-    for m in ('teste_cor', 'teste_vfx', 'teste_catalogo', 'teste_validacao', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
+    for m in ('teste_cor', 'teste_vfx', 'teste_catalogo', 'teste_catalogo_termos', 'teste_avaliacao_catalogo',
+              'teste_protecao', 'teste_cena_validacao', 'teste_validacao', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
               'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual', 'teste_arquitetura'):                                       # provas soltas: cada uma é uma função que estoura se falhar
         for n, g in vars(__import__(m)).items():
             if n.startswith('teste_') and callable(g):

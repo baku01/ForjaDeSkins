@@ -18,13 +18,19 @@ def ler(f):
 
 def entradas(p, inv):
     d = p / '.investigacao'
-    arquivos = [d / f"{inv['id']}.json", d / inv['antes']]
+    arquivos = [d / f"{inv['id']}.json", d / inv['antes'], *_protegidos(d, inv)]
     for ref in (inv.get('conclusao') or {}).get('referencias', []):
         if ref.get('imagem'):
             arquivos.append(p / ref['imagem'])
         if ref.get('arquivo'):
             arquivos.append(estado.RAIZ / ref['arquivo'])
     return estado._assinatura(arquivos)
+
+
+def _protegidos(d, inv):
+    """{cópia da versão de partida: assinatura}, só do que as regiões protegidas releem."""
+    z = inv.get('protegidos') or {}
+    return {d / z['pasta'] / rel: s for rel, s in z.get('arquivos', {}).items()}
 
 
 def pendencias(p, x, inv):
@@ -46,6 +52,9 @@ def pendencias(p, x, inv):
     foto = p / '.investigacao' / inv['antes']
     if not foto.is_file() or estado.sha(foto) != inv.get('sha_antes'):
         erros.append(f'{i}: fotografia inicial ausente ou alterada')
+    guardados = _protegidos(foto.parent, inv)
+    if c.get('protege') and (not guardados or any(not f.is_file() or estado.sha(f) != s for f, s in guardados.items())):
+        erros.append(f'{i}: cópia de partida das regiões protegidas ausente ou alterada')
     for r in c.get('referencias', []):
         for campo, raiz in [('imagem', p), ('arquivo', estado.RAIZ)]:
             if r.get(campo):
@@ -71,6 +80,15 @@ def portao(p, e, m):
         c = inv['conclusao']
         if c.get('sem_medida'):
             avisos.append(f"{i}: só avaliação visual. {c['sem_medida']}")
+        if c.get('sem_cena'):
+            avisos.append(f"{i}: sem composição com efeito. {c['sem_cena']}")
+        if not c.get('protege'):
+            avisos.append(f"{i}: nenhuma região protegida foi comparada. {c.get('sem_protecao') or 'A conclusão não disse por quê'}")
+        for z in c.get('protege') or []:
+            if z.get('ausente'):
+                avisos.append(f"{i}: {z['nome']} saiu de propósito. {z['ausente']}")
+            elif 'movimento' not in z['compara']:
+                avisos.append(f"{i}: o movimento de {z['nome']} não foi comparado")
         if inv['antes_de'] != 'agora':
             avisos.append(f"{i}: investigação retrospectiva com {inv['antes_de']}")
     v = ler(p / 'trabalho/validacao.json')
@@ -83,6 +101,19 @@ def portao(p, e, m):
         inv = ler(d / f'{i}.json')
         if inv['conclusao'].get('criterios'):
             obrigatorios.add('criterios ' + i)
+        if inv['conclusao'].get('protege'):
+            obrigatorios.add('protecao ' + i)
+            regioes = v.get('protecoes', {}).get(i, [])
+            if ([z['nome'] for z in regioes] != [z['nome'] for z in inv['conclusao']['protege']]
+                    or any(z.get('estado') not in ('ok','ausente') for z in regioes)):
+                erros.append(f'{i}: seleção protegida incompleta ou não preservada')
+        for clipe in inv['conclusao'].get('cenas', {}):
+            obrigatorios.add(f'cena {i} {clipe}')
+            cena = v.get('cenas', {}).get(i, {}).get(clipe, {})
+            imagens = cena.get('pranchas', {})
+            if (cena.get('ok') is not True or not imagens or
+                    any(not (p / f).is_file() or estado.sha(p / f) != s for f,s in imagens.items())):
+                erros.append(f'{i}: cena {clipe} inconclusiva ou prancha ausente ou alterada')
     if not estado._config(p).get('sintetico'):
         obrigatorios.update(('integridade', 'pacote'))
         arq = entrega(p)

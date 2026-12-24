@@ -64,6 +64,46 @@ def teste_medidas_e_regressoes():
         recusa(lambda: inv._alvo(alvo, 10))
 
 
+def teste_cenas_por_pedido():
+    for fala in ('a queda dela está dura', 'ela cai e não tem impacto', 'o corpo some no chão, sem contraste',
+                 'as quedas com efeito estão ruins', 'ela pousa e o efeito não aparece', 'a personagem está ilegível com o efeito'):
+        pedido = dict(fala=fala, clipes=['queda'])
+        assert inv._exigir_cenas(pedido, {}), fala
+        assert not inv._exigir_cenas(pedido, dict(cenas={'queda': []}))
+        assert bool(inv._exigir_cenas(pedido, dict(sem_cena='pedido só de corpo'))) == ('efeito' in fala)
+    assert not inv._exigir_cenas(dict(fala='joelho aberto na corrida'), {})
+    assert not inv._exigir_cenas(dict(fala='efeito de impacto do míssil'), {})
+    assert np.isnan(funcional.encolhe_que_fica([1., 1., np.nan]))
+    foto = lambda v: dict(tronco=dict(encolhe_que_fica=v))
+    assert not funcional.pioras(foto(.2), foto(.2), foto(0))
+    assert funcional.pioras(foto(0), foto(0), foto(.2))
+
+
+def teste_cena_medida_ate_portao():
+    from testes.teste_cena_validacao import cena
+    with cena() as (p, ver):
+        raiz = p.pasta
+        x = dict(id='p1', situacao='aberto')
+        pedido = dict(id='p1', fala='queda com efeito', antes_de='agora', clipes=['queda'],
+                      conclusao=dict(cenas={'queda': []}))
+        assert not inv._exigir_cenas(pedido, pedido['conclusao'])
+        medidas = dict(inv._medir_cenas(p, pedido))
+        assert medidas['queda']['ok'], medidas['queda']['pendencias']
+        pasta = raiz / '.investigacao'
+        pasta.mkdir(exist_ok=True)
+        (pasta/'p1.json').write_text(json.dumps(pedido))
+        laudo = dict(marca='m', ferramenta=portao.ferramenta(), investigacoes={'p1':'s'},
+                     excecoes=estado._assinatura([pasta/'aceitas.json']), cenas={'p1':medidas}, aceitas=[],
+                     itens=[dict(nome=n, ok=True) for n in ('cobertura','estrutura','regressoes','cena p1 queda')])
+        (p.trabalho/'validacao.json').write_text(json.dumps(laudo))
+        with patch.object(portao, 'pendencias', return_value=[]), patch.object(portao, 'entradas', return_value='s'), \
+                patch.object(estado, '_config', return_value=dict(sintetico=True)):
+            conferir = lambda: portao.portao(raiz, dict(pedidos=[x]), 'm')[0]
+            assert not conferir(), conferir()
+            Path(medidas['queda']['imagem']).write_bytes(b'alterada')
+            assert any('prancha' in s for s in conferir())
+
+
 def teste_pacote_com_indice_numerico():
     with TemporaryDirectory() as t:
         p = Path(t)

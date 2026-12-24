@@ -175,3 +175,82 @@ Registro histórico das rodadas anteriores. Posições, tempos, distâncias e co
 | Qualidade após retirar prioridade por inspeção | 4 pedidos, k=8, patch 16.24 | Base com MRR 0,208 e 3/5 na genérica. Enriquecida com 19 IDs, MRR 0,583 e 2/5 | Recall de braços e costas de 0 na base e 1 com detalhes. A cobertura da cache varia. MRR anterior de 0,875 incluía prioridade por fonte | Piloto |
 | Cálculo e comparação | 15 provas de catálogo e validação aprovadas | Torção até ±190°, escalas de 3.475 linhas, cobertura por par, portador corporal e descarte por gomo degenerado | Vayne Run com DTW zero nos 31 inícios. Mesmo top 8 de movimento em duas consultas do Zed local, 7,84 s e 1,71 s com reaproveitamento. Sem validação no jogo | Local |
 | Próxima validação | executar indexação completa com a máquina livre, separar avaliação cega e repetir medições | adiada | Sem teste pesado, suíte completa, instalação, serviços de IA ou jogo. Ver docs/CATALOGO.md | Pendente |
+
+## 24/12/2026 — revisão local anterior à integração
+
+Branch `catalogo-validacao-arquitetura`, HEAD `0c65f5587e204a528462cbc3ce33fc749e9df327`, alterações locais ainda sem commit. Patch de catálogo e cliente instalado `16.24.8469498+branch.releases-16-24.content.release`, assinatura de medidas `ccd4f5516666d916`. Esta entrada complementa os pilotos anteriores. Relatórios locais em `.cache/referencias/revisao/`, comandos e limites em [Catálogo](docs/CATALOGO.md) e [Validação](docs/VALIDACAO.md).
+
+| Frente | Falha ou estado anterior | Correção e prova | Resultado observado |
+|---|---|---|---|
+| Nome técnico | Swing e AttackSwing davam asa, Detail dava cauda, Thorn dava chifre | `catalogo_termos.py`, testes de segmentação, positivos, nomes que enganavam e osso com submalha | 4 falsas associações removidas. RightWing, Horn, Ponytail e L_WhipA preservados. Em 34.548 nomes únicos de `_itens(db, enriquecido=False)`, aplicar `facetas(nome, "malha", {})` de 0c65f55 e da revisão mudou 401 nomes, +241 e −198 associações. `mudancas-nomes.json`. Não há validação visual global |
+| Português e filtros | Palavras de tempo exigidas como componentes, peça oculta podia voltar pela base, nome podia contrariar a âncora | `teste_frases`, `teste_consulta_verificavel`, `teste_catalogo_grafo_prevalece_no_mesmo_anm` | 5/5 chamadas estruturadas equivalentes, zero termos pendentes. `pedidos.json`. Nenhuma correspondência dorsal em Run no recorte. Duas peças dorsais ocultas e 37 sem localização entre 82 indícios |
+| Recuperação | Histórico MRR 0,208 → 0,583 e 3/5 → 2/5 | `testes/piloto_catalogo.py`, `teste_avaliacao_catalogo.py`, `base-ranking.json`, `enriquecida-ranking.json` | Mesma coorte reconstruída nos dois modos. MRR reproduzido, 2/5 → 2/5. Desligar diversidade deixa 1/5. Desligar limite por skin mantém 2/5. `--pecas` preserva alternativas. Causa da diferença histórica não identificada |
+| Avaliação separada | 4 consultas por ID não mediam a peça | 16 consultas adicionais com localização, implementação, ação e controles. `avaliacao.json` | 55 alvos em 14 positivas e 2 controles nominais. MRR 0,249 → 0,475, Recall@8 0,196 → 0,423, nDCG@8 0,194 → 0,394, precisão mínima 0,107 → 0,170. 19/86 julgados no enriquecido |
+| Escala | 15.329 slots, 15.325 com malha declarada, 3.597 pares SKL/SKN | Duas passagens com comparação de pares e hashes em `indice.json` | 19 slots e 19 geometrias, 19 repousos e 74/76 ações. Faltou Spell1 exato em masteryi/116 e yasuo/45. 9,19 s e +2.203.648 bytes, retomada 0,33 s e +0 bytes. Lote integral pendente |
+| Inspeção | Idle1 q0 não mostra corrida. O nome RecallTorso não define quando aparece | `teste_catalogo_investigar_pecas_reais`, `teste_observacao_exige_a_mesma_sequencia`, `catalogo_observacoes.json`, `provas.json` | 14 pranchas, 7 slots, 11 pares slot e ação, 3 peças isoladas. Sylas RunBase no cotovelo, Nami Run_Base na cauda, Zed Spell4 visível pelo grafo e oculto em 4 outros estados. Não confirmada a contagem histórica de pontas |
+| AUD-10 | Seleção vazia ou cor sem triângulos podia passar | `teste_protecao.py` inclui correspondência, UV repetida, relógios e portão. `protecao.json` | Controle de releitura da mesma exportação de zed_simbiose, 1.545 vértices dos dois lados em 2 clipes, forma, pesos e movimento, 0,32 s. Osso inexistente recusado. Mudanças propositais só em fixtures |
+| Joelho e dorso | Giro pior apesar de melhora de abertura, compressão sem recuperação | `teste_joelho_melhora_num_eixo_e_piora_no_giro`, `teste_compressao_sem_recuperacao_do_dorso`, `teste_esticar_so_com_diagnostico` | Regressões sintéticas detectadas. Razão de tronco com unidade 0,05. Sem prescrição geral de deformação |
+| AUD-08/15/18/19 | Efeito 400 ms atrasado ou terminado 33 ms antes passava. Perda de evento mascarada | `teste_perda_e_deslocamento_no_contato`, `teste_cenas_por_pedido`, `teste_cena_medida_ate_portao` | Fixtures agora bloqueiam, inclusive prancha adulterada. Seis cenas reais de transição, 16,79 s e pico do processo 1.284.472.832 bytes. Contato q4, fundo q6, recuperação parcial nos três clipes. Efeito somente manual q4/7/20. `queda.log` e `spell3_*.json` |
+| AUD-21 | Laço bloqueava contraste isolado e intervalos apagados eram cobrados | `teste_so_contraste_sem_queda`, `teste_efeito_que_pisca`, `teste_contraste_com_resposta_conhecida` | Duas páginas de `spell3_toidle-manual` inspecionadas. Contorno Rift q7 sem e com efeito 12,6 e 33,6 L*. Fundo, textura, efeito e material separados. Material do cliente não simulado |
+
+### Reprodução e pendências
+
+```sh
+export FORJA_SEM_REDE=1
+.venv/bin/python -B -m testes.teste_catalogo_termos
+.venv/bin/python -B -m testes.teste_avaliacao_catalogo
+.venv/bin/python -m testes.curvas_offline
+.venv/bin/python -m testes.recursos_jogo
+.venv/bin/python -m testes.referencias_jogo
+.venv/bin/python -m testes.piloto_catalogo
+./f decidir consultar --referencia zed/13 --clipe Run --lado esquerdo --fase apoio_direito --json
+./f catalogo comparar sylas/46 nami/51 --componente tentaculo --acao run --sem-imagem --json
+./f testar
+git diff --check
+```
+
+Testes pequenos antes das integrações. Curvas offline e reextração de Vayne, referências do jogo, consulta por fase, comparação e piloto executados localmente. Suíte final em `suite-final.log` com saída 0, 227 aprovados e 1 pulado por falta das páginas locais do guia VFX. Dois avisos de conexão SQLite aberta ao encerrar o processo. As cenas sem recuperação continuam inconclusivas. Não houve instalação, teste de jogo, reconstrução ou empacotamento de uma skin, nem ensaio retrospectivo real de proteção. Pendem julgamento dos desconhecidos, cobertura ampliada, validação das transições e do disparo pelo cliente. Sem aprovação de integração.
+
+## 24/12/2026 — revisão posterior dos alertas de matemática
+
+Complementa a entrada anterior, que continua válida como piloto datado.
+
+| Alerta | Prova | O que ela fixa |
+|---|---|---|
+| Mesmo MRR, recall diferente | `teste_mesmo_mrr_nao_fixa_recall` em [teste_avaliacao_catalogo.py](testes/teste_avaliacao_catalogo.py) | Em listas sintéticas, o mesmo recíproco 1/3 convive com recall 2/5 e 3/5 e com nDCG diferente. O MRR histórico não determina o 3/5 |
+| Limite de compressão no foco | `teste_limiar_de_compressao_no_foco` em [teste_protecao.py](testes/teste_protecao.py) | Fronteira da piora em `tronco_encolhe` e encurtamento que permanece, em dados sintéticos |
+| Ordem e repetição | `teste_repeticao_independe_da_ordem_de_leitura` em [teste_catalogo.py](testes/teste_catalogo.py) | Entre repetições fica a mesma evidência nas duas ordens de leitura e a repetição é contada |
+| Dois avisos de SQLite | [nomes.py](forja/nomes.py) e `teste_nomes_fecha_ao_sair` em [teste_forja.py](testes/teste_forja.py) | `nomes.fechar` libera os dicionários abertos, também na saída do processo |
+
+Os logs locais `.cache/referencias/revisao/sqlite-antes.log` e `sqlite-depois.log` registram o diagnóstico. No primeiro havia duas conexões abertas, a de um dicionário temporário de teste e a de `hashes`, e dois `ResourceWarning` na saída. No segundo, o dicionário temporário já não aparece, a conexão de `hashes` segue aberta no ponto de controle e não há aviso na saída. A frase sobre dois avisos na entrada anterior descreve a execução antes dessa correção.
+
+A indexação integral em repouso, com nova assinatura de medidas, está em andamento. Os resultados finais serão registrados depois. Sem validação no cliente e sem aprovação.
+
+## 24/12/2026 — ampliação em repouso
+
+Atualiza o estado “em andamento” da entrada anterior. Cobertura integral **só de repouso**, no patch `16.24.8469498+branch.releases-16-24.content.release`. Tabelas e limites em [Catálogo](docs/CATALOGO.md#ampliação-em-repouso).
+
+| Frente | Resultado | Pendência |
+|---|---|---|
+| Amostra | 100 geometrias distintas sem falhas, 2,094 s | — |
+| Passagem 1, `1e0409c766627cb0` | 29 falhas, 15.296 de 15.325 | substituída pela passagem 2 |
+| Passagem 2, `874877d4a00ddd42` | 15.325 de 15.325 slots com malha, de 15.329 no total, sem falhas. 3.597 pares SKL/SKN. SKN 0.1 e 1.1 lidos no núcleo, TFTChampion alcançado sem torná-lo jogável | nova assinatura pede nova passagem |
+| Retomada | `catalogo indexar --todos --json` em 15,052 s | — |
+| Busca genérica de tentáculos | 263 IDs, 1/5 no top 8 contra 2/5 no piloto de 19 IDs. Cinco alvos preservados em `pecas_por_id`, pontuação sem ajuste | julgar os concorrentes, sobretudo as variantes de illaoiminion |
+| Validação final | não realizada | repetir na assinatura final. Sem validação no cliente e sem aprovação |
+
+## 24/12/2026 — registro final sobre 0c65f55
+
+Assinatura `0c50a9d82a830cd8`, núcleo recompilado com a recusa de bytes sobrando em SKN 0.1 e 1.1. `nomes.py` fecha a conexão quando o preenchimento falha e aceita barra final. Detalhes em [Catálogo](docs/CATALOGO.md#registro-final-sobre-0c65f55).
+
+| Frente | Resultado | Pendência |
+|---|---|---|
+| Repouso integral | 15.325 de 15.325 slots com malha, 3.597 geometrias, 0 falhas, 85,969 s. Retomada em 14,502 s | só repouso, sem todas as animações nem cor |
+| Piloto | 19 slots, 74 de 76 pares slot e ação, 93 linhas com os mesmos hashes do piloto `ccd4f5516666d916` | Spell1 de masteryi/116 e yasuo/45 |
+| Avaliação | métricas iguais às do piloto anterior, mudam tempo e tamanho | julgar os desconhecidos |
+| Busca ampliada | idêntica à anterior salvo `ms`, 1/5 no top 8 | causa não isolada, pois a cobertura de ações também difere |
+| Dicionário de nomes | só a saída normal foi testada | `os.fork` manual herda a conexão |
+| Instruções | o teste depende de `docs/pesquisa/`, que não será versionado | decidir como tratar cópias sem esses arquivos |
+| Suíte completa | saída 0, 245 linhas `ok`, 1 pulado pelas páginas locais do guia VFX ausentes, nenhum `ResourceWarning`, em `regressao.log`. `testes.referencias_jogo` saiu antes com 0, em `referencias-final.log` | o teste pulado segue sem cobertura |
+
+A passagem `874877d4a00ddd42` foi movida para `primeira-passagem/` e o piloto `ccd4f5516666d916` para `piloto-ccd4f551/`, ambos em `.cache/referencias/revisao/`. Sem aprovação de integração e sem teste no jogo.

@@ -5,7 +5,118 @@
       "observacao": "Faixa roxa afilada e curva, de aspecto tentacular. A submalha esquerda reúne três pontas. A ancoragem no cotovelo vem do SKL.",
       "pose": "Idle1 q0, costas, Whip_Left e L_WhipA isolados",
       "sha256_prancha_material": "b8b5c75edd965f67fcf89f3caeb7cab22083577c4962296dfd563c86a8e3a227",
-      "sha256_prancha_ossos": "1c65590dda3e777e0e5f89ebda04a1a291b0a76ae05aa216530359b79996b2ca"
+      "sha256_prancha_ossos": "1c65590dda3e777e0e5f89ebda04a1a291b0a76ae05aa216530359b79996b2ca",
+      "sequencias": {
+        "dd72bb3278d62519": {
+          "id": "sylas/46#esqueleto/L_WhipA",
+          "acao": "run",
+          "folha": "RunBase",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            22,
+            45,
+            68,
+            90
+          ],
+          "sha256_contexto": "7a81dcfd0d3c812fb8c06307029c6cca3fb7fc4bf7d4487189e5cc044b23b25a",
+          "observacao": "Faixa roxa curva. A ponta muda de lado entre q22 e q68. Há sobreposição com correntes. O cotovelo vem do esqueleto.",
+          "classe": "verificada visualmente",
+          "sha256_isolada": "97fb491c9ebbb5d87236a28c710be63298fdabd551340ad912fe5eaef405dcb9"
+        }
+      }
+    },
+    "a6405e680be1a36864d34c1087001e69c9e61440770cda6b6bf2776fdf5b6f5b": {
+      "sequencias": {
+        "e04ce0561776cb70": {
+          "id": "zed/31#esqueleto/R_BotTentacle1",
+          "acao": "spell4",
+          "folha": "Spell4",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            11,
+            22,
+            34,
+            45
+          ],
+          "sha256_contexto": "b568c4a16abc79c5845af77c9ad7b9923ab0983849fe1dfd369889c632603b84",
+          "observacao": "Curva escura que se afina na projeção isolada. Difícil distinguir no corpo. Não confirma a contagem de pontas.",
+          "classe": "verificada visualmente",
+          "sha256_isolada": "f99d3ff202e84eb726aaa93e54953c5649cac97db835e1a7147930402d7c4543"
+        },
+        "f8992cad4717f1b4": {
+          "id": "zed/31#esqueleto/R_BotTentacle1",
+          "acao": "idle1",
+          "folha": "Idle_Ready",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            40
+          ],
+          "sha256_contexto": "932eeeec9f7fe0c88cdf50da882e0024247421a7402f1a59f6d6666886d2238d",
+          "observacao": "Não distingui a peça na geometria do corpo nos dois extremos. O grafo estima ocultação.",
+          "classe": "verificada visualmente"
+        },
+        "febb019d6286fb17": {
+          "id": "zed/31#esqueleto/R_BotTentacle1",
+          "acao": "run",
+          "folha": "Run_Base",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            30
+          ],
+          "sha256_contexto": "40a359253b952694126a635b6ec92849c870cbc95262beb25c099c009d7be039",
+          "observacao": "Não distingui a peça na geometria do corpo nos dois extremos. O grafo estima ocultação.",
+          "classe": "verificada visualmente"
+        },
+        "330e58835e65d1a3": {
+          "id": "zed/31#esqueleto/R_BotTentacle1",
+          "acao": "attack1",
+          "folha": "Attack1",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            9
+          ],
+          "sha256_contexto": "8dadf06f26b4b7f02c4317fd4157f084427bf57a38f38aaec824f3540564206b",
+          "observacao": "Não distingui a peça na geometria do corpo nos dois extremos. O grafo estima ocultação.",
+          "classe": "verificada visualmente"
+        },
+        "77d0a65bd2ef617f": {
+          "id": "zed/31#esqueleto/R_BotTentacle1",
+          "acao": "spell1",
+          "folha": "Spell1",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            11
+          ],
+          "sha256_contexto": "0c25fe68a9c21685d91808d82c63cf96510d60e1511be99711c675baaf8d17f3",
+          "observacao": "Não distingui a peça na geometria do corpo nos dois extremos. O grafo estima ocultação.",
+          "classe": "verificada visualmente"
+        }
+      }
+    },
+    "382b01a4ff963b7083f37ed76a37314c56be3fe2de348855a53a6d5eefb9ab3c": {
+      "sequencias": {
+        "d46f837eff7aa3a0": {
+          "id": "nami/51#esqueleto/M_Tentacle1",
+          "acao": "run",
+          "folha": "Run_Base",
+          "fps": 30.0,
+          "quadros": [
+            0,
+            30,
+            60
+          ],
+          "sha256_contexto": "c38f4eba540a32857800b18858002d5affcee03419aace085a9e81f320450309",
+          "observacao": "Prolongamento central visível. Pouca variação de curvatura nestas três amostras.",
+          "classe": "verificada visualmente",
+          "sha256_isolada": "3bb87b6fa5bcc2244b34582a2e38fb3beb33114104b30f9fd548d24aadbebcf8"
+        }
+      }
     }
   }
 }

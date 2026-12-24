@@ -841,8 +841,22 @@ def teste_nomes_ordem_e_indice_refeito():
         assert nomes.procurar(t, 10, ordem) == ['Campo', 'Tipo'] and nomes.procurar(t, 10, ordem[::-1]) == ['Tipo', 'Campo']
         assert nomes.procurar(t, 11, ordem) == ['Seed '] and nomes.procurar(t, 12, ordem) == []
         (t / 'hashes.binfields.txt').write_text('0000000c Novo\n', encoding='utf8')
-        nomes._abertos.pop((os.getpid(), str(t))).close()                        # processo novo
+        nomes.fechar(t)                                                        # processo novo
         assert nomes.procurar(t, 12, ordem) == ['Novo'] and nomes.procurar(t, 10, ordem) == ['Tipo']
+        nomes.fechar(t)
+        assert (os.getpid(), str(t)) not in nomes._abertos
+
+
+def teste_nomes_fecha_ao_sair():
+    """O encerramento normal do interpretador também libera o índice persistente."""
+    import subprocess
+    import sys
+    with tempfile.TemporaryDirectory() as d:
+        codigo = ('import sys; from forja import nomes; '
+                  'nomes.procurar(sys.argv[1], 10, nomes.ARQUIVOS)')
+        r = subprocess.run([sys.executable, '-B', '-Walways::ResourceWarning', '-c', codigo, d],
+                           cwd=pj.RAIZ, capture_output=True, text=True, check=True)
+        assert 'ResourceWarning' not in r.stderr and 'Exception ignored' not in r.stderr, r.stderr
 
 
 def teste_nomes_numpy_mapeamento_e_pasta_somente_leitura():
@@ -859,7 +873,7 @@ def teste_nomes_numpy_mapeamento_e_pasta_somente_leitura():
             assert isinstance(tabela, Mapping) and len(tabela) == 1 and list(tabela) == [int(h)]
             assert h in tabela and 1 not in tabela and tabela.get(1, 'ausente') == 'ausente'
             assert not (pasta/'nomes.sqlite').exists()
-            nomes._abertos.pop((os.getpid(), d)).close()
+            nomes.fechar(pasta)
 
 
 def teste_nomes_mesmo_tamanho_e_horario():
@@ -875,9 +889,9 @@ def teste_nomes_mesmo_tamanho_e_horario():
         os.utime(outro, ns=(s.st_atime_ns, s.st_mtime_ns))
         outro.replace(p)
         assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Antes']
-        nomes._abertos.pop((os.getpid(), d)).close()
+        nomes.fechar(pasta)
         assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Agora']
-        nomes._abertos.pop((os.getpid(), d)).close()
+        nomes.fechar(pasta)
 
 
 def teste_cinematica_nomes_proprios():
@@ -995,3 +1009,179 @@ def teste_contato_so_os_ossos_usados_da_o_mesmo():
     assert pele.posar(W, ids[:0]).shape == (5, 0, 3)
     todos = np.cbrt(np.abs(np.linalg.det(W[:, :, :3, :3])))[:, pele.m.dom[ids]] > .3
     assert np.array_equal(pele.visto(W, ids, None), todos) and not todos[2, 0] and todos[0, 0]
+
+
+def _skn(maior, subs=(), idx=(0, 1, 2, 2, 1, 3), nv=4):
+    """SKN sintético 0.1 (sem lista de submalhas) ou 1.1 (nomes e faixas, sem flags), vértices de 52 B."""
+    import struct
+    v = np.zeros(nv, fm.VERTICE[52])
+    k = np.arange(nv, dtype=float)[:, None]
+    v['p'], v['n'], v['uv'] = k + [.25, .5, .75], [0, 1, 0], k / 8 + [0, .5]
+    v['b'], v['w'] = [1, 2, 3, 4], [.5, .25, .125, .125]
+    d = struct.pack('<IHH', 0x112233, maior, 1)
+    if maior:
+        d += struct.pack('<I', len(subs)) + b''.join(struct.pack('<64s4I', n.encode(), *f) for n, *f in subs)
+    return d + struct.pack('<II', len(idx), nv) + np.asarray(idx, '<u2').tobytes() + v.tobytes(), v
+
+
+_SUBS = (('corpo', 0, 3, 0, 3), ('arma', 1, 3, 3, 3))
+
+
+def _recusa(d, caso):
+    try:
+        fm.ler_skn(d)
+    except ValueError:
+        return
+    raise AssertionError('aceitou ' + caso)
+
+
+def _confere_skn(r, v, subs):
+    assert [tuple(s) for s in r['subs']] == list(subs), r['subs']
+    assert r['idx'].dtype == np.dtype('<u2') and r['idx'].tolist() == [0, 1, 2, 2, 1, 3]
+    assert r['v'].dtype.itemsize == 52 and r['v'].tobytes() == v.tobytes()
+    assert r['v']['p'][3].tolist() == [3.25, 3.5, 3.75] and r['v']['uv'][3].tolist() == [.375, .875]
+    assert r['flags'] == 0 and r['cauda'] == b''
+
+
+def teste_skn_01_vira_uma_faixa_sem_nome():
+    d, v = _skn(0)
+    _confere_skn(fm.ler_skn(d), v, [('', 0, 4, 0, 6)])
+    with tempfile.TemporaryDirectory() as t:                  # também por caminho, não só bytes
+        (Path(t) / 'a.skn').write_bytes(d)
+        _confere_skn(fm.ler_skn(Path(t) / 'a.skn'), v, [('', 0, 4, 0, 6)])
+
+
+def teste_skn_11_le_nomes_e_faixas():
+    d, v = _skn(1, _SUBS)
+    _confere_skn(fm.ler_skn(d), v, _SUBS)
+
+
+def teste_skn_antigo_truncado_recusa():
+    for maior, subs in ((0, ()), (1, _SUBS)):
+        d = _skn(maior, subs)[0]
+        fm.ler_skn(d)                                         # controle: inteiro, lê
+        for n in range(len(d)):
+            _recusa(d[:n], f'SKN {maior}.1 cortado em {n} de {len(d)} bytes')
+
+
+def teste_skn_antigo_versao_invalida_recusa():
+    for maior, subs in ((0, ()), (1, _SUBS)):
+        d = _skn(maior, subs)[0]
+        fm.ler_skn(d)
+        for ruim in (3, 5, 0xffff):
+            _recusa(d[:4] + ruim.to_bytes(2, 'little') + d[6:], f'versão {ruim}.1')
+
+
+def teste_skn_antigo_indice_fora_recusa():
+    for maior, subs in ((0, ()), (1, _SUBS)):
+        fm.ler_skn(_skn(maior, subs)[0])
+        for ruim in (4, 65535):                               # 4 vértices: 4 já está fora
+            for i in (0, 5):
+                idx = [0, 1, 2, 2, 1, 3]
+                idx[i] = ruim
+                _recusa(_skn(maior, subs, idx)[0], f'SKN {maior}.1 com índice {ruim} na posição {i}')
+
+
+def teste_skn_11_faixa_fora_da_malha_recusa():
+    fm.ler_skn(_skn(1, _SUBS)[0])
+    for faixa in ((0, 5, 0, 6), (4, 1, 0, 6), (0, 4, 0, 9), (0, 4, 6, 3), (0xffffffff, 2, 0, 6), (0, 4, 0xffffffff, 4)):
+        _recusa(_skn(1, [('x', *faixa)])[0], f'faixa (v0, nv, i0, ni) {faixa} em 4 vértices e 6 índices')
+
+
+def teste_skn_antigo_total_de_indices_fora_de_triplas_recusa():
+    for maior, subs in ((0, ()), (1, (('x', 0, 4, 0, 3),))):   # no 1.1 a faixa é boa: só o total sobra
+        fm.ler_skn(_skn(maior, subs)[0])
+        for n in (4, 5, 7):
+            _recusa(_skn(maior, subs, [0, 1, 2, 2, 1, 3, 0][:n])[0], f'SKN {maior}.1 com {n} índices')
+    for n in (1, 2):                                          # no 0.1 a faixa sintética é a malha inteira
+        _recusa(_skn(0, idx=[0, 1][:n])[0], f'SKN 0.1 com {n} índices')
+
+
+def teste_skn_11_faixa_de_indices_fora_de_triplas_recusa():
+    fm.ler_skn(_skn(1, (('x', 0, 4, 3, 3),))[0])              # controle: total 6, faixa de um triângulo
+    for i0, ni in ((0, 1), (0, 2), (0, 4), (0, 5), (3, 2)):  # total continua 6 e a faixa cabe nele
+        _recusa(_skn(1, (('x', 0, 4, i0, ni),))[0], f'faixa de índices ({i0}, {ni})')
+    _recusa(_skn(1, (_SUBS[0], ('arma', 1, 3, 3, 2)))[0], 'segunda faixa com 2 índices')
+
+
+def teste_skn_antigo_menor_invalido_recusa():
+    for maior, subs in ((0, ()), (1, _SUBS)):
+        d = _skn(maior, subs)[0]
+        fm.ler_skn(d)
+        assert d[6:8] == (1).to_bytes(2, 'little')
+        _recusa(d[:6] + (2).to_bytes(2, 'little') + d[8:], f'versão {maior}.2')
+
+
+def teste_skn_antigo_contagem_de_indices_menor_recusa():
+    """Contagem 3 abaixo do gravado: os 6 bytes que sobram deslocariam os vértices."""
+    for maior, subs, o in ((0, (), 8), (1, (('x', 0, 4, 0, 3),), 92)):     # o = onde está a contagem de índices
+        d = _skn(maior, subs)[0]
+        fm.ler_skn(d)                                         # controle
+        assert int.from_bytes(d[o:o + 4], 'little') == 6
+        _recusa(d[:o] + (3).to_bytes(4, 'little') + d[o + 4:], f'SKN {maior}.1 com 3 índices declarados e 6 gravados')
+
+
+def teste_nomes_falha_ao_preencher_em_memoria_fecha_e_repassa():
+    import sqlite3
+    from unittest.mock import patch
+    from forja import nomes
+    conectar = sqlite3.connect
+    for erro in (RuntimeError('falha forçada'), sqlite3.OperationalError('falha forçada')):
+        em_memoria = []
+
+        def espiar(alvo, *a, **kw):
+            c = conectar(alvo, *a, **kw)
+            if alvo == ':memory:':
+                em_memoria.append(c)
+            return c
+
+        with tempfile.TemporaryDirectory() as d:
+            pasta = Path(d)
+            (pasta / nomes.ARQUIVOS[0]).write_text('00000001 Nome\n', encoding='utf8')
+            antes = set(nomes._abertos)
+            try:
+                with patch.object(nomes, '_criar', side_effect=PermissionError), \
+                        patch.object(nomes, '_preencher', side_effect=erro), patch.object(sqlite3, 'connect', espiar):
+                    try:
+                        nomes.procurar(pasta, 1, nomes.ARQUIVOS)
+                    except type(erro) as e:
+                        assert e is erro, e
+                    else:
+                        raise AssertionError('o erro de _preencher sumiu')
+                assert len(em_memoria) == 1 and set(nomes._abertos) == antes
+                try:
+                    em_memoria[0].execute('select 1')
+                except sqlite3.ProgrammingError:
+                    pass
+                else:
+                    raise AssertionError('conexão em memória ficou aberta depois de ' + type(erro).__name__)
+                assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Nome']      # nada quebrado ficou guardado
+            finally:
+                for c in em_memoria:
+                    c.close()
+                nomes.fechar(pasta)
+
+
+def teste_nomes_fecha_por_texto_com_barra_final():
+    import sqlite3
+    from forja import nomes
+    with tempfile.TemporaryDirectory() as d:
+        pasta = Path(d)
+        (pasta / nomes.ARQUIVOS[0]).write_text('00000001 Nome\n', encoding='utf8')
+        antes = set(nomes._abertos)
+        try:
+            assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Nome']
+            novas = [c for k, c in nomes._abertos.items() if k not in antes]
+            assert len(novas) == 1
+            nomes.fechar(str(pasta / 'outra') + '/')                              # controle: outra pasta não fecha esta
+            novas[0].execute('select 1')
+            nomes.fechar(str(pasta) + '/')
+            assert set(nomes._abertos) == antes
+            try:
+                novas[0].execute('select 1')
+            except sqlite3.ProgrammingError:
+                pass
+            else:
+                raise AssertionError('a barra final impediu o fechamento')
+        finally:
+            nomes.fechar(pasta)

@@ -5,112 +5,17 @@ import math
 import re
 import sqlite3
 import time
-import unicodedata
+from collections import Counter, defaultdict
 from functools import lru_cache
 from contextlib import closing
 from pathlib import Path
 
 from .base import BANCO, RAIZ
 
-# Vocabulário controlado. A primeira palavra é a faceta canônica.
-GRUPOS = """tentaculo tentaculos tentacle tentacles tendril tentacular
-chicote chicotes whip
-apendice apendices appendage
-corrente correntes chain chains
-cauda caudas tail rabo
-asa asas wing wings
-garra garras claw claws
-chifre chifres horn horns
-mandibula mandibulas jaw
-tecido tecidos pano cloth
-capa capas manto mantos cape cloak
-faixa faixas ribbon sash
-cabelo cabelos hair
-armadura armaduras armor armour
-costas dorsal dorsais back
-bracos braco arms arm
-esqueleto ossos articulado articulados bone
-vfx particulas particula particle
-ondulacao onda propagacao wave
-oscilacao oscilacoes
-inercia inercial arrasto
-torcao twist
-elasticidade extensivel extensiveis
-independente propria
-flutuante flutuantes
-cosmico cosmica cosmic
-metalico metalica metal
-organico organica
-cristalino cristal crystal
-emissivo emissao
-rastro rastros trail
-impacto hit
-distorcao distorcoes
-dissolucao erosao
-fogo fire flame
-fumaca smoke
-eletricidade lightning
-fluido liquido fluid"""
-ALIAS = {s: l.split()[0] for l in GRUPOS.splitlines() for s in l.split()}
-PADROES = dict(tentaculo='tentacl|tenticul|tendril|tentacul|(?:^|_)tent_', chicote='whip|lasher|(?:^|_)lash(?:_|$)', corrente='chain',
-               asa='wing|feather', cauda='tail(?!or)', garra='claw', chifre='horn', mandibula='jaw',
-               capa='cape|cloak|mantle', faixa='ribbon|sash|scarf', cabelo='hair|braid|pony|bang',
-               tecido='cloth|skirt|robe|sleeve|dress|coat|tassel', armadura='armo[u]?r|pauldron',
-               membro_extra='extra.*(arm|leg)|limb|appendage', flutuante='float|orbit', suspenso='pendant|dangle',
-               costas='dorsal|back(?!ground)|spine', bracos='forearm|elbow|wrist', cabeca='head|skull',
-               metalico='metal|steel|gold', cristalino='crystal|gem', organico='flesh|organic|vine',
-               biomecanico='biomech', translucido='transluc|transpar', emissivo='emiss|glow',
-               espectral='ghost|spectr', energetico='energy', fluido='fluid|water|liquid|slime',
-               cosmico='cosmic|galaxy|planet|darkstar', rastro='trail', fumaca='smoke', fogo='fire|flame',
-               eletricidade='lightning|electric', impacto='impact|_hit', transformacao='transform|morph',
-               materializacao='materialize|spawn', desmaterializacao='vanish|despawn', dissolucao='dissolv',
-               espinho='spike|thorn', arma='weapon|sword|blade|scythe')
-PADROES = {k: re.compile(v, re.I) for k, v in PADROES.items()}
+from .catalogo_termos import ALIAS, GRUPOS, PADROES, campo_de, _nominais, facetas, normal, termos, traduzir
+
 ACOES = dict(run='corre', idle='parado', attack='ataque', spell='magia', walk='anda', death='morte')
 CAMPOS = 'gomos comp freq_hz dobra amp_ponta ponta_vel atraso_gomo_ms onda segue_ms propria persiste_ms estica torcao'.split()
-
-
-def normal(s):
-    return unicodedata.normalize('NFKD', s.lower()).encode('ascii', 'ignore').decode()
-
-
-def termos(s):
-    t = normal(s).replace('follow through', 'follow_through').replace('overlapping action', 'sobreposicao').replace('secondary motion', 'secundario').replace('squash and stretch', 'squash_stretch')
-    return {ALIAS.get(x, x) for x in re.findall(r'\w+', t) if x not in 'de do da com nas nos na no por e'.split()}
-
-
-@lru_cache(50000)
-def _nominais(nome):
-    return {k for k, padrao in PADROES.items() if padrao.search(nome)}
-
-
-def facetas(nome, metodo, m):
-    t = _nominais(nome) | {metodo}
-    if 'tail' in nome.lower() and re.search('ponytail|jacket|coat|hair', nome, re.I):
-        t.discard('cauda')
-        t.add('cabelo' if re.search('pony|hair', nome, re.I) else 'tecido')
-    if re.search('fur|hair|mask|spark|glow',nome,re.I):
-        t.discard('chicote')
-    if m.get('freada') is not None:
-        t.add('queda')
-    if m.get('minimo',1)<.95 and m.get('maximo',1)>1.05:
-        t.add('squash_stretch')
-    if t & {'capa', 'faixa'}:
-        t.add('tecido')
-    if (metodo == 'esqueleto' and m.get('gomos',0)>1) or t & {'chicote', 'tentaculo', 'cauda', 'asa', 'membro_extra', 'corrente'}:
-        t.add('apendice')
-    def v(k):
-        return m.get(k) or 0
-    for k, ok in dict(segmentado=v('gomos') >= 3, ondulacao=v('onda') >= .6 and v('atraso_gomo_ms') > 0,
-                      oscilacao=v('freq_hz') > .2 and v('amp_ponta') > 8, inercia=v('segue_ms') > 100,
-                      torcao=v('torcao') > 10, elasticidade=v('estica') > .12, independente=v('propria') > .5,
-                      follow_through=v('persiste_ms') > 50, sobreposicao=v('atraso_gomo_ms') > 15,
-                      secundario=v('amp_ponta') > 5, distorcao=v('distorce') > 0, dissolucao=v('erosao') > 0,
-                      emissivo=v('mat_emissivo') > 0).items():
-        if ok:
-            t.add(k)
-    return t
-
 
 def _abrir():
     if not BANCO.is_file():
@@ -153,15 +58,29 @@ def _categoria(acao):
 
 def _itens(db, acao=None, enriquecido=True):
     cat = _categoria(acao)
-    detalhes = db.execute('select id,dados,acao from idx.detalhe where (? is null or acao=?) and chave like ? order by acao', (acao,acao,_versao()+'%')) if enriquecido else ()
+    # A família inclui suas folhas. Um pedido de variante exige identificação exata:
+    # a categoria da tabela cadeias sozinha não prova Spell4 nem Attack1.
+    familia = acao in ACOES or acao in ACOES.values()
+    visibilidade = {}
+    detalhes = db.execute('''select id,dados,acao from idx.detalhe where chave like ?
+                             and (? is null or lower(acao)=? or lower(acao) like ?) order by acao,id''',
+                          (_versao()+'%',acao,acao,('%' if familia else None))) if enriquecido else ()
     for ref, dados, movimento in detalhes:
+        if acao and acao != movimento.lower() and not (familia and _categoria(movimento) == cat):
+            continue
         ch, slot = ref.split('/')
         for parte in json.loads(dados):
+            if parte.get('anm') and parte.get('visibilidade'):
+                visibilidade[ch, int(slot), parte['ossos'][0], parte['anm']] = parte['visibilidade']
             yield ch, int(slot), parte['ossos'][0], 'esqueleto', parte['metricas'] | {
                 'localizacao': parte['localizacao'], 'ancora': parte['ancora'], 'hierarquia': parte['hierarquia'],
-                'assinatura': parte['assinatura'], 'acao': movimento, 'submalhas':parte['submalhas']}, 'SKL/SKN'
-    sql = '''select e.ch,e.skin,e.cadeia,e.categoria,c.conteudo,c.segue_corr,''' + ','.join('c.'+k for k in CAMPOS) + '''
-             from idx.elos e join cadeias c on c.rowid=e.linha'''
+                'assinatura': parte['assinatura'], 'acao': movimento, 'submalhas':parte['submalhas'],
+                **{k:parte[k] for k in ('visibilidade','folha','anm','fps','sem_curva','assinatura_animacao')
+                   if k in parte}}, 'SKL/SKN'
+    if acao and not familia and re.search(r'\d|_', acao):
+        return
+    sql = '''select e.ch,e.skin,e.cadeia,e.categoria,c.conteudo,c.segue_corr,m.anm,''' + ','.join('c.'+k for k in CAMPOS) + '''
+             from idx.elos e join cadeias c on c.rowid=e.linha join medidas m on m.conteudo=c.conteudo'''
     if cat:
         sql += ' where e.categoria=?'
     else:
@@ -172,6 +91,9 @@ def _itens(db, acao=None, enriquecido=True):
             continue
         vistos.add(tuple(r[:3]))
         m = dict(r)
+        # Uma cadeia na base não pode recolocar a mesma peça oculta no mesmo ANM.
+        if vis := visibilidade.get((*r[:3],m['anm'])):
+            m['visibilidade'] = vis
         # Bancos antigos publicaram atraso mesmo sem pico confiável (estudo._defasa).
         if (m['segue_corr'] or 0) <= .3:
             m['segue_ms'] = None
@@ -193,23 +115,75 @@ def _skin(db, ch, skin):
     return dict(db.execute('select nome,raridade,pai,skl,skn,grafo from skins where ch=? and skin=?', (ch,skin)).fetchone() or {})
 
 
-def _observacao(assinatura, patch):
+def _observacao(parte, patch, componente):
     # Parecer posterior à classificação. Jamais participa do ranking.
-    if assinatura:
+    if assinatura := parte.get('assinatura'):
         dados = json.loads(Path(__file__).with_name('catalogo_observacoes.json').read_text(encoding='utf8'))
-        return dados.get(patch, {}).get(assinatura)
+        registro = dados.get(patch, {}).get(assinatura, {})
+        if anm := parte.get('anm'):
+            obs = registro.get('sequencias', {}).get(anm)
+            if obs and obs['id'] == componente and obs['folha'] == parte.get('folha'):
+                return dict(obs, anm=anm)
+        elif 'pose' in registro:
+            return {k:v for k,v in registro.items() if k != 'sequencias'}
+
+
+def _ordenar(ordem, diversificar=True, por_skin=True):
+    """Devolve os índices dos representantes e a razão das supressões."""
+    exibidas, unicos, grupos = set(), set(), set()
+    posicoes, suprimidos = {}, {}
+    for destaque in ([True, False] if diversificar else [False]):
+        for i, x in enumerate(ordem):
+            grupo = x['implementacao'], x['confianca']
+            if i in posicoes or destaque and grupo in grupos:
+                continue
+            if por_skin and x['id'] in exibidas:
+                suprimidos[i] = 'outra peça da skin'
+            elif x['_chave'] in unicos:
+                suprimidos[i] = 'conteúdo equivalente'
+            else:
+                exibidas.add(x['id'])
+                unicos.add(x['_chave'])
+                grupos.add(grupo)
+                posicoes[i] = len(posicoes) + 1
+    return posicoes, suprimidos
+
+
+def _indicios(nome, tags, m, q, modo):
+    diretos = q & tags
+    analogia = None
+    if 'tentaculo' in q - diretos and modo != 'exata':
+        if 'chicote' in tags:
+            analogia = 'chicote, conferir curvatura e ancoragem'
+        elif re.fullmatch('[LRC]_Arm[0-9]+', nome, re.I) and m.get('gomos',0) >= 6:
+            analogia = 'braço de seis ou mais gomos, conferir função'
+    faltam = q - diretos - ({'tentaculo'} if analogia else set())
+    if faltam and (modo != 'parcial' or not all(x in normal(nome) or any(x in k for k in tags) for x in faltam)):
+        return None
+    return dict(nominais=sorted(_nominais(nome) & tags), diretos=sorted(diretos),
+                analogia=analogia, fragmentos=sorted(faltam))
 
 
 def buscar(texto, *, localizacao='', implementacao='', comportamento='', excluir='', acao=None,
-           modo='associada', top=8, id=None, enriquecido=True):
+           modo='associada', top=8, id=None, enriquecido=True, pecas=False):
+    """Resumo por skin. Com pecas=True, preserva o conjunto auditável, inclusive fora do top."""
     inicio = time.perf_counter()
-    q = termos(texto)
-    obrig = termos(' '.join([localizacao, implementacao, comportamento]))
-    impl = termos(implementacao)
-    fora = termos(excluir)
-    if not q or not 1 <= top <= 100:
+    filtros = traduzir(texto, localizacao=localizacao, implementacao=implementacao, comportamento=comportamento,
+                       excluir=excluir, acao=acao, modo=modo)
+    q, local, impl, comp, fora = (set(filtros[k]) for k in
+                                 ('termos','localizacao','implementacao','comportamento','excluir'))
+    acao = (filtros['acao'] or '').lower() or None
+    for k in sorted(fora):
+        if campo_de(k) in ('acao','excluir'):
+            filtros['nao_resolvidos'].append(k)
+            filtros['avisos'].append('Use catalogo investigar para excluir ações ou invocações.')
+    if 'movimento_organico' in comp:
+        filtros['avisos'].append('Aproximação de movimento orgânico: onda ≥ 0,6, atraso positivo e amplitude da ponta > 5°. Não mede aparência.')
+    if not (q or local or impl or comp or filtros['nao_resolvidos']) or not 1 <= top <= 100:
         raise ValueError('informe termos e top de 1 a 100')
-    hits = {}
+    hits, exclusoes, recusas = {}, Counter(), []
+    examinadas = 0
+    fontes = Counter()
     with closing(_abrir()) as db:
         patch = _indice(db)
         equivalente = None
@@ -218,81 +192,109 @@ def buscar(texto, *, localizacao='', implementacao='', comportamento='', excluir
             outra = db.execute('select origem from idx.equivalentes where ch=? and skin=?',(ch,int(slot))).fetchone()
             if outra:
                 equivalente = f'{ch}/{outra[0]}'
-        for ch, skin, nome, metodo, m, fonte in _itens(db, acao, enriquecido):
+        itens = () if filtros['nao_resolvidos'] else _itens(db, acao, enriquecido)
+        for ch, skin, nome, metodo, m, fonte in itens:
             ref = f'{ch}/{skin}'
             if id and id != ref:
                 if ref != equivalente or fonte != 'cadeias':
                     continue
                 m['origem_equivalente'] = ref
                 ref = id
-            if impl and metodo not in impl:
-                continue
+            examinadas += 1
+            fontes[fonte] += 1
             tags = facetas(nome, metodo, m)
-            if fonte=='cores_formas':
+            if fonte == 'cores_formas':
                 tags.add('transformacao')
             if m.get('localizacao'):
-                tags.discard('costas')
+                tags.difference_update(('costas','bracos','cabeca'))
                 tags.add(m['localizacao'])
-            if not obrig <= tags or fora & tags:
+            motivos = _indicios(nome, tags, m, q, modo)
+            if motivos is None:
+                exclusoes['termos'] += 1
                 continue
-            direto = q & tags
-            rel = set()
-            if modo != 'exata' and 'tentaculo' in q and 'chicote' in tags:
-                rel.add('tentaculo')
-            if modo != 'exata' and 'tentaculo' in q and re.fullmatch('[LRC]_Arm[0-9]+',nome,re.I) and m.get('gomos',0)>=6:
-                rel.add('tentaculo')
-            if modo == 'parcial':
-                rel |= {x for x in q if x in normal(nome) or any(x in k for k in tags)}
-            if q - direto - rel:
+            vis = m.get('visibilidade', {}).get('fracao')
+            if vis:
+                tags.add('visivel')
+            if {'ondulacao','secundario'} <= tags:
+                tags.add('movimento_organico')
+            motivo = None
+            if impl and impl != {metodo}:
+                motivo = 'implementação'
+            elif local and not local <= {m.get('localizacao')}:
+                motivo = 'localização incompatível' if m.get('localizacao') else 'sem localização medida'
+            elif fora & tags:
+                motivo = 'exclusão: ' + ', '.join(sorted(fora & tags))
+            elif 'visivel' in comp | fora and vis is None:
+                motivo = 'sem visibilidade medida'
+            elif vis == 0 and (acao or comp) and 'visivel' not in fora:
+                motivo = 'oculta pelo grafo'
+            elif comp - tags:
+                motivo = 'sem evidência: ' + ', '.join(sorted(comp - tags))
+            if motivo:
+                exclusoes[motivo] += 1
+                if pecas:
+                    recusas.append(dict(id=ref,parte=nome,implementacao=metodo,fonte=fonte,
+                                       acao=m.get('acao',m.get('categoria')),motivo=motivo))
                 continue
-            # Associação de forma é uma hipótese. Nome de partícula não prova geometria.
-            nivel = 3 if q <= direto else 2
-            if metodo == 'vfx' and not obrig:
+            nivel = 2 if motivos['analogia'] or motivos['fragmentos'] else 3
+            if metodo == 'vfx' and not (local or impl or comp):
                 nivel -= 1
             chave = (-nivel, 'origem_equivalente' in m, -int(metodo == 'esqueleto'),
                      nome.lower().startswith('vfx'), -int(m.get('gomos') or 0), nome)
-            confianca = 'hipótese por analogia' if rel - direto else 'indício por nome ou medida'
-            # Duas skins irmãs podem compartilhar só uma das cadeias candidatas.
-            grupo = ref, metodo, confianca, nome, m.get('conteudo')
-            if grupo in hits and hits[grupo][0] <= chave:
-                continue
-            hits[grupo] = (chave, dict(id=ref, componente=f'{ref}#{metodo}/{nome}', parte=nome,
+            confianca = ('hipótese por analogia' if motivos['analogia'] else
+                         'fragmento' if motivos['fragmentos'] else 'indício por nome ou medida')
+            grupo = ref, metodo, confianca, nome, m.get('conteudo'), m.get('acao')
+            if grupo in hits:
+                exclusoes['repetição'] += 1
+                if hits[grupo]['pontuacao'] <= chave:
+                    continue
+            hits[grupo] = dict(id=ref, componente=f'{ref}#{metodo}/{nome}', parte=nome, pontuacao=chave,
                         implementacao=metodo, facetas=sorted(tags), fonte=fonte, classe='inferida',
-                        confianca=confianca,
-                        evidencia={k:v for k,v in m.items() if k not in ('ch','skin','cadeia','sistema') and v is not None}))
-        saida, unicos = [], set()
-        ordem = sorted(hits.values(), key=lambda par:(par[0],par[1]['id']))
-        # Diversificar o topo por mecanismo e por evidência indireta, sem escolher campeões.
-        grupos = set()
-        exibidas = set()
-        for destaque, (_, x) in ((d, par) for d in (True, False) for par in ordem):
-            grupo = x['implementacao'], x['confianca']
-            if x['id'] in exibidas or (destaque and grupo in grupos):
-                continue
-            ch, slot = x['id'].split('/')
-            ficha = _skin(db, ch, slot)
-            chave = (ch, ficha.get('skl'), ficha.get('skn'), ficha.get('grafo'), x['parte'], x['evidencia'].get('conteudo')) if x['implementacao']=='esqueleto' else x['id']
-            if chave in unicos:
-                continue
-            unicos.add(chave)
-            grupos.add(grupo)
-            exibidas.add(x['id'])
+                        confianca=confianca, motivos=motivos,
+                        evidencia={k:v for k,v in m.items() if k not in ('ch','skin','cadeia','sistema') and v is not None})
+        ordem = sorted(hits.values(), key=lambda x:(x['pontuacao'],x['id']))
+        fichas = {}
+        for x in ordem:
+            ref = x['id']
+            ch, slot = ref.split('/')
+            if ref not in fichas:
+                fichas[ref] = _skin(db, ch, slot)
+            ficha = fichas[ref]
+            x['_chave'] = ((ch, ficha.get('skl'), ficha.get('skn'), ficha.get('grafo'),
+                            x['parte'], x['evidencia'].get('conteudo')) if x['implementacao']=='esqueleto'
+                           else (ref, x['implementacao'], x['parte']))
+        pos, suprimidos = _ordenar(ordem)
+        saida = [ordem[i] for i in list(pos)[:top]]
+        grupos = defaultdict(list)
+        if pecas:
+            puro, _ = _ordenar(ordem, diversificar=False)
+            livre, _ = _ordenar(ordem, por_skin=False)
+            for i,x in enumerate(ordem):
+                x['ranking'] = dict(bruto=i+1, posicao=pos.get(i), sem_diversidade=puro.get(i),
+                                    sem_limite_skin=livre.get(i), motivo=suprimidos.get(i) or
+                                    ('no topo' if pos[i] <= top else 'abaixo do corte'))
+                grupos[x['id']].append(x)
+        for x in ordem if pecas else saida:
+            del x['_chave']
+            ficha = fichas[x['id']]
             x.update(nome=ficha.get('nome'), raridade=ficha.get('raridade'), pai=ficha.get('pai'))
             if x['fonte']=='cadeias':
-                a = db.execute('select anm from medidas where conteudo=?', (x['evidencia']['conteudo'],)).fetchone()
-                x['anm'] = a[0] if a else None
-            observacao = _observacao(x['evidencia'].get('assinatura'), patch)
+                x['anm'] = x['evidencia'].get('anm')
+            observacao = _observacao(x['evidencia'], patch, x['componente'])
             if observacao:
                 x['verificacao_visual'] = observacao
-            saida.append(x)
-            if len(saida) >= top:
-                break
-    return dict(patch=patch, candidatos=saida, skins_candidatas=len({k[0] for k in hits}), ms=round((time.perf_counter()-inicio)*1000,1))
+    estado = ('expressao_desconhecida' if filtros['nao_resolvidos'] else 'ok' if saida else
+              'acao_sem_cobertura' if acao and not examinadas else 'sem_correspondencia')
+    return dict(patch=patch, candidatos=saida, skins_candidatas=len(fichas), estado=estado,
+                filtros=filtros, exclusoes=dict(exclusoes), examinadas=examinadas, fontes=dict(fontes),
+                **(dict(pecas_por_id=dict(grupos), recusas=recusas) if pecas else {}),
+                ms=round((time.perf_counter()-inicio)*1000,1))
 
 
 def _combina(parte, pedido):
     nome = parte['ossos'][0]
     tags = facetas(nome + ' ' + ' '.join(parte['submalhas']), 'esqueleto', parte['metricas'])
+    tags.difference_update(('costas', 'bracos', 'cabeca'))
     if 'chicote' in tags:
         tags.add('tentaculo')
     if re.fullmatch('[LRC]_Arm[0-9]+',nome,re.I) and len(parte['ossos']) >= 6:
@@ -330,7 +332,7 @@ def detalhar(ref, componente=None, acao=None, cor=False):
         if not ficha:
             raise ValueError('referência ausente: ' + ref)
         wad = db.execute('select wad from campeoes where ch=?', (ch,)).fetchone()[0]
-        stat = Path(estudo.campeoes()[wad]).stat()
+        stat = estudo.wad_catalogo(wad).stat()
         chave = _versao() + str((wad,stat.st_mtime_ns,stat.st_size,ficha['skl'],ficha['skn']))
         if acao or cor:
             chave += ':' + ref
@@ -345,7 +347,7 @@ def detalhar(ref, componente=None, acao=None, cor=False):
                            (ref,acao or '',chave,json.dumps(dados,allow_nan=False)))
         for d in dados:
             d['id'] = ref + '#esqueleto/' + d['ossos'][0]
-            obs = _observacao(d['assinatura'],patch)
+            obs = _observacao(d, patch, d['id'])
             if obs:
                 d['verificacao_visual'] = obs
         return dict(id=ref, patch_base=patch, skin=ficha, partes=[d for d in dados if _combina(d,componente)])
@@ -482,6 +484,7 @@ def registrar(cmd):
     cmd('catalogo', executar, 'descobrir componentes, comparar medidas e abrir referências',
         ('operacao',dict(choices=['buscar','detalhar','indexar','semelhantes','investigar','render','comparar','cobertura'])),
         ('--acoes',dict()), ('--incluir-equivalentes',dict(action='store_true')),
+        ('--pecas',dict(action='store_true',help='incluir peças por ID, recusas e posições antes e depois da diversidade')),
         ('--objetivo',dict(choices=[*ESCALAS,'tempo'],default='movimento')),
         ('termos',dict(nargs='*')), ('--top',dict(type=int,default=8)),
         ('--modo',dict(choices=['exata','associada','parcial'],default='associada')),
@@ -498,7 +501,7 @@ def executar(a):
         if op == 'cobertura':
             r = cobertura()
         elif op == 'buscar':
-            r = buscar(' '.join(ids), **{k:getattr(a,k) for k in ('id','localizacao','implementacao','comportamento','excluir','modo','top','acao')})
+            r = buscar(' '.join(ids), pecas=a.pecas, **{k:getattr(a,k) for k in ('id','localizacao','implementacao','comportamento','excluir','modo','top','acao')})
             if a.miniaturas and r['candidatos']:
                 from .referencias.render import renderizar
                 r['miniaturas'] = renderizar(*(x['id'] for x in r['candidatos'][:8]),vistas='3q',tamanho=200)

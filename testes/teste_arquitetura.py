@@ -17,7 +17,7 @@ EXCECOES = Path(__file__).with_name('arquitetura_excecoes.json')
 # de baixo para cima
 CAMADAS = {
     'nucleo': 'formatos',
-    'dominio': '__init__ esqueleto anatomia medidas animacao atuacao malha escultura formas pintura tecido vfx efeitos base base.medir base.colorimetria '
+    'dominio': '__init__ esqueleto anatomia medidas animacao atuacao malha escultura formas pintura tecido vfx efeitos catalogo_termos base base.medir base.colorimetria '
                'base.dicionario decisao decisao.ajuste decisao.sinais decisao.sequencias decisao.intencao',
     'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar blender.colisao blender.ponte '
                    'blender.render decisao.memoria referencias.prancha',
@@ -27,7 +27,7 @@ CAMADAS = {
              'decisao.diagnostico decisao.exemplo decisao.fase_visual decisao.intervencao decisao.local decisao.movimento '
              'decisao.observacao decisao.previas decisao.prova_local decisao.recortes decisao.referencias decisao.validacao deforma '
              'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario investiga movimento percepcao pernas '
-             'portao previa_vfx qualidade referencias referencias.angulos referencias.animacoes referencias.busca referencias.render '
+             'portao previa_vfx protecao cena_validacao qualidade referencias referencias.angulos referencias.animacoes referencias.busca referencias.render '
              'regua regua_vfx ritmo rosto trajeto virada',
     'interface': '__main__ cli base.comandos decisao.comandos referencias.comandos',
 }
