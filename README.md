@@ -272,8 +272,8 @@ e acrescente onde ela fica, a ação ou o comportamento.
 busca sem resultado não prova que a peça não exista no jogo.
 
 `./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. Num clone novo, as
-medidas do jogo inteiro ainda não existem. São opcionais: `./f acervo indexar --todos` as faz uma vez, num núcleo só e com
-5 GB livres. Ele para se você abrir uma partida e retoma com o mesmo comando.
+medidas do jogo inteiro ainda não existem. São opcionais: `./f catalogo indexar --todos` e `./f acervo indexar --todos` as fazem uma vez, num núcleo só e com
+5 GB livres. O segundo para se você abrir uma partida, e os dois retomam com o mesmo comando.
 
 A busca do catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392
 entidades e 15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
