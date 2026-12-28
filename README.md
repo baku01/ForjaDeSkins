@@ -19,7 +19,7 @@ Você pede. Ele lê os arquivos do jogo, muda malha, textura, animação e efeit
 
 <img src="docs/img/capa.png" alt="Os quatro comandos que levam uma skin da Annie do jogo ao pacote, a etapa de animação em código e a pasta do projeto" width="900">
 
-<sub>Saída real dos comandos que o modelo roda, com o <a href="modelos/exemplo/README.md">exemplo da Annie</a>.</sub>
+<sub>Trechos da saída real dos comandos que o modelo roda, com o <a href="modelos/exemplo/README.md">exemplo da Annie</a>.</sub>
 
 </div>
 
@@ -53,16 +53,17 @@ Tempo de máquina, medido com uma skin do Zed de 86 clipes num Mac de 8 núcleos
 | refazer só a etapa que mudou | cerca de 30 s |
 | empacotar o `.fantome` | 8 s |
 | investigar e validar um pedido | 1 a 2 min |
+| medir o jogo inteiro para o [acervo](#base-de-conhecimento), opcional e uma vez só | cerca de 1 h |
 
 Para testar no jogo bastam construir e empacotar. Investigar, validar e a crítica são da entrega: uma vez, quando a skin já está como você quer.
 
 ## Capturas
 
-O que o modelo vê enquanto trabalha. Saída real, com a skin de exemplo.
+O que o modelo vê enquanto trabalha. Saída real, com a skin de exemplo. Na do meio, o golpe foi estragado de propósito.
 
 | Ler o campeão | Conferir contra o original | O portão antes de mostrar |
 |---|---|---|
-| <img src="docs/img/ossos.png" alt="A árvore de ossos da Annie no terminal" width="290"> | <img src="docs/img/conferir.png" alt="Ritmo do golpe e um defeito encontrado: a perna entra na saia" width="290"> | <img src="docs/img/portao.png" alt="O portão recusa a versão e diz o que falta" width="290"> |
+| <img src="docs/img/ossos.png" alt="A árvore de ossos da Annie no terminal" width="290"> | <img src="docs/img/conferir.png" alt="A construção diz que clipe mudou, onde e quanto, e a varredura acusa o braço dentro do tronco: 11 cm, contra 0 no original" width="290"> | <img src="docs/img/portao.png" alt="O portão recusa a versão e diz o que falta" width="290"> |
 
 ### O que ele consulta
 
@@ -86,7 +87,7 @@ cd ForjaDeSkins
 ./preparar.sh        # ambiente, dependências, núcleo em Rust, provas rápidas e diagnóstico
 ```
 
-A primeira vez leva de 1 a 2 minutos, fora o download das dependências. Pode repetir sem medo. Num clone novo, aparecem
+A primeira vez leva de 1 a 3 minutos, fora o download das dependências. Pode repetir sem medo. Num clone novo, aparecem
 como "pulado" as provas que precisam do dicionário de nomes, que chega no primeiro `extrair`, ou de uma skin pronta.
 
 ### Requisitos
@@ -99,7 +100,7 @@ como "pulado" as provas que precisam do dicionário de nomes, que chega no prime
 | League of Legends instalado | é de onde saem os arquivos |
 | [Blender](https://www.blender.org) | desenha folhas e vídeos, sem abrir janela |
 | ffmpeg (opcional) | vídeos |
-| 1 GB livre no disco | abaixo disso a Forja se recusa a rodar. Com 3 GB há folga: o macOS cria arquivos de memória de 1 GB |
+| 5 GB livres no disco | o clone baixa 340 MB, o primeiro `extrair` mais 300 MB de nomes, e tudo junto ocupa uns 2 GB. Com menos de 1 GB livre a Forja se recusa a rodar, e o próprio macOS cria arquivos de memória de 1 GB |
 
 Para jogar com a skin, você também precisa de um gerenciador de mods, como o
 [cslol-manager](https://github.com/LeagueToolkit/cslol-manager) ou o
@@ -107,23 +108,15 @@ Para jogar com a skin, você também precisa de um gerenciador de mods, como o
 
 ## Uso
 
-Num clone novo, `skins/` não tem projetos. Para começar a primeira skin (troque o nome, o campeão e o número):
-
-```sh
-./f iniciar minha_skin --campeao annie --skin 0
-./f extrair minha_skin     # copia do jogo instalado o que o projeto pede
-```
-
-Um exemplo que roda está em [`modelos/exemplo/`](modelos/exemplo/README.md). Para continuar um pedido em outra sessão, veja [Retomada](docs/RETOMADA.md). Para medir onde a pele estica ou torce, veja [Deformação da pele](docs/DEFORMACOES.md).
-
-Abra a pasta no Claude Code, no Codex ou em outro agente que leia o `AGENTS.md`, com permissão para rodar
-comandos e abrir imagens, e peça com as suas palavras:
+Você não precisa decorar comando nenhum: quem roda é o modelo. Abra a pasta no Claude Code, no Codex ou em outro agente que
+leia o `AGENTS.md`, com permissão para rodar comandos e abrir imagens, e peça com as suas palavras:
 
 ```text
 Faz uma skin de cavaleiro congelado para o Garen, em cima da skin padrão.
 Quero armadura de gelo rachado, a espada soltando neve e um ataque mais pesado.
 ```
 
+Ele cria o projeto em `skins/`, copia do jogo instalado o que precisa e trabalha por etapas.
 Depois, responda ao que ele mostrar do jeito que você falaria com uma pessoa: "a corrida está dura",
 "não dá para ver a espada", "gostei do rosto, não mexe mais". Ele registra a frase, procura a causa e
 volta com a comparação.
@@ -131,6 +124,16 @@ volta com a comparação.
 Se você tem fotos de referência, ponha em `skins/NOME/referencias/`. Quando ele disser "pode olhar",
 instale o `.fantome` de `skins/NOME/entrega/` e teste na ferramenta de treino: parado, correndo, cada
 habilidade, morte e emotes.
+
+Para começar à mão, troque o nome, o campeão e o número da skin:
+
+```sh
+./f iniciar minha_skin --campeao annie --skin 0
+./f extrair minha_skin     # copia do jogo instalado o que o projeto pede
+```
+
+O [passo a passo](docs/PASSO_A_PASSO.md) vai dali até o pacote, e o [exemplo da Annie](modelos/exemplo/README.md) já roda inteiro.
+Para continuar um pedido em outra sessão, veja [Retomada](docs/RETOMADA.md).
 
 ## Visualizador
 
@@ -144,10 +147,6 @@ Mostra a sua skin ao lado da original, no mesmo clipe, no mesmo quadro e com a m
 - **`.fantome`:** use `Importar` ou arraste o arquivo para comparar um pacote pronto.
 
 Pontos, ligações, trajetória, métricas, atalhos e limites em [Comandos](docs/COMANDOS.md#visualizador).
-
-## Edição guiada por evidências
-
-O [manual de decisão](docs/DECISAO.md) liga pedido, medidas, ensaios em cópias e preferências. `./f decidir --help` lista as operações. A [Taskboard](Taskboard.md) separa testes locais, simulação e validação artística.
 
 ## Como funciona
 
@@ -201,6 +200,7 @@ Todo comando explica as próprias opções com `./f COMANDO --help`. A lista com
 | se o golpe prepara, bate e segura | `./f ritmo NOME` |
 | se o movimento é suave | `./f arcos NOME run` |
 | se alguma peça atravessa outra, ou a textura estica | `./f colisao NOME` · `./f esticamento NOME` |
+| onde a pele estica ou torce, quadro a quadro | `./f acervo deformacao NOME --acao Q` ([guia](docs/DEFORMACOES.md)) |
 | se a cor se lê no mapa | `./f estilo NOME --pose idle1:0` |
 | do que cada efeito é feito | `./f inventario NOME` |
 
@@ -214,6 +214,10 @@ onde vão os clipes da Riot, numa amostra de 4.771 clipes de 173 campeões.
 | `DEFEITO` | demonstrado e além do original. Trava a entrega |
 | `NÃO VISTO` | faltou arquivo ou não deu para medir. Trava também |
 | `conferir` | fora do comum. Decide quem edita, com o número ao lado |
+
+<img src="docs/img/varredura.png" alt="A Annie em dois ângulos com o braço dentro do tronco, e a original nos mesmos dois ângulos com o braço estendido" width="900">
+
+<sub>A imagem que sai junto com o achado: a edição em dois ângulos, com o braço enfiado no corpo de propósito, e a original nos mesmos ângulos e quadro.</sub>
 
 **Quanto confiar.** Pusemos de propósito 1.353 defeitos em ataques de 158 campeões, e ela acusou cerca de 97%. O ponto fraco é a mão que salta num quadro só no meio do golpe: metade passa.
 No outro sentido, a animação da skin base em outra malha da própria Riot sai como `DEFEITO` em 1 de cada 15 clipes, quase sempre por saia larga, chapéu ou arma que estica. Abra a imagem antes
@@ -236,20 +240,13 @@ Ficam em `.agents/skills/`.
 
 O [fluxo de validação](docs/VALIDACAO.md) liga cada pedido à versão inicial, aos critérios de comparação,
 à crítica das imagens e ao pacote conferido. O comando `./f estado pode NOME` aponta o que ainda falta.
-Uma assinatura identifica o arquivo. A qualidade da animação ainda depende de julgamento visual e teste no jogo.
+Passar por tudo não prova que a animação ficou boa: isso se julga olhando, e no jogo.
 
 A validação separa três provas, do pedido, da qualidade do todo e das regressões. A crítica tem uma passagem cega,
 sem a sua queixa, e outra informada, pelo mesmo revisor. Toda comparação consulta antes o catálogo local e é
 recusada sem registro. Uma queixa vira critério com número sempre que a varredura ou as proporções a medem. Nas provas
-automáticas o caminho vai até o fim; o julgamento dentro do jogo é seu.
-
-`./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. Num clone novo, as
-medidas do jogo inteiro ainda não existem. São opcionais: `./f acervo indexar --todos` as faz uma vez, em cerca de 1 hora,
-num núcleo só. Ele para se você abrir uma partida e retoma com o mesmo comando.
-
-A busca do catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392
-entidades e 15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
-superfícies e inspeção no cliente. [Resultados e limites](docs/CATALOGO.md#rodada-real-de-24122026).
+automáticas o caminho vai até o fim; o julgamento dentro do jogo é seu. O [manual de decisão](docs/DECISAO.md) mostra como
+ensaiar uma mudança em cópia antes de aceitá-la.
 
 ### Base de conhecimento
 
@@ -265,6 +262,14 @@ e acrescente onde ela fica, a ação ou o comportamento.
 `--pecas` mostra também as alternativas de cada ID, as recusas e as posições no ranking. A
 [lista completa de termos](docs/VOCABULARIO_CATALOGO.md) traz as formas aceitas, as negações e os limites. Uma
 busca sem resultado não prova que a peça não exista no jogo.
+
+`./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. Num clone novo, as
+medidas do jogo inteiro ainda não existem. São opcionais: `./f acervo indexar --todos` as faz uma vez, num núcleo só e com
+5 GB livres. Ele para se você abrir uma partida e retoma com o mesmo comando.
+
+A busca do catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392
+entidades e 15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
+superfícies e inspeção no cliente. [Resultados e limites](docs/CATALOGO.md#rodada-real-de-24122026).
 
 A busca serve para descobrir referências e não valida nenhuma edição. Para conferir uma skin alterada, siga a
 [investigação e validação](docs/VALIDACAO.md).
@@ -294,8 +299,8 @@ Renderizar modelos ainda requer os arquivos locais do jogo. Veja a [procedência
 
 ### Exemplo
 
-[`modelos/exemplo/`](modelos/exemplo/README.md) tem uma textura, um ataque e um efeito da Annie que rodam do
-começo ao fim, e o que deu errado ao fazê-los.
+[`modelos/exemplo/`](modelos/exemplo/README.md) tem uma peça nova com osso próprio, uma textura, um ataque e um efeito da
+Annie que rodam do começo ao fim, e o que deu errado ao fazê-los.
 
 ## Segurança e privacidade
 
@@ -333,6 +338,8 @@ Variáveis de ambiente:
 | `FORJA_HASHES` | pasta do dicionário de nomes, se você já o tem (o que faltar é baixado para lá) |
 | `PYTHON` | qual Python o `preparar.sh` usa |
 | `FORJA_DISCO` | aceita rodar com menos disco livre, em GB (`FORJA_DISCO=0.5`). Por sua conta |
+| `FORJA_SKINS` | outra pasta para os seus projetos, no lugar de `skins/` |
+| `FORJA_SEM_REDE` | com `1`, não baixa o dicionário de nomes: usa só o que já está na máquina |
 
 ## Desenvolvimento
 
@@ -356,8 +363,8 @@ Variáveis de ambiente:
 | `.claude/agents/`, `.codex/agents/` | o crítico |
 | `testes/` | as provas |
 
-Em cada projeto, `original/`, `trabalho/` e `entrega/` são gerados e ficam fora do git, assim como as
-imagens e o `estado.json`, que guarda as falas do dono. O que vai para o git são o `skin.toml` e os `.py`.
+Em cada projeto, `original/`, `trabalho/` e `entrega/` são gerados e ficam fora do git, assim como `controle/`, as
+imagens e o que guarda as suas falas palavra por palavra, como o `estado.json`. O que vai para o git são o `skin.toml` e os `.py`.
 
 ### Limites conhecidos
 

@@ -75,7 +75,7 @@ def minima():
 
 class Recursos(unittest.TestCase):
     def test_ausente_sem_rede(self):
-        with ausente(), patch.object(banco, 'baixar', side_effect=AssertionError):
+        with ausente():
             self.assertEqual(sinais.disponibilidade()['estado'], 'banco_ausente')
             self.assertIsNone(sinais.por_id('x'))
             with self.assertRaisesRegex(banco.SemBanco, 'base curvas'):

@@ -29,7 +29,7 @@ def catalogo():
                 dict(id=238068,name='Zed Dizimador de Galáxias Quântico'),
                 dict(id=147001,name='Forma 1',questSkinInfo=dict(tiers=[dict(id=147002,name='Forma 2')]))]).encode()
         with patch.object(banco,'BANCO',p/'lol.sqlite'),patch.dict(os.environ,FORJA_SEM_REDE='1'), \
-                patch.object(banco,'baixar',side_effect=AssertionError),patch.object(busca.projeto,'pasta_do_jogo',return_value=jogo), \
+                patch.object(busca.projeto,'pasta_do_jogo',return_value=jogo), \
                 patch.object(busca.fm,'Wad') as pacote:
             pacote.return_value.ler.side_effect = ler
             with closing(sqlite3.connect(banco.BANCO)) as c, c:

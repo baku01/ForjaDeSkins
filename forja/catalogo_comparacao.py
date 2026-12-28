@@ -38,7 +38,7 @@ def _sha(x):
 
 
 def _abrir():
-    if not banco.BANCO.is_file():                                   # banco.abrir baixaria 455 MB
+    if not banco.BANCO.is_file():
         raise _Falta('catálogo da Riot ausente: ./f base restaurar')
     db = banco.abrir(False)
     db.row_factory = sqlite3.Row

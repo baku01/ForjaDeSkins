@@ -569,6 +569,18 @@ def teste_passo_a_passo_leva_ate_o_portao():
             assert x not in cli, f'{f.name} manda rodar o módulo {x}, e existe ./f {x}'
 
 
+def teste_sem_a_base_o_erro_traz_o_comando():
+    """Sem o banco, a leitura tentava baixar 455 MB de um endereço que não existe mais, e mandava medir o jogo inteiro. Ele está em base/metricas."""
+    from unittest.mock import patch
+    with patch.object(banco, 'BANCO', Path('/nada/lol.sqlite')):
+        try:
+            banco.abrir(False)
+        except banco.SemBanco as e:
+            assert './f base restaurar' in str(e)
+        else:
+            raise AssertionError('abriu um banco que não existe')
+
+
 def teste_testar_so_o_pedido():
     """`./f testar MODULO:trecho`: pedido que não acha prova nenhuma não pode sair verde, e prova pulada não conta como certa."""
     import contextlib, io
