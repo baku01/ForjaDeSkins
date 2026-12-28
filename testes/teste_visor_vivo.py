@@ -23,6 +23,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import forja                                                                    # noqa: E402
 from forja import formatos as fm, projeto as pj, visor, visor_pacote as vp, visor_vivo as v      # noqa: E402
+from testes.catalogo_sintetico import nomes_da_prova                             # noqa: E402
 from testes.teste_visor_pacote import PELE, C, H, _bin, _jogo, _skin, mundo      # noqa: E402
 
 SKN, SKL, ANM, BIN, GRAFO = 'assets/zed/0.skn', 'assets/zed/0.skl', 'assets/zed/run.anm', 'data/characters/zed/skins/skin0.bin', 'data/characters/zed/animations/skin0.bin'
@@ -64,7 +65,7 @@ class Efeitos(types.ModuleType):
 @contextlib.contextmanager
 def projeto(espera=0., nome='prova', base=BIN):
     """-> (grava, efeitos, pasta). O módulo não pode mudar nada na pasta de projetos: só `grava`, que é o dono."""
-    with mundo(), tempfile.TemporaryDirectory() as t:
+    with mundo(), nomes_da_prova(), tempfile.TemporaryDirectory() as t:
         skins, E = Path(t) / 'skins', Efeitos()
         pasta, relogio = skins / nome, [time.time() - 1000]
 

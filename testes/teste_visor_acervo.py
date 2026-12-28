@@ -12,7 +12,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from forja import catalogo, visor, visor_acervo as v
+from forja import catalogo, estudo, projeto, visor, visor_acervo as v
 from forja.base import banco
 
 BASE = banco.BANCO.is_file()
@@ -27,6 +27,8 @@ def _com_jogo(ident='zed/0', clipe='RAW_Run'):
     """O detalhe, ou None sem a base ou sem o jogo instalado."""
     if not BASE:
         return _pula('sem lol.sqlite')
+    if not all(projeto.hashes(n, baixar=False).is_file() for n in estudo.CLASSES):
+        return _pula('sem o dicionário de nomes')
     r = v.detalhe(ident, clipe)
     return r if 'jogo instalado' in r['fonte'] else _pula('sem o jogo instalado')
 

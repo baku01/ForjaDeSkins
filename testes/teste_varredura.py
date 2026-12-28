@@ -20,6 +20,7 @@ from forja.animacao import Animador
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, mover, para_jogo, rot
 from forja.imagens import Modelo
 from testes import teste_cena_validacao as cena
+from testes.catalogo_sintetico import nomes_da_prova
 from testes.teste_cena_validacao import _bin, _clipe
 from testes.teste_integral import boneco
 from testes.teste_protecao import gente
@@ -322,7 +323,7 @@ def teste_criatura_sem_mao_nem_pe_se_mede_como_as_outras():
 @contextlib.contextmanager
 def skin(*clipes, trocas=()):
     """Projeto com grafo: {clipe: arquivo}, todos com o movimento parado no original. `trocas`: [(de, para, segundos)], ou o nome do clipe de passagem no lugar dos segundos."""
-    with tempfile.TemporaryDirectory() as t:
+    with tempfile.TemporaryDirectory() as t, nomes_da_prova():
         P, E = boneco(Path(t) / 'x')
         d, (_, v, f, ossos) = fm.ler_skn(P.orig('corpo.skn')), fita(E, .3)
         w = np.zeros(4, d['v'].dtype)

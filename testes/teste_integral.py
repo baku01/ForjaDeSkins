@@ -31,7 +31,7 @@ from forja.esqueleto import Esqueleto, base_jogo, mover, para_jogo
 from forja.previa_vfx import Previa
 from forja.projeto import Projeto
 from testes.teste_cena_validacao import CHAO_OSSO, _bin, _caixa, _clipe, _tex, projeto as projeto_queda
-from testes.catalogo_sintetico import catalogo_pequeno, png
+from testes.catalogo_sintetico import catalogo_pequeno, nomes_da_prova, png
 from testes.teste_protecao import gente, pose
 
 N = 61                              # quadros da corrida, a 30 por segundo
@@ -664,7 +664,7 @@ def teste_ferramenta_nova_refaz_a_investigacao_da_mesma_partida():
 def teste_clipe_que_o_grafo_perdeu_e_dito_e_o_arquivo_trocado_nao():
     """A cobertura contava pelo nome do arquivo. Skin que troca o arquivo de um clipe, o jeito normal de fazer uma, ficava com "clipe faltando" para sempre."""
     monta, fases = _d5(efeito=False)
-    with ensaios() as novo:
+    with ensaios() as novo, nomes_da_prova():
         x = novo('perdeu', monta)
         fases(x, 'partida')
         fases(x, 'corrigida')

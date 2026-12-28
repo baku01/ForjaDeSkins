@@ -12,6 +12,7 @@ import hashlib
 from operator import index
 import json
 import re
+import sys
 import warnings
 from functools import lru_cache
 from pathlib import Path
@@ -29,14 +30,18 @@ CLASSES = ('hashes.bintypes.txt', 'hashes.binfields.txt', 'hashes.binhashes.txt'
 
 
 class _NomesBin(Mapping):
-    """hash -> nome de classe, campo, clipe ou osso, do dicionário da comunidade."""
+    """hash -> nome de classe, campo, clipe ou osso, do dicionário da comunidade. Sem ele, num clone novo ou sem rede, fica vazio: o nome é conforto, e quem mede segue pelo número."""
 
     def __init__(self):
-        self.pasta = [hashes(f) for f in CLASSES][0].parent   # baixa o que faltar
         self.lidos = {}
+        try:
+            self.pasta = [hashes(f) for f in CLASSES][0].parent                # baixa o que faltar
+        except (SystemExit, OSError):
+            self.pasta = None
+            print('sem o dicionário de nomes: clipe e osso aparecem como número. ./f extrair NOME o baixa', file=sys.stderr)
 
     def __iter__(self):
-        return nomes.chaves(self.pasta, CLASSES)
+        return iter(()) if self.pasta is None else nomes.chaves(self.pasta, CLASSES)
 
     def __len__(self):
         return sum(1 for _ in self)
@@ -46,7 +51,7 @@ class _NomesBin(Mapping):
             h = index(h)
         except TypeError:
             raise KeyError(h) from None
-        if not 0 <= h <= 0xffffffff:
+        if self.pasta is None or not 0 <= h <= 0xffffffff:
             raise KeyError(h)
         if h not in self.lidos:
             self.lidos[h] = next((a[0] for a in map(str.split, nomes.procurar(self.pasta, h, CLASSES)) if len(a) == 1), None)

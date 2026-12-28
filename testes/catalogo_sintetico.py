@@ -1,4 +1,5 @@
 """Base sintética local no lugar da base da Riot. A consulta é a de produção; só o arquivo SQLite é do ensaio."""
+import collections
 import contextlib
 import hashlib
 import io
@@ -11,6 +12,16 @@ from PIL import Image
 
 from forja import catalogo, formatos as fm, investiga as inv
 from forja.base import banco
+
+
+NOMES = 'Run Run_Base Dance Idle1 Attack1 Spell1 Spell2 Spell3 Queda AtomicClipData animationGraphData SkinCharacterDataProperties VfxSystemDefinitionData ResourceResolver'.split()
+
+
+def nomes_da_prova():
+    """Os nomes que as provas escrevem nos grafos. O dicionário da comunidade só chega no primeiro `./f extrair`: num clone novo, dez provas viam número onde esperavam `Run`."""
+    from forja import estudo
+    real, dela = estudo.nomes_bin(), {fm.H(n): n for n in NOMES}
+    return patch.object(estudo, 'nomes_bin', lambda: collections.ChainMap(dela, real))
 
 
 def catalogo_pequeno(arq, P=None, extra=()):
