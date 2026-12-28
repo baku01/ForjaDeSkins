@@ -18,5 +18,5 @@ if ! "$V" -c 'import numpy, PIL, cv2; raise SystemExit(tuple(map(int, cv2.__vers
 fi
 ./construir_nucleo.sh
 ./f base restaurar
-./f testar
+./f testar forja base construcao varredura visor   # o que depende desta máquina. Todas, uns 6 minutos: ./f testar
 ./f diagnostico

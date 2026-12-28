@@ -86,18 +86,26 @@ def blender(a):
 
 
 def testar(a):
-    """Todos os `testes/teste_*.py`. Lista escrita à mão deixava módulo novo de fora e quebrava no meio quando um nome não existia."""
+    """Todos os `testes/teste_*.py`, ou só os pedidos. Lista escrita à mão deixava módulo novo de fora e quebrava no meio quando um nome não existia."""
     os.environ['FORJA_SEM_REDE'] = '1'                                                  # prova não baixa nada
     sys.path.insert(0, str(pj.RAIZ / 'testes'))
     import teste_base
+    ha = [f.stem[6:] for f in sorted((pj.RAIZ / 'testes').glob('teste_*.py'))]
+    so = {m.removeprefix('teste_'): t.split(',') if t else [''] for m, _, t in (x.partition(':') for x in a.modulo)}
+    if fora := [m for m in so if m not in ha]:
+        raise SystemExit(f"não há prova {', '.join(fora)}. Há: {', '.join(ha)}")
     ruins = 0
-    for f in sorted((pj.RAIZ / 'testes').glob('teste_*.py')):
-        L = [(n, g) for n, g in vars(__import__(f.stem)).items() if n.startswith('teste_') and callable(g) and g.__module__.rpartition('.')[2] == f.stem]
-        ruins += sum(teste_base.uma(f'{f.stem[6:]}: {n[6:]}', g).startswith('REPROVADO') for n, g in L)
+    for m in so or ha:
+        L = [(n, g) for n, g in vars(__import__('teste_' + m)).items() if n.startswith('teste_') and callable(g) and g.__module__.rpartition('.')[2] == 'teste_' + m]
         if not L:
-            print(f'fora daqui {f.stem}: roda à parte, como diz o topo do arquivo')
-    import teste_forja
-    teste_forja.no_jogo()
+            print(f'fora daqui teste_{m}: roda à parte, como diz o topo do arquivo')
+        quais = [(n, g) for n, g in L if any(t in n for t in so.get(m, ['']))]
+        if L and not quais:
+            raise SystemExit(f"nenhuma prova de {m} tem {' nem '.join(so[m])} no nome")
+        ruins += sum(teste_base.uma(f'{m}: {n[6:]}', g).startswith('REPROVADO') for n, g in quais)
+    if not so:
+        import teste_forja
+        teste_forja.no_jogo()
     if ruins:
         sys.exit(f'{ruins} testes reprovados')
 
@@ -366,7 +374,8 @@ def main():
     registrar_visor(cmd)
     from .base.comandos import registrar
     registrar(cmd)
-    cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas', projeto=False)
+    cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas',
+        ('modulo', dict(nargs='*', help='só estas: varredura, ou forja:contato,desviar pelas que têm um dos trechos no nome')), projeto=False)
     cmd('empacotar', tarde('empacotar', 'empacotar'), 'gera e reabre o .fantome')
     cmd('estado', lambda a: None, 'o que o dono pediu, aprovou e rejeitou, e se já pode mostrar a ele: `./f estado --help`', projeto=False)
     if sys.argv[1:2] == ['estado']:                                                  # tem subcomandos próprios

@@ -301,8 +301,7 @@ def teste_pacote_real():
     except (SystemExit, KeyError, OSError):
         achados = []
     if not achados or not v.banco.BANCO.is_file():
-        print('   pulado: sem .fantome na raiz, sem o jogo ou sem a base')
-        return
+        return 'sem .fantome na raiz, sem o jogo ou sem a base'
     v.limpar()
     try:
         r = v.importar(achados[0].read_bytes(), achados[0].name)

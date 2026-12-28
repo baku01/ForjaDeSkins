@@ -920,8 +920,7 @@ def teste_projeto_real():
         P = pj.Projeto(str(achados[0][1]), leitura=True)
         v.estudo.wad_catalogo(P.wad.lower())
     except (IndexError, SystemExit, KeyError, OSError):
-        print('   pulado: sem projeto em skins/ ou sem o jogo')
-        return
+        return 'sem projeto em skins/ ou sem o jogo'
     from forja import visor_render
     v.limpar()
     with tempfile.TemporaryDirectory() as t:

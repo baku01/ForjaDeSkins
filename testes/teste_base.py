@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import sys
+import unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
 import numpy as np
@@ -568,11 +569,34 @@ def teste_passo_a_passo_leva_ate_o_portao():
             assert x not in cli, f'{f.name} manda rodar o módulo {x}, e existe ./f {x}'
 
 
+def teste_testar_so_o_pedido():
+    """`./f testar MODULO:trecho`: pedido que não acha prova nenhuma não pode sair verde, e prova pulada não conta como certa."""
+    import contextlib, io
+    from forja import cli
+    with contextlib.redirect_stdout(io.StringIO()) as t:
+        cli.testar(NS(modulo=['base:alinhamento']))
+    assert t.getvalue().split() == ['ok', 'base:', 'alinhamento'], t.getvalue()
+    for x in ('nada_disso', 'base:nada_disso'):
+        try:
+            cli.testar(NS(modulo=[x]))
+        except SystemExit as e:
+            assert 'nada_disso' in str(e)
+        else:
+            raise AssertionError(x)
+
+    def sem_jogo():
+        raise unittest.SkipTest('sem o jogo')
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert uma('x', sem_jogo) == uma('x', lambda: 'sem o jogo') == 'pulado: sem o jogo' and uma('x', lambda: None) == 'ok'
+
+
 def uma(n, f):
     """Roda uma prova e escreve a linha. Uma prova reprovada não esconde as outras."""
     try:
         x = f()
         r = f'pulado: {x}' if isinstance(x, str) else 'ok'
+    except unittest.SkipTest as e:
+        r = f'pulado: {e}'
     except (Exception, SystemExit) as e:                                         # noqa: BLE001
         from forja.base import BANCO, banco
         # clone novo: o banco (470 MB) não vai no repositório, refaz com `./f base tudo`

@@ -3,6 +3,7 @@ import gc
 import json
 import re
 import sys
+import unittest
 from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -20,17 +21,19 @@ INDICE = Path(__file__).resolve().parent.parent / '.cache/referencias/catalogo'
 
 
 def _pula(motivo):
-    print('  pulado:', motivo)
+    raise unittest.SkipTest(motivo)
 
 
 def _com_jogo(ident='zed/0', clipe='RAW_Run'):
-    """O detalhe, ou None sem a base ou sem o jogo instalado."""
+    """O detalhe. Sem a base, os nomes ou o jogo, a prova é pulada."""
     if not BASE:
-        return _pula('sem lol.sqlite')
+        _pula('sem lol.sqlite')
     if not all(projeto.hashes(n, baixar=False).is_file() for n in estudo.CLASSES):
-        return _pula('sem o dicionário de nomes')
+        _pula('sem o dicionário de nomes')
     r = v.detalhe(ident, clipe)
-    return r if 'jogo instalado' in r['fonte'] else _pula('sem o jogo instalado')
+    if 'jogo instalado' not in r['fonte']:
+        _pula('sem o jogo instalado')
+    return r
 
 
 def _confere(r):
@@ -128,8 +131,6 @@ def teste_proporcoes_pacote_e_vivo_usam_o_bin_inicial():
 def teste_corrida_e_magia_do_zed():
     for clipe in ('Run', 'Spell4'):
         r = _com_jogo('zed/0', clipe)
-        if r is None:
-            return
         _confere(r)
         grupos = {m['grupo'] for m in r['metricas']}
         assert {'Superfície', 'Ossos', 'Braços', 'Cadeias', 'Peças', 'Efeitos', v.CLIPE} <= grupos, grupos
@@ -149,8 +150,7 @@ def teste_episodio_que_cruza_a_emenda_vira_dois_trechos():
 
 def teste_todo_episodio_medido_vira_evento():
     """Sem teto e sem tipo escondido: a contagem é a do medidor."""
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     visto, antes = [], v.ad._Slot.medir
     v.ad._Slot.medir = lambda s, d: visto.append(antes(s, d)) or visto[-1]
     v._pronto.clear()
@@ -169,8 +169,7 @@ def teste_todo_episodio_medido_vira_evento():
 def teste_giro_do_osso_confere_com_a_pose_do_arquivo():
     """O número que sai é o do ANM: recalculado aqui por outro caminho, com a matriz e não com o quatérnio."""
     from forja import acervo_deformacao as ad, visor_render
-    if (r := _com_jogo()) is None:
-        return
+    r = _com_jogo()
     z = visor_render._abrir('zed/0', 'RAW_Run')
     assert r['total'] == len(z.T) and abs(r['fps'] - z.fps) < .01
     E, i = z.E, z.E.nomes.index('Head')
@@ -184,8 +183,7 @@ def teste_giro_do_osso_confere_com_a_pose_do_arquivo():
 
 def teste_posicao_da_mao_em_metros():
     from forja import visor_render
-    if (r := _com_jogo()) is None:
-        return
+    r = _com_jogo()
     z = visor_render._abrir('zed/0', 'RAW_Run')
     M = {m['id']: m for m in r['metricas']}
     a = np.array([M[f'braco:esquerdo:trajetorias.mao.real.{k}']['valores'] for k in range(3)], float).T
@@ -196,7 +194,7 @@ def teste_posicao_da_mao_em_metros():
 def teste_mede_a_folha_que_o_servidor_mostra():
     """O servidor escolhe a folha de um clipe composto e pede por ela: aqui ela tem de ser medida, e nenhuma outra."""
     if not BASE:
-        return _pula('sem lol.sqlite')
+        _pula('sem lol.sqlite')
     from contextlib import closing
     from forja import acervo_movimento as am
     difere, n = [], 0
@@ -213,8 +211,7 @@ def teste_mede_a_folha_que_o_servidor_mostra():
 
 
 def teste_rota_do_servidor_leva_o_detalhe():
-    if (r := _com_jogo()) is None:
-        return
+    r = _com_jogo()
     d = visor.detalhe('zed/0', 'Run')
     assert not [a for a in d['avisos'] if a.startswith('visor_acervo')], d['avisos']
     assert {m['id'] for m in r['metricas']} <= {m['id'] for m in d['metricas']}
@@ -223,7 +220,7 @@ def teste_rota_do_servidor_leva_o_detalhe():
 
 def teste_pedido_errado_vira_frase():
     if not BASE:
-        return _pula('sem lol.sqlite')
+        _pula('sem lol.sqlite')
     for args, trecho in ((('zed', 'Run'), 'personagem/número'), (('zed/999999', 'Run'), 'ausente'), (('zed/0', 'NaoExiste'), 'NaoExiste'), (('zed/0', 'Run', 'Spell4'), 'não é folha')):
         try:
             v.detalhe(*args)
@@ -235,7 +232,7 @@ def teste_pedido_errado_vira_frase():
 
 def teste_sem_o_jogo_sobra_a_base_e_o_aviso():
     if not BASE:
-        return _pula('sem lol.sqlite')
+        _pula('sem lol.sqlite')
     antes = v.ad._Slot
     v._pronto.clear()
     v.ad._Slot = lambda *a: (_ for _ in ()).throw(OSError('sem o WAD local'))
@@ -249,8 +246,7 @@ def teste_sem_o_jogo_sobra_a_base_e_o_aviso():
 
 
 def teste_malha_pesada_nao_e_medida_na_hora():
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     antes, v.CARGA = v.CARGA, 100_000                                   # abaixo dos 8 mil triângulos x 31 quadros; contar submalhas em vez de triângulos passaria
     v._pronto.clear()
     try:
@@ -276,7 +272,7 @@ def teste_medida_de_outro_esqueleto_nao_entra():
 
 def teste_nao_grava_na_base_nem_no_indice():
     if not BASE:
-        return _pula('sem lol.sqlite')
+        _pula('sem lol.sqlite')
     foto = lambda: {str(f): (f.stat().st_size, f.stat().st_mtime_ns) for f in [*banco.BANCO.parent.glob('*'), *INDICE.glob('*')] if f.suffix != '.sqlite-shm'}      # a trava do SQLite muda até em leitura, se outro processo tem a base aberta
     v._pronto.clear()
     antes = foto()
@@ -340,8 +336,7 @@ def _valores(r, *prefixos):
 
 def teste_pacote_sem_mudanca_mede_igual_a_oficial_e_diz_isso():
     """O caminho do pacote é outro, a conta é a mesma: sem trocar nada, os números têm de ser os da skin oficial."""
-    if (oficial := _com_jogo()) is None:
-        return
+    oficial = _com_jogo()
     r = _detalhe_do_pacote(_pacote())
     a, b = (_valores(x, 'def:', 'braco:', 'peca:') for x in (oficial, r))
     difere = [k for k in a if k not in b or not np.allclose(np.array(a[k], float), np.array(b[k], float), rtol=1e-4, atol=2e-3, equal_nan=True)]      # o acervo arredonda o ritmo do grafo a 0,001 quadro/s
@@ -353,8 +348,7 @@ def teste_pacote_sem_mudanca_mede_igual_a_oficial_e_diz_isso():
 
 def teste_metodo_e_o_mesmo_na_oficial_e_no_pacote():
     """A comparação casa os dois lados pelo método. A procedência fica só na origem, que continua inteira."""
-    if (oficial := _com_jogo()) is None:
-        return
+    oficial = _com_jogo()
     r = _detalhe_do_pacote(_pacote())
     a, b = ({m['id']: m for m in x['metricas'] if m['id'].startswith(('def:', 'braco:', 'peca:'))} for x in (oficial, r))
     assert a.keys() == b.keys() and len(a) > 500
@@ -366,8 +360,7 @@ def teste_metodo_e_o_mesmo_na_oficial_e_no_pacote():
 
 def teste_medidas_de_clipe_do_pacote_seguem_a_conta_da_base():
     """Sem trocar nada, refazer a conta tem de dar o que a extração gravou: é a prova de que o número do pacote se compara com o das oficiais."""
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     for clipe in ('RAW_Run', 'Spell4'):
         v._pronto.clear()
         oficial = v.detalhe('zed/0', clipe)
@@ -385,8 +378,7 @@ def teste_medidas_de_clipe_do_pacote_seguem_a_conta_da_base():
 
 def teste_posto_e_o_de_parecidos():
     """Mesmas medidas e mesmos postos que `./f base parecidos` usa; nas outras tabelas não há posto."""
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     from forja.base import consulta
     linha = consulta._linhas('zed/0', 'RAW_Run')[0]
     usa = {k for K in consulta.TEMAS.values() for k in K if isinstance(linha.get(k), (int, float)) and k in consulta._faixas()['corre']['medidas']}
@@ -402,7 +394,7 @@ def teste_posto_e_o_de_parecidos():
 
 def teste_sem_faixa_nao_ha_posto():
     if not BASE:
-        return _pula('sem lol.sqlite')
+        _pula('sem lol.sqlite')
     m = dict(aditivo=0, n=31, vel=50.)
     assert v._posicoes(m, 'corre')['vel']['posto'] is not None
     for x, cat in ((m, 'acao_que_nao_existe'), (m | dict(aditivo=1), 'corre'), (m | dict(n=5), 'corre')):
@@ -413,8 +405,7 @@ def teste_sem_faixa_nao_ha_posto():
 
 def teste_oficial_medida_em_outro_esqueleto_e_refeita_no_dela():
     """A base guarda cada ANM uma vez, num esqueleto só. Nas outras skins a conta é feita na hora, e diz isso."""
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     from contextlib import closing
     with closing(catalogo._abrir()) as db:
         x = db.execute("""select s.ch, s.skin, c.clipe from skins s join clipes c on c.grafo=s.grafo join anms a on a.anm=c.anm join medidas m on m.conteudo=a.conteudo
@@ -427,8 +418,7 @@ def teste_oficial_medida_em_outro_esqueleto_e_refeita_no_dela():
 
 def teste_grafo_herdado_vem_do_bin_da_skin():
     """DJ Sona toca o grafo da SonaDJGenre01: a base não diz, o BIN diz. Tem de ser o mesmo que o servidor mostra, e a pose e as medidas são as da DJ Sona."""
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     from contextlib import closing
     servidor = visor._skins()[0]
     with closing(catalogo._abrir()) as db:
@@ -447,16 +437,14 @@ def teste_grafo_herdado_vem_do_bin_da_skin():
 
 
 def teste_clone_com_o_mesmo_esqueleto_nao_recebe_a_medida_do_dono():
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     toca = next(c['toca'] for c in visor.clipes('monkeykingclone/0')['clipes'] if c['nome'] == 'Run')
     r = v.detalhe('monkeykingclone/0', toca, superficie=False)
     assert not [m['id'] for m in r['metricas'] if m['origem'].startswith('base:')] and any(m['id'].startswith('base:cadeias:') for m in r['metricas']), r['avisos']
 
 
 def teste_pacote_nunca_traz_medida_da_base():
-    if _com_jogo() is None:
-        return
+    _com_jogo()
     r = _detalhe_do_pacote(_pacote())
     assert not [m['id'] for m in r['metricas'] if 'base:' in m['origem'] or m['id'].startswith('base:') and 'arquivos do pacote' not in m['origem']]
     assert not [e for e in r['eventos'] if 'base' in (e.get('descricao') or '')] and any('não vale para esta' in a for a in r['avisos'])
@@ -473,8 +461,7 @@ def teste_pacote_nunca_traz_medida_da_base():
 
 def teste_pacote_mede_a_animacao_dele():
     """Troca o ANM da corrida pelo de outro clipe: o número muda, e a origem diz que o arquivo é do pacote."""
-    if (oficial := _com_jogo()) is None:
-        return
+    oficial = _com_jogo()
     from forja import visor_render
     p = _pacote()
     with _importado(p):
@@ -507,8 +494,9 @@ def teste_fantome_real_do_dono():
     """O pacote da raiz, se estiver aqui, pelo `visor_pacote` e pelo `visor_render` de verdade. Lê em memória e não grava nada."""
     from forja import visor_pacote
     achados = sorted(Path(__file__).resolve().parent.parent.glob('*.fantome'))
-    if not achados or _com_jogo() is None:
-        return _pula('sem .fantome na raiz')
+    if not achados:
+        _pula('sem .fantome na raiz')
+    _com_jogo()
     try:
         skins = visor_pacote.importar(achados[0].read_bytes(), achados[0].name)['skins']
         assert skins
@@ -528,7 +516,5 @@ def teste_fantome_real_do_dono():
 
 
 if __name__ == '__main__':
-    for n, f in list(globals().items()):
-        if n.startswith('teste_'):
-            f()
-            print('ok', n)
+    import teste_base
+    sys.exit(sum(teste_base.uma(n[6:], f).startswith('REPROVADO') for n, f in list(globals().items()) if n.startswith('teste_')))

@@ -83,11 +83,11 @@ A base, medida nos arquivos do jogo e explicada em [`base/`](base/README.md). Cl
 ```sh
 git clone https://github.com/baku01/ForjaDeSkins.git
 cd ForjaDeSkins
-./preparar.sh        # ambiente, dependências, núcleo em Rust, testes e diagnóstico
+./preparar.sh        # ambiente, dependências, núcleo em Rust, provas rápidas e diagnóstico
 ```
 
-O `preparar.sh` pode ser repetido sem medo. Os testes que dependem do banco de medidas aparecem como
-"pulado" num clone novo.
+A primeira vez leva de 1 a 2 minutos, fora o download das dependências. Pode repetir sem medo. Num clone novo, aparecem
+como "pulado" as provas que precisam do dicionário de nomes, que chega no primeiro `extrair`, ou de uma skin pronta.
 
 ### Requisitos
 
@@ -334,7 +334,8 @@ Variáveis de ambiente:
 ## Desenvolvimento
 
 ```sh
-./f testar                 # provas da ferramenta e das contas da base
+./f testar                 # todas as provas, uns 6 minutos
+./f testar varredura       # só um módulo; varredura:mao, só as que têm o trecho no nome
 ./construir_nucleo.sh      # recompila o núcleo em Rust
 ./f diagnostico            # jogo, Blender, ffmpeg e disco
 ```

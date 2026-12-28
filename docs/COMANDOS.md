@@ -26,7 +26,7 @@ Comandos que comparam com a Riot [consultam o catálogo](VALIDACAO.md#o-que-a-cl
 | `./f decidir consultar --referencia zed/13 --clipe Run --lado esquerdo --fase apoio_direito --json` | compare a referência com vizinhos, ou acrescente NOME após consultar para incluir o projeto |
 | `./f base recursos` | [Cobertura local e extração de curvas](RECURSOS.md) |
 | `./f decidir --help` | [Diagnóstico, edição em cópias e preferências](DECISAO.md) |
-| `./preparar.sh` | depois de clonar: ambiente, núcleo Rust, testes |
+| `./preparar.sh` | depois de clonar: ambiente, núcleo Rust, provas rápidas |
 | `./f diagnostico` | jogo, Blender, disco |
 | `./f iniciar NOME --campeao annie --skin 0` | cria o projeto e o `estado.json` dele. Registre em seguida a fala do dono com `./f estado pedido NOME ID "fala"` |
 | `./f extrair NOME` | copia do jogo (nunca altera o jogo) tudo o que esta skin usa, inclusive as animações de outra pasta e os efeitos dos BINs ligados, com as texturas deles, e completa o `skin.toml` |
@@ -208,7 +208,7 @@ node testes/visor_wasm.cjs                   # modelo.js e modelo.wasm de verdad
 node testes/visor_vivo.cjs                   # Ao vivo com DOM, relógio e servidor isolados
 ```
 
-Os de Python são mais pesados e entram no `./f testar`. Para rodar um só: `.venv/bin/python -B -m testes.NOME`, com `teste_visor`, `teste_visor_acervo`, `teste_visor_render`, `teste_visor_pacote`, `teste_visor_modelo`, `teste_visor_vivo` ou `teste_visor_efeito`. O `teste_visor_metricas` só roda pelo `./f testar`. O `teste_visor_paridade` (WASM contra o render) fica fora dele e roda só pelo comando direto.
+Os de Python são mais pesados e entram no `./f testar`, que leva uns 6 minutos. Para rodar só alguns, diga o módulo e, se quiser, um trecho do nome: `./f testar visor_acervo visor_vivo:previa`. O `teste_visor_paridade` (WASM contra o render) fica fora dele e roda só pelo comando direto.
 
 O `modelo.wasm` vai pronto. Só quem mexe em `forja/visor_wasm/modelo.c` precisa do clang com alvo wasm32 e do `wasm-ld`: `forja/visor_wasm/construir.sh` recompila, e com `--conferir` apenas compara com o gravado.
 
