@@ -243,9 +243,12 @@ sem a sua queixa, e outra informada, pelo mesmo revisor. Toda comparação consu
 recusada sem registro. Uma queixa vira critério com número sempre que a varredura ou as proporções a medem. Nas provas
 automáticas o caminho vai até o fim; o julgamento dentro do jogo é seu.
 
-`./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. A busca do
-catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392 entidades e
-15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
+`./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. Num clone novo, as
+medidas do jogo inteiro ainda não existem. São opcionais: `./f acervo indexar --todos` as faz uma vez, em cerca de 1 hora,
+num núcleo só. Ele para se você abrir uma partida e retoma com o mesmo comando.
+
+A busca do catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392
+entidades e 15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
 superfícies e inspeção no cliente. [Resultados e limites](docs/CATALOGO.md#rodada-real-de-24122026).
 
 ### Base de conhecimento

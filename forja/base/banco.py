@@ -5,6 +5,9 @@ import shutil
 import sqlite3
 import sys
 import urllib.request
+from contextlib import closing
+from functools import lru_cache
+from pathlib import Path
 from . import BANCO
 
 VERSAO = 1
@@ -69,6 +72,24 @@ def gravar(c, tabela, linhas, chave, troca=True):
             c.execute(f'ALTER TABLE {q(tabela)} ADD COLUMN {q(k)} {tipo(k)}')
     c.executemany(f"INSERT OR {'REPLACE' if troca else 'IGNORE'} INTO {q(tabela)}({', '.join(map(q, cols))}) VALUES({', '.join('?' * len(cols))})", [[l.get(k) for k in cols] for l in linhas])
     return len(linhas)
+
+
+def conteudo(arq):
+    """Assinatura do que o banco guarda: o `meta`, até que linha vai cada tabela e com que versão. Medir de novo muda a linha ou a versão.
+
+    A data do arquivo não serve: restaurar o banco, ou medir de novo só a cor, dava por velho um acervo que leva 40 minutos. A cor fica de fora: nada do acervo sai dela."""
+    s = Path(arq).stat()
+    return _conteudo(str(Path(arq).resolve()), s.st_size, s.st_mtime_ns)
+
+
+@lru_cache(8)
+def _conteudo(arq, *_):
+    with closing(sqlite3.connect(Path(arq).as_uri() + '?mode=ro', uri=True, timeout=60)) as c:
+        r = c.execute("SELECT chave, valor FROM meta WHERE chave NOT LIKE 'cores%' ORDER BY 1").fetchall()
+        for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('meta', 'cores', 'cores_formas') ORDER BY 1").fetchall():
+            versoes = any(x[1] == 'versao' for x in c.execute(f'PRAGMA table_info("{t}")'))
+            r += [t, *c.execute(f'SELECT max(rowid) FROM "{t}"'), *(c.execute(f'SELECT versao, count(*) FROM "{t}" GROUP BY 1') if versoes else ())]
+    return hashlib.sha256(repr(r).encode()).hexdigest()[:20]
 
 
 def consultar(sql, *a):

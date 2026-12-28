@@ -4,6 +4,7 @@ import json
 import math
 import re
 import sqlite3
+import sys
 import time
 from collections import Counter, defaultdict
 from functools import lru_cache
@@ -12,7 +13,7 @@ from contextlib import closing
 from pathlib import Path
 
 from . import catalogo_ranking as cr
-from .base import BANCO, RAIZ
+from .base import BANCO, RAIZ, banco
 
 from .catalogo_termos import ALIAS, GRUPOS, PADROES, campo_de, _nominais, facetas, normal, termos, traduzir
 
@@ -32,15 +33,17 @@ def arquivo_idx(db):
 
 
 def _indice(db):
-    # Referências de linha, nunca cópia das medidas. Invalida inclusive após restauração.
+    # Referências de linha, nunca cópia das medidas: vale enquanto o conteúdo da base for o mesmo.
     patch = db.execute("select valor from meta where chave='patch'").fetchone()[0]
-    carimbo = (patch, BANCO.stat().st_mtime_ns, BANCO.stat().st_size, 2)
     pasta = RAIZ / '.cache/referencias/catalogo'
     pasta.mkdir(exist_ok=True, parents=True)
-    arq = pasta / (hashlib.sha256(str(carimbo).encode()).hexdigest()[:20] + '.sqlite')
+    arq = pasta / (banco.conteudo(BANCO) + '.sqlite')
     if not arq.exists():                                              # a base mudou: os índices das anteriores não servem mais, e cada um passa de 60 MB
         for velho in pasta.glob('*.sqlite*'):
+            mb = velho.stat().st_size // 10**6 if velho.exists() else 0
             velho.unlink(missing_ok=True)
+            if mb > 200:                                              # tinha o acervo medido, não só o que se refaz em segundos
+                print(f'a base mudou: o acervo medido com a anterior não vale mais e saiu ({mb} MB). Refaça quando puder: ./f acervo indexar --todos', file=sys.stderr)
     db.execute('attach database ? as idx', (str(arq),))
     with db:
         db.execute('begin')

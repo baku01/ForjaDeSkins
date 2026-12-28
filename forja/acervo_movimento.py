@@ -25,7 +25,7 @@ import numpy as np
 
 from . import catalogo_partes, estudo as es, formatos as fm, medidas as md
 from .anatomia import tipo_apendice
-from .base import extrair as ex, medir
+from .base import banco, extrair as ex, medir
 from .catalogo_termos import ALIAS, _nominais, normal
 from .decisao import corrida, fase_visual, local, referencias, sinais
 from .esqueleto import Esqueleto, orto, quat
@@ -585,9 +585,9 @@ def _wad_de(db, slot):
 
 
 def _fonte_base(db):
-    """Base e curvas: patch, tamanho e hora. Contar linhas não vê uma base refeita com o mesmo número delas."""
+    """O conteúdo da base e das curvas."""
     p = [Path(x[2]) for x in db.execute('PRAGMA database_list') if x[1] == 'main' and x[2]] + [sinais.ARQ]
-    return [x[0] for x in db.execute("SELECT valor FROM meta WHERE chave='patch'")] + [[x.stat().st_size, x.stat().st_mtime_ns] if x.is_file() else None for x in p]
+    return [banco.conteudo(x) if x.is_file() else None for x in p]
 
 
 def indexar(db, slot):

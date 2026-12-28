@@ -2,6 +2,7 @@
 import contextlib
 import json
 import math
+import os
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -177,6 +178,23 @@ def teste_indice_da_base_antiga_some():
         ap.cobertura()
         novo, = _indices(W.arq)
         assert novo != velho
+
+
+def teste_indice_vale_enquanto_o_conteudo_da_base_for_o_mesmo():
+    """Restaurar a base ou medir de novo só a cor trocava a data do arquivo, e o acervo inteiro ia embora calado: 805 MB, 40 minutos de conta."""
+    with acervo(4) as W:
+        W.sql("CREATE TABLE cores(ch TEXT, skin INTEGER, versao INTEGER)")
+        ap.indexar()
+        idx, = _indices(W.arq)
+        medidos = W.sql('SELECT count(*) FROM prop_slots')
+        for q in ("INSERT INTO cores VALUES('c00', 0, 2)", "INSERT INTO meta VALUES('cores_chao', 'x')"):
+            W.sql(q)
+            assert ap.cobertura() and _indices(W.arq) == [idx], q
+        os.utime(W.arq, (1, 1))
+        assert ap.cobertura() and _indices(W.arq) == [idx] and W.sql('SELECT count(*) FROM prop_slots') == medidos != [(0,)]
+        W.sql("INSERT INTO cadeias VALUES('k', 'c00', 'cauda', 'corre')")
+        ap.cobertura()
+        assert _indices(W.arq) != [idx], 'uma medida nova na base pede índice novo'
 
 
 def teste_para_antes_de_encher_o_disco():

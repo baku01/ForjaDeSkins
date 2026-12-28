@@ -375,7 +375,7 @@ Registro de 24/12/2026, patch `16.24.8469498+branch.releases-16-24.content.relea
 
 `comparar` sempre situa os dois IDs no catálogo. `indexar` sem IDs nem `--todos` usa uma amostra fixa. Ele grava só no índice da cache, e não deve rodar em lote durante uma sessão de jogo.
 
-**Recuperação.** O lote pula o que já está feito na versão atual de cada domínio. `parada: interrompido` é retomado chamando o mesmo comando. `--repetir-falhas` tenta de novo o que falhou. Mudança de versão invalida só aquele domínio. Sem a base, use `./f base restaurar`.
+**Recuperação.** O lote pula o que já está feito na versão atual de cada domínio. `parada: interrompido` é retomado chamando o mesmo comando. `--repetir-falhas` tenta de novo o que falhou. Mudança de versão invalida só aquele domínio. O índice vale enquanto o conteúdo da base e das curvas for o mesmo: restaurá-las, ou medir de novo só a cor, não descarta nada. Se a base mudar de verdade, o acervo anterior sai e o comando avisa. Sem a base, use `./f base restaurar`.
 
 ### Consulta de um braço
 

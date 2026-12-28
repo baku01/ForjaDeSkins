@@ -23,6 +23,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from . import catalogo, catalogo_disponibilidade, catalogo_recursos, estudo, formatos as fm, projeto
+from .base import banco
 # Nomes históricos do acervo, inclusive as mesmas funções com cache.
 from .catalogo_disponibilidade import LEGENDA, PROPRIEDADES, _d, _em_blocos, _mapa, _prova_do_bloco, _provas_da_forma, _provas_do_grafo
 from .catalogo_recursos import (ALCANCE, SITUACAO, _ao_redor, _citacoes, _contem, _dicionario, _marca_dos_wads,
@@ -271,7 +272,7 @@ def _validade(db, modulos):
     dono = dict(tuple(r) for r in db.execute('select ch,wad from campeoes'))
     lidos = {r[0]: (r[1], r[2]) for r in db.execute('select wad,assinatura,dados from idx.acervo_wads')}
     curvas = catalogo.BANCO.with_name('curvas.sqlite')
-    comum = [catalogo._versao(), f'{(e := curvas.stat()).st_size}:{e.st_mtime_ns}' if curvas.is_file() else None]
+    comum = [catalogo._versao(), banco.conteudo(curvas) if curvas.is_file() else None]
     codigo = {d: hashlib.sha256(Path(f).read_bytes()).hexdigest() for d, m in modulos.items() if (f := getattr(m, '__file__', None))}
     for d in codigo.keys() & DEPENDE.keys():                     # mudou quem faz o índice de baixo, mudou este
         codigo[d] += hashlib.sha256(Path(importlib.import_module(f'{__package__}.{ADAPTADORES[DEPENDE[d]]}').__file__).read_bytes()).hexdigest()
