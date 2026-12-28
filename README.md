@@ -139,6 +139,14 @@ Para continuar um pedido em outra sessão, veja [Retomada](docs/RETOMADA.md).
 
 Mostra a sua skin ao lado da original, no mesmo clipe, no mesmo quadro e com a mesma câmera.
 
+<img src="docs/img/visor.jpg" alt="O visualizador com a skin de exemplo à esquerda e a Annie original à direita, no quadro 21 do ataque. Embaixo, a lista de achados aponta o braço dentro do tronco" width="900">
+
+<sub>O exemplo da Annie com o golpe estragado de propósito. Um clique no achado levou os dois lados ao quadro 21.</sub>
+
+| Chegar perto do defeito | Escolher entre todas as skins do jogo |
+|---|---|
+| <a href="docs/img/visor_perto.jpg"><img src="docs/img/visor_perto.jpg" alt="Os dois lados aproximados no tronco: à esquerda a mão some dentro do corpo, à direita ela está estendida" width="440"></a> | <a href="docs/img/visor_skins.jpg"><img src="docs/img/visor_skins.jpg" alt="A lista de personagens aberta, com a skin em edição no topo, e as juntas desenhadas sobre os dois corpos" width="440"></a> |
+
 - **Para abrir:** dois cliques em `Abrir Visor.command`, na raiz. Já editando um projeto, `./f visualizar --ao-vivo NOME`. Rode `./preparar.sh` uma vez antes.
 - **Chegar perto:** arrastar gira os dois lados; a roda aproxima no que está sob o ponteiro, e a tela passa a seguir aquela junta em qualquer quadro.
 - **`Achados`:** a lista da varredura. Um clique leva à parte, ao clipe, ao quadro e à câmera do defeito.
