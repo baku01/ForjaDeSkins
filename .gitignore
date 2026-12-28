@@ -27,6 +27,11 @@ skins/**/*.webp
 skins/**/*.heic
 # O que foi dito sobre a skin, palavra por palavra (./f estado)
 skins/*/estado.json
+# Diário das operações: hashes e parâmetros de cada comando
+skins/*/.operacoes/
+# Versões guardadas para comparar e o rascunho das investigações, que repete as falas do dono
+skins/*/controle/
+skins/*/.conclusao_*.json
 .env
 .env.*
 *.key

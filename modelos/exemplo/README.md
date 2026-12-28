@@ -1,14 +1,14 @@
 # Exemplo que roda: Annie, skin 0
 
-Um ataque escrito à mão, uma textura e um efeito. Use para ver a API funcionando, não como estilo a copiar.
+Uma peça nova com osso próprio, uma textura, um ataque escrito à mão e um efeito. Use para ver a API funcionando, não como estilo a copiar.
 
 ```sh
 ./f iniciar minha_annie --campeao annie && ./f extrair minha_annie
-cp modelos/exemplo/0*.py skins/minha_annie/ && cat modelos/exemplo/colisao.toml >> skins/minha_annie/skin.toml
+cp modelos/exemplo/*.py skins/minha_annie/ && cat modelos/exemplo/colisao.toml >> skins/minha_annie/skin.toml
 ./f construir minha_annie
 ./f folha minha_annie attack1:0,5,8,12,24,38 --contra --vistas jogo,lado
 ./f revisar minha_annie attack1 --fotos 12
-./f empacotar minha_annie        # 11 arquivos, 0.36 MB
+./f empacotar minha_annie        # 12 arquivos, 0.37 MB
 ```
 
 ## `Cena` em uma tabela
@@ -32,4 +32,4 @@ O que não é dito numa pose continua da anterior.
 - A cabeça atrasada perdia o alvo no quadro do golpe; a mão batia um quadro antes do dano.
 - A regra de cor pegava a pele junto com a roupa.
 
-Continua pior que o original: a perna entra 5,2 cm na saia no quadro 8 (3,7 no da Riot). Não foi testado no jogo.
+Continua pior que o original: em `./f colisao minha_annie attack1 --passo 4`, a perna cruza a saia em 58 % dos quadros, contra 33 % no da Riot. Não foi testado no jogo.

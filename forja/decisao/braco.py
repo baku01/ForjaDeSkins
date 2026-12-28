@@ -7,6 +7,7 @@ from .. import formatos as fm
 from ..atuacao import _qmul
 from ..esqueleto import Esqueleto, quat, rot
 from . import memoria, sinais
+from .procedencia import sha, versao
 
 
 def ler(P, cfg, rel):
@@ -34,8 +35,6 @@ def medir(dados, cfg, alvo):
 
 
 def diagnosticar(P, cfg, consulta, pedido, usuario):
-    from .diagnostico import versao
-    from .intervencao import sha
     a = consulta.get('atual') or {}
     e = consulta['escopo']
     rel = e.get('arquivo') or a.get('arquivo')
@@ -125,7 +124,6 @@ def aplicar(P,cfg,rel,valores):
 
 
 def comparar(P,Q,cfg,rel,d):
-    from .intervencao import sha
     if sha(Q.novo(Q.rel('principal','skl'))) != d['evidencia']['atual']['rig_sha256']:
         raise ValueError('rig alterado na cópia')
     E,x,f,C = ler(P,cfg,rel)

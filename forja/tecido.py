@@ -770,9 +770,3 @@ def separar(E, W, cadeias, grossura, capsulas=(), firmes=None, ciclo=False, folg
     return W
 
 
-def resumo_forma(r):
-    """Uma linha com o que importa de `medir_forma`."""
-    bom = r['corr'] > .4
-    a = float(np.median(r['atraso'][bom])) if bom.any() else float('nan')
-    return (f"dobra {r['dobra'].mean():5.1f}° varia {r['amplitude'].mean():5.1f}° (raiz {r['amplitude'][0]:4.0f} ponta {r['amplitude'][-1]:4.0f}) "
-            f"{r['troca'].mean():4.1f}°/q  atraso {a:+5.1f} q/junta  forma {r['forma']:4.1f}%")

@@ -36,11 +36,25 @@ Um modelo de IA sabe programar, mas não sabe ler um arquivo da Riot, não vê o
 
 - **Instruções prontas:** `AGENTS.md` e 13 skills, uma para cada tipo de pedido ou queixa.
 - **Olhos:** folhas de quadros, vídeos e efeitos na câmera do jogo, sempre contra o original.
+- **Varredura:** todo quadro de todo clipe que o jogo toca é medido, sem amostra. O defeito sai com nome, quadro e número.
 - **Portão:** o modelo só pode mostrar uma versão depois de comparar, criticar e reconstruir.
 - **Base de conhecimento:** 28.133 animações e 33.516 efeitos da Riot medidos, para ele consultar em vez de adivinhar.
 - **Parte da skin da Riot:** malha, ossos, pintura e clipes mudados por partes, sem gerar um personagem do zero.
 
 **O que ela não faz:** não garante bom gosto. Conte com algumas voltas até a skin ficar do seu jeito.
+
+### Quanto tempo leva
+
+Tempo de máquina, medido com uma skin do Zed de 86 clipes num Mac de 8 núcleos:
+
+| Passo | Tempo |
+|---|---|
+| construir tudo, com a varredura de 7.517 quadros | 1 a 2 min |
+| refazer só a etapa que mudou | cerca de 30 s |
+| empacotar o `.fantome` | 8 s |
+| investigar e validar um pedido | 1 a 2 min |
+
+Para testar no jogo bastam construir e empacotar. Investigar, validar e a crítica são da entrega: uma vez, quando a skin já está como você quer.
 
 ## Capturas
 
@@ -85,13 +99,22 @@ O `preparar.sh` pode ser repetido sem medo. Os testes que dependem do banco de m
 | League of Legends instalado | é de onde saem os arquivos |
 | [Blender](https://www.blender.org) | desenha folhas e vídeos, sem abrir janela |
 | ffmpeg (opcional) | vídeos |
-| 1 GB livre no disco | abaixo disso a Forja se recusa a rodar |
+| 1 GB livre no disco | abaixo disso a Forja se recusa a rodar. Com 3 GB há folga: o macOS cria arquivos de memória de 1 GB |
 
 Para jogar com a skin, você também precisa de um gerenciador de mods, como o
 [cslol-manager](https://github.com/LeagueToolkit/cslol-manager) ou o
 [LTK Manager](https://github.com/LeagueToolkit/ltk-manager).
 
 ## Uso
+
+Num clone novo, `skins/` não tem projetos. Para começar a primeira skin (troque o nome, o campeão e o número):
+
+```sh
+./f iniciar minha_skin --campeao annie --skin 0
+./f extrair minha_skin     # copia do jogo instalado o que o projeto pede
+```
+
+Um exemplo que roda está em [`modelos/exemplo/`](modelos/exemplo/README.md). Para continuar um pedido em outra sessão, veja [Retomada](docs/RETOMADA.md). Para medir onde a pele estica ou torce, veja [Deformação da pele](docs/DEFORMACOES.md).
 
 Abra a pasta no Claude Code, no Codex ou em outro agente que leia o `AGENTS.md`, com permissão para rodar
 comandos e abrir imagens, e peça com as suas palavras:
@@ -108,6 +131,19 @@ volta com a comparação.
 Se você tem fotos de referência, ponha em `skins/NOME/referencias/`. Quando ele disser "pode olhar",
 instale o `.fantome` de `skins/NOME/entrega/` e teste na ferramenta de treino: parado, correndo, cada
 habilidade, morte e emotes.
+
+## Visualizador
+
+Mostra a sua skin ao lado da original, no mesmo clipe, no mesmo quadro e com a mesma câmera.
+
+- **Para abrir:** dois cliques em `Abrir Visor.command`, na raiz. Já editando um projeto, `./f visualizar --ao-vivo NOME`. Rode `./preparar.sh` uma vez antes.
+- **Chegar perto:** arrastar gira os dois lados; a roda aproxima no que está sob o ponteiro, e a tela passa a seguir aquela junta em qualquer quadro.
+- **`Achados`:** a lista da varredura. Um clique leva à parte, ao clipe, ao quadro e à câmera do defeito.
+- **`Copiar quadro`:** põe em uma linha a skin, o clipe, o quadro e a câmera. É o que mandar a quem edita.
+- **Ao vivo:** o que o modelo grava aparece sem recarregar a página.
+- **`.fantome`:** use `Importar` ou arraste o arquivo para comparar um pacote pronto.
+
+Pontos, ligações, trajetória, métricas, atalhos e limites em [Comandos](docs/COMANDOS.md#visualizador).
 
 ## Edição guiada por evidências
 
@@ -129,9 +165,10 @@ flowchart LR
     VER -->|"./f empacotar"| FAN["entrega/*.fantome"]
 ```
 
-1. **`extrair`** copia do jogo só o que a ficha pede. O jogo nunca é alterado.
+1. **`extrair`** copia do jogo só o que a ficha pede e o que a skin usa de outras pastas: animações, efeitos e as texturas deles. O jogo nunca é alterado.
 2. **`construir`** roda as etapas em ordem. Cada uma lê o original, muda e grava em `trabalho/pacote`.
-   Uma etapa refeita envelhece as seguintes: use `--desde 03` para refazer dali em diante.
+   Uma etapa refeita envelhece as seguintes: use `--desde 03` para refazer dali em diante. No fim, diz o que a
+   edição mudou de fato e faz a [varredura](#a-varredura).
 3. **`folha`, `tela` e `video`** desenham a versão nova e a da Riot, nos mesmos quadros e na câmera do jogo.
 4. **`revisar`, `ritmo` e `conferir`** procuram defeito. Elas não dão nota: estar na faixa da Riot não
    quer dizer que ficou bom.
@@ -159,12 +196,28 @@ Todo comando explica as próprias opções com `./f COMANDO --help`. A lista com
 
 | Quero saber | Comando |
 |---|---|
-| pequenos defeitos em todos os clipes, com fotos | `./f revisar NOME --fotos 12` |
+| defeito em qualquer quadro (malha rasgada, mão dentro do corpo, língua que fura o queixo, giro, salto), com fotos | `./f revisar NOME --fotos 12` |
+| o que uma peça ou um osso arrasta, antes de mexer nele | `./f inspecionar NOME --impacto ALVO` |
 | se o golpe prepara, bate e segura | `./f ritmo NOME` |
 | se o movimento é suave | `./f arcos NOME run` |
 | se alguma peça atravessa outra, ou a textura estica | `./f colisao NOME` · `./f esticamento NOME` |
 | se a cor se lê no mapa | `./f estilo NOME --pose idle1:0` |
 | do que cada efeito é feito | `./f inventario NOME` |
+
+### A varredura
+
+`construir`, `revisar` e `validar` medem todo quadro de todo clipe que o jogo toca, inclusive os que a skin pega emprestados da skin base. Cada achado traz o número do original e até
+onde vão os clipes da Riot, numa amostra de 4.771 clipes de 173 campeões.
+
+| A linha diz | Quer dizer |
+|---|---|
+| `DEFEITO` | demonstrado e além do original. Trava a entrega |
+| `NÃO VISTO` | faltou arquivo ou não deu para medir. Trava também |
+| `conferir` | fora do comum. Decide quem edita, com o número ao lado |
+
+**Quanto confiar.** Pusemos de propósito 1.353 defeitos em ataques de 158 campeões, e ela acusou cerca de 97%. O ponto fraco é a mão que salta num quadro só no meio do golpe: metade passa.
+No outro sentido, a animação da skin base em outra malha da própria Riot sai como `DEFEITO` em 1 de cada 15 clipes, quase sempre por saia larga, chapéu ou arma que estica. Abra a imagem antes
+de corrigir. Ela não vê textura, efeito, nem o que acontece entre dois quadros. [Regras e limites](docs/VALIDACAO.md#varredura).
 
 ### Skills
 
@@ -187,7 +240,8 @@ Uma assinatura identifica o arquivo. A qualidade da animação ainda depende de 
 
 A validação separa três provas, do pedido, da qualidade do todo e das regressões. A crítica tem uma passagem cega,
 sem a sua queixa, e outra informada, pelo mesmo revisor. Toda comparação consulta antes o catálogo local e é
-recusada sem registro. Esse fluxo ainda está em integração e não foi aprovado.
+recusada sem registro. Uma queixa vira critério com número sempre que a varredura ou as proporções a medem. Nas provas
+automáticas o caminho vai até o fim; o julgamento dentro do jogo é seu.
 
 `./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. A busca do
 catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392 entidades e
@@ -260,10 +314,11 @@ Cada skin tem o seu `skin.toml`:
 |---|---|
 | `titulo`, `versao`, `autor`, `descricao` | o que aparece no gerenciador de mods |
 | `campeao`, `wad` | de onde extrair |
-| `extrair`, `ligados` | quais arquivos copiar; `ligados` traz os BINs onde costumam estar as partículas |
+| `extrair` | quais arquivos copiar. O que a skin usa de outras pastas (animações e efeitos) vem sozinho |
 | `etapas` | a ordem de `./f construir` |
 | `[modelo.*]` | malha, esqueleto, clipes e texturas de cada corpo (campeão, sombra, invocação) |
-| `[colisao]` | que partes não podem atravessar quais |
+| `[colisao]` | o que as peças novas (capa, saia, língua) não podem atravessar. Braço, perna, cabeça e tronco já são conferidos |
+| `[varredura.intencional]` | defeito apontado que é a intenção: até que valor, em quais clipes e por quê |
 | `tambem_em` | leva a mesma skin a outro slot, para quem não tem a original |
 
 Variáveis de ambiente:
@@ -274,6 +329,7 @@ Variáveis de ambiente:
 | `BLENDER` | executável do Blender, se não for achado sozinho |
 | `FORJA_HASHES` | pasta do dicionário de nomes, se você já o tem (o que faltar é baixado para lá) |
 | `PYTHON` | qual Python o `preparar.sh` usa |
+| `FORJA_DISCO` | aceita rodar com menos disco livre, em GB (`FORJA_DISCO=0.5`). Por sua conta |
 
 ## Desenvolvimento
 

@@ -3,13 +3,13 @@ import argparse
 import os
 import re
 import shutil
-import subprocess
 import sys
+import textwrap
 import traceback
 from pathlib import Path
 from . import projeto as pj
 
-SO_MEXIDOS = {'arcos', 'dorso', 'trajeto', 'pernas', 'movimento', 'qualidade'}      # sem clipe pedido, medem só o que não é igual ao da Riot
+SO_MEXIDOS = {'arcos', 'dorso', 'trajeto', 'pernas', 'movimento', 'qualidade'}      # sem clipe pedido, medem só o que não se move mais como na Riot
 
 
 def diagnostico(a):
@@ -43,34 +43,25 @@ def iniciar(a):
             p.write_text(p.read_text(encoding='utf8').replace('__CAMPEAO__', a.campeao.lower())
                          .replace('__WAD__', wad).replace('__NOME__', a.projeto)
                          .replace('__PASTA__', pasta).replace('__N__', str(a.skin)), encoding='utf8')
-    print(f'criado {d}\npróximo: ./f extrair {a.projeto}   (copia do jogo só o que o skin.toml pede)')
+    from . import estado
+    estado.gravar(d, estado.vazio(a.projeto))
+    print(f'criado {d}\nregistre o pedido do dono com as palavras dele: ./f estado pedido {a.projeto} ID "fala"\npróximo: ./f extrair {a.projeto}   (copia do jogo só o que a skin usa)')
+
+
+def extrair(a):
+    from . import estado, operacao
+    p = pj.Projeto(a.projeto)
+    with operacao.operar(estado, p.pasta, 'extrair'):
+        return pj.extrair(p)
 
 
 def construir(a):
     """Roda as etapas do skin.toml em ordem. `--etapa` roda só as escolhidas; `--desde`, uma e as seguintes."""
-    from . import estado
-    p = pj.Projeto(a.projeto)
-    E = p.cfg['etapas']
-    if a.desde:
-        i = next((i for i, e in enumerate(E) if a.desde in e), None)
-        if i is None:
-            raise SystemExit(f'nenhuma etapa com {a.desde!r} em ' + ', '.join(E))
-        E = E[i:]
-    if faltam := [x for x in a.etapa or [] if not any(x in e for e in E)]:
-        raise SystemExit(f'nenhuma etapa com {", ".join(faltam)}. Há: ' + ', '.join(E))
-    for e in E:
-        if a.etapa and not any(x in e for x in a.etapa):
-            continue
-        print('==', e, flush=True)
-        antes = estado.comeca(p.pasta, e)
-        r = subprocess.run([sys.executable, str(p.pasta / e), *a.extra], cwd=pj.RAIZ,
-                           stdout=getattr(a, 'log', None),
-                           env={**os.environ, 'PYTHONPATH': str(pj.RAIZ), 'FORJA_PROJETO': str(p.pasta),
-                                'FORJA_RASCUNHO': '1' if a.rascunho else ''})
-        if r.returncode:
-            raise SystemExit(f'etapa {e} falhou ({r.returncode})')
-        estado.construiu(p.pasta, e, antes, not (a.extra or a.rascunho))       # o portão só aceita etapa refeita inteira
-    print(f'próximo: ./f folha {p.nome} CLIPE:0,4,8 --contra   e abra a imagem')
+    if getattr(a, 'acompanhar', False):
+        from .acompanhamento import acompanhar
+        return acompanhar(a)
+    from .construcao import construir as faz
+    return faz(a)
 
 
 def estudo(a):
@@ -95,19 +86,18 @@ def blender(a):
 
 
 def testar(a):
+    """Todos os `testes/teste_*.py`. Lista escrita à mão deixava módulo novo de fora e quebrava no meio quando um nome não existia."""
     os.environ['FORJA_SEM_REDE'] = '1'                                                  # prova não baixa nada
     sys.path.insert(0, str(pj.RAIZ / 'testes'))
-    import teste_forja
-    teste_forja.main()
     import teste_base
-    ruins = teste_base.main()
-    for m in ('teste_cor', 'teste_vfx', 'teste_catalogo', 'teste_catalogo_termos', 'teste_avaliacao_catalogo',
-              'teste_protecao', 'teste_cena_validacao', 'teste_validacao', 'teste_audit_estado', 'teste_audit_relatorio', 'teste_audit_medidas', 'teste_decisao', 'teste_local', 'teste_controle_local', 'teste_prova_local',
-              'teste_fase_visual', 'teste_busca_visual', 'teste_render_visual', 'teste_arquitetura',
-              'teste_integral', 'teste_inventario_integral', 'teste_avaliar_integral'):                                   # provas soltas: cada uma é uma função que estoura se falhar
-        for n, g in vars(__import__(m)).items():
-            if n.startswith('teste_') and callable(g):
-                ruins += teste_base.uma(('vfx_' if m == 'teste_vfx' else '') + n[6:], g).startswith('REPROVADO')
+    ruins = 0
+    for f in sorted((pj.RAIZ / 'testes').glob('teste_*.py')):
+        L = [(n, g) for n, g in vars(__import__(f.stem)).items() if n.startswith('teste_') and callable(g) and g.__module__.rpartition('.')[2] == f.stem]
+        ruins += sum(teste_base.uma(f'{f.stem[6:]}: {n[6:]}', g).startswith('REPROVADO') for n, g in L)
+        if not L:
+            print(f'fora daqui {f.stem}: roda à parte, como diz o topo do arquivo')
+    import teste_forja
+    teste_forja.no_jogo()
     if ruins:
         sys.exit(f'{ruins} testes reprovados')
 
@@ -127,8 +117,11 @@ def conferir_pedido(p, a):
             try:
                 p.nome_anim(nome, modelo)
             except SystemExit:
-                if not pre or pre + nome not in p.anims(modelo):
+                if pre and pre + nome in p.anims(modelo):
+                    continue
+                if a.comando not in MOSTRAM:
                     raise
+                pj.ProjetoExportado(p.pasta, leitura=True).nome_anim(nome, modelo)
 
 
 def so_mexidos(p, a):
@@ -141,10 +134,12 @@ def so_mexidos(p, a):
             sys.exit(0)
         if len(M) < todos:
             print(f'{todos - len(M)} clipes iguais aos da Riot ficaram de fora; para medir um deles, dê o nome')
-            a.clipes = [c if p.nome_anim(c := n.split('_', 2)[-1], modelo) == n else n for n in M]
+            a.clipes = [p.nome_curto(n, modelo) for n in M]
 
 
+MOSTRAM = {'folha', 'video', 'tela', 'cena', 'revisar'}                               # abrem também o clipe que a skin criou ou trocou de arquivo (`Modelo.arquivo`)
 COMPARAM = set('estrutura funcional video arcos deforma pernas trajeto chao dorso colisao revisar ritmo movimento qualidade rosto inventario vfx estilo cor conferir empacotar'.split())      # sempre põem a skin contra a Riot
+OPERAM = {'investigar', 'validar', 'empacotar'}                                        # leem a memória do pedido antes e registram a operação; `construir` e `extrair` fazem o mesmo por conta própria
 ESTUDOS = ('viradas', 'transicoes', 'comparar', 'fora')                             # partes de `estudo` que põem um projeto contra a Riot
 
 
@@ -175,6 +170,25 @@ def exigir_catalogo(p, a):
         print(f'versão {rotulo}: {nome}', file=sys.stderr)
 
 
+def pacote_velho(p):
+    """'' ou o aviso de que o pacote que vai ser medido não é o do código de agora: zero defeito numa versão que sobrou não diz nada da que o agente acha que fez."""
+    from . import assinaturas, estado
+    velhas = estado.desatualizadas(p.pasta)
+    if not velhas:
+        return ''
+    d = assinaturas.construido(p.pasta)
+    parou = [e for e in p.cfg['etapas'] if e not in d['etapas']]
+    if not estado.hora_do_pacote(p.pasta):
+        diz = 'nada foi construído, e o que segue mede o original contra ele mesmo'
+    elif parou:
+        diz = f'a última construção não chegou ao fim. Falta a etapa {", ".join(parou)}, que falhou, foi interrompida ou saiu só como rascunho'
+    elif d.get('pacote') != assinaturas.pacote(p.pasta):
+        diz = 'o pacote foi mexido por fora depois de construído'
+    else:
+        diz = f'o código de {", ".join(velhas)}, ou algo que ele importa, mudou depois que o pacote foi feito'
+    return f'ATENÇÃO: o pacote medido não é o do código de agora: {diz}.\n  "0 defeitos" aqui não vale para a sua versão. Rode ./f construir {p.nome} --desde {velhas[0]} e meça de novo.'
+
+
 def quebrou(e):
     """Defeito da ferramenta, não de quem chamou: uma linha que diz onde, e o rastro inteiro num arquivo."""
     arq = pj.CACHE / 'erro.txt'
@@ -182,15 +196,35 @@ def quebrou(e):
     arq.write_text(f'./f {" ".join(sys.argv[1:])}\n\n{traceback.format_exc()}', encoding='utf8')
     nossos = [(q, n, f) for q, n, f in re.findall(r'File "(.+?)", line (\d+), in (\S+)', ''.join(traceback.format_exception(e.__cause__ or e))) if q.startswith(str(pj.RAIZ)) and '.venv' not in q]
     onde = f'{Path(nossos[-1][0]).relative_to(pj.RAIZ)}:{nossos[-1][1]}, em {nossos[-1][2]}' if nossos else 'fora da forja'
-    sys.exit(f'ERRO {type(e).__name__}: {e}\n  em {onde}\n  rastro inteiro: {arq}\nSe a entrada está certa, o defeito é da ferramenta: conserte em forja/ e siga')
+    sys.exit(f'ERRO {type(e).__name__}: {e}\n  em {onde}\n  rastro inteiro: {arq}\nSe a entrada está certa, isto é defeito da ferramenta, e não da skin. Siga a skin pelo que não depende deste comando e relate ao dono com a linha acima. Em forja/ só se mexe com o aval dele')
+
+
+GRUPOS = {                                                                           # `./f --help`: pelo que se quer fazer
+    'O caminho de uma skin, nesta ordem': 'iniciar extrair inspecionar construir revisar folha empacotar',
+    'Um pedido do dono, do registro à entrega': 'estado investigar validar',
+    'Ver': 'visualizar tela video cena vfx',
+    'O movimento, contra o original e a Riot': 'funcional qualidade ritmo movimento arcos pernas dorso trajeto deforma chao colisao rosto',
+    'Malha, textura, cor e efeitos': 'estrutura conferir esticamento estilo cor inventario',
+    'Como a Riot faz': 'catalogo referencia decidir base acervo estudo',
+    'A ferramenta': 'diagnostico testar verificacoes blender'}
+
+
+def guia(ajudas):
+    """A lista de `./f --help`. Comando que ninguém pôs num grupo aparece no fim, nunca some."""
+    juntos = {t: x.split() for t, x in GRUPOS.items()}
+    juntos['Outros'] = [c for c in ajudas if c not in sum(juntos.values(), [])]
+    linha = lambda c: textwrap.fill(ajudas[c], 118, initial_indent=f'  {c:14}', subsequent_indent=' ' * 16)
+    return '\n\n'.join('\n'.join([t, *map(linha, L)]) for t, L in juntos.items() if L)
 
 
 def main():
-    P = argparse.ArgumentParser(prog='f', description='Forja de Skins de League of Legends')
-    s = P.add_subparsers(required=True, metavar='comando')
+    P = argparse.ArgumentParser(prog='f', description='Forja de Skins de League of Legends. As opções de cada comando: ./f COMANDO --help', formatter_class=argparse.RawDescriptionHelpFormatter)
+    s, ajudas = P.add_subparsers(required=True, metavar='comando'), {}
 
     def cmd(nome, f, ajuda, *args, projeto=True):
-        q = s.add_parser(nome, help=ajuda, description=ajuda)
+        q, ajudas[nome] = s.add_parser(nome, description=ajuda), ajuda
+        if nome == 'construir':
+            q.allow_abbrev = False  # só a opção por extenso autoriza executar código a cada salvamento
         if projeto:
             q.add_argument('projeto')
         for n, k in args:
@@ -204,7 +238,17 @@ def main():
             conferir_pedido(p, a)
             exigir_catalogo(p, a)
             so_mexidos(p, a)
-            return getattr(m, func)(p, a)
+            if a.comando == 'revisar' and (aviso := pacote_velho(p)):
+                print(aviso, flush=True)
+                try:
+                    return getattr(m, func)(p, a)
+                finally:
+                    print(aviso, flush=True)                            # de novo no fim: a lista é longa, e quem lê só o final não pode perder isto
+            if a.comando not in OPERAM:
+                return getattr(m, func)(p, a)
+            from . import estado, operacao
+            with operacao.operar(estado, p.pasta, a.comando, getattr(a, 'id', None), sys.argv[3:]):
+                return getattr(m, func)(p, a)
         return g
 
     cmd('diagnostico', diagnostico, 'confere dependências, jogo, Blender e disco', projeto=False)
@@ -215,10 +259,11 @@ def main():
         ('--cena', dict(help='.blend para abrir')), ('--script', dict()), ('--codigo', dict()), ('--args', dict(nargs='*', default=[])),
         ('--salvar', dict(help='grava o .blend depois')), ('--foto', dict(help='PNG de saída')),
         ('--vista', dict(help='frente, costas, lado, cima, jogo')), ('--resumo', dict(action='store_true')), projeto=False)
-    cmd('extrair', lambda a: pj.extrair(pj.Projeto(a.projeto)), 'copia do jogo os arquivos usados e gera prévias PNG')
-    cmd('inspecionar', tarde('inspecao', 'inspecionar'), 'malha, materiais, ossos, animações e eventos',
+    cmd('extrair', extrair, 'copia do jogo os arquivos usados e gera prévias PNG')
+    cmd('inspecionar', lambda a: tarde(*(('impacto', 'comando') if a.impacto else ('inspecao', 'inspecionar')))(a), 'malha, materiais, ossos, animações e eventos',
         ('--modelo', dict(default='principal')), ('--ossos', dict(action='store_true')),
-        ('--eventos', dict(action='store_true')), ('--uv', dict(action='store_true', help='desenha a UV sobre a textura')))
+        ('--eventos', dict(action='store_true')), ('--uv', dict(action='store_true', help='desenha a UV sobre a textura')),
+        ('--impacto', dict(nargs='+', metavar='ALVO', help='antes de editar um osso, uma submalha ou um clipe: o que ele alcança')))
     cmd('estrutura', tarde('estrutura', 'comando'), 'raio-X comparado com a Riot: ossos, cadeias, malha, topologia, proporções, pesos, graus de liberdade e mecanismos do jogo',
         ('clipes', dict(nargs='*', help='só estes na conta dos graus de liberdade')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se houver diferença grave')))
     cmd('funcional', tarde('funcional', 'comando'), 'como cada junta funciona no clipe inteiro (eixo, orientação, torção, alcance, fase, contra-giro, esticar), Riot x antes x agora, com as regiões ligadas',
@@ -227,12 +272,14 @@ def main():
     cmd('investigar', tarde('investiga', 'investigar'), 'antes de mexer: fotografa a skin, aponta suspeitas na região do pedido e nas ligadas, e confere a sua conclusão (causa, hipóteses, referências, critérios)',
         ('id', dict(nargs='?', help='o pedido de ./f estado')), ('--clipes', dict(nargs='*')), ('--regiao', dict(choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--tipo', dict(choices=['mostrar', 'movimento', 'efeito', 'cor', 'forma', 'geral'])),
         ('--antes', dict(help='outro projeto como ponto de partida (ex.: a skin recebida); sem isto, a skin de agora')), ('--conclui', dict(help='JSON com a sua conclusão')), ('--refaz', dict(action='store_true')),
-        ('--aceita', dict(help='medida exata que piorou de propósito nesta versão')), ('--porque', dict()),
-        ('--exagero', dict(help='VERIFICACAO:CLIPE que o dono quer exagerada, ex.: joelho:run. Pede --ate, --referencia e --fala')), ('--ate', dict(type=float, help='teto do exagero, na unidade da verificação')),
+        ('--renova', dict(action='store_true', help='a ferramenta mudou: refaz as contas de todos os pedidos abertos, com a conclusão que já estava escrita')),
+        ('--aceita', dict(nargs='+', help='medidas exatas que pioraram de propósito nesta versão, com um motivo só')), ('--porque', dict()),
+        ('--exagero', dict(help='VERIFICACAO:CLIPE que o dono quer exagerada, ex.: giro:run. Pede --ate, --referencia e --fala')), ('--ate', dict(type=float, help='teto do exagero, na unidade da verificação')),
         ('--referencia', dict(help='personagem/slot do catálogo')), ('--fala', dict(help='trecho literal do dono')))
     cmd('validar', tarde('investiga', 'validar'), 'depois de mexer: cobertura, critérios, regressões, estrutura, integridade e pacote. Reutiliza medições compatíveis',
         ('--mostrar', dict(type=int, default=12)))
     cmd('construir', construir, 'executa as etapas do projeto', ('--etapa', dict(nargs='*', help='só estas: 03')), ('--desde', dict(help='desta em diante: 03 roda 03, 04...')),
+        ('--acompanhar', dict(action='store_true', help='só em projeto confiável: executa --etapa em cópia local ao iniciar e ao salvar, para prévia no Visor. Ctrl+C retira a prévia')),
         ('--rascunho', dict(action='store_true', help='etapas pesadas em meia resolução, para olhar rápido')),
         ('--extra', dict(nargs='*', default=[])))
     ver = [('clipes', dict(nargs='*', help='run:0,10,20, run:3-12, run (amostra) ou bind')), ('--modelo', dict(default='principal')),
@@ -270,9 +317,9 @@ def main():
         ('--passo', dict(type=int, default=4)))
     cmd('colisao', tarde('imagens', 'colisao'), 'mede interseção entre partes (skin.toml [colisao])',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--passo', dict(type=int, default=3)))
-    cmd('revisar', tarde('contato', 'revisar'), 'caça detalhes em TODOS os clipes: membro dentro do corpo, pé no chão, tranco; com fotos',
-        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--mostrar', dict(type=int, default=40)),
-        ('--fotos', dict(type=int, default=0, help='fotografa os N piores')), ('--exigir', dict(action='store_true', help='falha se sobrar defeito')))
+    cmd('revisar', tarde('varredura', 'comando'), 'todo quadro de todo clipe que o jogo toca, contra o original: malha esticada, corpo que se abre, membro dentro do corpo, giro, salto, chão; com fotos',
+        ('clipes', dict(nargs='*', help='só o que aparece nestes')), ('--fotos', dict(type=int, default=0, help='fotografa os N piores e, sem clipe, cada estado das peças')),
+        ('--exigir', dict(action='store_true', help='falha se sobrar defeito ou clipe não visto')))
     cmd('ritmo', tarde('ritmo', 'ritmo'), 'os golpes se leem como os da Riot? antecipação, batida, pose segurada, sobreposição',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--contra', dict(action='store_true', help='mostra a régua: a faixa de todos os campeões da Riot')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões no jogo instalado')),
         ('--exigir', dict(action='store_true', help='falha se algum clipe ficar fora')))
@@ -301,7 +348,7 @@ def main():
         ('--px', dict(type=int, default=300)), ('--largura', dict(type=float, default=620.)), ('--centro', dict(type=float, nargs=3, default=(0, 90, 60))),
         ('--colunas', dict(type=int, default=5)), ('--saida', dict()))
     cmd('estilo', tarde('estilo', 'estilo'), 'a skin parece do jogo? mede valor, cor, ruído e contorno na câmera do jogo contra todos os campeões da Riot',
-        ('--contra', dict(nargs='*', help='skins para pôr ao lado na prancha, ex.: khazix/0 zed/11; sem isto, os 9 campeões mais parecidos')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões (minutos)')), ('--pose', dict(default='bind', help='idle1:0')),
+        ('--contra', dict(nargs='*', help='skins para pôr ao lado na prancha, ex.: khazix/0 zed/11; sem isto, os 9 campeões mais parecidos')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões (minutos)')), ('--pose', dict(help='CLIPE:QUADRO, ou bind (repouso). Sem isto, idle1:0')),
         ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algo ficar fora da faixa')))
     cmd('cor', tarde('base.cor', 'comando'), 'colorimetria da sua skin contra 413 da Riot: paleta, claridade, croma, contraste, três tons, foco, distância do chão e leitura de longe',
         ('--contra', dict(default='todas', help='todas, raridade:base, raridade:legendary, classe:mage...')), ('--tudo', dict(action='store_true', help='mostra também o que está dentro da faixa')))
@@ -313,15 +360,20 @@ def main():
     registrar_catalogo(cmd)
     from .catalogo_integral import registrar as registrar_acervo
     registrar_acervo(cmd)
+    from .matriz_validacao import registrar as registrar_matriz
+    registrar_matriz(cmd)
+    from .visor import registrar as registrar_visor
+    registrar_visor(cmd)
     from .base.comandos import registrar
     registrar(cmd)
     cmd('testar', testar, 'provas automáticas da ferramenta (sem arquivos da Riot) e ida e volta das skins extraídas', projeto=False)
     cmd('empacotar', tarde('empacotar', 'empacotar'), 'gera e reabre o .fantome')
     cmd('estado', lambda a: None, 'o que o dono pediu, aprovou e rejeitou, e se já pode mostrar a ele: `./f estado --help`', projeto=False)
     if sys.argv[1:2] == ['estado']:                                                  # tem subcomandos próprios
-        from . import estado
-        return estado.main(sys.argv[2:])
-    a = P.parse_args()
+        from . import estado, operacao
+        return operacao.no_estado(estado, sys.argv[2:])
+    P.epilog = guia(ajudas)
+    a = P.parse_args(sys.argv[1:] or ['--help'])
     try:
         a.f(a)
     except BrokenPipeError:

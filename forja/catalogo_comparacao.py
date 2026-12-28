@@ -6,7 +6,7 @@ com `catalogo_construcao.json`, escrito por `registrar_construcao` e preso ao sh
 Pesquisa livre não precisa de projeto: `consultar(None, ids=('zed/13', 'ahri/0'))`. `consultar_lados` faz o mesmo para os dois lados de uma comparação.
 O que não der para provar volta `inconclusivo` com o motivo. Quem compara repassa esse estado, nunca o troca por aprovação.
 
-Abre por `base.banco`, não por `catalogo._abrir()`: `catalogo` importa módulos que chegam a `decisao.local` e ao `portao`, e o
+Abre por `base.banco`, não por `catalogo._abrir()`: `catalogo` importa módulos que chegam a `decisao.local`, que importa este, e o
 ciclo voltaria.
 """
 import hashlib
@@ -16,6 +16,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from .assinaturas import digest
 from .base import RAIZ, banco
 from .formatos import hash_caminho
 from .projeto import Projeto
@@ -80,13 +81,26 @@ def _linhas_do_slot(t, colunas, s):
     return None
 
 
+def _marcas(db, tem, s, _feitas={}):
+    """{tabela: assinatura das linhas deste slot}, {tabela: quantas}. Validar 17 pedidos perguntava isto 300 vezes: no mesmo processo só se relê quando o arquivo do banco muda."""
+    chave = [_sha(s)]
+    for f in banco.BANCO, Path(f'{banco.BANCO}-wal'):
+        e = f.stat() if f.is_file() else None
+        chave += [str(f), *((e.st_ino, e.st_size, e.st_mtime_ns) if e else ())]
+    chave = tuple(chave)
+    if chave not in _feitas:
+        marcas, contagem = dict(skins=_sha(s)), dict(skins=1)
+        for t in sorted(x for x in tem if x not in ('meta', 'skins') and not x.startswith('sqlite_')):
+            if pede := _linhas_do_slot(t, {c[1] for c in db.execute(f'pragma table_info("{t}")')}, s):
+                L = [dict(r) for r in db.execute(f'select * from "{t}" where {pede[0]}', pede[1])]
+                marcas[t], contagem[t] = _sha(sorted(map(_sha, L))), len(L)
+        _feitas[chave] = marcas, contagem
+    return tuple(map(dict, _feitas[chave]))
+
+
 def _registro(db, tem, s, papel, recursos, limites=()):
     """Tudo o que o banco guarda do slot entra na assinatura: mudou uma linha, a comparação feita antes é de outro catálogo."""
-    marcas, contagem = dict(skins=_sha(s)), dict(skins=1)
-    for t in sorted(x for x in tem if x not in ('meta', 'skins') and not x.startswith('sqlite_')):
-        if pede := _linhas_do_slot(t, {c[1] for c in db.execute(f'pragma table_info("{t}")')}, s):
-            L = [dict(r) for r in db.execute(f'select * from "{t}" where {pede[0]}', pede[1])]
-            marcas[t], contagem[t] = _sha(sorted(map(_sha, L))), len(L)
+    marcas, contagem = _marcas(db, tem, s)
     return dict(origem='riot', papel=papel, id=f'{s["ch"]}/{s["skin"]}', ch=s['ch'], slot=s['skin'], nome=s.get('nome'), grafo=s['grafo'], skn=s['skn'], skl=s['skl'],
                 recursos=[dict(tipo='banco', **_onde(banco.BANCO)), *recursos], contagem=contagem, assinatura=_sha(marcas),
                 lacunas=[f'{t}: ' + ('tabela ausente' if t not in tem else 'nenhuma linha deste slot') for t in ESPERADAS if not contagem.get(t)], limites=list(limites))
@@ -154,7 +168,7 @@ def _dependencias(P):
             continue
         for f in [x] if x.is_file() else sorted(x.rglob('*')):
             if f.is_file() and '__pycache__' not in f.parts and not f.name.startswith('.') and f.suffix != '.md':
-                r[f.relative_to(P.pasta).as_posix()] = hashlib.sha256(f.read_bytes()).hexdigest()
+                r[f.relative_to(P.pasta).as_posix()] = digest(f).hex()
     return r
 
 

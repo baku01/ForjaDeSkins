@@ -16,8 +16,8 @@ EXCECOES = Path(__file__).with_name('arquitetura_excecoes.json')
 
 # de baixo para cima
 CAMADAS = {
-    'nucleo': 'formatos',
-    'dominio': '__init__ esqueleto anatomia medidas animacao atuacao malha escultura formas pintura tecido vfx efeitos catalogo_termos base base.medir base.colorimetria '
+    'nucleo': 'formatos transformacoes',
+    'dominio': '__init__ esqueleto anatomia medidas animacao atuacao malha escultura formas pintura tecido vfx efeitos catalogo_termos base base.medir base.regua_cor '
                'base.dicionario decisao decisao.ajuste decisao.sinais decisao.sequencias decisao.intencao',
     'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar blender.colisao blender.ponte '
                    'blender.render decisao.memoria referencias.prancha',
@@ -34,6 +34,28 @@ CAMADAS = {
 
 # Acervo integral. Sem condição de existência: módulo listado que sumir reprova, como qualquer outro.
 CAMADAS['casos'] += ' integral integral_medidas catalogo_integral acervo_forma acervo_vfx acervo_movimento catalogo_ranking catalogo_comparacao'
+
+# Validação temporal: a conta é pura (domínio); quem lê projeto e monta item é caso de uso.
+CAMADAS['dominio'] += ' temporal'
+CAMADAS['casos'] += ' relacoes material_validacao matriz_validacao'
+
+# Deformação: superfície e tempo são conta pura; o resto lê funcional, folhas ou projeto.
+CAMADAS['dominio'] += ' deformacoes deformacoes.superficie deformacoes.tempo deformacoes.bracos'
+CAMADAS['casos'] += ' deformacoes.medir deformacoes.projeto deformacoes.prancha deformacoes.prancha_acervo deformacoes.mapa acervo_deformacao'
+
+# Memória, assinaturas e efeitos: a medida de imagem é conta pura; a cache de assinaturas lê disco; o resto junta projeto e acervo.
+CAMADAS['dominio'] += ' medidas_vfx'
+# Visão 2D: medidas de imagem sobre arrays prontos. Quem desenha e entrega os pixels é `visor_render`.
+CAMADAS['dominio'] += ' visao'
+CAMADAS['adaptadores'] += ' assinaturas visor_cache base.colorimetria'
+CAMADAS['casos'] += ' operacao decisao.retomada ensaio_vfx linha_vfx recorte_acao'
+
+# Varredura: todo quadro de todo clipe que o jogo toca, e a régua dela nas skins da Riot. Proporções: a medida, o acervo e a validação.
+CAMADAS['casos'] += ' varredura impacto base.varredura proporcoes acervo_proporcoes validacao_proporcoes'
+
+# O visor atende HTTP e a CLI. Os casos de uso reúnem acervo, renderização e medidores da Forja.
+CAMADAS['interface'] += ' visor visor_exportacao visor_http'
+CAMADAS['casos'] += ' visor_acervo visor_render visor_metricas visor_pacote visor_modelo visor_vivo visor_efeito catalogo_recursos catalogo_disponibilidade construcao decisao.procedencia visor_mudancas visor_projecao visor_catalogo acompanhamento'
 
 
 def modulos():

@@ -57,7 +57,7 @@ def saia_e_cabelo(a):
     a.girar('L_Skirt_F', (1, 0, 0), -coxa).girar('R_Skirt_F', (1, 0, 0), -.4 * coxa)
     for osso, q in (('L_Skirt_F', 2), ('R_Skirt_F', 2), ('L_Skirt_B', 3), ('R_Skirt_B', 3)):
         a.girar(osso, (0, 0, 1), .6 * atras(q))
-    for osso, q in (('Hair', 2), ('L_Hair_Sideburn1', 2), ('R_Hair_Sideburn1', 2), ('L_Hair_Sideburn2', 3), ('R_Hair_Sideburn2', 3)):
+    for osso, q in (('Hair', 2), ('L_Hair_Sideburn1', 2), ('R_Hair_Sideburn1', 2), ('L_Hair_Sideburn2', 3), ('R_Hair_Sideburn2', 3), ('Brasa', 4)):
         a.girar(osso, (0, 0, 1), .4 * atras(q))
 
 

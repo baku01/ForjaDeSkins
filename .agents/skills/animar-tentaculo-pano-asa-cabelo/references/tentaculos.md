@@ -8,6 +8,12 @@ caminha até a ponta, a ponta enrola e reabre, e o comprimento se conserva. Cada
 Mola em volta de um arco fixo lê como madeira, mesmo com as medidas verdes. `serpentear` muda a forma: onda que caminha, arco que abre e fecha, ponta
 que enrola, giro do corpo que chega atrasado, alvo sem esticar. `dobra_max` e `passo_max` impedem a junta de dar a volta por 180° ENTRE dois quadros (`conferir`: "sai N cm do caminho"). Meça com `tecido.medir_forma`.
 
+**Curva repartida é arco; toda num osso só é quina.** Peça grossa (a língua do simbionte tem 3 cm de raio) fecha a pele sobre si mesma quando uma junta passa de uns 60 graus. Limite cada junta e passe o que sobra
+às vizinhas. Nenhuma medida acusa, porque a Riot dobra corda e fio assim em 1 clipe de cada 10. Olhe de perto, `--foco` na ponta.
+
+**A peça sai pelo vão, não pela pele.** Língua, cauda e mecha nascem dentro de outra peça, e o clipe as gira contra ela. Trabalhe no repouso do osso de onde ela nasce, onde dentes e gola não se mexem: a base passa pelo vão
+quase parada, e só da saída em diante vale o movimento do clipe. Para recolher, encurte pelo mesmo caminho: dobrada, a ponta fura o lábio ao entrar e ao sair. A varredura diz `apêndice atravessa` e em que % do clipe.
+
 **Presos ao corpo no TEMPO, não a pontos do mundo.** É a queixa "alheios ao corpo". Nas caudas, asas e tentáculos da Riot a raiz acompanha o peito quase na hora, a ponta gira mais e chega depois,
 e a dobra desce gomo a gomo: depressa no golpe, devagar no parado (números: `base/SECUNDARIOS.md` e `./f estudo`). `corpo = tecido.mando_do_corpo(R_do_peito, posição, lados, ...)` e `serpentear(..., corpo=corpo)`: a história recente do corpo
 fica escrita ao longo da cadeia, no lugar do seno. `vontade` é a parte própria (.4; na corrida .22, senão um puxa para cada lado). Contato (alvo em osso ou chão) continua cravado; alvo no AR é levado pelo peito.

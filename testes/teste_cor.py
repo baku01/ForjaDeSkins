@@ -71,6 +71,50 @@ def teste_paleta_e_harmonia():
     assert cor.harmonia(np.zeros(5), np.zeros(5), np.ones(5))[0] == 'N'
 
 
+def teste_lista_de_texturas_de_dados_fica_guardada():
+    """Ler o dicionário de 235 MB custava 5 s a cada processo que mede cor. Dicionário novo ou arquivo estragado refazem a lista."""
+    import tempfile
+    from pathlib import Path
+    from unittest.mock import patch
+    from forja import projeto
+    with tempfile.TemporaryDirectory() as t:
+        p = Path(t) / 'hashes.txt'
+        def lista():
+            cor.de_dados.cache_clear()
+            with patch.object(projeto, 'hashes', lambda baixar=True: p):
+                return cor.de_dados()
+        assert lista() == frozenset(), 'sem dicionário não há lista, e nada é guardado'
+        linha = lambda h, c: f'{h:016x} {c}\n'
+        p.write_text(linha(7, 'assets/characters/x/skins/base/x_mask.tex') + linha(8, 'assets/characters/x/skins/base/x_tx_cm.tex') + linha(9, 'assets/characters/x/skins/skin02/x_skin02_mask_tx_cm.tex'))
+        assert lista() == {7}, 'a pintura de uma máscara de verdade fica'
+        guarda = p.with_name('texturas_de_dados.json')
+        hora = guarda.stat().st_mtime_ns
+        assert lista() == {7} and guarda.stat().st_mtime_ns == hora, 'a segunda vez não relê'
+        p.write_text(linha(2 ** 63 + 5, 'assets/characters/x/skins/base/x_noisescroll.tex'))
+        assert lista() == {2 ** 63 + 5}
+        guarda.write_text('estragado')
+        assert lista() == {2 ** 63 + 5} and [q.name for q in Path(t).iterdir() if q.name.startswith('.')] == []
+    cor.de_dados.cache_clear()
+
+
+def teste_desenho_de_cada_parte():
+    """A perna quase lisa do simbionte passava: na média da skin, o emblema e os dentes punham o detalhe no percentil 87. O desenho se mede em cm na pele: textura grande e borrada não passa por nítida."""
+    from types import SimpleNamespace
+    n, uv = 4000, np.random.default_rng(1).random((4000, 2))
+    K = SimpleNamespace(M=np.zeros(2, int), t=np.repeat([0, 1], n // 2), puv=uv)
+    y, x = np.mgrid[:512, :512]
+    def mede(passo, forca, texel):
+        """Listras de `passo` texels, numa pele com `texel` pontos por cm."""
+        g = np.uint8(np.clip(128 + forca * np.sign(np.sin(2 * np.pi * x / passo)), 0, 255))
+        t = np.dstack([g] * 3)
+        fino = np.stack([cor._em_mapa(m, uv) for m in cor._faixas(t)], 1)
+        return float(np.median(cor.desenho_local(K, {0: t}, {0: texel}, fino, np.ones(n))))
+    assert mede(16, 0, 10) < .01 < mede(16, 20, 10) < mede(16, 60, 10), 'cor chapada não tem desenho, e mais contraste é mais desenho'
+    fino, largo = mede(16, 40, 10), mede(256, 40, 10)
+    assert largo < .5 * fino, ('faixa de 13 cm é massa, não desenho', fino, largo)
+    assert abs(mede(16, 40, 10) - mede(32, 40, 20)) < .15 * fino, 'o mesmo traço em cm, com o dobro de textura, dá o mesmo número'
+
+
 def teste_regua():
     z = dict(p10=10., p90=30., cortes=[float(x) for x in range(0, 41, 2)])
     r = cor._na_regua(20., z)
@@ -78,3 +122,46 @@ def teste_regua():
     assert cor._na_regua(40., z)['desvio'] == .5 and cor._na_regua(0., z)['desvio'] == -.5
     assert cor._na_regua(99., z)['percentil'] == 100
     assert abs(cor._p_sinal(9, 1) - 22 / 1024) < 1e-12 and cor._p_sinal(5, 5) == 1
+
+
+def teste_regua_mora_no_dominio_sem_ciclo():
+    """`regua_cor` conta sem ler nem imprimir, `colorimetria` mostra sem carregar `cor`, e os nomes antigos seguem nos dois módulos: são os mesmos objetos."""
+    import subprocess
+    import sys
+    from forja.base import colorimetria as co, regua_cor
+    for nome in ('CORTES', '_faixa', '_na_regua', '_p_sinal'):
+        assert getattr(cor, nome) is getattr(co, nome) is getattr(regua_cor, nome), nome
+    assert co.GRUPOS is regua_cor.GRUPOS and co.paleta is regua_cor.paleta
+    conta = ("import sys; from forja.base import colorimetria as co; z = dict(p10=10., p50=20., p90=30., cortes=[float(x) for x in range(0, 41, 2)]); "
+             "assert co.tabela(dict(jogo_L50=40.), dict(medidas=dict(jogo_L50=dict(todas=z)))) == 1; assert 'forja.base.cor' not in sys.modules")
+    r = subprocess.run([sys.executable, '-B', '-c', conta], cwd=cor.BASE.parent, capture_output=True, text=True, encoding='utf8')
+    assert r.returncode == 0 and 'jogo_L50 | 40.0 | 10.0 | 20.0 | 30.0 | 100 | ' in r.stdout and '>> ACIMA' in r.stdout, r.stdout + r.stderr
+
+
+def teste_tabela_montada_sai_igual_a_impressa():
+    """Os blocos não imprimem nada, e a tabela é eles em ordem. Grupo sem percentis guardados falha no mesmo ponto: depois do cabeçalho."""
+    import contextlib
+    import io
+    from forja.base import colorimetria as co, regua_cor
+    z = dict(p10=10., p50=20., p90=30., cortes=[float(x) for x in range(0, 41, 2)])
+    Z = dict(medidas=dict(jogo_L50=dict(todas=z), jogo_L5=dict(todas=z), jogo_C50=dict(todas=z), jogo_C90=dict(todas={k: v for k, v in z.items() if k != 'cortes'})))
+
+    def mostra(f):
+        s = io.StringIO()
+        with contextlib.redirect_stdout(s):
+            r = f()
+        return r, s.getvalue()
+    v = dict(jogo_L50=40., jogo_L5=20., jogo_C50=1.)
+    for k in (dict(), dict(outra=('padrão', dict(jogo_L50=3))), dict(so_fora=True)):
+        blocos, nada = mostra(lambda: list(regua_cor.linhas(v, Z, **k)))
+        assert nada == '' and mostra(lambda: co.tabela(v, Z, **k)) == (2, ''.join(t + '\n' for t, _ in blocos))
+    assert mostra(lambda: co.tabela({}, Z))[0] == 0
+    s = io.StringIO()
+    with contextlib.redirect_stdout(s):
+        try:
+            co.tabela(v | dict(jogo_C90=1.), Z)
+        except KeyError as e:
+            assert e.args == ('cortes',)
+        else:
+            raise AssertionError('devia falhar')
+    assert s.getvalue().startswith('medida | valor') and '-- Valor' in s.getvalue() and '-- Croma' not in s.getvalue()

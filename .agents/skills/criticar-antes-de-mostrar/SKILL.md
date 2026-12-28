@@ -16,6 +16,8 @@ A crítica de entrega se aplica à edição da skin. Para uma referência indepe
 
 Quem fez acha bom. Por isso o julgamento é de outro: um agente que **não viu o trabalho nem a sua explicação**.
 
+**Retomada obrigatória** ([guia](../../../docs/RETOMADA.md)). No início, ao retomar e antes de editar, validar ou entregar, rode `./f estado retomar NOME --pedido ID --acao E --regiao braco --json` com a ação e a região do pedido. Confira restrições, rejeições e provas vencidas antes de pedir a crítica. Comparação A/B é preferência e não aprova. A aprovação é só o veredito do dono.
+
 ## Prepare (quem fez)
 1. Refaça inteiro, da etapa mexida em diante: `./f construir NOME --desde 03`. Refazer depois derruba a imagem e a crítica.
 2. Para cada item aberto no `estado.json`, gere a comparação do clipe inteiro ou do gesto principal, original em cima:
@@ -25,7 +27,7 @@ Quem fez acha bom. Por isso o julgamento é de outro: um agente que **não viu o
 ## Peça a crítica
 As [três provas, as duas passagens e o cruzamento](../../../docs/VALIDACAO.md#revisão-cega-em-duas-passagens) estão em `docs/VALIDACAO.md`.
 - **Claude Code e Cursor:** subagente `critico-de-skin`. **Codex:** agente `critico_de_skin`. Sem subagente, abra uma sessão nova, sem este histórico. Se nada disso for possível, declare autorrevisão.
-- **Primeira passagem, cega:** depois de `./f validar NOME` e das provas, envie a saída de `./f estado cega NOME` e as mídias, sem a queixa. Gere também câmera lenta e outros ângulos (`./f video NOME CLIPE --lento 3`, `./f folha NOME CLIPE:... --contra --vistas todas`). Salve o JSON e rode `./f estado cega NOME CEGA.json`.
+- **Primeira passagem, cega:** depois de `./f validar NOME` e das provas, envie a saída de `./f estado cega NOME` e as mídias, sem a queixa. Junte `trabalho/aparencias.png`, que mostra cada estado das peças pelos quatro lados. Gere também câmera lenta e outros ângulos (`./f video NOME CLIPE --lento 3`, `./f folha NOME CLIPE:... --contra --vistas todas`). Salve o JSON e rode `./f estado cega NOME CEGA.json`.
 - **Segunda passagem, informada:** no mesmo revisor e com o mesmo `quem`, envie a saída de `./f estado rodada NOME`, as mídias, as referências e as curvas. Omita a solução e as suas notas.
 - Ele responde às perguntas de `references/perguntas.md` e às `leituras_pedidas` em JSON. Salve como veio em `skins/NOME/trabalho/` e registre: `./f estado critica NOME CRITICA.json`.
 - Autorrevisão registra `independente: false` e não libera.

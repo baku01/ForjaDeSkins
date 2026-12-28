@@ -38,7 +38,7 @@ def _bin(entradas):
     return b
 
 
-def _clipe(anm='anim/t_b_queda.anm', tick=None, filhos=()):
+def _clipe(anm='anim/t_base_queda.anm', tick=None, filhos=()):
     C = fm.nu.Campo
     if filhos:
         return C(0, 130, [C(H('mClipNameList'), 128, [H(x) for x in filhos], item=17)], H('ParallelClipData'))
@@ -69,10 +69,10 @@ def projeto(pasta, eventos=(('Queda', 'Impacto', CHAO_OSSO, 6),), clipes=None, b
     T, R, S = (np.tile(a, (len(bacia), 1, 1)) for a in sk.locais())
     T[:, 1, 1] = np.asarray(bacia) * 100                                          # no jogo o alto é Y
     T[:, 3:5, 1] = np.asarray(pe)[:, None] * 100 + 5
-    fm.gravar_anm(d / 'anim/t_b_queda.anm', T, R, S, sk, FPS)
+    fm.gravar_anm(d / 'anim/t_base_queda.anm', T, R, S, sk, FPS)
     if parado:                                                                    # altura da bacia no idle1
         T[:, 1, 1] = parado * 100
-        fm.gravar_anm(d / 'anim/t_b_idle1.anm', T[:4], R[:4], S[:4], sk, FPS)
+        fm.gravar_anm(d / 'anim/t_base_idle1.anm', T[:4], R[:4], S[:4], sk, FPS)
     _tex(d / 'pele.tex', (120, 90, 150, 255)); _tex(d / 'luz.tex', (255, 210, 90, 255))
     C = fm.nu.Campo
     skin = _bin([fm.Entrada(1, H('ResourceResolver'), [C(H('resourceMap'), 134, [], chave=17, item=132)])])
@@ -381,12 +381,103 @@ def teste_contraste_com_resposta_conhecida():
     assert cv.contraste(sem, sem, corpo)['efeito'] is None and cv.contorno(sem, corpo & False) is None
 
 
+def teste_texdiv_e_divisor_de_uv():
+    """`texDiv` [0,75, 2] e [0,6, 0,3], da Annie, derrubavam a prévia (divisão por zero) ou eram ignorados. São 1.304 emissores das skins base com parte fracionária, negativa ou zero.
+    A célula é 1/texDiv, inteiro ou não, e a rolagem e o deslocamento somam depois, sem dividir. Medido em 558 emissores de borda presa de todas as skins: assim a textura sai da malha em 1,1 vida
+    da partícula na mediana, com texDiv menor que 1, maior ou negativo. Dividindo a rolagem, daria 0,4 e 2,1; dividindo o deslocamento, 85% dos negativos nunca apareceriam."""
+    from forja import previa_vfx as pv
+    C, n = fm.nu.Campo, 64
+    g = (np.arange(n) + .5) / n
+    v = object.__new__(pv.Previa)
+    v.fundura, v.tex = None, {'uv.tex': np.dstack([*np.meshgrid(g, g), np.zeros((n, n)), np.ones((n, n))])}                  # vermelho = u, verde = v
+    s, t = np.meshgrid(g, g)
+
+    def confere(div, u, v_, vida=0., seg=0., preso=False, quadros=None, **k):
+        e = vfx.emissor('x', 'uv.tex', vida=1., tam=1., soma=True, **k)
+        e.dado = e.dado + ([C(H('texDiv'), 11, list(div))] if div else []) + ([C(H('numFrames'), 5, quadros)] if quadros else []) + ([C(H('texAddressModeBase'), 3, 2)] if preso else [])
+        if desloca := k.get('rola') and (.95, 0.):
+            e.dado = e.dado + [C(H('birthUVOffset'), 131, [C(H('constantValue'), 11, list(desloca))], H('ValueVector2'))]
+        img = np.zeros((n, n, 3))
+        v._pinta(img, e, np.array([[-.5, .5, 0], [.5, .5, 0], [.5, -.5, 0], [-.5, .5, 0], [.5, -.5, 0], [-.5, -.5, 0]]), np.array([[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1.]]),
+                 vida, seg, 0., np.random.default_rng(0), n, 1.)
+        for canal, q in ((0, u), (1, v_)):
+            quer = np.clip(q, .5 / n, 1 - .5 / n) if preso else q % 1
+            longe = (quer > .03) & (quer < .97)                                                       # a emenda da textura mistura os dois lados
+            assert longe.sum() > n and np.abs(img[..., canal] - quer)[longe].max() < .02, (div, quadros, 'uv'[canal], np.abs(img[..., canal] - quer)[longe].max())
+
+    confere(None, s, t)
+    confere((.75, 2.), s / .75, t / 2)
+    confere((.6, .3), s / .6, t / .3)
+    confere((0., 0.), s, t)                                                                            # sete indicadores da Riot vêm assim
+    confere((-1., 1.), .95 - s, t, preso=True, rola=(-5., 0.))
+    confere((.5, 1.), 2 * s + .95 - .5, t, seg=.1, rola=(-5., 0.))
+    confere((2., 2.), s / 2, (1 + t) / 2, vida=.6, quadros=4)                                          # terceiro quadro: coluna 0, linha 1
+    confere((2., 1.), (1 + s) / 2 + .95 + .1, t, vida=.6, seg=.1, quadros=2, rola=(1., 0.))
+    confere((.5, 3.), 2 * s, t / 3, vida=.5, quadros=6)                                                # uma coluna, três linhas: o quarto quadro volta à primeira
+
+
+def teste_rastro_sem_medida_propria():
+    """O rastro do coração do Vladimir não traz `mTrail`: vale o padrão, 500 unidades por repetição. Derrubava o efeito inteiro."""
+    from forja import previa_vfx as pv
+    fita = [vfx.emissor('fita', 'luz.tex', vida=.4, tam=30., taxa=30., dura=1., trilha=500.) for _ in range(2)]
+    next(c for c in fita[1].dado if c.hash == H('primitive')).dado = []
+    I = []
+    for e in fita:
+        with cena(emissores=[e]) as (p, _):
+            I.append(pv.Previa(p).quadro('T_Impacto', .3, 96, 700.))
+    assert np.abs(I[0] - I[0].mean((0, 1))).max() > .2 and (I[0] == I[1]).all()
+
+
 def teste_cena_avisa_o_que_nao_desenha():
     """`./f cena` sumia com efeito pedido errado sem dizer nada."""
     from forja import previa_vfx as pv
     with cena() as (p, _), contextlib.redirect_stdout(io.StringIO()) as s:
         _, _, toca = pv._cena(p, False, SimpleNamespace(clipe='queda:0,6', modelo='principal', mais=['Nada@3:Root'], px=60, largura=620., centro=(0, 90, 60)))
     assert toca == ['T_Impacto@6:' + CHAO_OSSO] and 'Nada@3:Root: efeito não encontrado' in s.getvalue()
+
+
+def teste_efeito_sem_clipe_ou_sem_osso_entra_na_cena():
+    """A ficha da skin deixa efeitos ligados que clipe nenhum dispara, e um em cada cinco eventos do Zed 13 não diz o osso. A cena do parado saía vazia, e quem editava concluía que a skin não tinha efeito."""
+    from unittest.mock import patch
+    from forja import cena_validacao as cv, previa_vfx as pv
+    C = fm.nu.Campo
+    fogo = [vfx.emissor('fogo', 'luz.tex', vida=.5, tam=60., taxa=20., soma=True)]
+    with cena(eventos=(('Queda', 'Impacto', CHAO_OSSO, 6), ('Queda', '', CHAO_OSSO, 3)), clipes=dict(Queda=_clipe(), Idle1=_clipe('anim/t_base_idle1.anm')), emissores=fogo, parado=.9) as (p, ver):
+        assert not ver('idle1', queda=False)['efeitos'] and not pv.sempre_ligados(p)
+        b = fm.ler_bin(p.orig('s.bin'))
+        liga = C(0, 131, [C(H('effectKey'), 17, H('Impacto')), C(H('boneName'), 16, 'Head')], H('SkinCharacterDataProperties_CharacterIdleEffect'))
+        b.entradas.append(fm.Entrada(3, H('SkinCharacterDataProperties'), [C(H('idleParticlesEffects'), 128, [liga], item=131)]))
+        fm.gravar_bin(p.saida('s.bin'), b)
+        a = fm.ler_bin(p.orig('a.bin'))
+        for x in (x for e in a.entradas for _, c in fm.valor(e, 'mClipDataMap') for _, x in fm.valor(c, 'mEventDataMap', []) or []):
+            for par in fm.valor(x, 'mParticleEventDataPairList'):
+                par.dado.clear()
+            if fm.valor(x, 'mStartFrame') == 3:
+                fm.campo(x, 'mEffectKey').dado = 0
+        fm.gravar_bin(p.saida('a.bin'), a)
+        e, = ver('idle1', queda=False)['efeitos']
+        assert e['fonte'] == 'sempre' and e['ancora'] == 'Head' and e['leitura'] > 0, e
+        assert not ver('idle1', queda=False, original=True)['efeitos'], 'o original não tem este efeito'
+        toca, fora = pv.disparos(p, pv.Palco(p, 'queda'), pv.Previa(p))
+        assert sorted((x['fonte'], x['osso']) for x in toca) == [('grafo', 'Root'), ('sempre', 'Head')] and not fora, (toca, fora)
+        # de olho fechado no golpe: o que está sempre ligado e o corpo tapa não reprova a cena do clipe, mas a chave que não leva a nada é dita
+        liga.dado[1].dado = 'Pelvis'
+        fogo_dentro = _bin([*b.entradas[:-1], fm.Entrada(3, H('SkinCharacterDataProperties'), [C(H('idleParticlesEffects'), 128, [liga, C(0, 131, [C(H('effectKey'), 17, H('Perdida')), C(H('boneName'), 16, 'Head')], liga.classe)], item=131)])])
+        fm.gravar_bin(p.saida('s.bin'), fogo_dentro)
+        with patch.object(cv, 'MINIMO', 1e9):
+            r = ver('idle1', queda=False)
+        assert any('não aparece na cena' in x for x in r['avisos']) and not any('não aparece na cena' in x for x in r['pendencias']), r['pendencias']
+        assert any('sempre ligado: a chave' in x and 'não leva' in x for x in pv.disparos(p, pv.Palco(p, 'idle1'), pv.Previa(p))[1])
+
+
+def teste_efeito_do_clone_mora_no_arquivo_do_campeao():
+    """A sombra do Zed aponta sistemas que só existem nos BIN do Zed. Lida sozinha, ela saía sem efeito nenhum, e a medida do rosto ficava em aberto para sempre."""
+    from forja import previa_vfx as pv
+    with cena() as (p, _):
+        fm.gravar_bin(p.original / 'clone.bin', _bin([]))
+        (p.pasta / 'skin.toml').write_text((p.pasta / 'skin.toml').read_text() + '[modelo.clone]\nskl="c.skl"\nskn="c.skn"\nbin="clone.bin"\nbin_anim="a.bin"\nanimacoes="anim"\n[modelo.clone.texturas]\n"*"="pele.tex"\n')
+        q = Projeto(p.pasta)
+        assert 'T_Impacto' in pv.Previa(q, modelo='clone').S and [x['efeito'] for x in pv.disparos(q, pv.Palco(q, 'queda', modelo='clone'), pv.Previa(q, modelo='clone'), modelo='clone')[0]] == ['T_Impacto']
 
 
 if __name__ == '__main__':

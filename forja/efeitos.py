@@ -4,6 +4,8 @@ Uma partícula tem a cor em DOIS lugares, multiplicados: o BIN (birthColor/color
 Trocar só um deles deixa a cor antiga vazando. Materiais do personagem (brilho, camada que rola) também
 ficam no BIN e NÃO aparecem na prévia: sempre rode `f inspecionar --eventos` e leia os overrides.
 """
+import re
+
 import numpy as np
 from . import formatos as fm
 from .formatos import H, campo, percorrer, valor
@@ -11,6 +13,11 @@ from .formatos import H, campo, percorrer, valor
 SISTEMA, MATERIAL, COR = H('VfxSystemDefinitionData'), H('StaticMaterialDef'), H('ValueColor')
 VETOR4 = 13
 NAO_COR = ('distort', 'normal', 'erod', 'erosion', 'mask', 'noise')      # textura-dado: nunca recolorir
+
+
+def ligados(b):
+    """BINs ligados ao da skin em que moram efeitos, quase todos feitos para várias skins. Os outros dois que ela liga são o do grafo de animação e o do campeão."""
+    return list(dict.fromkeys(l.lower() for l in b.links if '/animations/' not in l.lower() and not re.search(r'/(\w+)/\1\.bin$', l.lower())))
 
 
 def sistemas(b, filtro=''):
@@ -61,6 +68,12 @@ def tingir(b, regra, filtro='', pular=()):
                     c[:3] = [float(x) for x in novo]
                     n += 1
     return n
+
+
+def texturas(b):
+    """Texturas de cor que os efeitos do BIN usam, sem as de dado (`NAO_COR`)."""
+    citadas = {x.lower() for s in sistemas(b) for x in fm.valores(s) if isinstance(x, str) and x.lower().endswith('.tex')}
+    return {t for t in citadas if not any(k in t.rpartition('/')[2] for k in NAO_COR)}
 
 
 def emissores(b, filtro=''):

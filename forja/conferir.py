@@ -32,6 +32,10 @@ def conferir(proj, a=None):
         exige(v['b'].max() < len(E.infl), f'{m}: influência inexistente')
         soma, usa = v['w'].sum(1), np.zeros(len(E), bool)
         usa[E.infl[v['b'][v['w'] > .05]]] = True
+        move = usa.copy()                                                  # move pele: a dele ou a de quem pende dele. O osso do tentáculo que saiu da malha gira e ninguém vê
+        for i in reversed(E.ordem):
+            if move[i] and E.pai[i] >= 0:
+                move[E.pai[i]] = True
         exige(np.isfinite(v['p']).all() and np.isfinite(v['n']).all() and np.isfinite(v['uv']).all(), f'{m}: número inválido na malha')
         exige(np.abs(soma - 1).max() < 5e-3, f'{m}: pesos não somam 1 (pior {soma[np.abs(soma - 1).argmax()]:.4f})')
         exige(sum(s[4] for s in n['subs']) == len(n['idx']), f'{m}: faixas de índice não cobrem a malha')
@@ -49,7 +53,7 @@ def conferir(proj, a=None):
         if m != 'principal' and proj.rel(m, 'animacoes') == proj.rel('principal', 'animacoes'):
             continue
         for nome, rel in proj.anims(m).items():
-            if not (proj.pacote / rel).exists():
+            if not proj.no_pacote(rel).exists():
                 continue
             T0, R0, S0, f0, t0 = fm.ler_anm(proj.orig(rel), so.sk)
             T, R, S, f, t = fm.ler_anm(proj.novo(rel), E.sk)
@@ -59,7 +63,7 @@ def conferir(proj, a=None):
             if len(T) > 2:
                 g = np.degrees(2 * np.arccos(np.clip(np.abs((R[1:] * R[:-1]).sum(-1)), 0, 1)))
                 esc = np.linalg.norm(E.fk(T, R, S)[:, :, :3, :3], axis=2).min(2) > .3          # osso encolhido não aparece
-                g = g * esc[1:] * esc[:-1]
+                g = g * esc[1:] * esc[:-1] * move
                 g0 = np.degrees(2 * np.arccos(np.clip(np.abs((R0[1:] * R0[:-1]).sum(-1)), 0, 1)))
                 lim = max(75., g0.max() * 1.15)
                 if g.max() > lim:

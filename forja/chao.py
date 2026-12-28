@@ -23,7 +23,7 @@ def comando(proj, a):
     """./f chao: clipes em que alguma parte passa do chão mais que `--limite` cm."""
     from .percepcao import _modelo
     M = [(r, _modelo(proj, v)) for r, v in (('Riot', 'riot'), ('nosso', a.versao))]
-    todos = [n.split('_', 2)[-1] if a.prefixo is None else n.removeprefix(a.prefixo) for n in proj.anims('principal')]
+    todos = list(proj.curtos()) if a.prefixo is None else [n.removeprefix(a.prefixo) for n in proj.anims()]
     limpos = 0
     for c in a.clipes or todos:
         o = {}

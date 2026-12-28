@@ -23,6 +23,7 @@ O corpo atua; tentáculo, língua e efeito apoiam. Animação é feita à mão. 
 - **"Rápido demais" costuma ser falta de pose parada**, não varrida curta.
 - **Tudo girando junto parece estátua num prato.** O quadril puxa com o pé cravado; o peito chega depois.
 - **Queixa que volta igual = hipótese errada.** Não gire o mesmo botão. Procure nos arquivos da Riot o mecanismo que falta (foi assim com o clipe `Turn`).
+- **Efeito colateral.** `./f inspecionar NOME --impacto OSSO CLIPE` diz antes o que o osso leva e a que clipes o movimento dá lugar. No fim, `construir` lista os clipes que mudaram, o osso e os centímetros: confira se são só os que você queria.
 - **Aviso no log da construção** (`'R_Hand': '127% ...'`) é defeito, não ruído.
 - **Folha bonita quadro a quadro não prova movimento.** Abra a sequência e o vídeo.
 
@@ -34,12 +35,18 @@ O corpo atua; tentáculo, língua e efeito apoiam. Animação é feita à mão. 
 | "o corpo todo gira", "gira sem transição" | `./f arcos NOME clipe --pes x.png`, `./f trajeto` | `references/quadril-costas-pes.md` |
 | "a pose demora a sair" | `./f video NOME clipe --lento 3`: em que quadro o original já desfez? | `references/golpe.md` |
 | "rápido demais", "não vejo a garra" | quantos ms a pose do golpe fica, e se ela é legível de cima | `references/golpe.md` |
+| "pequeno", "fraco", "não impõe" | quanto da tela ele ocupa por quadro contra o original: `./f folha NOME clipe:0-9 --vistas jogo --contra` | `references/golpe.md` |
 | "travada", "amadora", sem variedade | lista de silhuetas; `./f movimento` | `references/poses-e-principios.md` |
 | "vira duro", salto ao trocar de clipe | `./f folha NOME run@-90:3,4,6,8,12`, `./f video NOME --emenda ...` | `references/trocas-e-viradas.md` |
 | "parece menor" | altura da cabeça contra a skin PADRÃO | `references/medidas.md` |
-| membro dentro do corpo, peça que some | `./f revisar` | `references/cena-e-contato.md` e skill `achar-defeitos-nos-clipes` |
+| membro dentro do corpo, braço que dá a volta, salto | `./f revisar` | `references/cena-e-contato.md` e skill `achar-defeitos-nos-clipes` |
+| peça que some | `./f folha NOME clipe --contra`, `./f inspecionar NOME --eventos` | `references/cena-e-contato.md` |
 
 Escolha as referências pertinentes. Clipe novo do zero: `poses-e-principios.md` e `cena-e-contato.md`.
+
+Pele que rasga ou amassa ao mover: `./f acervo deformacao NOME --acao E` (ou `--clipe`) dá quadro, região e o que os braços fazem, contra o original. É medida, abra a sequência. Unidades e limites em [Deformação da pele](../../../docs/DEFORMACOES.md).
+
+**Retomada obrigatória** ([guia](../../../docs/RETOMADA.md)). No início, ao retomar e antes de editar, validar ou entregar, rode `./f estado retomar NOME --pedido ID --acao E --regiao braco --json` com a ação e a região do pedido. Registre parâmetros com unidade e janela, provas com `depende` em `animacao` e `rig`, restrições e, à parte, a hipótese. Antes de criar movimento, veja rejeições e referências a reusar. A Forja confere as assinaturas sozinha, sem hash manual. A/B não aprova.
 
 ## Antes de escrever um clipe
 1. Diga numa frase o que o jogador precisa entender e o que o personagem sente. 2. Folha do original com 15 quadros. 3. Escreva só as três poses e olhe em `--vistas jogo`.
@@ -52,6 +59,7 @@ Escolha as referências pertinentes. Clipe novo do zero: `poses-e-principios.md`
 3. **Física e vida própria** em todos, novos ou não.
 
 ## Sempre
+- **Todo clipe que o jogo toca,** inclusive os da pasta da skin base: `P.anims()` já os lista, e `./f construir` traz do jogo os que faltam. Osso que mudou de pai pede regravar todos.
 - **Mantenha** número de quadros, quadro do dano e escala dos ossos de arma: jogo e efeitos dependem deles.
 - **Silhueta na câmera do jogo.** Golpes em arco largo se leem de cima; estocada precisa do corpo numa linha.
 - **Um golpe, um protagonista.** Quatro tentáculos batendo juntos tapavam o corpo. Um par bate depois da garra, os outros recolhem.
@@ -61,5 +69,5 @@ Escolha as referências pertinentes. Clipe novo do zero: `poses-e-principios.md`
 ## Só acaba quando
 1. Você abriu a sequência do gesto principal (de 1 em 1 ou 2 em 2 quadros), na câmera do jogo, com o original ao lado.
 2. Escreveu, com número de quadro, o que ainda está pior que o original. "Nada" quase nunca é verdade.
-3. `./f revisar NOME --fotos 12` rodou e a imagem foi aberta.
+3. `./f revisar NOME --fotos 12` rodou sem `DEFEITO` nem `NÃO VISTO`, e a imagem foi aberta.
 4. Registrou a prova e passou pela skill `criticar-antes-de-mostrar`.

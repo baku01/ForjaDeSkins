@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 import numpy as np
 from . import formatos as fm, nomes
-from .projeto import CACHE, hashes, pasta_do_jogo
+from .projeto import CACHE, curto, hashes, pasta_do_jogo
 from .anatomia import APENDICE, tipo_apendice
 from .medidas import _cadeias, _carrega, _curva32, _defasa, _giro, _qmul, _so_cadeias, entre, medir_forma_
 from .grafo import arquivo_do, folhas, grafo_de
@@ -1171,7 +1171,7 @@ def fora_da_faixa(nome_, depois='agora', clipes=()):
         r, raro, d = julgar(x, G['categorias'][c])
         M = G['categorias'][c]['medidas']
         ruim = [f"{m} {v:.3g} [{M[m]['p'][0]:.3g}..{M[m]['p'][4]:.3g}]" for m, (v, q) in r.items() if _nota(v, M[m]['p']) != 'dentro']
-        print(f"{k.split('_', 2)[-1]:28s}{c:17s}{regua['diz'](f'{len(r) - len(ruim):3d}/{len(r)} dentro')}  conjunto {raro or 0:.2f}  curva {d or 0:.2f}  " + '; '.join(ruim))
+        print(f"{curto(k):28s}{c:17s}{regua['diz'](f'{len(r) - len(ruim):3d}/{len(r)} dentro')}  conjunto {raro or 0:.2f}  curva {d or 0:.2f}  " + '; '.join(ruim))
     return _saiu(cat, regua)
 
 

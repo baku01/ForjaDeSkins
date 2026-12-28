@@ -117,14 +117,14 @@ def ler_skl(caminho):
 
 def matriz_do_osso(o):
     """Matriz global (bind) do osso em coordenadas do jogo."""
-    from .esqueleto import trs
+    from .transformacoes import trs
     e = np.where(np.abs(o.inversa[3:6]) < 1e-9, 1., o.inversa[3:6])             # osso sem uso com a matriz zerada (Kha'Zix skin 2)
     return np.linalg.inv(trs(o.inversa[:3], o.inversa[6:], e))
 
 
 def decompor(M):
     """4x4 -> translação, quaternion xyzw, escala."""
-    from .esqueleto import quat
+    from .transformacoes import quat
     e = np.linalg.norm(M[:3, :3], axis=0)
     return M[:3, 3], quat(M[:3, :3] / e), e
 
@@ -276,9 +276,9 @@ class Wad:
 
 
 def hash_caminho(p):
-    """Caminho (ou nome já em hexadecimal, como 00aa….bin) -> u64."""
+    """Caminho (ou arquivo cujo nome já é o hash em hexadecimal, como 00aa….bin, em qualquer pasta) -> u64."""
     base = Path(p).stem
-    if '/' not in p and len(base) == 16:
+    if len(base) == 16:                                                 # nenhum arquivo do jogo se chama assim
         try:
             return int(base, 16)
         except ValueError:
@@ -344,3 +344,12 @@ def percorrer(o):
         for y in x if isinstance(x, tuple) else (x,):
             if isinstance(y, _nucleo().Campo):
                 yield from percorrer(y)
+
+
+def valores(o):
+    """Todo valor solto de uma entrada: textos, números e hashes, inclusive os de dentro de listas, mapas e opções."""
+    for f in percorrer(o):
+        for x in f.dado if isinstance(f.dado, list) else (f.dado,):
+            for y in x if isinstance(x, tuple) else (x,):
+                if y is not None and not isinstance(y, (list, _nucleo().Campo)):
+                    yield y

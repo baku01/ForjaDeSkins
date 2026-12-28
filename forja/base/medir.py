@@ -8,6 +8,7 @@ import re
 import numpy as np
 from .. import medidas as es
 from ..anatomia import corpo, tipo_apendice
+from ..deformacoes import tempo
 from ..esqueleto import orto, quat, para_interno
 from ..medidas import _liso
 
@@ -313,8 +314,9 @@ def _fecha(X, g0):
     return False, False
 
 
-def clipe(E, W, R, fps, cat, C, alt, massa=None, cad=(), raios=None, unidade=100.):
-    """W (n,J,4,4) global em metros; R (n,J,4) local do arquivo. -> (medidas, [cadeias], por osso (J,K), sinais das cadeias para ajustar a lei da mola). cat: categoria (decide golpe e marcha)."""
+def clipe(E, W, R, fps, cat, C, alt, massa=None, cad=(), raios=None, unidade=100., bruto=None):
+    """W (n,J,4,4) global em metros; R (n,J,4) local do arquivo. -> (medidas, [cadeias], por osso (J,K), sinais das cadeias para ajustar a lei da mola). cat: categoria (decide golpe e marcha).
+    bruto: dict que recebe o que não cabe numa coluna do banco, hoje as chaves `ESTICA` de `_estica`."""
     n, J = W.shape[:2]
     X = W[..., :3, 3] / alt * 100
     usa = np.zeros(J, bool)
@@ -442,7 +444,10 @@ def clipe(E, W, R, fps, cat, C, alt, massa=None, cad=(), raios=None, unidade=100
             y = vol[:, ok] @ massa.m[massa.vale][ok] / massa.m[massa.vale][ok].sum()
             r['volume_varia'] = float(np.ptp(y) / np.median(y))
         r['esconde'] = float(massa.m[massa.vale][~ok].sum())
-    r.update(_estica(E, W, fps, x))
+    estica = _estica(E, W, fps, x, ciclo, bruto is not None)
+    if bruto is not None:
+        bruto.update({k: estica.pop(k) for k in ESTICA if k in estica})
+    r.update(estica)
     ch, sinais = _cadeias(E, W, X, C, fps, cad, alt, ciclo, raios)
     return _curto(r), ch, np.clip(ossos, -65504, 65504).astype('<f2'), sinais
 
@@ -517,7 +522,11 @@ def _pose(E, W, X, C, q):
     return r
 
 
-def _estica(E, W, fps, x):
+ESTICA = ('strain_episodios', 'strain_ligacoes', 'strain_bruto')                  # listas e curvas: fora do banco, que só guarda números
+
+
+def _estica(E, W, fps, x, ciclo=False, detalhe=True):
+    """Os campos do banco descrevem só o maior esticão. `detalhe` acrescenta as chaves `ESTICA`: todo episódio de cada membro, para mais e para menos, as ligações entre eles, e a curva e o `fator` de cada um."""
     m = es.esticamento(E, W)
     if not m:
         return {}
@@ -533,6 +542,10 @@ def _estica(E, W, fps, x):
         o = es.fator(E, W, m[alto], alto)
         r['strain_vel'] = float(o['junto'])
         r['strain_vel_pico'] = float(o['vel'] * fps)
+    if detalhe:
+        tipo = lambda k: 'escala' if k == 'cabeca' or k.startswith('mao_') else 'comprimento'
+        L = [e for k, v in m.items() for e in tempo.episodios(v - 1, fps, regiao=k, tipo=tipo(k), ciclo=ciclo)]
+        r.update(strain_episodios=L, strain_ligacoes=tempo.ligar(L), strain_bruto={k: dict(tipo=tipo(k), valores=[float(z) if np.isfinite(z) else None for z in v], fator=es.fator(E, W, v, k)) for k, v in m.items()})
     return r
 
 

@@ -1,0 +1,50 @@
+#vivo {
+  flex: none; max-height: 47%; overflow: auto; container-type: inline-size;
+  background: linear-gradient(110deg,var(--f2),var(--f0)); border-bottom: 1px solid var(--linha2);
+  padding: 5px 7px; font-size: 12px; color: var(--txt);
+}
+/* uma linha só: projeto, corpo ou sombra, o que mostrar e o estado; quebra quando não cabe */
+#vivo, #vivo .vivo-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+#vivo > .vivo-barra, #vivo > div:last-child { display: contents; }
+#vivo .vivo-barra > .bt:last-of-type { order: 9; }
+#vivo .seg button { height: 24px; padding: 0 10px; }
+#vivo .vivo-mudancas {
+  display: flex; align-items: center; gap: 7px; flex: 0 1 330px; min-width: 0;
+  color: var(--ambar); font-variant-numeric: tabular-nums;
+}
+#vivo .vivo-mudancas span { flex: none; font: 600 12px var(--titulo); }
+#vivo .vivo-mudancas select { flex: 1; min-width: 0; color: var(--txt); border-color: var(--linha); }
+#vivo .vivo-mudancas .bt { flex: none; color: var(--ciano); border-color: var(--ciano); }
+#vivo[hidden], #vivo [hidden] { display: none !important; }
+#vivo.vivo-grande { flex: 1; min-height: 0; max-height: none; align-content: flex-start; }
+#vivo.vivo-grande .vivo-tela { height: calc(100% - 34px); min-height: 90px; }
+#vivo.vivo-grande:not([hidden]) ~ :is(#palco, #legenda) { display: none; }
+#vivo .vivo-recurso { color: var(--meio); }
+#vivo strong { color: var(--ciano); font: 600 13px var(--titulo); white-space: nowrap; }
+#vivo strong::before { content: '◆'; font-size: 9px; margin-right: 5px; }
+#vivo strong[data-erro=true] { color: var(--erro); }
+#vivo p { color: var(--ref); overflow-wrap: anywhere; }
+#vivo .vivo-recurso { order: 7; } #vivo p[role=status] { order: 8; flex: 1 1 260px; } #vivo:has(.vivo-tela:not([hidden])) p[role=status] { flex-basis: 100%; }
+#vivo select, #vivo .bt { height: 26px; padding: 0 6px; }
+#vivo select { min-width: 0; flex: 0 1 230px; background: var(--f0); border: 1px solid var(--linha2); color: var(--txt); }
+#vivo .vivo-tela {
+  order: 10; flex: 1 0 100%; display: grid; overflow: auto; height: clamp(105px, 21vh, 260px);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  border: 1px solid var(--linha); background: repeating-conic-gradient(var(--f1) 0 25%, var(--f0) 0 50%) 0 0/16px 16px;
+}
+#vivo img { display: block; height: 100%; width: 100%; object-fit: contain; margin: auto; }
+#vivo img.vivo-pixel { height: auto; max-width: none; image-rendering: pixelated; }
+#ao-vivo[aria-expanded=true] { color: var(--ciano); border-color: currentColor; }
+
+/* achados da varredura, na doca */
+.achados { height: var(--curvas); overflow: auto; background: var(--f0); padding: 4px 8px 8px; }
+.achados .sub { padding: 5px 6px; color: var(--meio); } .achados .sub strong { color: var(--erro); font-weight: 600; }
+.achado { display: grid; grid-template-columns: 9px minmax(130px, 240px) 52px minmax(0, 1fr) auto; align-items: baseline; gap: 10px; width: 100%; padding: 4px 6px; border: 0; border-left: 2px solid transparent; background: none; text-align: left; }
+.achado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #e8c87a; } .achado.defeito::before { background: var(--erro); } .achado.proposito::before { background: #7f93a8; }
+.achado b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .achado .q { color: var(--ciano); } .achado small { color: var(--meio); font-size: 12px; } .achado .diz { overflow-wrap: anywhere; }
+button.achado:hover:not(:disabled) { background: var(--f2); } .achado[data-aqui=deste] { background: #0d1d3399; } .achado[data-aqui=agora] { background: #0c3440; border-left-color: var(--ciano); }
+.achados summary { padding: 6px; color: var(--meio); }
+.onde { position: absolute; left: 8px; top: 8px; padding: 1px 6px; background: #010a13b8; color: var(--txt); font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; pointer-events: none; } .onde:empty { display: none; } .onde ~ .marcador, .marcador { top: 32px; }
+.relogio input { width: 5ch; padding: 0 2px; border: 1px solid transparent; border-bottom-color: var(--linha2); background: none; color: var(--txt); font-size: 15px; font-weight: 650; text-align: right; }
+.relogio input:focus { border-color: var(--ciano); outline: 0; background: var(--f0); }
+#copiar { margin-left: 6px; } .fora { position: fixed; top: -99px; }

@@ -23,11 +23,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from . import BASE, banco
+from .regua_cor import CORTES, _faixa, _na_regua, _p_sinal             # a conta da régua mora lá; os nomes continuam valendo aqui
 from .. import formatos as fm
 from ..esqueleto import Esqueleto, deformar, dir_interno, para_interno, rot
 from ..formatos import H, campo, percorrer, valor
 
-VERSAO = 1                                        # sobe quando a medida muda: refaz tudo
+VERSAO = 2                                        # sobe quando a medida muda: refaz tudo
 FOCO, PADROES = BASE / 'dados/skins_foco.json', BASE / 'dados/cor_padroes.json'
 RARIDADES = ('base', 'mythic', 'legendary', 'ultimate', 'exalted', 'transcendent')
 DISTANCIAS = (150, 75, 40)                        # altura do desenho na tela, em px: zoom de vitrine, de jogo e afastado
@@ -727,16 +728,34 @@ def _em_mapa(m, uv):
     return m[np.floor(uv[:, 1] % 1 * m.shape[0]).astype(int) % m.shape[0], np.floor(uv[:, 0] % 1 * m.shape[1]).astype(int) % m.shape[1]]
 
 
+_DADOS = re.compile(rb'assets/characters/\S*/(?!\w*skin\d+_masks?_tx_cm)\w*(?:mask|channelpack|materialpack|noisescroll|scrolltex|mane_scroll|cape_smoke)\w*\.(?:tex|dds)$')
+
+
 @lru_cache
 def de_dados():
-    """Hashes das texturas que guardam dados nos canais (máscara, rolagem, pacote de máscaras) e não pintura: verde e magenta puros que ninguém vê no jogo (cabelo da Diana 47). Pelo nome no dicionário; `skinNN_mask_tx_cm` fica, é a pintura de uma máscara de vestir."""
+    """Hashes das texturas que guardam dados nos canais (máscara, rolagem, pacote de máscaras) e não pintura: verde e magenta puros que ninguém vê no jogo (cabelo da Diana 47). Pelo nome no dicionário; `skinNN_mask_tx_cm` fica, é a pintura de uma máscara de vestir.
+    Ler o dicionário de 235 MB leva 5 s, a cada processo que mede cor: a lista fica ao lado dele e só se refaz quando ele ou a regra muda."""
     from ..projeto import hashes
     p = hashes(baixar=False)
     if not p.exists():
         return frozenset()
-    nome = re.compile(rb'assets/characters/\S*/(?!\w*skin\d+_masks?_tx_cm)\w*(?:mask|channelpack|materialpack|noisescroll|scrolltex|mane_scroll|cape_smoke)\w*\.(?:tex|dds)$')
+    s, guarda = p.stat(), p.with_name('texturas_de_dados.json')
+    marca = [s.st_mtime_ns, s.st_size, _DADOS.pattern.decode()]
+    try:
+        x = json.loads(guarda.read_text())
+        if x['marca'] == marca:
+            return frozenset(map(int, x['lista']))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     with open(p, 'rb') as a:
-        return frozenset(int(x[:16], 16) for x in a if (b'mask' in x or b'scroll' in x or b'pack' in x or b'smoke' in x) and nome.match(x[17:].rstrip()))
+        lista = sorted(int(x[:16], 16) for x in a if (b'mask' in x or b'scroll' in x or b'pack' in x or b'smoke' in x) and _DADOS.match(x[17:].rstrip()))
+    novo = guarda.with_name(f'.{guarda.name}.{os.getpid()}')
+    try:
+        novo.write_text(json.dumps(dict(marca=marca, lista=lista)))
+        novo.replace(guarda)
+    except OSError:
+        pass                                                       # pasta só de leitura: a próxima lê o dicionário de novo
+    return frozenset(lista)
 
 
 def desenhar(f, ficha, a, K):
@@ -805,6 +824,25 @@ def desenhar(f, ficha, a, K):
     return dict(r=r, falta=falta, ks=ks, T=T, mat=mat, corte=corte, texel=texel, im=im, reg=reg)
 
 
+DESENHO, PEDACO = 4., 8.                                       # cm: o maior traço que conta como desenho (3 px no jogo em 1080p) e o pedaço de pele em que ele é somado
+
+
+def desenho_local(K, T, texel, fino, w):
+    """Quanto a pintura desenha em volta de cada ponto da pele: dL (raiz da energia) dos traços de até DESENHO cm, somados num pedaço de PEDACO cm.
+    Em cm, e não em texels: textura grande e borrada não passa por nítida."""
+    sub = K.M[K.t]
+    e, casa = np.zeros(len(sub)), np.zeros((len(sub), 3), int)
+    for k, t in T.items():
+        s = sub == k
+        if t is None or not s.any() or not texel[k]:
+            continue
+        e[s] = fino[s] @ np.clip(math.log2(DESENHO * texel[k]) - 1 - np.arange(fino.shape[1]), 0, 1)       # só as oitavas que cabem em DESENHO cm
+        n = np.ceil(np.array(t.shape[1::-1]) / (texel[k] * PEDACO))
+        casa[s] = np.c_[np.full(s.sum(), k + 1), np.floor(K.puv[s] % 1 * n)]
+    casa = np.unique(casa, axis=0, return_inverse=True)[1].ravel()
+    return np.sqrt((np.bincount(casa, w * e) / np.maximum(np.bincount(casa, w), 1e-12))[casa])
+
+
 def medir_corpo(f, ficha, a, K, chao):
     """K: Corpo. -> medidas"""
     d = desenhar(f, ficha, a, K)
@@ -860,6 +898,11 @@ def medir_corpo(f, ficha, a, K, chao):
     per = 2 ** (np.arange(6) + 1.5)                                                               # período de cada oitava, em texels
     r['tex_periodo_cm'] = float(np.exp((e * np.log(per)).sum()) / max(r['texels_cm'], 1e-6))
     r['tex_periodo_corpo'] = 100 * r['tex_periodo_cm'] / (100 * K.alt)                            # % da altura
+    # o desenho de cada parte: na média da skin, o emblema e os dentes escondem a perna lisa
+    D, onde = desenho_local(K, T, texel, fino, w), K.reg[K.t]
+    for i, parte in enumerate(REGIOES):
+        s = g & (onde == i)
+        r[f'desenho_{parte}'] = float(quantis(D[s], w[s], (50,))[0]) if w[s].sum() > .02 * w.sum() else None
     # luz e oclusão pintadas
     alto = (K.p[:, 2] - K.pe) / K.alt
     grupo = np.zeros(n, int)
@@ -1349,19 +1392,6 @@ def extrair(alvos=(), processos=2):
 RARIDADES = ('base', 'mythic', 'legendary', 'ultimate', 'exalted', 'transcendent')
 FORA_DA_REGUA = {'ch', 'skin', 'chroma', 'versao', 'px_branco', 'px_preto', 'px_borda', 'px_furos', 'px_sem_textura', 'escala'}
 CIRCULAR = {'tex_h', 'jogo_h', 'vfx_h'}                        # matiz é ângulo: percentil de 0 a 360 não quer dizer nada; ficam os histogramas
-CORTES = tuple(range(0, 101, 5))
-
-
-def _p_sinal(mais, menos):
-    """Teste do sinal, duas caudas: a chance de um desequilíbrio desses sair por acaso."""
-    n, k = mais + menos, min(mais, menos)
-    return min(1., 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n) if n else 1.
-
-
-def _faixa(x):
-    x = np.asarray(x, float)
-    q = np.percentile(x, (10, 25, 50, 75, 90))
-    return dict(n=len(x), media=round(float(x.mean()), 4), **{f'p{k}': round(float(v), 4) for k, v in zip((10, 25, 50, 75, 90), q)})
 
 
 def agregar():
@@ -1419,19 +1449,6 @@ def agregar():
     PADROES.write_text(json.dumps(r, ensure_ascii=False, separators=(',', ':')).replace('"medidas":{"', '\n"medidas":{"').replace('},"pares"', '},\n"pares"'))
     print(f'{len(L)} skins, {len(G_)} formas, {len(medidas)} medidas, {len(grupos)} grupos -> {PADROES}')
     return r
-
-
-def _na_regua(v, z):
-    """-> dict(valor, percentil, faixa, desvio). desvio: 0 dentro de p10–p90; fora, quantas larguras da faixa passou (sinal = lado)."""
-    faixa = z['p10'], z['p90']
-    larg = max(faixa[1] - faixa[0], 1e-6)
-    c = z['cortes']
-    if c[0] <= v <= c[-1]:
-        lo, hi = np.searchsorted(c, v, 'left'), np.searchsorted(c, v, 'right') - 1
-        p = float(5 * (lo + hi) / 2) if hi >= lo else float(np.interp(v, c, CORTES))
-    else:
-        p = 0. if v < c[0] else 100.
-    return dict(valor=round(float(v), 4), percentil=round(p, 1), faixa=faixa, desvio=round((v - faixa[1]) / larg if v > faixa[1] else (v - faixa[0]) / larg if v < faixa[0] else 0., 3))
 
 
 def medir_projeto(proj):

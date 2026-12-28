@@ -2,7 +2,11 @@
 
 A Riot publica as faixas de cada camada (guia de VFX, p. 13 e 19): personagem tem valor ~3 a 57 % e saturação ~7 a 73 %; cenário,
 valor ~7 a 43 % e saturação ~10 a 45 %. O resto da régua vem dos próprios campeões. Nada da Riot fica guardado: lê, mede e apaga.
+
+A visão computacional (OpenCV) soma indícios ao lado da régua, em `trabalho/estilo_visao.json`: a figura de cada lado e o atlas, com o lugar onde a pintura
+perdeu detalhe. Ela não entra na contagem de medidas fora da faixa e não aprova nem reprova.
 """
+import json
 import shutil
 import sys
 import tempfile
@@ -17,6 +21,12 @@ ALTURA = 150                                      # pixels de um campeão na tel
 MEDIDAS = {'valor p5': 'escuros', 'valor p50': 'meio-tom', 'valor p95': 'claros', 'preto %': 'área abaixo de 4 %', 'branco %': 'área acima de 85 %',
            'saturação p50': 'cor da massa', 'saturação p90': 'cor de destaque', 'ruído': 'detalhe miúdo que vira chiado na câmera',
            'topo/base': 'luz de cima: metade alta / metade baixa', 'foco %': 'quanto do claro cabe num só lugar (1/3 da altura)', 'recorte %': 'contorno que se separa do chão'}
+
+PINTURA = ('luminancia', 'contraste', 'nitidez', 'bordas')        # as chaves de `visao.quadro` que valem para um atlas
+GRADE, LADO_ATLAS = 8, 1024                       # casas por lado do mapa de perda, e o maior lado em que o atlas é comparado
+LIMITES_VISAO = ['Figura: uma pose, só a câmera do jogo, só a textura de cor. Efeito, brilho, luz do jogo e outras vistas ficam de fora.',
+                 'Atlas: só o que os triângulos visíveis nessa pose usam. Pintura nova muda o detalhe de propósito: a casa apontada é lugar para olhar, não defeito provado.',
+                 'Nenhum número daqui tem faixa da Riot, e nenhum decide se a skin está boa.']
 
 
 def luz(c):
@@ -54,6 +64,116 @@ def medir(im):
             'saturação p50': np.percentile(s[m & (mx > .06)], 50) * 100, 'saturação p90': np.percentile(s[m & (mx > .06)], 90) * 100,
             'ruído': np.abs(l - n)[dentro].mean() / max(.02, v.mean()) * 100, 'topo/base': l[m & (y < .5)].mean() / max(.01, l[m & (y >= .5)].mean()),
             'foco %': janela.max() / claro.sum() * 100, 'recorte %': (np.abs(l[borda] - luz(CHAO)) > .08).mean() * 100}
+
+
+def uv_no_atlas(uv, F, alt, larg):
+    """uv: (n, 2), F: triângulos. -> (máscara bool dos texels usados, % da área de UV que cai sobre texel já usado por outra parte)
+
+    Repetição da textura (UV fora de 0 a 1) volta para dentro, triângulo a triângulo; o que cruza a emenda é cortado nela. A sobreposição é piso: a borda pintada infla a máscara."""
+    import cv2
+    m = np.zeros((alt, larg), np.uint8)
+    U = uv[F] - np.floor(uv[F].min(1, keepdims=True))
+    P = U * [larg, alt]
+    e, f = P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]
+    area = np.abs(e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]).sum() / 2
+    for t in np.round(P * 16).astype(np.int32):                                    # 4 bits de fração: triângulo menor que um texel ainda marca o lugar certo
+        cv2.fillConvexPoly(m, t, 1, cv2.LINE_8, 4)
+    return m > 0, float(np.clip(1 - m.sum() / area, 0, 1) * 100) if area > 0 else 0.
+
+
+def pintura_do_atlas(rgba, uv, F):
+    """A parte do atlas RGBA uint8 que os triângulos F usam. -> (dict com tamanho, uso da UV, alfa e as medidas de pintura de `visao.quadro`, máscara dos texels usados)"""
+    from .visao import quadro
+    alt, larg = rgba.shape[:2]
+    m, sobre = uv_no_atlas(uv, F, alt, larg)
+    r = dict(largura_px=larg, altura_px=alt, uv_usada_pct=round(float(m.mean() * 100), 2), uv_sobreposta_pct=round(sobre, 2), transparente_na_uv_pct=None) | dict.fromkeys(PINTURA)
+    if m.any():
+        y, x = (np.flatnonzero(m.any(e)) for e in (1, 0))
+        s = np.s_[y[0]:y[-1] + 1, x[0]:x[-1] + 1]
+        so = np.array(rgba[s])
+        r['transparente_na_uv_pct'] = round(float((so[..., 3][m[s]] < 128).mean() * 100), 2)
+        so[..., 3] = np.where(m[s] & (so[..., 3] >= 128), 255, 0)
+        v = quadro(so)
+        r |= {k: v[k] for k in PINTURA}                                             # área, centro e contorno do atlas não dizem nada do personagem
+    return r, m
+
+
+def _detalhe(rgba):
+    """Força do detalhe fino por texel: laplaciano da luz, já pesada pelo alfa."""
+    import cv2
+    c = rgba[..., :3].astype(np.float32) / 255 * (rgba[..., 3:].astype(np.float32) / 255)
+    return np.abs(cv2.Laplacian(np.float32(luz(c)), cv2.CV_32F, borderType=cv2.BORDER_REPLICATE))
+
+
+def perda(original, nova, usado):
+    """Atlas RGBA uint8 do mesmo lugar nos dois lados, e os texels que os dois usam. -> dict com as casas da grade em que a nova ficou com menos da metade do detalhe, e o alfa que mudou
+
+    Só olha casa em que o original tinha ao menos metade do detalhe mediano dele e pelo menos 5 % dos texels em uso."""
+    import cv2
+    alt, larg = (max(GRADE, round(min(a, b, LADO_ATLAS))) for a, b in zip(original.shape[:2], nova.shape[:2]))
+    O, N = (cv2.resize(x, (larg, alt), interpolation=cv2.INTER_AREA) for x in (original, nova))
+    u = cv2.resize(usado.astype(np.uint8), (larg, alt), interpolation=cv2.INTER_NEAREST) > 0
+    r = dict(comparado_px=[larg, alt], usado_pct=round(float(u.mean() * 100), 2), casas=[], detalhe_novo_pct=None, ficou_transparente_pct=None, ficou_opaco_pct=None)
+    if not u.any():
+        return r
+    a, b = _detalhe(O), _detalhe(N)
+    C = []
+    for j in range(GRADE):
+        for i in range(GRADE):
+            s = np.s_[j * alt // GRADE:(j + 1) * alt // GRADE, i * larg // GRADE:(i + 1) * larg // GRADE]
+            if u[s].mean() >= .05:
+                C.append((i, j, float(a[s][u[s]].mean()), float(b[s][u[s]].mean())))
+    piso = max(float(np.median([c[2] for c in C])) / 2, 1e-3) if C else 0
+    r['casas'] = [dict(coluna=i, linha=j, uv=[i / GRADE, j / GRADE, (i + 1) / GRADE, (j + 1) / GRADE], detalhe_pct=round(y / x * 100, 1)) for i, j, x, y in sorted(C, key=lambda c: c[3] / max(c[2], 1e-9)) if x >= piso and y < x / 2]
+    r['detalhe_novo_pct'] = round(float(b[u].mean() / a[u].mean() * 100), 1) if a[u].mean() > 1e-4 else None
+    x, y = O[..., 3][u] >= 128, N[..., 3][u] >= 128
+    r['ficou_transparente_pct'], r['ficou_opaco_pct'] = round(float((x & ~y).mean() * 100), 2), round(float((~x & y).mean() * 100), 2)
+    return r
+
+
+def _atlas(proj, modelo, lados):
+    """[{textura, submeshes, original, nova, igual, uv_igual, perda}] de cada textura que a pose mostra. lados: {'original': (Modelo, submeshes à vista), 'nova': ...}"""
+    import cv2
+    usa = {}
+    tx = proj.cfg['modelo'][modelo]['texturas']
+    for lado, (m, vis) in lados.items():
+        for k, n in enumerate(m.nomes):
+            if vis[k]:
+                usa.setdefault(tx.get(n, tx['*']).lower(), {}).setdefault(lado, []).append(k)
+    r = []
+    for rel, quem in usa.items():
+        x, im, mascara, uvs = dict(textura=rel), {}, {}, {}
+        for lado, ks in quem.items():
+            m = lados[lado][0]
+            c = fm.ler_tex(m.pega(rel))
+            im[lado] = np.ascontiguousarray(c if c.shape[-1] == 4 else np.dstack([c, np.full(c.shape[:2], 255, np.uint8)]))       # BC1 vem sem alfa: é opaca
+            uvs[lado] = m.uv[m.F[np.isin(m.M, ks)]]
+            medida, mascara[lado] = pintura_do_atlas(im[lado], m.uv, m.F[np.isin(m.M, ks)])
+            x[lado] = dict(submeshes=[m.nomes[k] for k in ks]) | medida
+        if len(im) == 2:
+            o, n = im['original'], im['nova']
+            x['igual'] = o.shape == n.shape and bool((o == n).all())
+            x['uv_igual'] = uvs['original'].shape == uvs['nova'].shape and bool(np.allclose(uvs['original'], uvs['nova'], atol=1e-4))
+            mo = cv2.resize(mascara['original'].astype(np.uint8), n.shape[1::-1], interpolation=cv2.INTER_NEAREST) > 0
+            x['perda'] = None if x['igual'] else perda(o, n, mo & mascara['nova'])
+        r.append(x)
+    return r
+
+
+def _mostrar_visao(v):
+    from .visao import MEDIDAS as NOMES
+    O, N = v['figura']['original'], v['figura']['nova']
+    print(f'visão computacional, só indício (uma pose, câmera do jogo)\n{"medida":28s}{"original":>12s}{"nova":>12s}')
+    fala = lambda x: 'sem medida' if x is None else f'{x:.4g}'
+    for k, (nome, unidade, _) in NOMES.items():
+        print(f'{nome:28s}{fala(O[k]):>12s}{fala(N[k]):>12s}  {unidade}')
+    for x in v['atlas']:
+        p = x.get('perda')
+        if p and p['casas']:
+            print(f'{Path(x["textura"]).name}: {len(p["casas"])} casas do atlas ({GRADE}x{GRADE}) com menos da metade do detalhe do original; coluna,linha: ' + ' '.join(f'{c["coluna"]},{c["linha"]} ({c["detalhe_pct"]:.0f} %)' for c in p['casas'][:8]) + (' ...' if len(p['casas']) > 8 else '')
+                  + ('' if x['uv_igual'] else '. A UV mudou: a mesma casa pode ser outra parte do corpo'))
+        if p and (p['ficou_transparente_pct'] or 0) >= 1:
+            print(f'{Path(x["textura"]).name}: {p["ficou_transparente_pct"]:.1f} % da área usada era opaca e ficou transparente')
 
 
 def _ref(chave, saida):
@@ -113,6 +233,19 @@ def _padrao(nome):
         return q if q.startswith('!') else {k: round(float(v), 4) for k, v in medir(np.asarray(Image.open(q).convert('RGBA'), float) / 255).items()}
 
 
+def _pose(proj, a):
+    """(clipe, quadro) pedido em --pose. Sem ele, o primeiro parado: em repouso a arma aberta entra na conta e o número sai errado."""
+    if a.pose:
+        clipe, _, q = a.pose.partition(':')
+        return clipe, int(q or 0)
+    try:
+        proj.nome_anim('idle1', a.modelo)
+    except SystemExit:
+        print('AVISO: este modelo não tem idle1, medido em repouso (bind): peça guardada aparece aberta. Escolha outra pose com --pose CLIPE:QUADRO', file=sys.stderr)
+        return 'bind', 0
+    return 'idle1', 0
+
+
 def estilo(proj, a):
     from .imagens import Modelo, VISTAS, _pasta, rodar_blender, rotulo
     from .projeto import paralelo
@@ -123,19 +256,20 @@ def estilo(proj, a):
     R = list(TODOS.values())
     d = _pasta(proj, 'estilo')
     ler = lambda p: np.asarray(Image.open(p).convert('RGBA'), float) / 255
-    nossas = {}
-    clipe, _, q = a.pose.partition(':')
+    nossas, lados = {}, {}
+    clipe, q = _pose(proj, a)
     for lado, orig in (('original', True), ('nova', False)):
         m = Modelo(proj, a.modelo, orig)
-        q_ = [int(q or 0)]
-        P = m.poses(clipe, q_)
-        o = m.salvar(d / f'{lado}.npz', P, m.mostra(clipe, q_))
+        P = m.poses(clipe, [q])
+        vis = m.mostra(clipe, [q])
+        lados[lado] = m, vis[0]
+        o = m.salvar(d / f'{lado}.npz', P, vis)
         X = np.load(o['npz'])['P'][0]
         rodar_blender('render.py', dict(objetos=[o], vistas={'jogo': VISTAS['jogo']}, px=[480, 480], escala=float(max(np.ptp(X[:, 2]) + np.ptp(X[:, 1]), np.ptp(X[:, 0])) * 1.05),
                                         alvos=[((X.min(0) + X.max(0)) / 2).tolist()], saida=str(d / lado), transparente=True), d)
         nossas[lado] = str(d / lado / '0000.png')
     O, N = medir(ler(nossas['original'])), medir(ler(nossas['nova']))
-    print(f'{len(R)} campeões da Riot, câmera do jogo, {ALTURA} px de altura\n{"medida":15s}{"Riot: 10 % a 90 %":>20s}{"original":>10s}{"nova":>8s}')
+    print(f'{len(R)} campeões da Riot em repouso, câmera do jogo, {ALTURA} px de altura. A sua: {clipe}, quadro {q}\n{"medida":15s}{"Riot: 10 % a 90 %":>20s}{"original":>10s}{"nova":>8s}')
     fora = 0
     for k, txt in MEDIDAS.items():
         lo, hi = np.percentile([r[k] for r in R], [10, 90])
@@ -168,5 +302,20 @@ def estilo(proj, a):
         s.paste(rotulo(c.convert('L').convert('RGB'), ''), (i % col * lado_, y + lado_))
         s.paste(rotulo(c, n), (i % col * lado_, y))
     folhas.gravar(proj.trabalho / 'estilo.png', [s])
+    from . import visao as olho
+    if motivo := olho.falta():
+        print(f'visão computacional indisponível: {motivo}')
+    else:
+        _visao(proj, a, clipe, q, nossas, fotos, lados)
     if a.exigir and fora:
         sys.exit(1)
+
+
+def _visao(proj, a, clipe, q, nossas, fotos, lados):
+    import cv2
+    from .visao import METODO, quadro
+    ver = lambda q: quadro(np.array(Image.open(q).convert('RGBA')))
+    visao = dict(opencv=cv2.__version__, metodo=METODO, modelo=a.modelo, clipe=clipe, quadro=q, vista='jogo', px=[480, 480], figura={k: ver(x) for k, x in nossas.items()}, referencias={Path(x).stem: ver(x) for x in fotos},
+                 atlas=_atlas(proj, a.modelo, lados), limites=LIMITES_VISAO)
+    (proj.trabalho / 'estilo_visao.json').write_text(json.dumps(visao, ensure_ascii=False, allow_nan=False, indent=1))
+    _mostrar_visao(visao)

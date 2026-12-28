@@ -1,4 +1,6 @@
 """Provas sem nenhum arquivo da Riot + idas e voltas em toda skin já extraída. Uso: ./f testar"""
+import contextlib
+import io
 import os
 import tempfile
 from pathlib import Path
@@ -185,6 +187,70 @@ def teste_simplificar_guarda_forma_borda_e_pesos():
     assert g < 1e-9
 
 
+def teste_peca_nova_se_estende_no_atlas_sem_blender():
+    """O pé novo do simbionte: com o tubo do tornozelo inteiro, 25 cm de contorno saíam amassados em 17 pontos de textura, e a costura com a canela aparecia riscada."""
+    from forja.malha import contornos, desenrolar
+    from forja.pintura import canto_livre
+    def grade(m, n, fecha):
+        i = np.arange((m + 1) * (n + (not fecha))).reshape(m + 1, -1)
+        d = np.roll(i, -1, 1) if fecha else i[:, 1:]
+        i = i if fecha else i[:, :-1]
+        return np.concatenate([np.stack([i[:-1], d[:-1], d[1:]], -1).reshape(-1, 3), np.stack([i[:-1], d[1:], i[1:]], -1).reshape(-1, 3)])
+    def tubo(fecha):
+        z, g = np.meshgrid(np.linspace(0, .3, 11), np.linspace(0, 2 * np.pi, 25)[:-1] if fecha else np.linspace(0, 2 * np.pi, 25), indexing='ij')
+        return np.stack([.05 * np.cos(g), .05 * np.sin(g), z], -1).reshape(-1, 3), grade(10, 24, fecha)
+    area = lambda p, f: np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1) / 2
+    def estende(p, f):
+        u, X = desenrolar(p, f)
+        g = np.searchsorted(u, f)
+        a = np.linalg.det(X[g][:, 1:] - X[g][:, :1]) / 2
+        assert (a > 0).all() or (a < 0).all(), 'triângulo dobrado: dois lugares da peça no mesmo ponto da textura'
+        return np.sqrt(np.abs(a) / area(p[u], g))
+    p, f = tubo(True)
+    assert len(contornos(f)) == 2
+    try:
+        desenrolar(p, f)
+    except ValueError as e:
+        assert '2 bordas' in str(e) and 'corte' in str(e)
+    else:
+        raise AssertionError('tubo fechado não se estende sem amassar')
+    k = estende(*tubo(False))
+    assert abs(k - 1).max() < .02, ('cortado, o tubo abre no tamanho exato', k.min(), k.max())
+    x, y = np.meshgrid(np.linspace(-.1, .1, 21), np.linspace(-.1, .1, 21), indexing='ij')
+    k = estende(np.stack([x, y, .09 * np.exp(-(x ** 2 + y ** 2) / .003)], -1).reshape(-1, 3), grade(20, 20, False))
+    assert .6 < np.percentile(k, 5) and np.percentile(k, 95) < 1.5, ('um calombo quase do tamanho da peça ainda cabe sem dobrar', np.percentile(k, (5, 95)))
+
+    quadro = np.array([[0, 0], [1, 0], [1, .5], [0, .5]])
+    x0, y0, x1, y1 = canto_livre([(quadro + [2, 1], np.array([[0, 1, 2], [0, 2, 3]]))], .4, .3)      # UV repetida conta no lugar dela
+    assert y0 > .5 and abs(x1 - x0 - .4) < 1e-9 and abs(y1 - y0 - .3) < 1e-9 and y1 <= 1, (x0, y0, x1, y1)
+    assert canto_livre([(quadro, np.array([[0, 1, 2], [0, 2, 3]]))], .4, .6) is None, 'não cabe: melhor dizer do que pintar por cima'
+
+
+def teste_recolher_leva_a_pele_para_baixo_da_roupa():
+    """As pontas do triângulo grande estavam por baixo da casca, e o meio dele cortava por cima do sulco: a pele saía pelas costas do traje."""
+    from testes.teste_varredura import bola
+    p, casca = bola((0, 0, 0), .16, 80)
+    p = p * (1 - .1 * np.maximum(0, np.cos(6 * np.arctan2(p[:, 1], p[:, 0])) * (np.linalg.norm(p[:, :2], axis=1) / .16) ** 2)[:, None])      # sulcos de 1,6 cm de cima a baixo
+    q, dentro = bola((0, 0, 0), .152, 14)
+    P, dentro = np.r_[p, q], dentro + len(p)
+
+    def por_cima(P):
+        """Parte da pele de dentro, dos dois lados de x, que está por fora da casca"""
+        x, k = ml.espalhar(P[dentro], 1e-5)
+        v, _, t = ml.cruzar(x, ml._face(P[dentro])[0][k], P[casca], .1)
+        alto = np.full(len(x), -np.inf)
+        np.maximum.at(alto, v, t)
+        assert np.isfinite(alto).mean() > .99                                    # a bola é aberta nos polos
+        return [(np.isfinite(alto) & (alto < 0))[x[:, 0] * s > .02].mean() for s in (-1, 1)]
+    assert min(por_cima(P)) > .05, por_cima(P)
+    N = ml.recolher(P, dentro, casca, .01, .03)
+    assert max(por_cima(N)) < .005 and np.array_equal(N[:len(p)], P[:len(p)]), por_cima(N)
+    assert np.linalg.norm(N[len(p):] - q, axis=1).max() < .025, 'o sulco tem 1,6 cm e a folga 1: entrar mais que isso muda a forma à toa'
+    meio = ml.recolher(P, dentro, casca, .01, .03, P[:, 0] > 0)
+    a, b = por_cima(meio)
+    assert a > .05 and b < .005 and np.array_equal(meio[P[:, 0] <= 0], P[P[:, 0] <= 0]), (a, b)
+
+
 def teste_profundidade_e_fundo():
     """Quem está dentro da esfera é medido em metros; um vértice solto não vira defeito."""
     from forja import contato as ct
@@ -212,6 +278,7 @@ def _braco_e_bola():
     nb, nc = len(braco), len(N)
     dom = np.r_[np.ones(nb, int), np.zeros(nc, int)]
     P.E, P.n, P.sub, P.usado = E, np.r_[np.tile([0., 0, 1], (nb, 1)), N], np.zeros(nb + nc, int), np.ones(nb + nc, bool)
+    P.area = np.r_[np.zeros(nb), np.full(nc, 4 * np.pi * .01 / nc)]                            # a bola fecha: cada ponto leva a sua parte da área
     P.m = SimpleNamespace(pos=np.r_[braco, .1 * N], dom=dom, ossos=np.stack([dom, 0 * dom, 0 * dom, 0 * dom], 1), w=np.tile([1., 0, 0, 0], (nb + nc, 1)), nomes=['Suit_MAT'], E=E)
     return P, np.arange(nb), np.arange(nb, nb + nc)
 
@@ -233,6 +300,12 @@ def teste_desviar_tira_braco_que_atravessa():
     assert np.abs(np.linalg.det(V[:, 1, :3, :3]) - 1).max() < 1e-6 and np.abs(V[:, 1, :3, 3] - W[:, 1, :3, 3]).max() < 1e-9
     volumes = ct.Corpo(P, W, [bola, bola[:200]]).medir(P.posar(W, braco))[1]
     assert (volumes >= ct.Corpo(P, W, bola).medir(P.posar(W, braco))[1] - 1e-6).all()          # vários volumes: vale o mais fundo
+    longe = np.r_[P.m.pos[braco], .1 * P.n[bola] + 5]
+    P.m.pos, P.m.dom = np.r_[P.m.pos, longe[len(braco):]], np.r_[P.m.dom, np.zeros(len(bola), int)]
+    P.m.ossos, P.m.w = (np.r_[x, x[bola]] for x in (P.m.ossos, P.m.w))
+    P.n, P.sub, P.area = (np.r_[x, x[bola]] for x in (P.n, P.sub, P.area))
+    outra = ct.Corpo(P, W, [np.arange(len(longe), len(P.m.pos)), bola])                        # o volume longe sai do recorte, e a casca dele sai junto
+    assert np.allclose(outra.recorte(slice(None), P.posar(W, braco)).medir(P.posar(W, braco))[1], ct.Corpo(P, W, bola).medir(P.posar(W, braco))[1], atol=1e-6)
 
 
 def teste_chicote_enrola_e_volta():
@@ -404,11 +477,8 @@ def teste_regua_de_efeito():
     assert _erode(cheio, 2).sum() / cheio.sum() > .7 and _erode(fios, 2).sum() == 0
 
 
-def main():
-    testes = [(n, f) for n, f in globals().items() if n.startswith('teste_')]
-    for n, f in testes:
-        f()
-        print('ok  ', n[6:].replace('_', ' '))
+def no_jogo():
+    """Ida e volta dos arquivos dos projetos que existem nesta máquina."""
     for d in originais_do_jogo():
         ida_e_volta(pj.Projeto(d.parent.name))
         for x in list(d.rglob('*.scb'))[:6]:
@@ -616,23 +686,95 @@ def teste_ritmo_do_jogo():
 
 
 def teste_sem_pares_de_colisao_nao_aprova():
-    """Projeto sem `pares`: "0 defeitos" não pode passar por aprovação"""
-    import contextlib, io
-    from forja import contato, imagens
-    P = SimpleNamespace(cfg={'colisao': {'pares': [], 'partes': {}}}, anims=lambda m: {}, pasta='.')
-    antes, contato._originais = contato._originais, lambda *a: (None, {})
+    """Projeto sem `pares`: a tabela vazia não pode passar por aprovação. Em `revisar` os pares do corpo vêm da anatomia (teste_varredura)."""
+    from forja import imagens
     try:
-        for f in (contato.revisar, imagens.colisao):
-            s = io.StringIO()
-            with contextlib.redirect_stdout(s):
-                try:
-                    f(P, SimpleNamespace(clipes=[], modelo='x', mostrar=5, fotos=0, exigir=True))
-                    raise AssertionError('passou')
-                except SystemExit as e:
-                    s.write(str(e.code))
-            assert contato.SEM_PARES in s.getvalue()
-    finally:
-        contato._originais = antes
+        imagens.colisao(SimpleNamespace(cfg={'colisao': {'pares': [], 'partes': {}}}), SimpleNamespace(clipes=[], modelo='x'))
+        raise AssertionError('passou')
+    except SystemExit as e:
+        assert e.code == imagens.SEM_PARES
+
+
+def teste_colisao_com_as_partes_prontas_do_corpo():
+    """`./f colisao` só conhecia a parte declarada: o par ["capa", "perna"], do exemplo do próprio skin.toml, caía em KeyError. Braço, perna, canela, cabeça e tronco vêm da anatomia, como na varredura."""
+    import contextlib
+    import io
+    import json
+    import shutil
+    from unittest.mock import patch
+    from forja import imagens
+    from forja.esqueleto import base_jogo, para_jogo
+    from testes.teste_cena_validacao import _caixa
+    from testes.teste_integral import boneco as pessoa, grava, joelho
+    linhas = (pj.RAIZ / 'modelos/skin/skin.toml').read_text(encoding='utf8').splitlines()
+    k = linhas.index('# [colisao]')
+    exemplo = '\n'.join(l[2:] for l in linhas[k:k + 4])                                   # como o dono faria: tirar o "# "
+    assert 'pares = [["capa", "perna"]]' in exemplo and 'ossos = "cape"' in exemplo
+
+    def blender(script, trabalho, pasta, cena=None):
+        r = {}
+        for c, npz in trabalho['clipes'].items():
+            with np.load(npz) as d:
+                r[c] = {f'{a} x {b}': [len(d['f_' + a]) + len(d['f_' + b])] * len(d['P']) for a, b in trabalho['pares']}
+        Path(trabalho['saida']).write_text(json.dumps(r))
+
+    def tabela(p, toml):
+        (p / 'skin.toml').write_text(base + toml)
+        with patch.object(imagens, 'rodar_blender', blender), contextlib.redirect_stdout(io.StringIO()) as s, contextlib.redirect_stderr(io.StringIO()) as e:
+            imagens.colisao(pj.Projeto(p), SimpleNamespace(clipes=['run'], modelo='principal', passo=20))
+        for d in (p / 'trabalho').glob('colisao_*'):                                       # é uma por processo, e aqui o comando roda mais de uma vez
+            shutil.rmtree(d)
+        return s.getvalue() + e.getvalue()
+
+    with tempfile.TemporaryDirectory() as t:
+        P, E = pessoa(Path(t) / 'a')
+        p, base = P.pasta, (P.pasta / 'skin.toml').read_text() + '\n'
+        grava(P, E, joelho()(E), 'orig')
+        fm.acrescentar_ossos(P.orig('corpo.skl'), P.saida('corpo.skl'), [('Cape_01', E.id('Neck'), base_jogo(mover(np.array([0, .2, 1.2]))))])
+        d = fm.ler_skn(P.orig('corpo.skn'))
+        x, f = _caixa(np.array([0, .2, 1.]), (.2, .02, .3))
+        w = np.zeros(8, d['v'].dtype)
+        w['p'], w['b'][:, 0], w['w'][:, 0] = para_jogo(x), len(E.nomes), 1
+        fm.gravar_skn(P.saida('corpo.skn'), [*d['subs'], ('capa', len(d['v']), 8, len(d['idx']), 36)], np.r_[d['idx'], (f[:, ::-1].ravel() + len(d['v'])).astype(d['idx'].dtype)], np.r_[d['v'], w])
+        linha = next(l for l in tabela(p, exemplo).splitlines() if 'capa x perna' in l)
+        assert linha.split()[-3:] == ['-', '100%', '36.0'], linha                          # 12 faces da capa, 24 dos pés; o original não tem capa
+        assert '100%' in next(l for l in tabela(p, '[colisao]\npares = [["braco", "perna"]]').splitlines() if 'braco x perna' in l)
+        assert 'capa: nenhuma face' in tabela(p, exemplo.replace('"cape"', '"manto"')), 'padrão que não acha osso nenhum não pode sair como "sem colisão"'
+        try:
+            tabela(p, '[colisao]\npares = [["saia", "perna"]]')
+            raise AssertionError('passou')
+        except SystemExit as e:
+            assert all(x in str(e) for x in ('saia', '[colisao.partes.saia]', 'braco', 'cabeca', 'canela', 'perna')), e
+
+
+def teste_exemplo_de_malha_roda():
+    """`modelos/exemplo/01_malha.py` é o que se copia para pôr a primeira peça nova: roda inteiro num esqueleto sintético, e o que era da Riot não muda."""
+    import shutil
+    import subprocess
+    import sys
+    from forja.esqueleto import Esqueleto, para_jogo
+    from testes.teste_cena_validacao import _caixa
+    from testes.teste_integral import boneco as pessoa
+    with tempfile.TemporaryDirectory() as t:
+        P, E = pessoa(Path(t) / 'a')
+        d = fm.ler_skn(P.orig('corpo.skn'))
+        x, f = _caixa(np.array([0, 0, 1.75]), (.04, .1, .1))
+        w = np.zeros(8, d['v'].dtype)
+        w['p'], w['b'][:, 0], w['w'][:, 0], w['uv'] = para_jogo(x), E.id('Head'), 1, .5          # a cabeça da pessoa sintética está pendurada no pescoço: o exemplo pede pele em `Head`
+        fm.gravar_skn(P.orig('corpo.skn'), [*d['subs'], ('cabeca', len(d['v']), 8, len(d['idx']), 36)], np.r_[d['idx'], (f[:, ::-1].ravel() + len(d['v'])).astype(d['idx'].dtype)], np.r_[d['v'], w])
+        for nome in ('comum.py', '01_malha.py'):
+            shutil.copy(pj.RAIZ / 'modelos/exemplo' / nome, P.pasta)
+        r = subprocess.run([sys.executable, '-B', str(P.pasta / '01_malha.py')], capture_output=True, text=True, cwd=pj.RAIZ, env=os.environ | dict(FORJA_PROJETO=str(P.pasta), PYTHONPATH=str(pj.RAIZ)))
+        assert r.returncode == 0 and 'mecha de brasa' in r.stdout, r.stderr[-600:]
+        E1 = Esqueleto(P.novo('corpo.skl'))
+        assert E1.nomes == [*E.nomes, 'Brasa'] and E1.pai[-1] == E.id('Head') and np.allclose(E1.bind[:-1], E.bind, atol=1e-4), 'osso novo no fim, os outros no lugar'
+        a, b = ml.Malha(P.orig('corpo.skn'), E), ml.Malha(P.novo('corpo.skn'), E1)
+        nova = (b.b == E1.id('Brasa')) & (b.w > 0)
+        nova = nova.any(1)
+        assert 40 < nova.sum() == len(b.p) - len(a.p) and np.allclose(b.w.sum(1), 1, atol=.02)
+        assert np.array_equal(np.unique(np.round(b.p[~nova], 4), axis=0), np.unique(np.round(a.p, 4), axis=0)), 'a malha da Riot fica como estava'
+        u0, v0, u1, v1 = .004, .096, .031, .150
+        assert (b.uv[nova] >= [u0 - 1e-3, v0 - 1e-3]).all() and (b.uv[nova] <= [u1 + 1e-3, v1 + 1e-3]).all(), 'a peça inteira pinta no canto livre'
 
 
 def teste_serpentear_acerta_o_alvo_sem_esticar():
@@ -854,6 +996,26 @@ def teste_nomes_ordem_e_indice_refeito():
         assert (os.getpid(), str(t)) not in nomes._abertos
 
 
+def teste_nomes_hash_acima_de_2_63():
+    """O hash de arquivo do WAD tem 64 bits e o inteiro do SQLite tem sinal: o do grafo da Annie derrubava `./f inspecionar --eventos`. Procurar um deles não refaz a base que já está no disco."""
+    from forja import nomes
+    grande, beirada = 16871496946633208006, (1 << 63) - 1
+    with tempfile.TemporaryDirectory() as d:
+        pasta = Path(d)
+        procura = lambda h: nomes.procurar(pasta, h, nomes.ARQUIVOS)
+        dic, base = pasta / nomes.ARQUIVOS[3], pasta / 'nomes.sqlite'
+        dic.write_text('ffffffff Curto\n', encoding='utf8')
+        assert procura(0xffffffff) == ['Curto']
+        nomes.fechar(pasta)
+        antes = base.read_bytes(), base.stat().st_mtime_ns
+        assert procura(grande) == [] and (base.read_bytes(), base.stat().st_mtime_ns) == antes
+        nomes.fechar(pasta)
+        dic.write_text(f'{grande:016x} Arquivo\n{beirada:016x} Beirada\nffffffff Curto\n', encoding='utf8')
+        assert [procura(h) for h in (grande, np.uint64(grande), beirada, 0xffffffff, grande - 1, -5)] == [['Arquivo'], ['Arquivo'], ['Beirada'], ['Curto'], [], []]
+        assert sorted(nomes.chaves(pasta, nomes.ARQUIVOS)) == [0xffffffff, beirada, grande]
+        nomes.fechar(pasta)
+
+
 def teste_nomes_fecha_ao_sair():
     """O encerramento normal do interpretador também libera o índice persistente."""
     import subprocess
@@ -963,33 +1125,25 @@ def teste_versoes_das_medidas_e_dos_padroes():
             assert not avisos
 
 
-def teste_contato_reuso_e_mutacao():
+def teste_contato_reusa_a_grade():
     from forja import contato
     C = np.zeros((1, 1, 3))
     N = np.array([[[1., 0, 0]]])
     P = np.array([[[-.125, 0, 0]]])
-    pele = SimpleNamespace(posar=lambda *_: (C.copy(), N.copy()), visto=lambda *_: np.ones((1, 1), bool),
+    pele = SimpleNamespace(casca=lambda *_: (C.copy(), N.copy()), visto=lambda *_: np.ones((1, 1), bool),
                            sub=np.zeros(1, int), m=SimpleNamespace(nomes=[]))
     corpo = contato.Corpo(pele, None, np.arange(1))
     assert corpo.medir(P)[1].item() == .125
     grade = corpo._grades[0]
     assert corpo.medir(P)[1].item() == .125 and corpo._grades[0] is grade
     recorte = corpo.recorte(slice(None))
-    c, n = corpo.g[0]
-    c += 1
-    assert corpo.medir(P)[1].item() == 0 and recorte.medir(P)[1].item() == .125
-    c -= 1
-    n *= -1
-    assert corpo.medir(P)[1].item() == 0
-    corpo.g = [(C, N)]
-    assert corpo.medir(P)[1].item() == .125
-    N *= -1
-    assert corpo.medir(P)[1].item() == 0
+    recorte._volumes[0][0][:] += 1                                                             # cópia: mexer nela não muda o dono
+    assert corpo.medir(P)[1].item() == .125 and recorte.medir(P)[1].item() == 0
     sem_cache = contato.Corpo(pele, None, np.arange(1))
     sem_cache.LIMITE = 1
-    assert sem_cache.medir(-P)[1].item() == .125 and not sem_cache._grades
+    assert sem_cache.medir(P)[1].item() == .125 and not sem_cache._grades
     # Mais de 4 MiB de entradas, inclusive o último lote incompleto.
-    p = np.tile(-P, (180, 1, 1))
+    p = np.tile(P, (180, 1, 1))
     nor, d = contato.profundidade(p, np.tile(C, (180, 1000, 1)), np.tile(N, (180, 1000, 1)))
     assert (d == .125).all() and (nor == N).all()
 
@@ -1192,3 +1346,61 @@ def teste_nomes_fecha_por_texto_com_barra_final():
                 raise AssertionError('a barra final impediu o fechamento')
         finally:
             nomes.fechar(pasta)
+
+
+def teste_paralelo_troca_os_processos_sem_travar():
+    """Com `folego` o processo sai depois de umas tarefas e leva embora o que tinha na memória. A troca do próprio Python (`max_tasks_per_child`) travava na 2ª leva: sobrava só quem espera."""
+    import subprocess
+    import sys
+    conta = 'import os\nfrom forja.projeto import paralelo\nif __name__ == "__main__":\n    r = paralelo([(os.getpid,)] * 20, 2, folego=2)\n    print(len(r), len(set(r)))'
+    r = subprocess.run([sys.executable, '-B', '-c', conta], cwd=pj.RAIZ, capture_output=True, text=True, timeout=90)
+    n, processos = map(int, r.stdout.split())
+    assert n == 20 and 5 <= processos <= 10, (r.stdout, r.stderr[-300:])
+
+
+def teste_clonar_separa_os_dois_lados():
+    """A cópia que não ocupa disco divide os blocos com o original até alguém mudar. Mudou um lado, o outro fica como estava."""
+    with tempfile.TemporaryDirectory() as t:
+        a, b = Path(t) / 'a', Path(t) / 'b'
+        (a / 'sub').mkdir(parents=True)
+        (a / 'sub/x.bin').write_bytes(b'antes')
+        pj.clonar(a, b)
+        pj.clonar(a / 'sub/x.bin', a / 'sub/y.bin')
+        (a / 'sub/x.bin').write_bytes(b'depois')
+        assert (b / 'sub/x.bin').read_bytes() == (a / 'sub/y.bin').read_bytes() == b'antes' and not (b / 'sub/y.bin').exists()
+
+
+def teste_pasta_temporaria_de_processo_morto_sai_sozinha():
+    """O Visor fechado à força deixava 44 MB para trás a cada vez: num dia foram 22 cópias."""
+    import subprocess
+    import sys
+    from unittest.mock import patch
+    if os.name != 'posix':
+        return 'só onde dá para perguntar se o processo existe'
+    morto = subprocess.run([sys.executable, '-c', 'import os; print(os.getpid())'], capture_output=True, text=True).stdout.strip()
+    with tempfile.TemporaryDirectory() as t, patch.object(tempfile, 'tempdir', t):
+        orfa, minha, alheia = (Path(t) / n for n in (f'forja_{morto}_vivo_x', f'forja_{os.getpid()}_vivo_y', 'forja_efeito_z'))
+        for d in orfa, minha, alheia:
+            d.mkdir()
+        with pj.temporaria('vivo') as nova:
+            assert not orfa.exists() and minha.exists() and alheia.exists() and Path(nova).name.startswith(f'forja_{os.getpid()}_vivo_')
+        assert not Path(nova).exists()
+
+
+def teste_conferir_so_avisa_do_osso_que_move_pele():
+    """O osso do tentáculo que saiu da malha gira e ninguém vê: cinco dos oito avisos de uma skin real eram dele."""
+    from forja import conferir
+    from testes.teste_cena_validacao import CHAO_OSSO, projeto
+    with tempfile.TemporaryDirectory() as t:
+        P = projeto(Path(t) / 'x')
+        sk = fm.ler_skl(P.orig('c.skl'))
+        nomes = [o.nome for o in sk.ossos]
+        def gira(osso):
+            T, R, S, fps = fm.ler_anm(P.orig('anim/t_base_queda.anm'), sk)[:4]
+            R[1::2, nomes.index(osso)] = [1., 0., 0., 0.]
+            fm.gravar_anm(P.saida('anim/t_base_queda.anm'), T, R, S, sk, fps)
+            tela = io.StringIO()
+            with contextlib.redirect_stdout(tela), contextlib.suppress(SystemExit):
+                conferir.conferir(P)
+            return tela.getvalue()
+        assert 'Head gira' in gira('Head') and 'gira' not in gira(CHAO_OSSO), gira(CHAO_OSSO)

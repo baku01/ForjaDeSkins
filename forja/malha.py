@@ -33,6 +33,82 @@ def normais(p, f, soldar=True):
     return unit(n[g])
 
 
+def contornos(f):
+    """Laços de borda de uma malha, do menor ao maior, cada um na ordem em que a superfície o percorre."""
+    a = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    _, onde, n = np.unique(np.sort(a, 1), axis=0, return_inverse=True, return_counts=True)
+    segue, r = dict(a[n[onde.ravel()] == 1].tolist()), []
+    while segue:
+        x, laco = next(iter(segue)), []
+        while x in segue:
+            laco.append(x)
+            x = segue.pop(x)
+        r.append(np.array(laco))
+    return sorted(r, key=len)
+
+
+def desenrolar(p, f, voltas=200):
+    """UV de peça nova, sem Blender: estende a peça no plano, em metros, sem dobrar nenhum triângulo e com quase o tamanho real de cada um. -> (vértices de p que a peça usa, o lugar deles)
+
+    A peça tem de ter uma borda só, como um disco. Tubo e bola não se estendem sem amassar: repita os vértices de um caminho de arestas (`corte`) e a peça se abre por ali."""
+    u, f = np.unique(f, return_inverse=True)
+    f, q = f.reshape(-1, 3), np.asarray(p, float)[u]
+    fora = contornos(f)
+    if len(fora) != 1:
+        raise ValueError(f'a peça tem {len(fora)} bordas e só dá para estender com uma: corte-a por um caminho de arestas, repetindo os vértices dele, ou divida em mais de uma ilha')
+    fora, n = fora[0], len(q)
+    # partida sem dobra: borda num círculo, cada ponto de dentro no meio dos vizinhos (Tutte)
+    passo = np.linalg.norm(q[fora] - np.roll(q[fora], 1, 0), axis=1)
+    g = 2 * np.pi * np.cumsum(passo) / passo.sum()
+    a = np.unique(np.concatenate([f[:, [i, j]] for i in range(3) for j in range(3) if i != j]), axis=0)
+    viz = np.bincount(a[:, 0], minlength=n)
+    L, alvo = np.diag(viz.astype(float)), np.zeros((n, 2))
+    L[a[:, 0], a[:, 1]] = -1
+    L[fora], alvo[fora] = 0, np.c_[np.cos(g), np.sin(g)] * passo.sum() / 2 / np.pi
+    L[fora, fora] = 1
+    X = np.linalg.solve(L, alvo)
+    # depois cada triângulo puxa para o tamanho que tem na peça (ARAP), e quem dobraria outro espera a volta seguinte
+    e1, e2 = q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]]
+    x1 = np.maximum(np.linalg.norm(e1, axis=1), 1e-9)
+    x2 = (e1 * e2).sum(1) / x1
+    y2 = np.sqrt(np.maximum((e2 * e2).sum(1) - x2 ** 2, 1e-14))
+    T = np.stack([np.zeros((len(f), 2)), np.c_[x1, 0 * x1], np.c_[x2, y2]], 1)
+    lado = lambda k, j: T[:, (k + j) % 3] - T[:, k]
+    cot = np.stack([(lado(k, 1) * lado(k, 2)).sum(1) / (x1 * y2) for k in range(3)], 1).clip(.05, 5)
+    G = np.zeros((n, n))
+    for k in range(3):
+        i, j = f[:, (k + 1) % 3], f[:, (k + 2) % 3]
+        for z, s in (((i, j), -1), ((j, i), -1), ((i, i), 1), ((j, j), 1)):
+            np.add.at(G, z, s * cot[:, k])
+    G[0], G[0, 0] = 0, 1
+    G = np.linalg.inv(G)
+    area = lambda X: np.linalg.det(X[f][:, 1:] - X[f][:, :1])
+    vira = np.sign(area(X).sum())
+    meio = lambda X: np.stack([np.bincount(a[:, 0], X[a[:, 1], c], n) for c in (0, 1)], 1) / viz[:, None]
+    longe = 2.5 * np.bincount(a[:, 0], np.linalg.norm(q[a[:, 0]] - q[a[:, 1]], axis=1), n) / viz
+    for volta in range(voltas):
+        D = X[f] - X[f].mean(1, keepdims=True)
+        U, _, V = np.linalg.svd(np.einsum('nki,nkj->nij', D, T - T.mean(1, keepdims=True)))
+        U[:, :, 1] *= np.sign(np.linalg.det(U @ V))[:, None]
+        R, b = U @ V, np.zeros((n, 2))
+        for k in range(3):
+            i, j = (k + 1) % 3, (k + 2) % 3
+            d = np.einsum('nij,nj->ni', R, T[:, i] - T[:, j]) * cot[:, k, None]
+            np.add.at(b, f[:, i], d)
+            np.add.at(b, f[:, j], -d)
+        b[0] = 0
+        Y = G @ b
+        Z = X + .5 * (Y - Y.mean(0) + X.mean(0) - X)
+        if volta % 40 == 39:      # quem ficou preso do lado errado pula para o meio dos vizinhos
+            m = meio(Z)
+            k = np.linalg.norm(Z - m, axis=1) > longe
+            Z[k], X[k] = m[k], m[k]
+        while (k := np.unique(f[area(Z) * vira <= 0])).size and (Z[k] != X[k]).any():
+            Z[k] = X[k]
+        X = Z
+    return u, X - X.mean(0)
+
+
 def suavizar_pesos(p, f, b, w, J, voltas=4, forca=.6):
     """Espalha os pesos pelos vizinhos da malha (soldada): tira a dobra dura que estica a textura no movimento."""
     g = np.unique(np.round(p, 5), axis=0, return_inverse=True)[1].ravel()
@@ -463,3 +539,73 @@ def pesos_vizinhos(p, base, b, w, J, k=8):
         B[i] = np.argsort(-t)[:4]
         S[i] = t[B[i]]
     return B, S / S.sum(1, keepdims=True)
+
+
+# ------------------------------------------------------------------ camadas: a pele de dentro e a que a cobre
+def _face(T):
+    """Normal unitária e área de cada triângulo de T (n,3,3)."""
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    a = np.linalg.norm(n, axis=1)
+    return n / np.maximum(a, 1e-20)[:, None], a / 2
+
+
+def espalhar(T, cada, teto=40000):
+    """Pontos espalhados por igual na área dos triângulos T, sempre os mesmos: um a cada `cada` de área, no máximo `teto`. -> (ponto, triângulo)"""
+    soma = np.cumsum(_face(T)[1])
+    cada = max(cada, soma[-1] / teto)
+    k = np.minimum(np.searchsorted(soma, np.arange(cada / 2, soma[-1], cada)), len(T) - 1)
+    i = np.arange(len(k))
+    a, b = np.sqrt((i * .7548776662 + .5) % 1), (i * .5698402910 + .5) % 1
+    return (T[k] * np.c_[1 - a, a * (1 - b), a * b][..., None]).sum(1), k
+
+
+def cruzar(p, d, T, perto):
+    """Os triângulos de T que a reta de cada ponto p, na direção unitária d, atravessa a menos de `perto`. -> (ponto, triângulo, altura: positiva à frente de d)"""
+    p, d, T = (np.asarray(x, 'f4') for x in (p, d, T))
+    c, L = T.mean(1), []
+    raio, c2 = (np.linalg.norm(T - c[:, None], axis=2).max(1) + perto) ** 2, (c ** 2).sum(1)
+    for i in range(0, len(p), 256):
+        q = p[i:i + 256]
+        v, f = np.nonzero((q ** 2).sum(1)[:, None] + c2 - 2 * (q @ c.T) < raio)
+        v += i
+        a, b, z = T[f, 1] - T[f, 0], T[f, 2] - T[f, 0], p[v] - T[f, 0]
+        h, g = np.cross(d[v], b), np.cross(z, a)
+        det = (a * h).sum(1)
+        inv = 1 / np.where(np.abs(det) > 1e-12, det, np.inf)
+        x, y, t = inv * (z * h).sum(1), inv * (d[v] * g).sum(1), inv * (b * g).sum(1)
+        k = (inv != 0) & (x >= 0) & (y >= 0) & (x + y <= 1) & (np.abs(t) < perto)
+        L.append((v[k], f[k], t[k]))
+    return tuple(np.concatenate(x) for x in zip(*L))
+
+
+def recolher(p, dentro, fora, folga=.05, alcance=.05, move=None):
+    """Põe a pele de `dentro` pelo menos `folga` metros abaixo da que a cobre (`fora`; as duas são listas de triângulos de p). Mede em repouso: a folga é a margem do movimento.
+
+    Por área, e não por vértice: triângulo grande tem as três pontas por baixo e ainda corta por cima do sulco. Cada ponto que se vê de `fora` pede ao triângulo de dentro que passa por ali, as pontas
+    dele entram contra a normal de fora, e a vizinhança acompanha. `alcance`: quanto a pele pode estar por cima e ainda ser furo. `move`: máscara dos vértices que podem andar. -> posições novas"""
+    g = np.unique(np.round(p, 5), axis=0, return_inverse=True)[1].ravel()
+    n, D, usa = g.max() + 1, g[dentro], np.unique(dentro)
+    q, k = espalhar(p[fora], 1e-4)
+    d = _face(p[fora])[0][k]
+    v, _, t = cruzar(q, d, p[fora], .15)
+    vista = np.setdiff1d(np.arange(len(q)), v[t > 5e-4])                  # o que `fora` tem por dentro não cobre ninguém
+    q, d = q[vista], d[vista]
+    v, f, t = cruzar(q, d, p[dentro], max(folga, alcance))
+    k = ((d[v] * _face(p[dentro])[0][f]).sum(1) > .5) & (t > -folga) & (t < alcance)
+    pontas, d, falta = D[f[k]].ravel(), np.repeat(d[v[k]], 3, axis=0), np.repeat(folga + t[k], 3)
+    rumo, quanto, livre = np.zeros((n, 3)), np.zeros(n), np.ones(n)
+    np.add.at(rumo, pontas, d)
+    rumo = unit(rumo)
+    np.maximum.at(quanto, pontas, falta / np.maximum((rumo[pontas] * d).sum(1), .5))
+    if move is not None:
+        livre[g[usa[~move[usa]]]] = 0
+    anda = -rumo * (quanto * livre)[:, None]
+    a, b = np.concatenate([D[:, x] for x in ([0, 1], [1, 2], [2, 0], [1, 0], [2, 1], [0, 2])]).T
+    grau = np.maximum(np.bincount(a, minlength=n), 1)
+    for _ in range(6):
+        m = np.stack([np.bincount(a, anda[b, x], n) for x in range(3)], 1) * (.75 * livre / grau)[:, None]
+        k = np.linalg.norm(m, axis=1) > np.linalg.norm(anda, axis=1)
+        anda[k] = m[k]
+    novo = np.array(p, float)
+    novo[usa] += anda[g[usa]]
+    return novo

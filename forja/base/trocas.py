@@ -12,10 +12,11 @@ import json
 import numpy as np
 from .. import estudo as es, formatos as fm
 from ..esqueleto import orto, quat
+from ..grafo import PARADO
 from . import BASE, banco, extrair as ex, medir
 
 PADRAO = 200.
-PARADO, CORRE = ('Idle1', 'Idle', 'Idle1_Base', 'Idle_Base'), ('Run', 'Run1', 'Run_Base')
+CORRE = 'Run', 'Run1', 'Run_Base'
 QUEM = dict(parado=PARADO, corre=CORRE, anda=('Walk', 'Run_Slow', 'Run_Injured'), corre_rapido=('Run_Haste', 'Run_Fast', 'Run_Homeguard'), ataque=('Attack1', 'Attack2', 'Attack3', 'Attack1_Base'), magia=('Spell1', 'Spell2', 'Spell3', 'Spell4'), virada=('Turn',))
 TIPOS = ['parado>anda', 'parado>corre', 'anda>parado', 'corre>parado', 'anda>corre', 'corre>anda', 'corre>corre_rapido', 'corre_rapido>corre', 'parado>ataque', 'ataque>parado', 'corre>ataque', 'ataque>corre', 'ataque>ataque', 'ataque>magia',
          'magia>ataque', 'magia>corre', 'corre>magia', 'parado>magia', 'magia>parado', 'magia>magia']

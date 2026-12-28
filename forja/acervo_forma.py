@@ -30,7 +30,7 @@ from .projeto import pasta_do_jogo
 def _versao():
     # Tudo o que entra numa medida guardada. Mudou um, os blocos são refeitos.
     p = Path(__file__).parent
-    arquivos = [p / f'{x}.py' for x in ('acervo_forma', 'formatos', 'esqueleto', 'anatomia', 'percepcao', 'base/cor', 'base/medir', 'decisao/sinais')]
+    arquivos = [p / f'{x}.py' for x in ('acervo_forma', 'formatos', 'transformacoes', 'esqueleto', 'anatomia', 'percepcao', 'base/cor', 'base/medir', 'decisao/sinais')]
     return 'forma1-' + hashlib.sha256(b''.join(x.read_bytes() for x in arquivos + sorted(p.glob('forja_nucleo.*')))).hexdigest()[:12]
 
 

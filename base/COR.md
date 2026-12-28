@@ -46,11 +46,17 @@ Prova automática nas 413: nenhuma toca a borda ou tem furos. Branco puro acima 
 | Acento (% da área) | 1,5 | 4,7 | 10,1 |
 | Área sem cor (neutro, %) | 5 | 27 | 62 |
 | Texels por cm | 1,5 | 3,2 | 5,5 |
+| Desenho da cabeça (dL dos traços de até 4 cm) | 1,6 | 3,3 | 6,0 |
+| Desenho do tronco | 1,3 | 2,9 | 5,6 |
+| Desenho do braço | 1,7 | 3,6 | 6,6 |
+| Desenho da perna | 1,0 | 2,1 | 4,0 |
+| Desenho da arma | 2,1 | 4,9 | 8,8 |
 | Luz pintada: L do pé à cabeça | +1,7 | +21,6 | +44,2 |
 | ΔE para o chão do Rift | 21,9 | 30,2 | 38,7 |
 
 - **Massa escura, meio, pouco claro:** 45 / 34 / 21 % da área é o esqueleto de valor.
 - **A luz vem pintada.** Em 92 % das skins a cabeça é mais clara que o pé; em 99 % o que olha para cima é mais claro; em 94 % o exposto é mais claro que o escondido. A correlação por ponto é fraca (0,20 e 0,23): é tendência, não sombreado fiel.
+- **O desenho se mede por parte do corpo.** A média da skin esconde a perna lisa atrás do rosto detalhado. É o número que `construir` usa para avisar "pintura quase sem desenho". Lendária e mítica não desenham mais que a base: a diferença entre elas não passa do acaso em nenhuma parte.
 - **O claro mora na cabeça:** é a região mais favorecida em 183 das 413 no corte dos 5 % mais claros, seguida da arma. A cor mais viva se divide entre cabeça e arma.
 - **Harmonia:** T (meio círculo de matizes) e V (um leque estreito) somam cerca de dois terços. Umas 60 não cabem em molde nenhum: harmonia não é regra que reprove.
 

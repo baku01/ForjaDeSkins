@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from forja import acervo_forma, acervo_movimento as am, acervo_vfx, catalogo as c, catalogo_integral as ci, estudo, formatos as fm
+from forja import acervo_forma, acervo_movimento as am, acervo_vfx, catalogo as c, catalogo_integral as ci, estudo, formatos as fm, projeto
 from forja.catalogo_investigacao import _tempo
 
 # ------------------------------------------------------------------ base sintética
@@ -121,7 +121,7 @@ def lote():
             Path(a.__file__).write_text('1')
         with patch.dict(sys.modules, {a.__name__: a for a in A.values()}), patch.dict(ci.ADAPTADORES, {d: 'ensaio_' + d for d in A}), \
                 patch.object(estudo, 'wad_catalogo', lambda w: raiz / f'{w}.wad'), \
-                patch.object(ci, '_exigir_cliente', lambda patch_: None), patch.object(ci, '_partida', lambda: (False, 'ensaio')):
+                patch.object(projeto, 'exigir_cliente', lambda patch_: None), patch.object(projeto, 'partida_em_curso', lambda: (False, 'ensaio')):
             yield raiz, A
 
 
@@ -213,7 +213,7 @@ def teste_wad_fonte_e_partida_invalidam_ou_param():
         forma.VERSAO = '2'
         forma.chamadas.clear()
         for estado, trecho in ((True, 'partida aberta'), (None, 'não deu para saber')):
-            with patch.object(ci, '_partida', lambda: (estado, 'prova')):
+            with patch.object(projeto, 'partida_em_curso', lambda: (estado, 'prova')):
                 r = rodar()
             assert trecho in r['parada'] and r['processados'] == 0 and not forma.chamadas, r
 
@@ -517,7 +517,7 @@ def _esperado():
 @contextlib.contextmanager
 def acervo_medido():
     """Cinco slots de quatro personagens, com linhas e blocos escritos à mão no esquema real dos adaptadores."""
-    with mundo() as raiz, patch.object(estudo, 'wad_catalogo', lambda w: raiz / f'{w}.wad'), patch.object(ci, '_exigir_cliente', lambda patch_: None):
+    with mundo() as raiz, patch.object(estudo, 'wad_catalogo', lambda w: raiz / f'{w}.wad'), patch.object(projeto, 'exigir_cliente', lambda patch_: None):
         for ch in 'abcd':
             (raiz / f'{ch}.wad').write_bytes(ch.encode())
         with contextlib.closing(sqlite3.connect(c.BANCO)) as db, db:
@@ -649,7 +649,7 @@ def teste_disponibilidade_acusa_perda_de_cobertura_com_o_registro_no_lugar():
                 assert b['I'] == a['I'] - 1 and b['denominador'] == a['denominador'] and b['percentual'] < a['percentual'], (col, a, b)
             antes = depois
         # sem cliente, o que era calculável na hora vira desconhecido; o medido fica
-        with patch.object(ci, '_exigir_cliente', side_effect=ValueError('sem cliente no ensaio')):
+        with patch.object(projeto, 'exigir_cliente', side_effect=ValueError('sem cliente no ensaio')):
             sem = ci.cobertura(matriz=True)
         mudou = perdeu(_lido(antes), _lido(sem))
         assert mudou == {(ref, col): '?' for ref, v in _lido(antes).items() for col, x in v.items() if x == 'D'} and mudou, mudou

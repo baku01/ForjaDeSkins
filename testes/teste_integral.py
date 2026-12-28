@@ -127,7 +127,7 @@ def queda(p):
     P = projeto_queda(p)
     d = p / 'original'
     sk0 = fm.ler_skl(d / 'c.skl')
-    T, R, S, fps = fm.ler_anm(d / 'anim/t_b_queda.anm', sk0)[:4]
+    T, R, S, fps = fm.ler_anm(d / 'anim/t_base_queda.anm', sk0)[:4]
     n = len(sk0.ossos)
     bacia = next(i for i, o in enumerate(sk0.ossos) if o.nome == 'Pelvis')
     novos = [('Spine1', bacia, (0, 0, 1.1)), ('Neck', n, (0, 0, 1.4))]
@@ -138,7 +138,7 @@ def queda(p):
     sk = fm.acrescentar_ossos(d / 'c.skl', d / 'c.skl', [(a, j, base_jogo(mover(np.array(x, float)))) for a, j, x in novos])
     t, r, s = (np.tile(a, (len(R), 1, 1)) for a in sk.locais())
     t[:, :n], r[:, :n], s[:, :n] = T, R, S
-    fm.gravar_anm(d / 'anim/t_b_queda.anm', _dobra(sk, t, 1), r, s, sk, fps)          # a Riot dobra o joelho no pouso
+    fm.gravar_anm(d / 'anim/t_base_queda.anm', _dobra(sk, t, 1), r, s, sk, fps)          # a Riot dobra o joelho no pouso
     (p / 'skin.toml').write_text((p / 'skin.toml').read_text().replace('sintetico=true', 'sintetico=true\nversao="1"'))
     return Projeto(p)
 
@@ -155,8 +155,8 @@ def _dobra(sk, T, quanto):
 def pousa(P, dobra, quadro=Q_EVENTO):
     """Pedido: o joelho dobra no pouso. `quadro`: quando o impacto acende; None = nunca."""
     sk = fm.ler_skl(P.orig('c.skl'))
-    T, R, S, fps = fm.ler_anm(P.orig('anim/t_b_queda.anm'), sk)[:4]
-    fm.gravar_anm(P.saida('anim/t_b_queda.anm'), _dobra(sk, T, dobra - 1), R, S, sk, fps)      # 1 = como a Riot, 0 = reto
+    T, R, S, fps = fm.ler_anm(P.orig('anim/t_base_queda.anm'), sk)[:4]
+    fm.gravar_anm(P.saida('anim/t_base_queda.anm'), _dobra(sk, T, dobra - 1), R, S, sk, fps)      # 1 = como a Riot, 0 = reto
     g = fm.ler_bin(P.orig('a.bin'))
     if quadro is None:
         for e in g.entradas:
@@ -280,7 +280,8 @@ def ensaios():
         with patch.object(estado, 'SKINS', raiz), patch.object(inv, 'GUARDA', raiz / '.guarda'), \
                 patch.object(inv, 'paralelo', lambda tarefas, n: [f(*a) for f, *a in tarefas]), \
                 patch.object(portao, 'ferramenta', lambda: ferramenta), patch.object(inv, 'ferramenta', lambda: ferramenta), \
-                patch.object(banco, 'BANCO', raiz / '.catalogo/lol.sqlite'), patch.object(catalogo, 'BANCO', raiz / '.catalogo/lol.sqlite'):
+                patch.object(banco, 'BANCO', raiz / '.catalogo/lol.sqlite'), patch.object(catalogo, 'BANCO', raiz / '.catalogo/lol.sqlite'), \
+                patch.object(catalogo, 'RAIZ', raiz):                                # o índice deste ensaio some com ele
             tela = io.StringIO()
             with contextlib.redirect_stdout(tela), contextlib.redirect_stderr(io.StringIO()):
                 yield lambda nome, monta: Ensaio(raiz, nome, monta, tela)
@@ -454,6 +455,75 @@ def teste_cache_de_series_separa_o_conteudo_do_anm():
     assert len(antes) == 1 and len(depois) == 2 and all(depois[k] == v for k, v in antes.items()), (sorted(antes), sorted(depois))
 
 
+def teste_bin_ligado_de_nome_comprido_nao_prende_o_portao():
+    """A Annie liga 4 BINs de 216 a 796 letras, que no disco levam o hash no nome. A medida guardava o nome do jogo: `estado pode` dizia para sempre "medida feita em outro arquivo",
+    e cada `validar` media tudo de novo."""
+    longo = 'data/characters/arraia/arraia_multi_' + 'skins_skin3_' * 30 + '.bin'
+    monta, fases = _d1(True, True)
+    with ensaios() as novo:
+        x = novo('comprido', monta)
+        aura(x.P, 30, 'orig')                                             # clipe com efeito: a medida do rosto abre todos os BINs ligados
+        b = fm.ler_bin(x.P.orig('a.bin'))
+        b.links = [longo]
+        fm.gravar_bin(x.P.orig('a.bin'), b)
+        x.P.orig(longo).parent.mkdir(parents=True)
+        fm.gravar_bin(x.P.orig(longo), _bin([]))
+        fases(x, 'partida')
+        fases(x, 'corrigida')
+        ok, tela = x.pode()
+        assert ok, _impede(tela)
+        V = json.loads((x.P.trabalho / 'integral.json').read_text())['versoes']
+        for nome, orig in (('exportacao', False), ('original', True)):
+            assert V[nome]['arquivos'].keys() <= integral.manifesto(x.p, orig).keys(), nome
+        assert list(inv.GUARDA.glob('in_*.json')), 'a medida do clipe não ficou guardada para a próxima validação'
+        assert integral._abre(x.p)(longo).is_file()
+
+
+def teste_a_linha_se_entende_sem_conhecer_a_ferramenta():
+    """Três linhas que um novato não entendeu: `passo_de_rotacao malha 718771fa: antes 8.3, agora 18.3` (que osso?), `coordenacao_progresso ... 148` (que unidade?) e `8 por explicar` (com que comando?)."""
+    RUN = 'principal:run'
+    def serie(prop, regiao, unidade, valores, lado='c', variante='718771fa', **k):
+        return dict(propriedade=prop, regiao=regiao, lado=lado, variante=variante, clipe=RUN, unidade=unidade, valores=valores, fps=30., **k)
+    dados = lambda *S: dict(series=list(S), lacunas=[], arquivos={}, clipes={RUN: dict(quadros=6, variantes={'718771fa': 30.})})
+    giro = lambda pico, **k: serie('passo_de_rotacao', 'malha', 'graus/quadro', [None, 2., pico, 2., 2., 2.], osso=[None, 'Root', 'Fogo03_2', 'Root', 'Root', 'Root'], **k)
+    longe = lambda x: serie('tronco_comprimento', 'tronco', 'razao', [1., 1., x, 1., 1., 1.])
+    pega = lambda cm: serie('empunhadura_distancia', 'arma:L_Weapon', 'cm', [0., 0., cm, 0., 0., 0.], lado='l')
+
+    def pior(nome, agora, riot, partida=None):
+        i = integral._regressao(nome, RUN, agora, riot, [('partida:lava', partida or riot)]) if partida else integral._qualidade(nome, RUN, agora, riot)
+        assert i['bloqueia'] and '718771fa' not in i['motivo'] and not any(p in i['motivo'] for p in SERIES_TECNICAS), i['motivo']
+        return i['motivo']
+    SERIES_TECNICAS = ('passo_de_rotacao', 'tronco_comprimento', 'malha:', 'sem par', 'teto')
+    m = pior('giro', dados(giro(118.3)), dados(giro(8.)), dados(giro(8.3)))
+    assert all(x in m for x in ('osso Fogo03_2', 'antes 8.3 graus', 'agora 118 graus no quadro 2,', 'a versão de partida do pedido lava')), m
+    assert integral._regressao('giro', RUN, dados(giro(18.3)), dados(giro(8.)), [('partida:lava', dados(giro(8.3)))])['estado'] == 'aprovado', 'mecha que gira 18 graus por quadro não é defeito: o limite é 90'
+    assert ', osso' not in pior('giro', dados({k: v for k, v in giro(118.3).items() if k != 'osso'}), dados(giro(8.)), dados(giro(8.3))), 'medida guardada antes disto não diz o osso, e não inventa'
+    m = pior('giro', dados(giro(118.3)), dados(giro(8.)))
+    assert 'O limite é 90 graus' in m and 'e o original chega a 8 graus' in m, m
+    m = pior('empunhadura_distancia', dados(pega(12.33)), dados(pega(1.)))
+    assert 'mão esquerda, arma em L_Weapon: 12.3 cm no quadro 2' in m and 'Até 1.5 cm de diferença não se nota' in m and './f investigar NOME ID --exagero empunhadura_distancia:run' in m, m
+    m = pior('tronco', dados(longe(1.2)), dados(longe(1.)), dados(longe(1.)))
+    assert 'comprimento do tronco fora do repouso: antes 0%, agora 20% no quadro 2' in m, m
+    rosto = lambda *v: serie('rosto_muda', 'cabeca:rosto', 'de', list(v))
+    passa, fica = dados(rosto(None, 80., 80., 80., None, None)), dados(rosto(None, 40., 40., 40., 40., 40.))
+    assert not integral._qualidade('rosto', RUN, passa, dados())['bloqueia'], 'a shuriken que cruza o rosto em 3 quadros do arremesso não o esconde'
+    assert '40 de diferença de cor no quadro 5 (quadros 4 a 5)' in pior('rosto', fica, dados()), integral._qualidade('rosto', RUN, fica, dados())['motivo']
+    dois = dados(giro(118.3), giro(130., variante='abcd1234'))
+    m = integral._regressao('giro', RUN, dois, dois | dict(series=[]), [('partida:lava', dados(giro(8.3), giro(8.3, variante='abcd1234')))])['motivo']
+    assert 'variante abcd1234' in m and m.endswith('e mais 1 medida'), m                          # com duas variantes do mesmo clipe, o código diz qual
+    r = dict(series=[giro(3.) | dict(clipe='run', metodo='x')], lacunas=[], dependencias={})
+    assert integral.normalizar(r)['series'][0]['osso'][2] == 'Fogo03_2', 'o osso do medidor chega ao registro'
+    m, faca = inv.piora_dita([dict(medida='contato:run.pedra dentro de cabeca')], 3, 'minha')
+    assert m == '1 piora por explicar, 3 aceitas por escrito' and './f investigar minha --aceita "contato:run.pedra dentro de cabeca" --porque "' in faca, (m, faca)
+    assert inv.piora_dita([], 1, 'minha') == ('0 pioras por explicar, 1 aceita por escrito', '')
+    diz = lambda m, **k: inv.medida_dita(dict(medida=m, riot=783.3, antes=783.3, agora=416.7) | k)
+    assert 'agora 416.7' in diz('vfx:Annie_Base_Q_mis.auge') and 'ms até o efeito ficar mais forte' in diz('vfx:Annie_Base_Q_mis.auge')
+    assert diz('contato:run.pedra dentro de cabeca', quadro=7).endswith('no quadro 7, em cm') and 'para onde a ponta do pé aponta' in diz('run:pernas.pe_aponta_l')
+    item = lambda estado, fase='tecnica': dict(prova='qualidade', estado=estado, fase=fase, bloqueia=estado not in ('aprovado', 'nao_aplicavel'))
+    linha = inv.provas_ditas([item('aprovado'), item('reprovado'), item('inconclusivo', 'revisao'), item('inconclusivo'), item('nao_executado', 'revisao'), item('nao_aplicavel')])[1]
+    assert linha == 'prova de qualidade: 5 verificações cabem nesta versão. 1 passou, 1 reprovou e 3 ainda sem resposta: 2 esperam o revisor, 1 espera medida ou conserto. 1 não cabe', linha
+
+
 def teste_mao_solta_o_relatorio_diz_empunhadura_e_intervalo():
     faltas = {}
     for nome in ('d3_mao_solta_protegida', 'd3_mao_solta_sem_declarar'):
@@ -533,7 +603,10 @@ def teste_evidencia_trocada_depois_de_aprovada():
         assert not ok and 'a imagem foi trocada' in tela, tela
         prova.write_bytes(antes)
         assert x.so_pode()[0]
-        (x.P.trabalho / 'vista.png').write_bytes(png(4))
+        (x.P.trabalho / 'vista.png').unlink()                   # a prévia citada pode sumir: a investigação guardou a dela
+        assert x.so_pode()[0]
+        guardada, = (x.p / '.investigacao/imagens').iterdir()
+        guardada.write_bytes(png(4))
         ok, tela = x.so_pode()
         assert not ok and ('referência' in tela or 'investigação' in tela), tela
 
@@ -553,15 +626,60 @@ def teste_exagero_so_passa_aceito_por_escrito_e_vale_uma_versao():
                 pass
             else:
                 raise AssertionError('aceitou exagero sem justificativa')
-        inv.investigar(x.P, x.arg(aceita=medida, porque='o dono quer o estalo do joelho como assinatura deste passo, visto no quadro 30'))
+        inv.investigar(x.P, x.arg(aceita=[medida, 'run:pernas.joelho_gira_r'], porque='o dono quer o estalo do joelho como assinatura deste passo, visto no quadro 30'))
         ok, tela = x.pode()
-        assert not ok and 'pernas.coxa_lado_l' in tela, tela        # o mesmo giro leva a coxa: cada piora pede o seu aceite
-        inv.investigar(x.P, x.arg(aceita='run:pernas.coxa_lado_l', porque='a coxa acompanha o estalo do joelho pedido pelo dono, visto no quadro 30'))
-        ok, tela = x.pode()
-        assert ok and 'piora aceita em ' + medida in tela and 'piora aceita em run:pernas.coxa_lado_l' in tela, tela
+        assert ok and 'piora aceita em ' + medida in tela and 'coxa_lado' not in tela, tela        # a coxa que abre junto é a mesma pose nova: outra pose não é piora, e não pede outro aceite
         grava(x.P, x.E, joelho(pico=55)(x.E))                   # versão nova: o aceite antigo não vale
         ok, tela = x.pode()
         assert not ok and 'joelho_gira_l' in tela, tela
+
+
+def teste_ferramenta_nova_refaz_a_investigacao_da_mesma_partida():
+    """Atualizar a Forja no meio de uma skin derrubava todas as investigações, e a versão de partida já tinha sido editada: não havia como refazer."""
+    monta, fases = CASOS['d2_pico_curto_no_joelho'][0]
+    with ensaios() as novo:
+        x = novo('renova', monta)
+        fases(x, 'partida')
+        fases(x, 'corrigida')
+        ler = lambda: json.loads((x.p / '.investigacao/p1.json').read_text())
+        era = [k['antes'] for k in ler()['conclusao']['criterios']]
+        (x.P.trabalho / 'vista.png').unlink()                   # nem a imagem citada precisa ainda estar em `trabalho`
+        with patch.object(portao, 'ferramenta', lambda: 'outra'), patch.object(inv, 'ferramenta', lambda: 'outra'):
+            inteira = (x.p / '.investigacao/p1.json').read_bytes()
+            with patch.object(inv, '_concluir', side_effect=OSError(28, 'disco cheio')):
+                try:
+                    inv.investigar(x.P, x.arg(id=None, renova=True))
+                except OSError:
+                    pass
+                else:
+                    raise AssertionError('engoliu o erro do disco')
+            assert (x.p / '.investigacao/p1.json').read_bytes() == inteira and not list((x.p / '.investigacao').glob('*.antes')), 'disco cheio no meio não pode levar a conclusão'
+            assert './f investigar renova --renova' in portao.pendencias(x.p, estado.ler(x.p)['pedidos'][0], ler())[0]
+            inv.investigar(x.P, x.arg(id=None, renova=True))
+            assert ler()['ferramenta'] == 'outra' and [k['antes'] for k in ler()['conclusao']['criterios']] == era, 'a partida é a de antes da edição, não a versão de agora'
+            ok, tela = x.pode()
+            assert ok and 'retrospectiva' not in tela, tela[-900:]
+
+
+def teste_clipe_que_o_grafo_perdeu_e_dito_e_o_arquivo_trocado_nao():
+    """A cobertura contava pelo nome do arquivo. Skin que troca o arquivo de um clipe, o jeito normal de fazer uma, ficava com "clipe faltando" para sempre."""
+    monta, fases = _d5(efeito=False)
+    with ensaios() as novo:
+        x = novo('perdeu', monta)
+        fases(x, 'partida')
+        fases(x, 'corrigida')
+        x.P.saida('anim/outra.anm').write_bytes(x.P.orig('anim/run.anm').read_bytes())
+        for troca, falta in ((lambda c: setattr(fm.campo(fm.campo(c, 'mAnimationResourceData'), 'mAnimationFilePath'), 'dado', 'anim/outra.anm'), False), (None, True)):
+            g = fm.ler_bin(x.P.orig('g.bin'))
+            for e in g.entradas:
+                mapa = fm.valor(e, 'mClipDataMap')
+                if troca:
+                    [troca(c) for _, c in mapa]
+                else:
+                    mapa.clear()
+            fm.gravar_bin(x.P.saida('g.bin'), g)
+            ok, tela = x.pode()
+            assert ('o grafo perdeu o clipe Run' in tela) == falta, (falta, tela[-1500:])
 
 
 def teste_ausencia_declarada_passa_e_calada_nao():
@@ -594,7 +712,7 @@ def teste_leitura_conjunta_nao_cita_quadro_que_um_dos_clipes_nao_tem():
         (p / 'trabalho/a.png').write_bytes(png(1))
 
         def le(quadros, *clipes):
-            x = dict(verificacao='estalo', clipes=list(clipes), resposta='ok', quadros=quadros, imagem='trabalho/a.png',
+            x = dict(verificacao='giro', clipes=list(clipes), resposta='ok', quadros=quadros, imagem='trabalho/a.png',
                      onde='nada estranho visto nesta acao pelo revisor sintetico')
             try:
                 return bool(integral.leituras(p, dict(leituras=[x]), lambda f: 1, Q=Q))
@@ -790,6 +908,10 @@ def teste_medidas_integrais_acham_a_janela():
             mudou = {k: np.nan_to_num(np.abs(ruim[k] - bom[k])) for k in bom.keys() & ruim.keys() if len(ruim[k]) == len(bom[k])}
             achou = [k for k, d in mudou.items() if len(d) in (N, N - 1) and d.max() > 1e-6 and int(d.argmax()) in janela]
             assert achou, f'nenhuma série aponta a janela {janela.start}-{janela.stop - 1}'
+            abertos, usadas = {}, {k for k in ruim if k[0] in integral._PROPS}
+            for _ in range(2):                                              # só o que o registro usa, com a malha já aberta na segunda: os mesmos números
+                so = series(P, so=integral._PROPS, abertos=abertos)
+                assert usadas and set(so) == usadas and all(np.array_equal(so[k], ruim[k], equal_nan=True) for k in so)
 
 
 # ------------------------------------------------------------------ toda comparação usa o catálogo

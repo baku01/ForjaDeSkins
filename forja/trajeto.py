@@ -44,7 +44,7 @@ def comando(proj, a):
     from .percepcao import _modelo
     R, N = _modelo(proj, 'riot'), _modelo(proj, a.versao)
     ex = proj.cfg.get('trajeto', {}) if hasattr(proj, 'cfg') else {}
-    todos = [n.split('_', 2)[-1] if a.prefixo is None else n.removeprefix(a.prefixo) for n in proj.anims('principal')]
+    todos = list(proj.curtos()) if a.prefixo is None else [n.removeprefix(a.prefixo) for n in proj.anims()]
     print(f'{"clipe":26}{"elemento":12}{"começo":>7}{"fim":>6}{"média":>7}{"pior(q)":>11}{"caminho":>13}{"pico cm/q":>12}{"no quadro":>10}{"vai":>11}{"rumo":>6}')
     G = {}
     for c in a.clipes or todos:

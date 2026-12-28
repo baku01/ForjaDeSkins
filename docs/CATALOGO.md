@@ -271,7 +271,7 @@ O piloto usa 19 slots e não tem a cobertura do repouso. `indice.json` traz 93 l
 ### Limites que permanecem
 
 - O fechamento automático do dicionário de nomes só foi testado na saída normal do interpretador. Um `os.fork` manual faz o processo filho herdar a conexão aberta. A separação por PID não a fecha no filho.
-- `teste_instrucoes_portateis` exige os arquivos de `docs/pesquisa/`, que já existiam na máquina e não serão versionados. Numa cópia sem eles o teste falha e os links para o estudo ficam quebrados.
+- `teste_instrucoes_portateis` exige os arquivos de `docs/pesquisa/`, versionados desde 28/12/2026. Antes disso, numa cópia sem eles, o teste falhava e os links para o estudo ficavam quebrados.
 - A suíte completa terminou com saída 0, com 245 linhas `ok`, 1 teste pulado pela falta das páginas locais do guia VFX e nenhum `ResourceWarning`, conforme `regressao.log`. Antes dela, a integração `testes.referencias_jogo` terminou com saída 0, com registro em `referencias-final.log`. Os dois ficam em `.cache/referencias/revisao/`.
 
 ## Acervo integral, primeira parte
@@ -472,7 +472,7 @@ As amostras (`amostra-*.json`) cobriram os 70 estratos e os 19 traços em forma,
 
 | Frente | Comando | Resultado | Limite |
 |---|---|---|---|
-| Braço | `acervo consultar`, abaixo | `braco-final.json`, igual à consulta anterior fora das evidências | as lacunas descritas em [Validação](VALIDACAO.md#provas-reais-parciais) |
+| Braço | `acervo consultar`, abaixo | `braco-final.json`, igual à consulta anterior fora das evidências | só `Run_Base` tem medida, e a física e a mistura do cliente não são observadas |
 | Impacto | `./f acervo impacto zed/13 --osso L_Elbow --json` | `impacto-final.json`, sem mudança | mesmos limites |
 | Descoberta | `./f catalogo buscar "tentaculos" --pecas --ranking novo --json` | 641 peças candidatas em 192 skins, 404 aproximações, 72 incertas e 1.880 só de efeito, em 8,7 s | a classe é inferida e a pontuação não mede qualidade |
 

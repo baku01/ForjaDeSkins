@@ -12,6 +12,8 @@ Use `./f catalogo detalhar ID --acao run` para rastrear ossos, pais, pesos, subm
 `./f inspecionar NOME --ossos --eventos --uv` antes de qualquer mudança. Anote: submeshes e quais começam escondidas, texturas por submesh, cadeias de ossos
 que já existem (cabelo e capa da Riot são reaproveitáveis), clipes e seus quadros, outras malhas (sombra, invocação).
 
+Vai mexer num osso, numa submalha ou num clipe? `./f inspecionar NOME --impacto L_Hand Body_MAT run` diz antes o que cada um alcança: a pele que segue o osso, a divisa onde a malha estica, o osso do outro lado com pai diferente, os clipes, os eventos, a sombra e as skins que usam o mesmo arquivo.
+
 **Aprenda com a Riot.** Quer um comportamento? Procure o campeão que já tem. Foi assim que achamos a física nas curvas: varremos os BINs base por
 `ConformToPathRigPoseModifierData` (167 usos) e copiamos os valores da Bel'Veth e da Evelynn.
 ```python

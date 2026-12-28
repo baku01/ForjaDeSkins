@@ -1,6 +1,6 @@
 # Golpe, magia e pose que fica
 
-Abra quando disserem "rápido demais", "não vejo a garra", "demora a sair", "sem força".
+Abra quando disserem "rápido demais", "não vejo a garra", "demora a sair", "sem força", "pequeno".
 
 **Duas queixas opostas, a mesma conta.** Meça em quantos quadros o original segura a pose E em quantos ele a desfaz. Curta demais: "nem consigo ver". Longa demais: "permanece muito" (uma lâmina ficou 20 quadros; no original, 5).
 
@@ -13,6 +13,13 @@ Na corrida, pé ou pata no chão anda para trás na velocidade do chão (curso =
 "Tão rápido que nem consigo ver" quase nunca é a varrida (67 a 133 ms; Riot 67). Falta a parada: 67 ms contra 183 da Riot (p75: 483), 400 do Zed e 1000 do Azir afogado da comunidade.
 `c.congelar(q, ate)` depois de `ritmar`. E a pose parada precisa ser LEGÍVEL: mão ou garra de perfil vira um toco; dobre o pulso e abra a palma para a câmera, só nos quadros da pose. O efeito do golpe tem de sumir antes da pose.
 Quem ataca e já corre leva a pose nas pernas novas: os braços só soltam depois do quadro 9.
+
+## O golpe parece pequeno
+Caso real, o E do Zed: a lâmina abria tanto quanto a da Riot, só que nos quadros 4 e 5. Do 0 ao 2 ela cobria o corpo, e o golpe ocupava de 1/6 a 2/3 da tela que o original ocupa. A média do clipe saía igual e nada acusava. Hoje `construir` diz `golpe menor`.
+- **Dano no instante do golpe pede abertura no quadro 0.** O grafo mistura de 0,12 a 0,2 s com o clipe anterior e apaga os primeiros quadros: guardar o melhor para o quadro 4 é não mostrar. Segure aberto até passar do meio.
+- **Meça a ponta contra o raio da habilidade.** O BIN do campeão no jogo dá `castRadius` em unidades. No modelo são metros: raio ÷ 100 ÷ `skinScale`. Entre 85 e 100 % do raio o desenho diz a verdade de quem é atingido.
+- **Arma presa a osso emprestado gira junto com o membro.** Dar só a posição deixa o giro do clipe antigo: ela rodava 200 graus em volta do punho.
+- **Golpe que se usa andando sai do chão**, como o da Riot: de pé no chão, o pé arrasta. Suba, gire no ar e caia aberto, com o peito de frente.
 
 ## Estude o golpe da Riot antes
 **Estude um golpe da Riot antes** (`folha ... --original --vistas jogo` com 15 quadros). Padrão encontrado: o quadro 0 já é a antecipação;

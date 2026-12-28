@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 from . import formatos as fm
-from .efeitos import MATERIAL, sistemas
+from .efeitos import MATERIAL, ligados, sistemas
 from .formatos import campo, percorrer, valor
 
 # campo ausente = valor de fábrica; a Riot o usa com faíscas de fundo preto sem alfa, então se comporta como luz
@@ -208,11 +208,11 @@ def contra(nomes, minhas):
 
 
 def bins(proj, original=False, modelo='principal'):
-    """(nome curto, Bin) da skin e dos ligados."""
+    """(caminho, Bin) da skin e dos ligados a ela que `extrair` trouxe: é nos ligados que a Riot guarda quase todos os efeitos."""
     le = proj.orig if original else proj.novo
     rel = proj.rel(modelo, 'bin')
     b = fm.ler_bin(le(rel))
-    return [(rel, b)] + [(l.lower(), fm.ler_bin(le(l.lower()))) for l in b.links if any(re.search(x, l, re.I) for x in proj.cfg['ligados'])]
+    return [(rel, b)] + [(l, fm.ler_bin(p)) for l in ligados(b) if (p := le(l)).is_file()]
 
 
 def curto(t):
@@ -223,7 +223,7 @@ def estado(proj, rel):
     """forma nova · só cor · rampa (dado de tempo, não é desenho) · intocada · da Riot (fora do pacote)"""
     if re.search(r'/(color|default|alpha_|sivir.*distort|distort-heat)|flicker|gradientv?\.tex$', rel) and 'trail_gradient' not in rel:
         return 'rampa'
-    o, n = proj.original / rel, proj.pacote / rel
+    o, n = proj.orig(rel), proj.no_pacote(rel)
     if not n.exists():
         return 'da Riot' if not o.exists() else 'intocada'
     if not o.exists():

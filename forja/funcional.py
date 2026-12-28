@@ -136,6 +136,18 @@ def cadeias_soltas(E, o):
     return r
 
 
+# Ruim em si: o ideal é nenhum, ou o tamanho de repouso, e só crescer é piora. O resto é estilo: longe da original é outra pose, não defeito, e quem julga é o olho.
+# Caso real: num E refeito a pedido, a direção do joelho deixou de rodar 175° e passou a 12°, e a conta chamava isso de piora porque a original roda 175°.
+FEIO = dict.fromkeys(('joelho_abre', 'joelho_gira', 'joelho_eixo', 'canela_torce', 'pe_aponta', 'cotovelo_eixo', 'antebraco_torce', 'entra', 'sai'), abs) | dict(
+    contra_giro=float, encolhe_que_fica=float, tronco_encolhe=lambda v: 1 - v, **dict.fromkeys(('estica_perna', 'estica_braco', 'estica_cadeia', 'tronco_estica'), lambda v: v - 1))
+
+
+def piora(prop, riot, antes, agora):
+    """Quanto piorou, em vezes o que se nota, além da original e da partida. 0 no que é só estilo."""
+    mau = FEIO.get(re.sub('_[lr]$', '', prop))
+    return max(0., mau(agora) - max(mau(riot), mau(antes))) / nota(prop) if mau else 0.
+
+
 def encolhe_que_fica(t):
     """Encurtamento residual no último oitavo. O movimento de outra junta não define a janela."""
     fim = t[-max(2, len(t) // 8):]
@@ -269,16 +281,10 @@ def ler(proj, abre, clipes, modelo='principal', E=None):
     return r
 
 
-def curto(nome):
-    """Retira campeão e slot quando os dois prefixos existem."""
-    partes = nome.split('_', 2)
-    return partes[2] if len(partes) == 3 else nome
-
-
 def curtos(proj, pedidos=None, modelo='principal'):
     """{nome curto: caminho}; sem `pedidos`, todos."""
     A = proj.anims(modelo)
-    return {c: A[proj.nome_anim(c, modelo)] for c in pedidos} if pedidos else {curto(n): r for n, r in A.items()}
+    return {c: A[proj.nome_anim(c, modelo)] for c in pedidos} if pedidos else proj.curtos(modelo)
 
 
 def linhas(v):
@@ -286,15 +292,11 @@ def linhas(v):
     return {f'{r}.{k}': x for r, d in (v or {}).items() for k, x in d.items() if x is not None}
 
 
-def pioras(riot, antes, agora, folga=1.):
-    """Regressão = ficou mais longe da Riot do que estava, por mais do que se nota, e já está notavelmente longe. -> [(medida, riot, antes, agora, quanto)]"""
-    R, A, N, r = linhas(riot), linhas(antes), linhas(agora), []
-    for k in R.keys() & A.keys() & N.keys():
-        u = nota(k.split('.', 1)[1])
-        da, dn = ((max(0., v - R[k]) if k.endswith('.encolhe_que_fica') else abs(v - R[k])) / u for v in (A[k], N[k]))
-        if dn > da + folga + 1e-9 and dn > 1.5 + 1e-9:
-            r.append((k, R[k], A[k], N[k], round(dn - da, 1)))
-    return sorted(r, key=lambda x: -x[4])
+def pioras(riot, antes, agora, folga=1.5):
+    """O que é ruim em si e cresceu além da original e da partida. -> [(medida, riot, antes, agora, quanto)]"""
+    R, A, N = linhas(riot), linhas(antes), linhas(agora)
+    r = [(k, R[k], A[k], N[k], p) for k in R.keys() & A.keys() & N.keys() if (p := piora(k.split('.', 1)[1], R[k], A[k], N[k])) > folga + 1e-9]
+    return [(*x[:4], round(x[4], 1)) for x in sorted(r, key=lambda x: -x[4])]
 
 
 def regioes(r):
@@ -335,5 +337,5 @@ def comando(proj, a):
         (d / f'funcional_{c}.md').write_text(t, encoding='utf8')
         print(t)
         if 'recebida' in D and (p := pioras(D['riot'].get(c), D['recebida'].get(c), D['nova'].get(c))):
-            print('mais longe da Riot do que estava:', *(f'{k}: Riot {r:g}, antes {x:g}, agora {y:g}' for k, r, x, y, _ in p), sep='\n- ')
+            print('piorou contra a partida e contra a Riot:', *(f'{k}: Riot {r:g}, antes {x:g}, agora {y:g}' for k, r, x, y, _ in p), sep='\n- ')
     print('\nNúmero longe do original (em negrito) é pista. Abra a imagem do mesmo quadro antes de dizer que é defeito.')

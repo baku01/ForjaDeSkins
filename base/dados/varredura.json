@@ -1,0 +1,4626 @@
+{
+ "patch": "16.24.8469498+branch.releases-16-24.content.release",
+ "campeoes": 173,
+ "clipes": 4771,
+ "faixa": [
+  50,
+  75,
+  95,
+  99
+ ],
+ "fora": [],
+ "categorias": {
+  "anda": {
+   "ar": [
+    0.0,
+    0.0,
+    12.5,
+    321.6
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    12.1,
+    18.0
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    4.2,
+    6.7
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    5.6,
+    14.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    2.6,
+    5.5,
+    7.2
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    3.0,
+    11.0,
+    11.7
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    1.0,
+    5.2,
+    8.7
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    11.0,
+    16.9
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    2.8,
+    3.3
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    4.1
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    0.0,
+    3.5
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    5.4
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    4.2,
+    11.2
+   ],
+   "chao peça": [
+    0.0,
+    5.0,
+    25.9,
+    29.9
+   ],
+   "chao pé": [
+    2.7,
+    4.0,
+    7.6,
+    11.7
+   ],
+   "dobra cotovelo": [
+    5.5,
+    10.6,
+    27.9,
+    62.4
+   ],
+   "dobra joelho": [
+    10.8,
+    14.9,
+    35.2,
+    42.9
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    3.4,
+    19.5
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    8.7,
+    12.1
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    2.3,
+    9.0
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    3.1
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    19.1,
+    31.4
+   ],
+   "giro cotovelo": [
+    0.3,
+    2.4,
+    13.9,
+    40.5
+   ],
+   "giro coxa": [
+    48.1,
+    61.2,
+    105.5,
+    110.4
+   ],
+   "giro joelho": [
+    0.0,
+    0.6,
+    5.1,
+    10.3
+   ],
+   "giro ombro": [
+    30.0,
+    47.9,
+    106.2,
+    165.8
+   ],
+   "solta": [
+    7.1,
+    20.0,
+    124.4,
+    135.0
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    9.0,
+    11.6
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.3,
+    2.2,
+    4.8
+   ],
+   "tranco corpo": [
+    0.0,
+    0.4,
+    2.6,
+    5.1
+   ],
+   "tranco cotovelo": [
+    0.0,
+    0.8,
+    4.6,
+    6.3
+   ],
+   "tranco joelho": [
+    2.8,
+    4.1,
+    11.1,
+    17.8
+   ],
+   "tranco mao": [
+    0.0,
+    0.8,
+    5.2,
+    17.5
+   ],
+   "tranco pe": [
+    2.4,
+    4.8,
+    7.9,
+    28.6
+   ]
+  },
+  "ataque": {
+   "ar": [
+    0.0,
+    23.0,
+    392.6,
+    1498.2
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    3.0,
+    21.4
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    4.1,
+    9.9
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    8.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    1.8,
+    4.9
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    3.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.0,
+    5.2,
+    9.9
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    3.0,
+    12.6
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    1.2,
+    6.9,
+    11.5
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    7.5,
+    15.8
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    3.2,
+    8.7
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    8.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    5.5,
+    14.7
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.8,
+    18.9
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    9.4,
+    28.2
+   ],
+   "chao peça": [
+    2.1,
+    14.2,
+    72.7,
+    292676.7
+   ],
+   "chao pé": [
+    1.8,
+    3.8,
+    7.9,
+    15.3
+   ],
+   "dobra cotovelo": [
+    71.0,
+    95.4,
+    133.3,
+    149.7
+   ],
+   "dobra joelho": [
+    29.1,
+    47.5,
+    87.5,
+    124.3
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    3.4,
+    263.0
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    2.4,
+    15.5
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    41.8
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    29.1
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    15.9
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    1.7,
+    35.5
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    53.1
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    1.8,
+    63.8
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    9.0,
+    47.0
+   ],
+   "giro cotovelo": [
+    7.6,
+    25.6,
+    83.5,
+    139.6
+   ],
+   "giro coxa": [
+    63.5,
+    88.4,
+    127.5,
+    257.7
+   ],
+   "giro joelho": [
+    0.1,
+    3.7,
+    25.0,
+    57.7
+   ],
+   "giro ombro": [
+    89.4,
+    129.7,
+    207.1,
+    384.1
+   ],
+   "solta": [
+    8.4,
+    29.6,
+    166.6,
+    257.8
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    6.4,
+    18.8
+   ],
+   "tranco cabeca": [
+    0.0,
+    10.0,
+    39.1,
+    67.2
+   ],
+   "tranco corpo": [
+    0.0,
+    8.2,
+    36.0,
+    54.9
+   ],
+   "tranco cotovelo": [
+    12.7,
+    29.4,
+    68.7,
+    112.0
+   ],
+   "tranco joelho": [
+    5.7,
+    16.2,
+    35.9,
+    46.4
+   ],
+   "tranco mao": [
+    11.3,
+    39.1,
+    87.4,
+    147.7
+   ],
+   "tranco pe": [
+    2.9,
+    18.5,
+    44.2,
+    76.3
+   ]
+  },
+  "corre": {
+   "ar": [
+    0.0,
+    0.0,
+    40.0,
+    174.1
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    0.0,
+    22.5
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    1.8,
+    6.9
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    2.0,
+    8.4
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.3,
+    5.6,
+    9.1
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    5.0,
+    8.2
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.5,
+    5.8,
+    14.9
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    6.0,
+    16.1
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.6,
+    5.7,
+    15.3
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    5.0,
+    16.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    5.6,
+    13.4
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    5.6,
+    22.0
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    5.7,
+    17.1
+   ],
+   "chao peça": [
+    0.0,
+    2.4,
+    19.4,
+    165.5
+   ],
+   "chao pé": [
+    2.4,
+    4.8,
+    10.0,
+    17.0
+   ],
+   "dobra cotovelo": [
+    8.8,
+    14.8,
+    44.5,
+    87.1
+   ],
+   "dobra joelho": [
+    14.1,
+    21.8,
+    56.5,
+    141.8
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    1.6,
+    27.4
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    3.0,
+    13.3
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    13.8,
+    18.1
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    4.2
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    8.0,
+    58.7
+   ],
+   "giro cotovelo": [
+    0.8,
+    6.2,
+    31.2,
+    75.9
+   ],
+   "giro coxa": [
+    50.2,
+    79.4,
+    176.4,
+    358.1
+   ],
+   "giro joelho": [
+    0.1,
+    5.0,
+    33.4,
+    85.1
+   ],
+   "giro ombro": [
+    35.9,
+    59.5,
+    97.0,
+    171.2
+   ],
+   "solta": [
+    6.1,
+    22.2,
+    124.7,
+    180.9
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    8.9,
+    18.5
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.0,
+    2.3,
+    12.2
+   ],
+   "tranco corpo": [
+    0.0,
+    0.0,
+    3.9,
+    13.2
+   ],
+   "tranco cotovelo": [
+    0.0,
+    1.1,
+    7.3,
+    22.9
+   ],
+   "tranco joelho": [
+    3.9,
+    7.5,
+    18.7,
+    29.4
+   ],
+   "tranco mao": [
+    0.0,
+    1.2,
+    13.1,
+    29.0
+   ],
+   "tranco pe": [
+    2.8,
+    6.4,
+    17.1,
+    36.2
+   ]
+  },
+  "corre_rapido": {
+   "ar": [
+    0.0,
+    0.0,
+    30.1,
+    50.9
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    0.6,
+    9.4
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    0.7,
+    3.5
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    5.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.0,
+    0.7
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.1
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.0,
+    4.8,
+    9.2
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    7.5,
+    22.6
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.0,
+    1.7,
+    2.4
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.0,
+    3.2
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    1.1,
+    5.0,
+    6.9
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    5.0,
+    11.1
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    1.5,
+    8.5
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.7,
+    8.3
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    3.6,
+    11.8
+   ],
+   "chao peça": [
+    0.0,
+    0.0,
+    10.7,
+    116.6
+   ],
+   "chao pé": [
+    2.4,
+    4.1,
+    8.5,
+    14.7
+   ],
+   "dobra cotovelo": [
+    8.9,
+    13.6,
+    32.9,
+    37.7
+   ],
+   "dobra joelho": [
+    14.7,
+    21.6,
+    49.9,
+    176.1
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    4.5,
+    154.3
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    3.6,
+    21.1
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    8.1,
+    17.2
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    0.2
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    4.0,
+    68.9
+   ],
+   "giro cotovelo": [
+    0.3,
+    5.0,
+    17.4,
+    30.9
+   ],
+   "giro coxa": [
+    50.8,
+    67.1,
+    106.7,
+    198.9
+   ],
+   "giro joelho": [
+    0.1,
+    1.0,
+    10.7,
+    14.9
+   ],
+   "giro ombro": [
+    35.4,
+    55.9,
+    117.1,
+    161.3
+   ],
+   "solta": [
+    6.0,
+    13.8,
+    90.3,
+    162.5
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    0.4,
+    11.2
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.0,
+    1.5,
+    4.3
+   ],
+   "tranco corpo": [
+    0.0,
+    0.5,
+    6.6,
+    11.5
+   ],
+   "tranco cotovelo": [
+    0.0,
+    1.1,
+    6.7,
+    10.8
+   ],
+   "tranco joelho": [
+    4.3,
+    8.5,
+    14.5,
+    24.0
+   ],
+   "tranco mao": [
+    0.0,
+    1.6,
+    6.2,
+    14.1
+   ],
+   "tranco pe": [
+    3.6,
+    5.9,
+    15.3,
+    26.0
+   ]
+  },
+  "critico": {
+   "ar": [
+    0.0,
+    28.0,
+    279.5,
+    638.6
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    4.9,
+    9.7
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    4.9,
+    8.2
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    3.7,
+    10.3
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    4.8,
+    10.4
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    3.0,
+    10.8
+   ],
+   "braco dentro de perna": [
+    0.0,
+    1.0,
+    5.6,
+    7.2
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    3.0,
+    13.5
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    1.5,
+    6.2,
+    15.0
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    6.0,
+    9.0
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    5.8,
+    7.8
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    5.6,
+    12.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    3.1,
+    13.2
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.5,
+    24.6
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    13.8,
+    29.3
+   ],
+   "chao peça": [
+    1.6,
+    9.2,
+    48.3,
+    196756.3
+   ],
+   "chao pé": [
+    2.0,
+    3.8,
+    8.2,
+    14.9
+   ],
+   "dobra cotovelo": [
+    75.6,
+    101.8,
+    156.1,
+    166.9
+   ],
+   "dobra joelho": [
+    33.4,
+    54.9,
+    101.9,
+    136.1
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    2.7,
+    10.6
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    1.5,
+    13.4
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    10.5,
+    52.3
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    26.7
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    21.9,
+    41.9
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    19.3,
+    66.2
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    46.1
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    28.2,
+    113.7
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    8.3,
+    27.6
+   ],
+   "giro cotovelo": [
+    7.4,
+    30.0,
+    87.2,
+    158.4
+   ],
+   "giro coxa": [
+    62.9,
+    86.5,
+    135.5,
+    172.0
+   ],
+   "giro joelho": [
+    0.4,
+    4.5,
+    23.8,
+    47.5
+   ],
+   "giro ombro": [
+    95.1,
+    139.5,
+    212.9,
+    384.4
+   ],
+   "solta": [
+    6.9,
+    20.0,
+    163.0,
+    194.1
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    9.3,
+    16.6
+   ],
+   "tranco cabeca": [
+    0.0,
+    14.8,
+    44.1,
+    63.1
+   ],
+   "tranco corpo": [
+    0.0,
+    10.4,
+    40.2,
+    71.7
+   ],
+   "tranco cotovelo": [
+    14.4,
+    33.3,
+    62.3,
+    78.9
+   ],
+   "tranco joelho": [
+    8.3,
+    22.8,
+    47.0,
+    66.0
+   ],
+   "tranco mao": [
+    22.9,
+    55.7,
+    97.0,
+    133.1
+   ],
+   "tranco pe": [
+    5.7,
+    26.4,
+    58.0,
+    109.6
+   ]
+  },
+  "emote": {
+   "ar": [
+    0.0,
+    12.0,
+    263.1,
+    2366.8
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    5.0,
+    22.2
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.5,
+    4.9,
+    14.3
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    3.0,
+    13.1
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.6,
+    4.3,
+    8.3
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    3.0,
+    12.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    2.7,
+    7.9,
+    14.6
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    5.0,
+    12.2
+   ],
+   "braco dentro de tronco": [
+    0.8,
+    3.5,
+    9.0,
+    13.9
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    2.0,
+    11.0,
+    24.4
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    3.1
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    2.2,
+    6.7,
+    10.0
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    8.0,
+    16.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    4.6,
+    12.0
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    10.9
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    17.9,
+    37.1
+   ],
+   "chao peça": [
+    5.3,
+    18.7,
+    57.2,
+    210.9
+   ],
+   "chao pé": [
+    1.9,
+    4.3,
+    11.7,
+    26.1
+   ],
+   "dobra cotovelo": [
+    39.6,
+    69.5,
+    127.3,
+    157.9
+   ],
+   "dobra joelho": [
+    18.2,
+    38.1,
+    97.8,
+    154.5
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    6.9,
+    166.6
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    1.5,
+    15.3
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.6
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    22.0
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    7.8,
+    30.9
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    13.2
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.9,
+    33.1
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    11.0,
+    44.3
+   ],
+   "giro cotovelo": [
+    9.5,
+    37.4,
+    118.5,
+    230.7
+   ],
+   "giro coxa": [
+    61.0,
+    106.0,
+    185.2,
+    384.4
+   ],
+   "giro joelho": [
+    0.4,
+    7.0,
+    39.2,
+    115.9
+   ],
+   "giro ombro": [
+    101.4,
+    157.0,
+    365.7,
+    486.6
+   ],
+   "solta": [
+    7.5,
+    26.4,
+    247.0,
+    475.6
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    10.4,
+    26.6
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.4,
+    14.3,
+    54.5
+   ],
+   "tranco corpo": [
+    0.0,
+    1.1,
+    17.0,
+    36.4
+   ],
+   "tranco cotovelo": [
+    3.1,
+    13.6,
+    35.2,
+    71.2
+   ],
+   "tranco joelho": [
+    3.0,
+    10.4,
+    25.1,
+    40.4
+   ],
+   "tranco mao": [
+    0.9,
+    15.4,
+    44.0,
+    86.3
+   ],
+   "tranco pe": [
+    0.8,
+    9.8,
+    31.5,
+    51.5
+   ]
+  },
+  "entra_na_corrida": {
+   "ar": [
+    0.0,
+    16.5,
+    598.8,
+    926.9
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    16.2,
+    21.2
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    1.1,
+    4.6
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    5.4
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    1.4,
+    2.6
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.8,
+    4.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.0,
+    3.3,
+    3.9
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    11.8
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.3,
+    1.7,
+    2.2
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.8,
+    2.7
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    1.4,
+    3.6,
+    12.2
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    5.4,
+    6.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    1.6,
+    4.6
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    1.4
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    4.3,
+    8.3
+   ],
+   "chao peça": [
+    0.0,
+    5.8,
+    78.4,
+    331.7
+   ],
+   "chao pé": [
+    2.2,
+    4.8,
+    8.4,
+    12.9
+   ],
+   "dobra cotovelo": [
+    23.1,
+    38.0,
+    79.9,
+    104.2
+   ],
+   "dobra joelho": [
+    19.4,
+    34.3,
+    57.2,
+    59.8
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    42.9,
+    162.4
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    5.9,
+    31.1
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    0.5,
+    8.1
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    22.0
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    20.8,
+    23.4
+   ],
+   "giro cotovelo": [
+    1.0,
+    9.5,
+    32.3,
+    42.8
+   ],
+   "giro coxa": [
+    37.3,
+    46.8,
+    76.7,
+    77.0
+   ],
+   "giro joelho": [
+    0.0,
+    0.6,
+    8.7,
+    27.6
+   ],
+   "giro ombro": [
+    72.5,
+    117.9,
+    197.4,
+    271.9
+   ],
+   "solta": [
+    5.4,
+    41.0,
+    137.4,
+    159.7
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    13.2,
+    18.3
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.5,
+    11.2,
+    11.6
+   ],
+   "tranco corpo": [
+    0.0,
+    0.6,
+    8.7,
+    9.4
+   ],
+   "tranco cotovelo": [
+    0.9,
+    4.8,
+    13.7,
+    25.2
+   ],
+   "tranco joelho": [
+    5.3,
+    7.1,
+    24.5,
+    31.8
+   ],
+   "tranco mao": [
+    1.9,
+    10.0,
+    22.3,
+    27.8
+   ],
+   "tranco pe": [
+    2.6,
+    8.6,
+    21.2,
+    25.6
+   ]
+  },
+  "magia": {
+   "ar": [
+    0.0,
+    21.0,
+    745.8,
+    5077.2
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    0.9,
+    13.9
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    2.2,
+    6.8
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    2.0,
+    8.5
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    1.7,
+    4.3
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    5.3
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.0,
+    3.2,
+    6.0
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    6.0
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.0,
+    5.5,
+    10.0
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    3.0,
+    12.0
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.4
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.3,
+    4.9,
+    12.0
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    8.0,
+    12.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    4.6,
+    10.7
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    4.3,
+    16.1
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    9.2,
+    53.3
+   ],
+   "chao peça": [
+    0.0,
+    8.9,
+    96.1,
+    15804.1
+   ],
+   "chao pé": [
+    1.1,
+    3.2,
+    10.0,
+    28.0
+   ],
+   "dobra cotovelo": [
+    39.2,
+    73.7,
+    129.1,
+    154.8
+   ],
+   "dobra joelho": [
+    19.3,
+    41.1,
+    91.2,
+    160.8
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    5.7,
+    149.2
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    2.3,
+    13.6
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    23.5
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.4
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    42.9
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    5.5,
+    32.0
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    67.6
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    76.0
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    9.8,
+    84.4
+   ],
+   "giro cotovelo": [
+    2.4,
+    16.0,
+    71.7,
+    174.6
+   ],
+   "giro coxa": [
+    38.8,
+    68.5,
+    135.3,
+    242.2
+   ],
+   "giro joelho": [
+    0.1,
+    2.3,
+    24.2,
+    113.5
+   ],
+   "giro ombro": [
+    57.9,
+    112.3,
+    213.9,
+    346.1
+   ],
+   "solta": [
+    6.9,
+    25.8,
+    146.9,
+    290.5
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    7.6,
+    21.5
+   ],
+   "tranco cabeca": [
+    0.0,
+    4.6,
+    26.4,
+    58.1
+   ],
+   "tranco corpo": [
+    0.0,
+    2.5,
+    31.2,
+    64.1
+   ],
+   "tranco cotovelo": [
+    0.3,
+    22.1,
+    57.6,
+    80.8
+   ],
+   "tranco joelho": [
+    0.8,
+    14.6,
+    42.0,
+    55.1
+   ],
+   "tranco mao": [
+    0.1,
+    31.4,
+    75.3,
+    100.3
+   ],
+   "tranco pe": [
+    0.1,
+    17.0,
+    58.0,
+    84.7
+   ]
+  },
+  "morte": {
+   "ar": [
+    2.0,
+    28.0,
+    565.0,
+    19124.7
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    5.0,
+    10.8
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.1,
+    8.8,
+    14.9
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    6.8,
+    16.5
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    2.7,
+    6.6
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    15.0
+   ],
+   "braco dentro de perna": [
+    0.5,
+    3.9,
+    8.7,
+    10.4
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    11.0,
+    26.2
+   ],
+   "braco dentro de tronco": [
+    0.5,
+    5.1,
+    9.6,
+    15.8
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    3.0,
+    15.0,
+    26.0
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.2
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    2.8,
+    7.4,
+    10.4
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    11.0,
+    16.6
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    5.6,
+    11.5
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.0,
+    12.7
+   ],
+   "chao corpo": [
+    14.7,
+    23.5,
+    4061.5,
+    31631.9
+   ],
+   "chao peça": [
+    24.8,
+    54.4,
+    8215.8,
+    31653.7
+   ],
+   "chao pé": [
+    7.3,
+    13.9,
+    3477.0,
+    31631.5
+   ],
+   "dobra cotovelo": [
+    52.6,
+    79.9,
+    140.3,
+    168.8
+   ],
+   "dobra joelho": [
+    33.1,
+    50.1,
+    103.7,
+    158.3
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    12.1,
+    55.4
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    3.7,
+    25.1
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    45.4
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    17.1
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    12.6,
+    39.3
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    5.2,
+    38.1
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    5.4,
+    38.5
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    42.9
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    9.8,
+    19.3
+   ],
+   "giro cotovelo": [
+    13.0,
+    41.6,
+    123.9,
+    151.0
+   ],
+   "giro coxa": [
+    84.9,
+    112.7,
+    204.1,
+    318.7
+   ],
+   "giro joelho": [
+    3.5,
+    13.7,
+    47.9,
+    123.9
+   ],
+   "giro ombro": [
+    129.1,
+    166.4,
+    255.3,
+    371.6
+   ],
+   "solta": [
+    10.3,
+    92.6,
+    424.0,
+    6576.6
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    9.0,
+    22.1
+   ],
+   "tranco cabeca": [
+    0.0,
+    7.9,
+    40.0,
+    67.8
+   ],
+   "tranco corpo": [
+    3.0,
+    9.9,
+    161.9,
+    1705.0
+   ],
+   "tranco cotovelo": [
+    7.2,
+    15.8,
+    37.3,
+    56.3
+   ],
+   "tranco joelho": [
+    6.9,
+    13.4,
+    35.8,
+    56.5
+   ],
+   "tranco mao": [
+    7.6,
+    19.7,
+    53.6,
+    84.3
+   ],
+   "tranco pe": [
+    6.2,
+    15.5,
+    54.2,
+    94.6
+   ]
+  },
+  "outro": {
+   "ar": [
+    0.0,
+    21.0,
+    450.0,
+    2051.2
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    5.6,
+    15.9
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    3.2,
+    9.2
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    2.0,
+    11.6
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    1.8,
+    4.5
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    5.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.7,
+    5.8,
+    9.1
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    6.0,
+    15.7
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.4,
+    5.6,
+    9.0
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    5.0,
+    16.9
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    5.1,
+    7.8
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    5.6,
+    15.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    3.7,
+    9.7
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.0,
+    11.0
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    14.4,
+    411.3
+   ],
+   "chao peça": [
+    0.6,
+    12.8,
+    193.1,
+    1557.5
+   ],
+   "chao pé": [
+    1.5,
+    3.5,
+    11.5,
+    354.5
+   ],
+   "dobra cotovelo": [
+    25.6,
+    59.7,
+    118.6,
+    148.2
+   ],
+   "dobra joelho": [
+    11.7,
+    33.1,
+    84.9,
+    151.9
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    13.6,
+    250.5
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    1.8,
+    22.2
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    23.1
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.9
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    32.4
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    10.9,
+    46.2
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    31.8
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.1,
+    58.5
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    15.0,
+    76.9
+   ],
+   "giro cotovelo": [
+    1.7,
+    15.1,
+    75.4,
+    131.0
+   ],
+   "giro coxa": [
+    41.6,
+    73.7,
+    137.5,
+    243.2
+   ],
+   "giro joelho": [
+    0.0,
+    0.8,
+    17.7,
+    55.9
+   ],
+   "giro ombro": [
+    73.9,
+    122.0,
+    230.9,
+    433.3
+   ],
+   "solta": [
+    8.3,
+    36.7,
+    183.6,
+    626.4
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    10.8,
+    21.2
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.1,
+    24.6,
+    39.0
+   ],
+   "tranco corpo": [
+    0.0,
+    0.6,
+    28.1,
+    61.6
+   ],
+   "tranco cotovelo": [
+    0.1,
+    10.2,
+    41.2,
+    69.6
+   ],
+   "tranco joelho": [
+    1.8,
+    9.2,
+    36.4,
+    54.8
+   ],
+   "tranco mao": [
+    0.0,
+    8.1,
+    55.5,
+    100.8
+   ],
+   "tranco pe": [
+    0.0,
+    7.2,
+    47.5,
+    86.4
+   ]
+  },
+  "parado": {
+   "ar": [
+    0.0,
+    0.0,
+    5.8,
+    64.0
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    0.0,
+    48.7
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    1.6,
+    9.4
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.4,
+    18.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.0,
+    1.6
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    2.0
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.0,
+    6.2,
+    10.4
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    6.5,
+    10.4
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.8,
+    7.4,
+    9.5
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    9.0,
+    14.5
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    2.4,
+    11.4
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    15.7
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    0.0,
+    7.0
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    2.6
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    2.1,
+    14.1
+   ],
+   "chao peça": [
+    0.0,
+    1.0,
+    21.3,
+    118.5
+   ],
+   "chao pé": [
+    0.5,
+    1.4,
+    5.2,
+    15.0
+   ],
+   "dobra cotovelo": [
+    1.8,
+    6.4,
+    41.8,
+    77.8
+   ],
+   "dobra joelho": [
+    0.5,
+    2.6,
+    28.7,
+    64.8
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    0.0,
+    2.0
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    0.0,
+    4.5
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    15.9
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    0.0,
+    6.4
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    0.1
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    0.0,
+    52.8
+   ],
+   "giro cotovelo": [
+    0.4,
+    5.4,
+    36.8,
+    78.6
+   ],
+   "giro coxa": [
+    7.2,
+    22.1,
+    69.9,
+    90.1
+   ],
+   "giro joelho": [
+    0.0,
+    0.9,
+    9.7,
+    17.9
+   ],
+   "giro ombro": [
+    12.8,
+    34.7,
+    145.7,
+    318.9
+   ],
+   "solta": [
+    0.0,
+    15.3,
+    120.2,
+    170.4
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    6.4,
+    19.6
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.0,
+    0.6,
+    18.3
+   ],
+   "tranco corpo": [
+    0.0,
+    0.0,
+    1.1,
+    18.3
+   ],
+   "tranco cotovelo": [
+    0.0,
+    0.0,
+    6.5,
+    17.9
+   ],
+   "tranco joelho": [
+    0.0,
+    0.1,
+    7.6,
+    30.2
+   ],
+   "tranco mao": [
+    0.0,
+    0.0,
+    3.4,
+    18.5
+   ],
+   "tranco pe": [
+    0.0,
+    0.0,
+    3.2,
+    23.2
+   ]
+  },
+  "parado_variante": {
+   "ar": [
+    0.0,
+    0.0,
+    23.1,
+    78.6
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    0.0,
+    0.7
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    4.2,
+    8.1
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    2.0,
+    4.1
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    2.0,
+    4.7
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    7.6
+   ],
+   "braco dentro de perna": [
+    0.0,
+    1.5,
+    6.6,
+    10.8
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    6.0,
+    12.9
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    1.7,
+    8.4,
+    11.8
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    9.0,
+    19.3
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    5.3,
+    11.3
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    3.1,
+    11.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    0.0,
+    3.0
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    2.0
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    2.9,
+    8.5
+   ],
+   "chao peça": [
+    0.0,
+    7.9,
+    31.4,
+    85.9
+   ],
+   "chao pé": [
+    1.1,
+    2.6,
+    7.7,
+    12.6
+   ],
+   "dobra cotovelo": [
+    18.3,
+    33.4,
+    66.9,
+    119.9
+   ],
+   "dobra joelho": [
+    3.6,
+    7.5,
+    27.3,
+    63.7
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    3.1,
+    12.0
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    0.0,
+    4.4
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.7
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    0.9
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    0.0,
+    2.0
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    0.8
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    1.3
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    0.0,
+    9.3
+   ],
+   "giro cotovelo": [
+    7.9,
+    25.8,
+    80.3,
+    94.9
+   ],
+   "giro coxa": [
+    28.2,
+    50.6,
+    85.4,
+    142.3
+   ],
+   "giro joelho": [
+    0.6,
+    3.4,
+    18.8,
+    26.0
+   ],
+   "giro ombro": [
+    52.5,
+    88.5,
+    144.1,
+    211.6
+   ],
+   "solta": [
+    5.2,
+    16.5,
+    127.8,
+    233.8
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    6.0,
+    10.1
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.0,
+    1.6,
+    7.7
+   ],
+   "tranco corpo": [
+    0.0,
+    0.0,
+    0.9,
+    4.4
+   ],
+   "tranco cotovelo": [
+    0.0,
+    2.0,
+    10.4,
+    37.6
+   ],
+   "tranco joelho": [
+    0.0,
+    1.3,
+    7.3,
+    43.5
+   ],
+   "tranco mao": [
+    0.0,
+    0.9,
+    12.8,
+    40.1
+   ],
+   "tranco pe": [
+    0.0,
+    0.7,
+    6.7,
+    19.4
+   ]
+  },
+  "recall": {
+   "ar": [
+    12.0,
+    260.0,
+    5372.0,
+    30475.7
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    6.4,
+    27.9
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    1.1,
+    6.8,
+    21.1
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    3.0,
+    14.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    1.2,
+    5.0,
+    8.3
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    3.0,
+    10.2
+   ],
+   "braco dentro de perna": [
+    1.2,
+    4.7,
+    8.6,
+    11.3
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    8.1,
+    20.1
+   ],
+   "braco dentro de tronco": [
+    1.5,
+    5.0,
+    10.4,
+    14.1
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    14.2,
+    28.8
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    1.2,
+    8.6
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    1.5
+   ],
+   "canela dentro de outra perna": [
+    1.7,
+    4.1,
+    7.8,
+    14.2
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    2.0,
+    9.0,
+    15.1
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    7.7,
+    16.1
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    3.0,
+    14.0
+   ],
+   "chao corpo": [
+    0.0,
+    6.7,
+    298.4,
+    22655.8
+   ],
+   "chao peça": [
+    18.3,
+    86.0,
+    1109.0,
+    37567.5
+   ],
+   "chao pé": [
+    3.3,
+    7.7,
+    143.3,
+    22621.2
+   ],
+   "dobra cotovelo": [
+    74.8,
+    110.6,
+    159.6,
+    168.7
+   ],
+   "dobra joelho": [
+    57.7,
+    97.1,
+    160.1,
+    171.9
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    319.1,
+    650.5
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    5.2,
+    16.7
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    1.1,
+    39.2
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    9.7
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    24.8,
+    67.6
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    45.2,
+    90.1
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    4.4,
+    102.0
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    65.9,
+    156.6
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    14.0,
+    55.6
+   ],
+   "giro cotovelo": [
+    17.4,
+    66.4,
+    179.5,
+    337.6
+   ],
+   "giro coxa": [
+    107.7,
+    159.1,
+    336.5,
+    468.2
+   ],
+   "giro joelho": [
+    0.1,
+    6.5,
+    43.1,
+    92.9
+   ],
+   "giro ombro": [
+    181.1,
+    258.8,
+    484.0,
+    759.4
+   ],
+   "solta": [
+    29.7,
+    206.5,
+    690.1,
+    3824.1
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    17.1,
+    32.0
+   ],
+   "tranco cabeca": [
+    0.1,
+    16.9,
+    51.7,
+    78.0
+   ],
+   "tranco corpo": [
+    0.7,
+    22.2,
+    140.9,
+    10033.8
+   ],
+   "tranco cotovelo": [
+    17.6,
+    34.8,
+    73.9,
+    141.5
+   ],
+   "tranco joelho": [
+    17.8,
+    31.1,
+    78.3,
+    128.3
+   ],
+   "tranco mao": [
+    25.7,
+    50.0,
+    105.0,
+    227.8
+   ],
+   "tranco pe": [
+    14.5,
+    42.3,
+    117.6,
+    257.1
+   ]
+  },
+  "renasce": {
+   "ar": [
+    14.0,
+    228.0,
+    2308.2,
+    6324.0
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    16.5,
+    32.3
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    8.9,
+    13.6
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    7.4,
+    14.7
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    2.9,
+    5.8
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    1.2,
+    2.3
+   ],
+   "braco dentro de perna": [
+    0.7,
+    3.2,
+    6.3,
+    8.0
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    7.8,
+    14.7
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    2.7,
+    7.6,
+    16.2
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    2.0,
+    12.0,
+    32.6
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    1.1,
+    8.2
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    3.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    2.6,
+    5.7,
+    6.5
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    2.0,
+    6.0,
+    8.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    7.0,
+    11.0
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    5.0,
+    15.8
+   ],
+   "chao corpo": [
+    2.1,
+    18.6,
+    366.3,
+    527.3
+   ],
+   "chao peça": [
+    17.5,
+    58.5,
+    485.1,
+    4902.0
+   ],
+   "chao pé": [
+    3.6,
+    8.1,
+    350.8,
+    529.6
+   ],
+   "dobra cotovelo": [
+    55.3,
+    91.4,
+    147.9,
+    163.2
+   ],
+   "dobra joelho": [
+    28.4,
+    68.3,
+    101.6,
+    116.9
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    55.3,
+    304.0
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    7.5,
+    18.0
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    47.3
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    91.7
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    6.7,
+    338.7
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    56.2,
+    106.4
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.4,
+    683.2
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    37.7,
+    67.3
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    27.6,
+    34.6
+   ],
+   "giro cotovelo": [
+    1.5,
+    31.1,
+    96.8,
+    156.0
+   ],
+   "giro coxa": [
+    71.3,
+    110.6,
+    199.8,
+    347.2
+   ],
+   "giro joelho": [
+    0.1,
+    7.1,
+    39.6,
+    101.3
+   ],
+   "giro ombro": [
+    143.8,
+    202.3,
+    293.7,
+    392.8
+   ],
+   "solta": [
+    18.4,
+    146.7,
+    344.3,
+    542.2
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    13.1,
+    18.7
+   ],
+   "tranco cabeca": [
+    0.0,
+    9.9,
+    50.1,
+    75.7
+   ],
+   "tranco corpo": [
+    0.0,
+    4.5,
+    61.5,
+    175.8
+   ],
+   "tranco cotovelo": [
+    9.0,
+    24.9,
+    78.0,
+    377.4
+   ],
+   "tranco joelho": [
+    11.9,
+    28.6,
+    73.1,
+    85.2
+   ],
+   "tranco mao": [
+    9.7,
+    36.2,
+    98.3,
+    727.6
+   ],
+   "tranco pe": [
+    15.5,
+    41.4,
+    78.8,
+    139.6
+   ]
+  },
+  "sai_da_corrida": {
+   "ar": [
+    0.0,
+    1.0,
+    71.2,
+    673.5
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    5.0,
+    23.4
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    3.2,
+    16.1
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.6,
+    5.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.1,
+    1.2
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.5
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.1,
+    6.4,
+    11.1
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    5.0,
+    7.6
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.4,
+    6.1,
+    11.2
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    5.9,
+    9.5
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.0,
+    3.4,
+    6.7
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    11.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    1.7,
+    5.5
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    3.8
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    7.9,
+    20.6
+   ],
+   "chao peça": [
+    0.0,
+    8.6,
+    20.7,
+    32.6
+   ],
+   "chao pé": [
+    1.9,
+    3.0,
+    8.7,
+    19.9
+   ],
+   "dobra cotovelo": [
+    19.5,
+    33.8,
+    76.3,
+    124.9
+   ],
+   "dobra joelho": [
+    14.1,
+    24.2,
+    49.2,
+    96.2
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    6.8,
+    23.2
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    10.4,
+    15.6
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    0.2
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    9.7,
+    23.5
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    6.1
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.1,
+    21.4
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    21.0,
+    27.4
+   ],
+   "giro cotovelo": [
+    0.8,
+    11.6,
+    54.4,
+    66.2
+   ],
+   "giro coxa": [
+    36.8,
+    56.5,
+    97.2,
+    110.4
+   ],
+   "giro joelho": [
+    0.0,
+    0.6,
+    16.5,
+    36.2
+   ],
+   "giro ombro": [
+    68.6,
+    93.9,
+    143.3,
+    224.4
+   ],
+   "solta": [
+    9.6,
+    36.0,
+    183.2,
+    254.3
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    10.4,
+    16.0
+   ],
+   "tranco cabeca": [
+    0.0,
+    0.2,
+    6.5,
+    13.8
+   ],
+   "tranco corpo": [
+    0.0,
+    0.0,
+    7.8,
+    16.5
+   ],
+   "tranco cotovelo": [
+    0.3,
+    4.8,
+    18.2,
+    28.3
+   ],
+   "tranco joelho": [
+    2.4,
+    8.2,
+    20.0,
+    26.9
+   ],
+   "tranco mao": [
+    0.0,
+    2.0,
+    16.2,
+    39.9
+   ],
+   "tranco pe": [
+    0.0,
+    3.0,
+    19.3,
+    33.3
+   ]
+  },
+  "sai_da_magia": {
+   "ar": [
+    0.0,
+    50.5,
+    1666.2,
+    2823.9
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    6.6,
+    22.5
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    1.2,
+    6.2
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    1.3
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.8,
+    2.8
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    1.3
+   ],
+   "braco dentro de perna": [
+    0.0,
+    1.8,
+    6.1,
+    8.7
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    9.0,
+    19.0
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    1.3,
+    5.5,
+    7.3
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    8.0,
+    16.0
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    1.5,
+    4.3,
+    5.5
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    6.0,
+    9.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    1.2,
+    7.9
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    7.3
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    12.2,
+    31.3
+   ],
+   "chao peça": [
+    0.7,
+    11.9,
+    94.9,
+    2385.3
+   ],
+   "chao pé": [
+    2.6,
+    4.5,
+    10.4,
+    16.2
+   ],
+   "dobra cotovelo": [
+    44.5,
+    71.5,
+    130.9,
+    153.6
+   ],
+   "dobra joelho": [
+    26.9,
+    49.3,
+    130.6,
+    175.0
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    23.4,
+    263.2
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    8.0,
+    11.4
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    4.3
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    11.1,
+    27.4
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    24.6,
+    65.0
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    12.4,
+    40.4
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    39.0,
+    99.3
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    18.1,
+    37.7
+   ],
+   "giro cotovelo": [
+    2.9,
+    19.9,
+    86.8,
+    145.8
+   ],
+   "giro coxa": [
+    59.2,
+    98.6,
+    157.6,
+    396.2
+   ],
+   "giro joelho": [
+    0.1,
+    1.9,
+    23.7,
+    36.2
+   ],
+   "giro ombro": [
+    110.3,
+    155.6,
+    299.7,
+    409.0
+   ],
+   "solta": [
+    12.7,
+    89.7,
+    186.1,
+    366.7
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    13.8,
+    18.8
+   ],
+   "tranco cabeca": [
+    0.0,
+    2.5,
+    15.6,
+    33.3
+   ],
+   "tranco corpo": [
+    0.0,
+    2.5,
+    14.2,
+    86.0
+   ],
+   "tranco cotovelo": [
+    5.1,
+    14.3,
+    32.3,
+    67.4
+   ],
+   "tranco joelho": [
+    6.6,
+    13.9,
+    38.8,
+    63.2
+   ],
+   "tranco mao": [
+    3.8,
+    15.3,
+    59.4,
+    84.6
+   ],
+   "tranco pe": [
+    4.5,
+    13.8,
+    54.7,
+    97.6
+   ]
+  },
+  "sai_do_ataque": {
+   "ar": [
+    0.0,
+    40.5,
+    920.2,
+    3583.1
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    0.9,
+    16.4
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.3
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    0.3,
+    2.2
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    1.4
+   ],
+   "braco dentro de perna": [
+    0.0,
+    0.0,
+    1.8,
+    2.5
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    2.0,
+    2.0
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    0.3,
+    3.5,
+    6.0
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.3,
+    5.8
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    1.9,
+    4.2,
+    6.8
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    3.0,
+    4.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    1.8,
+    4.2
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    0.0,
+    3.4
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    3.7,
+    13.7
+   ],
+   "chao peça": [
+    0.3,
+    7.7,
+    15.0,
+    30.9
+   ],
+   "chao pé": [
+    3.2,
+    4.6,
+    8.9,
+    10.5
+   ],
+   "dobra cotovelo": [
+    29.9,
+    55.8,
+    103.2,
+    115.4
+   ],
+   "dobra joelho": [
+    22.1,
+    42.4,
+    88.5,
+    141.8
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    17.3,
+    116.2
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    2.7,
+    12.9
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.0,
+    1.5
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    0.0,
+    6.2
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    4.0,
+    19.9
+   ],
+   "giro cotovelo": [
+    0.3,
+    5.6,
+    49.4,
+    153.6
+   ],
+   "giro coxa": [
+    67.1,
+    89.0,
+    116.1,
+    142.5
+   ],
+   "giro joelho": [
+    0.0,
+    0.9,
+    4.1,
+    9.9
+   ],
+   "giro ombro": [
+    95.9,
+    143.0,
+    254.1,
+    389.8
+   ],
+   "solta": [
+    14.9,
+    57.6,
+    215.4,
+    259.7
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    7.3,
+    11.7
+   ],
+   "tranco cabeca": [
+    0.0,
+    1.1,
+    12.0,
+    26.5
+   ],
+   "tranco corpo": [
+    0.0,
+    1.1,
+    4.0,
+    8.6
+   ],
+   "tranco cotovelo": [
+    1.7,
+    9.3,
+    28.1,
+    44.5
+   ],
+   "tranco joelho": [
+    3.5,
+    8.6,
+    20.7,
+    32.3
+   ],
+   "tranco mao": [
+    1.7,
+    6.8,
+    43.9,
+    70.0
+   ],
+   "tranco pe": [
+    1.3,
+    5.7,
+    22.6,
+    35.8
+   ]
+  },
+  "todas": {
+   "ar": [
+    0.0,
+    16.0,
+    557.0,
+    4359.8
+   ],
+   "atravessa": [
+    0.0,
+    0.0,
+    4.0,
+    23.0
+   ],
+   "braco dentro de cabeca": [
+    0.0,
+    0.0,
+    4.1,
+    11.2
+   ],
+   "braco dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    2.0,
+    11.3
+   ],
+   "braco dentro de outro braco": [
+    0.0,
+    0.0,
+    2.5,
+    6.0
+   ],
+   "braco dentro de outro braco: pele": [
+    0.0,
+    0.0,
+    2.0,
+    7.4
+   ],
+   "braco dentro de perna": [
+    0.0,
+    1.3,
+    6.3,
+    10.0
+   ],
+   "braco dentro de perna: pele": [
+    0.0,
+    0.0,
+    6.0,
+    16.0
+   ],
+   "braco dentro de tronco": [
+    0.0,
+    1.7,
+    7.7,
+    12.5
+   ],
+   "braco dentro de tronco: pele": [
+    0.0,
+    0.0,
+    8.0,
+    20.0
+   ],
+   "canela dentro de cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    1.4
+   ],
+   "canela dentro de cabeca: pele": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "canela dentro de outra perna": [
+    0.0,
+    0.9,
+    5.9,
+    11.7
+   ],
+   "canela dentro de outra perna: pele": [
+    0.0,
+    0.0,
+    6.0,
+    14.0
+   ],
+   "canela dentro de tronco": [
+    0.0,
+    0.0,
+    4.9,
+    12.5
+   ],
+   "canela dentro de tronco: pele": [
+    0.0,
+    0.0,
+    2.0,
+    13.8
+   ],
+   "chao corpo": [
+    0.0,
+    0.0,
+    21.4,
+    499.1
+   ],
+   "chao peça": [
+    1.4,
+    14.8,
+    187.4,
+    8225.6
+   ],
+   "chao pé": [
+    2.0,
+    4.5,
+    14.2,
+    319.5
+   ],
+   "dobra cotovelo": [
+    35.0,
+    72.2,
+    129.1,
+    159.9
+   ],
+   "dobra joelho": [
+    18.9,
+    42.1,
+    102.3,
+    163.4
+   ],
+   "emenda": [
+    0.0,
+    0.0,
+    11.7,
+    252.4
+   ],
+   "emenda do corpo": [
+    0.0,
+    0.0,
+    3.2,
+    15.9
+   ],
+   "estalo cabeca": [
+    0.0,
+    0.0,
+    0.0,
+    20.9
+   ],
+   "estalo corpo": [
+    0.0,
+    0.0,
+    0.0,
+    0.6
+   ],
+   "estalo cotovelo": [
+    0.0,
+    0.0,
+    0.5,
+    33.7
+   ],
+   "estalo joelho": [
+    0.0,
+    0.0,
+    11.8,
+    50.5
+   ],
+   "estalo mao": [
+    0.0,
+    0.0,
+    0.0,
+    45.7
+   ],
+   "estalo pe": [
+    0.0,
+    0.0,
+    1.4,
+    78.7
+   ],
+   "fura": [
+    0.0,
+    0.0,
+    12.0,
+    57.6
+   ],
+   "giro cotovelo": [
+    3.7,
+    22.4,
+    89.3,
+    184.2
+   ],
+   "giro coxa": [
+    53.5,
+    87.6,
+    170.7,
+    347.7
+   ],
+   "giro joelho": [
+    0.1,
+    3.4,
+    27.8,
+    79.0
+   ],
+   "giro ombro": [
+    76.1,
+    136.6,
+    268.3,
+    460.7
+   ],
+   "solta": [
+    7.9,
+    33.0,
+    222.3,
+    612.1
+   ],
+   "solta do corpo": [
+    0.0,
+    0.0,
+    9.4,
+    21.6
+   ],
+   "tranco cabeca": [
+    0.0,
+    1.3,
+    26.4,
+    57.3
+   ],
+   "tranco corpo": [
+    0.0,
+    2.3,
+    32.1,
+    102.4
+   ],
+   "tranco cotovelo": [
+    1.1,
+    15.5,
+    49.8,
+    83.3
+   ],
+   "tranco joelho": [
+    3.7,
+    12.3,
+    38.2,
+    69.4
+   ],
+   "tranco mao": [
+    0.5,
+    18.8,
+    69.3,
+    119.6
+   ],
+   "tranco pe": [
+    1.2,
+    12.2,
+    51.1,
+    107.2
+   ]
+  },
+  "virada": {}
+ },
+ "contraprova": {
+  "pares": 1488,
+  "por_cento": {
+   "conferir": 47.3,
+   "conferir: peça se afasta": 15.7,
+   "conferir: malha estica": 12.1,
+   "conferir: emenda abre": 8.5,
+   "defeito": 6.8,
+   "conferir: peça some": 6.6,
+   "conferir: braco dentro de tronco": 5.3,
+   "conferir: estalo da malha": 4.5,
+   "conferir: pé abaixo do chão": 3.8,
+   "conferir: braco dentro de perna": 3.5,
+   "conferir: peça abaixo do chão": 3.4,
+   "conferir: braco dentro de cabeca": 3.3,
+   "conferir: peça aparece": 3.2,
+   "defeito: malha estica": 2.8,
+   "conferir: canela dentro de outra perna": 1.7,
+   "conferir: corpo abaixo do chão": 1.5,
+   "defeito: braco dentro de cabeca": 1.2,
+   "conferir: canela dentro de tronco": 0.8,
+   "defeito: emenda abre": 0.8,
+   "conferir: braco dentro de outro braco": 0.7,
+   "defeito: braco dentro de tronco": 0.6,
+   "defeito: apêndice atravessa": 0.5,
+   "defeito: braco dentro de perna": 0.4,
+   "conferir: canela dentro de cabeca": 0.3,
+   "conferir: dobra joelho": 0.3,
+   "conferir: apêndice atravessa": 0.3,
+   "conferir: golpe menor": 0.3,
+   "defeito: canela dentro de outra perna": 0.2,
+   "conferir: tranco mao": 0.2,
+   "defeito: canela dentro de cabeca": 0.1,
+   "defeito: corpo some": 0.1,
+   "defeito: canela dentro de tronco": 0.1,
+   "conferir: tranco pe": 0.1,
+   "defeito: braco dentro de outro braco": 0.1
+  }
+ }
+}

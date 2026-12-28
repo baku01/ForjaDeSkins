@@ -7,7 +7,7 @@ from ..catalogo_comparacao import consultar as catalogar
 from ..projeto import Projeto
 from . import cores, movimento, memoria
 from .diagnostico import medir, perfil, conferir
-from .intervencao import sha
+from .procedencia import sha
 
 
 def comparar(P,Q,cfg,rel,a,b):

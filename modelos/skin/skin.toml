@@ -1,4 +1,4 @@
-# Projeto de skin. Caminhos são os internos do WAD, em minúsculas.
+# Projeto de skin. Caminhos são os internos do WAD, e maiúscula ou minúscula tanto faz: `./f extrair` acerta aqui os que o BIN da skin escreve de outro jeito.
 titulo = "__NOME__"
 versao = "0.1.0"
 autor = "Forja de Skins"
@@ -6,15 +6,11 @@ descricao = "Skin personalizada."
 campeao = "__CAMPEAO__"
 wad = "__WAD__"
 
-# O que copiar do jogo (expressões regulares sobre o caminho interno)
+# O que copiar do jogo (expressões regulares sobre o caminho interno). Os efeitos e as animações que moram noutra pasta vêm sozinhos.
 extrair = [
   '^assets/characters/__CAMPEAO__/skins/__PASTA__/',
   '^data/characters/__CAMPEAO__/(skins|animations)/skin__N__\.bin$',
 ]
-
-# BINs ligados a extrair (regex). É onde costumam estar as partículas. CUIDADO: um BIN com vários "SkinN" no nome
-# é partilhado; mudar nele muda também aquelas skins. Prefira os que citam só a sua e os chromas dela.
-ligados = []
 
 # Etapas de `./f construir`, em ordem. Crie os arquivos a partir das skills.
 etapas = ["01_malha.py", "02_textura.py", "03_animacao.py", "04_efeitos.py"]
@@ -32,8 +28,14 @@ ocultar = []                       # submeshes que o jogo começa escondendo (ve
 [modelo.principal.texturas]        # submesh = .tex; "*" é o padrão
 "*" = "assets/characters/__CAMPEAO__/skins/__PASTA__/TEXTURA_tx_cm.tex"
 
-# Partes para `./f colisao`: regex de osso dominante e, se quiser, submesh.
-# [colisao.partes.tronco]
-# ossos = "spine|chest|pelvis"
+# Braço, perna, cabeça e tronco já são conferidos pela anatomia. Declare só o que a skin acrescenta (capa, saia, língua): regex de osso dominante e, se quiser, submesh.
+# No par, do outro lado, valem as partes prontas: braco, perna, canela, cabeca e tronco.
 # [colisao]
-# pares = [["tronco", "capa"]]
+# pares = [["capa", "perna"]]
+# [colisao.partes.capa]
+# ossos = "cape"
+
+# Defeito que a varredura acusa e é a intenção. `./f revisar NOME` escreve a linha pronta: só falta o motivo, que o dono ouve na entrega.
+# Vale nos clipes e até o valor escritos. Em outro clipe, ou pior do que isso, continua defeito.
+# [varredura.intencional]
+# "malha estica cape+shoulder" = { ate = 180, clipes = ["run"], motivo = "capa de borracha, pedido do dono" }

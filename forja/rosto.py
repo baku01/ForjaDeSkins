@@ -56,7 +56,8 @@ def rosto(proj, a):
     s, cfg = Pele(m), proj.cfg['colisao']
     todos = {c: abertura(m, c) for c in proj.anims(a.modelo)}
     clipes = [proj.nome_anim(c, a.modelo) for c in a.clipes] or list(todos)
-    pre = next(iter(todos))[:-len(next(iter(todos)).split('_', 2)[-1])]
+    inteiro = {r: k for k, r in proj.anims(a.modelo).items()}
+    ciclos = {n: inteiro[r] for n, r in proj.curtos(a.modelo).items()}
     tr = cfg['partes'].get('tronco')
     queixo, peito = s.parte('^Jaw$', cfg.get('sempre')), s.parte(tr['ossos'], tr.get('submesh')) if tr else []
     print(f'{"clipe":34s}{"boca (graus)":>14s}{"maior passo":>13s}{"queixo no peito":>17s}  avisos      (a Riot: abre no original)')
@@ -69,7 +70,7 @@ def rosto(proj, a):
         if passo > 24:
             av.append('estala')
         fim = c.rsplit('_to', 1)
-        d = todos.get(pre + DESTINO.get(fim[1].strip('_'), '')) if len(fim) == 2 else None
+        d = todos.get(ciclos.get(DESTINO.get(fim[1].strip('_')))) if len(fim) == 2 else None
         if d is not None and np.abs(d - b[-1]).min() > 5:
             av.append(f'emenda a {np.abs(d - b[-1]).min():.0f}° do ciclo')
         if c.endswith('death') and np.ptp(b[-max(3, len(b) // 12):]) > 1.5:

@@ -117,6 +117,80 @@ def teste_veredito_da_prova_anterior():
         assert any('aprovação' in m for m in estado.falta(p, historico)[0])
 
 
+def teste_critica_diz_o_que_falta_e_a_rodada_da_o_modelo():
+    """A recusa era "crítica sem respostas no formato do modelo", e nenhuma saída trazia o modelo nem as perguntas."""
+    import contextlib
+    import io
+    import json
+    from testes.catalogo_sintetico import png
+    vi = 'quadro 6: o quadril já virou e o peito ficou para trás; quadro 10: a mão chega por último'
+    with TemporaryDirectory() as raiz, patch.object(estado, 'SKINS', Path(raiz)), patch('forja.portao.portao', return_value=([], [])):
+        p = Path(raiz) / 'x'
+        (p / 'trabalho/pacote').mkdir(parents=True)
+        (p / 'skin.toml').write_text('etapas = []')
+
+        def roda(*a):
+            with contextlib.redirect_stdout(io.StringIO()) as s:
+                try:
+                    estado.main(list(a))
+                except SystemExit as x:
+                    print(x)
+            return s.getvalue()
+
+        def critica(m):
+            (p / 'trabalho/c.json').write_text(json.dumps(m))
+            return roda('critica', 'x', str(p / 'trabalho/c.json'))
+
+        def rodada(*ids):
+            for i in ids:
+                img = p / f'trabalho/{i}.png'
+                img.write_bytes(png(len(i)))
+                assert roda('prova', 'x', i, str(img), '--vi', f'{i}, {vi}') == ''
+            return json.loads(roda('rodada', 'x'))
+        roda('iniciar', 'x')
+        roda('pedido', 'x', 'andar', 'todo duro')
+        Q, r = estado.perguntas(), rodada('andar')
+        m = r['modelo']
+        assert (m['skin'], m['rodada']) == ('x', r['rodada']) and {x['pergunta']: x['diz'] for x in m['respostas']} == Q and len(Q) == 15, m
+        assert all((x['item'], x['imagem'], x['resposta']) == ('andar', 'trabalho/andar.png', '') for x in m['respostas']) and set(m) >= {'quem', 'achados', 'leituras', 'pior'}
+        for vazia in ({k: v for k, v in m.items() if k != 'respostas'}, m, m | dict(respostas=['sim'])):
+            dito = critica(vazia)
+            assert 'andar/defeito_do_pedido: A queixa do dono, lida ao pé da letra' in dito and 'corpo_atua: Tapando' in dito and './f estado rodada x' in dito, dito
+        assert not estado.ler(p)['criticas']
+        for x in m['respostas']:
+            if x['pergunta'] in ('defeito_do_pedido', 'pes'):
+                x.update(resposta='sim', quadros='6', onde='o pé fica no lugar')
+        dito = critica(m)
+        assert 'sem autoria' in dito, 'sem passagem cega o modelo não inventa quem revisou'
+        branca = [dict(verificacao='movimento', clipes=['principal:run'], resposta='', quadros='', onde='', imagem='trabalho/andar.png')]
+        dito = critica(m | dict(quem='olho', leituras=branca))
+        assert 'registrada' in dito and 'leitura de movimento em run' in dito, 'a linha em branco não derruba a crítica, e é cobrada: ' + dito
+        estado.gravar(p, estado.ler(p) | dict(criticas=[], voltas=0))
+        dito = critica(m | dict(quem='olho'))
+        assert 'registrada' in dito and 'sem resposta' not in dito, dito
+        guardada = estado.ler(p)['criticas'][0]['respostas']
+        assert [x['pergunta'] for x in guardada] == ['defeito_do_pedido', 'pes'] and not any('diz' in x for x in guardada), 'pergunta em branco é a que não cabia, e o texto dela não vai para o estado'
+        # Rejeição tem resposta própria: o modelo já traz a linha dela, e a crítica que a esquece ouve na hora.
+        roda('veredito', 'x', 'andar', 'rejeitado', 'o joelho continua duro')
+        m = rodada('andar')['modelo']
+        volta, = [x for x in m['respostas'] if x.get('retorno') == 1]
+        assert volta['pergunta'] == 'defeito_do_pedido' and 'o joelho continua duro' in volta['diz'], volta
+        m['respostas'] = [x | dict(resposta='sim', quadros='6', onde='solto agora') for x in m['respostas'] if x['pergunta'] == 'defeito_do_pedido' and 'retorno' not in x]
+        dito = critica(m | dict(quem='olho'))
+        assert 'registrada' in dito and 'sem resposta' in dito and 'andar/defeito_do_pedido, retorno 1' in dito and 'o joelho continua duro' in dito, dito
+        # Skin nova não é queixa: a pergunta é se o pedido está na imagem.
+        roda('pedido', 'x', 'pedra', 'quero uma de pedra')
+        (p / '.investigacao').mkdir()
+        (p / '.investigacao/pedra.json').write_text(json.dumps(dict(conclusao=dict(tipo='criacao'))))
+        diz = {x['item']: x['diz'] for x in rodada('andar', 'pedra')['modelo']['respostas'] if x['pergunta'] == 'defeito_do_pedido' and 'retorno' not in x}
+        assert 'queixa' in diz['andar'] and 'queixa' not in diz['pedra'] and 'O que o dono pediu' in diz['pedra'], diz
+        # Com muitos pedidos o modelo traz a obrigatória de cada um, e as outras perguntas saem uma vez só.
+        for i in ('corrida', 'golpes'):
+            roda('pedido', 'x', i, f'{i} sem peso')
+        r = rodada('corrida', 'golpes')
+        assert {x['pergunta'] for x in r['modelo']['respostas']} == {'defeito_do_pedido'} and len(r['modelo']['respostas']) == 5 and r['perguntas'] == Q
+
+
 if __name__ == '__main__':
     for n, f in list(globals().items()):
         if n.startswith('teste_'):

@@ -57,6 +57,8 @@ O que não foi feito: o jogo **não** foi instrumentado, e nada foi lido da mem�
 
     ./f base tudo                 lê o jogo, mede o que falta, refaz os resumos
     ./f base estado               quanto já foi medido
+    ./f base varredura            só a régua dos defeitos (`dados/varredura.json`), depois de um patch
+    ./f base cor                  só a régua das cores (`dados/cor_padroes.json`)
     .venv/bin/python testes/teste_base.py
 
 Interrompeu no meio? Rode de novo: cada esqueleto é gravado inteiro ou não é. Depois de um patch, só o conteúdo novo é medido. O banco (`dados/lol.sqlite`, cerca de 470 MB) é derivado dos arquivos da Riot e **não deve ser publicado**.

@@ -7,17 +7,17 @@ parados do 0,2 ao 0,5 s. Aqui cada instante vira números, os mesmos em qualquer
   muda     quanto do desenho troca a cada 1/30 s enquanto ele está inteiro (0 = parado)
   escuro   parte mais escura que o chão (matéria) contra luz
   pico     em que ponto da vida a área é a maior;  cai: quanto resta de área a 60 % da vida
+A conta das sete, e as outras medidas de efeito, moram em `medidas_vfx`. Aqui ficam a prévia, a régua da Riot e a passagem de uma para a outra (`cena`, `chao_na_tela`).
 """
 import re
 import shutil
 import tempfile
 from pathlib import Path
 import numpy as np
-from . import efeitos as ef, formatos as fm, inventario as iv
+from . import efeitos as ef, formatos as fm, inventario as iv, medidas_vfx as mv
 from .formatos import H, valor
-from .previa_vfx import CHAO, Previa
-
-MEDIDAS = ('massa', 'risco', 'muda', 'escuro', 'pico', 'cai', 'area')
+from .medidas_vfx import SETE as MEDIDAS, erode as _erode  # noqa: F401 - `_erode` é usado por testes
+from .previa_vfx import OLHO, Previa
 
 
 def riot():
@@ -68,13 +68,6 @@ class DoWad(Previa):
             return self.tex[(rel or '').lower()]
 
 
-def _erode(m, r):
-    c = np.pad(m, r).astype(np.int32).cumsum(0).cumsum(1)
-    c = np.pad(c, ((1, 0), (1, 0)))
-    k = 2 * r + 1
-    return (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) == k * k
-
-
 def quadros(v, nome, px=150, passo=1 / 30, largura=None):
     """(instantes, imagens, chão) do efeito inteiro."""
     f = [iv.emissor(e) for e in v.S[nome]]
@@ -92,24 +85,19 @@ def medir(v, nome, px=150):
         ts, I, chao = quadros(v, nome, px)
     except (KeyError, ValueError, IndexError, TypeError, AttributeError):
         return None
-    D = [np.abs(i - chao).max(-1) for i in I]
-    A = np.array([(d > .09).mean() for d in D])
-    if len(A) < 4 or A.max() < .006:
-        return None
-    vivos = np.flatnonzero(A > .4 * A.max())
-    r = max(1, round(.035 * np.sqrt(A.max()) * px))                      # proporcional ao tamanho do efeito: não depende da ampliação
-    massa, risco, escuro = [], [], []
-    for k in vivos:
-        m = D[k] > .09
-        massa.append(_erode(m, r).sum() / m.sum())
-        L = I[k].mean(-1)
-        g = np.abs(np.diff(L, axis=0))[:, 1:] + np.abs(np.diff(L, axis=1))[1:]
-        risco.append(g[m[1:, 1:]].mean())
-        escuro.append((L < chao.mean(-1) - .06)[m].mean())
-    dt = float(np.median(np.diff(ts)))
-    muda = [np.abs(I[k + 1] - I[k]).max(-1).sum() / max(1, (np.maximum(D[k], D[k + 1])).sum()) / (dt * 30) for k in vivos if k + 1 < len(I)]
-    return dict(massa=float(np.mean(massa)), risco=float(np.mean(risco)), muda=float(np.median(muda)) if muda else 0., escuro=float(np.mean(escuro)),
-                pico=float(ts[A.argmax()] / ts[-1]), cai=float(np.interp(.6 * ts[-1], ts, A) / A.max()), area=float(A.max()))
+    return mv.sete(ts, I, chao, px)
+
+
+def chao_na_tela(px, larg, centro=(0, 90, 0)):
+    """3x3, (x, y) do chão visto de cima, em unidades do jogo e com +y para o fundo da tela -> (coluna, linha) do quadro da prévia: a `matriz` de `medidas_vfx.retificar`."""
+    ex, ey, o = (np.array(v, float) @ OLHO.T for v in ((1, 0, 0), (0, 0, -1), -np.array(centro, float)))
+    return np.array([[ex[0], ey[0], o[0] + larg / 2], [-ex[1], -ey[1], larg / 2 - o[1]], [0, 0, larg / px]]) * px / larg
+
+
+def cena(v, nome, px=150, passo=1 / 30, largura=None, ancora=None, contexto=None):
+    """O efeito da prévia, sozinho no chão, como `medidas_vfx.Cena`. Sem corpo não há mão nem parte dele a medir: a âncora vem de quem chama."""
+    ts, I, chao = quadros(v, nome, px, passo, largura)
+    return mv.Cena(ts * 1000, np.stack(I), chao, ancora=ancora, contexto=dict(efeito=nome, fonte='previa_vfx', camera='jogo, 56 graus', passo_ms=passo * 1000) | dict(contexto or {}))
 
 
 def do_campeao(nome, skin=0, w=None, extra=(), quantos=None):

@@ -1,17 +1,12 @@
 """Contato: acha o que atravessa o quê, em centímetros, e afasta o membro sem quebrar a animação.
 
 Corpo novo mais largo + animação feita para corpo fino = mão dentro da coxa, lâmina no peito, língua no peitoral.
-`afastar` conserta girando as juntas do próprio membro (a peça nunca estica) e suaviza no tempo; `revisar` caça o que sobrou.
+`afastar` conserta girando as juntas do próprio membro (a peça nunca estica) e suaviza no tempo; `medir` diz o que sobrou, e `varredura` cobra.
 """
-import hashlib
-import json
 import re
-import sys
-from pathlib import Path
 import numpy as np
-from . import formatos as fm
-from .esqueleto import deformar, em_torno, rot, rot_livre, suavizar
-from .imagens import SEM_PARES
+from . import anatomia, formatos as fm
+from .esqueleto import deformar, em_torno, para_interno, rot, rot_livre, suavizar
 
 _b = lambda a: np.ascontiguousarray(a, '<f4').tobytes()
 
@@ -23,12 +18,18 @@ class Pele:
         from .malha import normais
         self.m, self.E = m, m.E
         self.n = normais(m.pos, m.F)
+        soma = np.zeros((len(m.pos), 3))
+        for k in range(3):
+            np.add.at(soma, m.F[:, k], np.cross(m.pos[m.F[:, 1]] - m.pos[m.F[:, 0]], m.pos[m.F[:, 2]] - m.pos[m.F[:, 0]]) / 6)
+        self.area = np.linalg.norm(soma, axis=1)                       # m² de pele que cada vértice representa em repouso
         self.sub = np.zeros(len(m.pos), int)
         for k, (_, v0, nv, _, _) in enumerate(m.d['subs']):
             self.sub[v0:v0 + nv] = k
         self.arestas = np.unique(np.sort(np.concatenate([m.F[:, [0, 1]], m.F[:, [1, 2]], m.F[:, [2, 0]]]), 1), axis=0)
         self.usado = np.zeros(len(m.pos), bool)
         self.usado[np.unique(m.F)] = True
+        self.lado = np.array(anatomia.lados(m.E))
+        self.amostras = {}
         cx = m.proj.cfg.get('colisao', {}).get('chapa_uv')             # chapa aberta por cima ou por dentro do volume (olho, garganta): a normal dela mente sobre o que é dentro
         if cx and not m.original:
             self.usado &= ~((m.uv >= cx[:2]) & (m.uv <= cx[2:])).all(1)
@@ -40,7 +41,29 @@ class Pele:
             k &= np.isin(self.sub, [i for i, n in enumerate(self.m.nomes) if n in submesh])
         return np.flatnonzero(k)[::passo]
 
-    def posar(self, W, ids, normal=False):
+    def amostra(self, ids, quantos=64):
+        """Até `quantos` pontos de cada lado, espalhados por igual na pele em repouso: dedo tem muito vértice e pouca área, e sozinho decidia que metade do membro estava dentro."""
+        chave = ids.tobytes()
+        if chave not in self.amostras:
+            r, lado = [], self.lado[self.m.dom[ids]]
+            for l in np.unique(lado):
+                P = self.m.pos[seus := ids[lado == l]]
+                k = [int(np.linalg.norm(P - P.mean(0), axis=1).argmax())]
+                d = np.linalg.norm(P - P[k[0]], axis=1)
+                while len(k) < min(quantos, len(P)):
+                    k.append(int(d.argmax()))
+                    d = np.minimum(d, np.linalg.norm(P - P[k[-1]], axis=1))
+                r.append(seus[np.unique(k)])
+            self.amostras[chave] = np.concatenate(r) if r else ids
+        return self.amostras[chave]
+
+    def casca(self, W, ids):
+        """Vértices posados e, de cada um, a área vezes a normal (n,k,3): o que `voltas` soma."""
+        P, Q = self.posar(W, ids, True, False)
+        s = np.linalg.norm(Q, axis=-1, keepdims=True)                  # 1 cm da normal, esticado pelo osso: a área cresce com o quadrado
+        return P, Q * s * 1e4 * self.area[ids][:, None]
+
+    def posar(self, W, ids, normal=False, unitaria=True):
         ossos = self.m.ossos[ids]
         if ossos.size:                                                # só os ossos que estes vértices usam: a conta é por osso, o resto era descartado
             j, ossos = np.unique(ossos, return_inverse=True)
@@ -52,7 +75,7 @@ class Pele:
         if not normal:
             return P
         Q = deformar(self.m.pos[ids] + .01 * self.n[ids], ossos, self.m.w[ids], M) - P
-        return P, Q / np.maximum(np.linalg.norm(Q, axis=-1, keepdims=True), 1e-9)
+        return P, Q / np.maximum(np.linalg.norm(Q, axis=-1, keepdims=True), 1e-9) if unitaria else Q
 
     def visto(self, W, ids, vis):
         """(quadros, pontos) o ponto aparece? Submesh ligada e osso não encolhido."""
@@ -90,8 +113,23 @@ def sem_escondido(C, ver):
     return np.take_along_axis(C, k[..., None], 1), k
 
 
+def voltas(p, C, A):
+    """Quantas vezes a casca se fecha em volta de cada ponto: 1 dentro, 0 fora. p (k,3) contra os vértices C e a área de cada um vezes a normal, A (m,3). -> (voltas, metros até a pele)
+
+    É a soma dos ângulos sólidos, e não depende de furo pequeno nem do que há por dentro. O vértice mais próximo sozinho mente: o tronco é um tubo aberto nos ombros e no pescoço, e ponto do
+    lado de fora do furo saía como 15 cm para dentro; dente e forro no meio da cabeça punham para fora a mão enterrada nela. Conferido contra a conta exata em 40 campeões: de cada 100
+    leituras acima de 15 cm, 98 eram de ponto fora do corpo."""
+    o = C.mean(0)
+    p, C, A = (x.astype('f4') for x in (p - o, C - o, A))
+    a = np.linalg.norm(A, axis=1)
+    d = np.maximum((p * p).sum(1)[:, None] + (C * C).sum(1) - 2 * p @ C.T, 0)
+    i = d.argmin(1)
+    d += .05 * a + 1e-9                                                # vértice encostado vale um disco, não um ponto
+    return ((((C * A).sum(1) - p @ A.T) / (d * np.sqrt(d))).sum(1) / (4 * np.pi), np.abs(((p - C[i]) * A[i]).sum(1)) / np.maximum(a[i], 1e-12))
+
+
 def profundidade(P, C, N, alcance=.17):
-    """P (n,k,3) contra corpo C, N (n,m,3) -> normal (n,k,3) e metros para dentro (n,k)."""
+    """P (n,k,3) contra corpo C, N (n,m,3) -> normal (n,k,3) e metros para dentro (n,k) do vértice mais próximo. Diz para onde sair; se está mesmo dentro, quem diz é `voltas`."""
     # Limita também os buffers de conversão Python/Rust na consulta sem cache.
     passo = max(1, (4 << 20) // max(1, C.shape[1] * 24))
     if len(C) <= passo:
@@ -117,23 +155,14 @@ class Corpo:
 
     LIMITE = 32 << 20  # bytes para cópias do núcleo e células de todos os volumes
 
-    @property
-    def g(self):
-        # Quem recebe a lista pode mudar qualquer vértice ou normal a qualquer momento.
-        # Só reusamos grades enquanto os volumes são privados.
-        self._grades = None
-        return self._volumes
-
-    @g.setter
-    def g(self, volumes):
-        self._volumes, self._grades = volumes, None
-
     def __init__(self, pele, W, partes, vis=None, sempre=()):
-        self._volumes, self._grades = [], {}
+        self._volumes, self._grades, self._cascas = [], {}, []
         for ids in partes if isinstance(partes, (list, tuple)) else [partes]:
-            C, N = pele.posar(W, ids, True)
-            fixo = np.isin(pele.sub[ids], [i for i, x in enumerate(pele.m.nomes) if x in sempre])
-            C, k = sem_escondido(C, pele.visto(W, ids, vis) | fixo)
+            C, A = pele.casca(W, ids)
+            ver = pele.visto(W, ids, vis) | np.isin(pele.sub[ids], [i for i, x in enumerate(pele.m.nomes) if x in sempre])
+            self._cascas.append((C, np.where(ver[..., None], A, 0)))
+            C, k = sem_escondido(C, ver)
+            N = A / np.maximum(np.linalg.norm(A, axis=-1, keepdims=True), 1e-12)
             self._volumes.append((C, N if k is None else np.take_along_axis(N, k[..., None], 1)))
 
     def recorte(self, Q, P=None, folga=.22):
@@ -141,11 +170,13 @@ class Corpo:
         r = object.__new__(Corpo)
         r._grades = {}
         if isinstance(Q, slice) and self._volumes:
-            Q = np.arange(len(self._volumes[0][0]))[Q]  # cópia independente mesmo se o dono expuser g
+            Q = np.arange(len(self._volumes[0][0]))[Q]                 # cópia, e não janela para os mesmos números
         r._volumes = [(C[Q], N[Q]) for C, N in self._volumes]
+        r._cascas = [(C[Q], A[Q]) for C, A in self._cascas]            # inteiras: casca recortada não fecha
         if P is not None:
             perto = [((C > P.min(1, keepdims=True) - folga) & (C < P.max(1, keepdims=True) + folga)).all(-1).any(0) for C, _ in r._volumes]
             r._volumes = [(C[:, k], N[:, k]) for (C, N), k in zip(r._volumes, perto) if k.any()]
+            r._cascas = [x for x, k in zip(r._cascas, perto) if k.any()]
         return r
 
     def medir(self, P):
@@ -154,15 +185,24 @@ class Corpo:
         limite = self.LIMITE // max(1, len(self._volumes))
         for i, (C, N) in enumerate(self._volumes):
             livre = limite - (C.size + N.size) * 4
-            if livre < limite // 2 or self._grades is None:
+            if livre < limite // 2:
                 n2, d2 = profundidade(P, C, N)
             else:
                 if i not in self._grades:
                     self._grades[i] = fm.nu.Grade(_b(C), _b(N), len(C), C.shape[1], .17, livre)
                 n2, d2 = _lido(self._grades[i].penetrar(_b(P), P.shape[1]), P)
+            d2 = self._so_dentro(i, P, d2)
             m = d2 > d
             nor, d, qual = np.where(m[..., None], n2, nor), np.where(m, d2, d), np.where(m, i, qual)
         return nor, d, qual
+
+    def _so_dentro(self, i, P, d):
+        """Zera o ponto que a casca do volume `i` não envolve: afastar o que não encosta em nada estraga a pose."""
+        d, (C, A) = d.copy(), self._cascas[i]
+        for q in np.flatnonzero((d > .003).any(1)):
+            k = np.flatnonzero(d[q] > 0)
+            d[q, k[voltas(P[q, k], C[q], A[q])[0] < .5]] = 0
+        return d
 
 
 def _visiveis(pele, W, ids, vis):
@@ -238,9 +278,19 @@ def afastar(pele, W, membros, corpo, vis=None, ciclo=False, folga=.006, voltas=1
     return W
 
 
-def fundo(d):
-    """Profundidade por quadro: média dos 6 pontos mais fundos (um vértice solto não é defeito)."""
-    return np.sort(d, 1)[:, -6:].mean(1)
+def fundo(d, pontos=6):
+    """Profundidade por quadro: média dos pontos mais fundos (um vértice solto não é defeito)."""
+    return np.sort(d, 1)[:, -pontos:].mean(1)
+
+
+def _do_lado(d, ver, raso, nomes):
+    """Um lado do membro: (cm no pior quadro, quadro, % do clipe em contato, osso, % da pele dele que fica lá dentro em 5% do clipe ou mais). d, ver (n,k).
+
+    Os centímetros sozinhos não dizem que a mão sumiu: num corpo magro o meio do peito está a 7 cm da pele."""
+    f = fundo(d, 2)
+    q = int(f.argmax())
+    pele = np.sort((d > raso).sum(1) / np.maximum(ver.sum(1), 1))[-max(1, int(np.ceil(.05 * len(d))))]
+    return float(f[q] * 100), q, float((f > raso).mean() * 100), nomes[int(d[q].argmax())], float(pele * 100)
 
 
 def _direcoes():
@@ -374,7 +424,9 @@ def levantar_maos(pele, W, membros, piso=.0, vis=None, maximo=60., voltas=5):
 
 
 def pisar(a, pele, folga=0., suave=1.2, ciclo=False):
-    """Pé abaixo do chão sobe até encostar, com o joelho cedendo; a orientação do pé fica. a: Animador."""
+    """Pé abaixo do chão sobe até encostar, com o joelho cedendo; a orientação do pé fica. a: Animador.
+
+    Enquanto o corpo inteiro está embaixo do chão (nascer, sumir no fim do R) a perna fica como veio, e o pé chega ao chão aos poucos: preso nele, ia parar em cima das costas."""
     from .esqueleto import orto, unit
     for l in 'LR':
         nomes = a.c['perna']
@@ -383,6 +435,10 @@ def pisar(a, pele, folga=0., suave=1.2, ciclo=False):
         sobe = np.maximum(0, folga - pele.posar(a.W, ids)[..., 2].min(1))
         if sobe.max() < .004:
             continue
+        perna = np.linalg.norm(np.diff([a.E.bind[i, :3, 3] for i in (h, j, p)], axis=0), axis=1).sum()
+        if (q := np.flatnonzero((a.W[:, h, 2, 3] < 0) | (sobe > perna / 2))).size:
+            longe = np.clip(np.abs(np.arange(a.n)[:, None] - q).min(1) / 8, 0, 1)
+            sobe *= longe * longe * (3 - 2 * longe)
         s = suavizar(sobe, suave, ciclo)
         sobe = np.maximum(s, sobe)
         H, J, P = (a.W[:, i, :3, 3].copy() for i in (h, j, p))
@@ -390,12 +446,51 @@ def pisar(a, pele, folga=0., suave=1.2, ciclo=False):
         u = unit(P - H)
         reto = (J - H) - u * ((J - H) * u).sum(1, keepdims=True)
         polo = unit(reto + .02 * (orto(a.W[:, p] @ a.E.inv[p]) @ np.array([0, -1., 0])))
-        a._ik(nomes, l, P + np.outer(sobe, [0, 0, 1.]), polo, (-1, 0, 0), (.97, .025))          # a pose já passou pelo freio: aqui ele só dobraria o joelho de novo
+        a._ik(nomes, l, P + np.outer(sobe, [0, 0, 1.]), polo, (-1, 0, 0), (1 - .03 * np.minimum(1, sobe / .01), .025))          # freio só onde o pé sobe: nos outros quadros ele dobraria à toa a perna esticada
         a._aplicar(p, em_torno(R @ np.swapaxes(orto(a.W[:, p]), -1, -2), a.W[:, p, :3, 3]))
     return a
 
 
 # ------------------------------------------------------------------ revisão: a caça aos detalhes
+
+BLOCO = 48                       # quadros posados por vez
+NOVA = 'peca nova'
+OUTRO = {'outra perna': 'perna', 'outro braco': 'braco'}         # o mesmo membro, só o do lado contrário
+PARES = ('braco', 'tronco'), ('braco', 'cabeca'), ('braco', 'perna'), ('canela', 'cabeca'), ('canela', 'tronco'), ('canela', 'outra perna'), ('braco', 'outro braco')
+
+
+def pares(m):
+    """(pares, partes) de um modelo: os do skin.toml, os do corpo que ele não declarou e a peça nova contra a cabeça.
+
+    Caso real: o projeto só declarava braço e língua, e o pé 14 cm dentro da cabeça, em 44% de um clipe do R, passava sem uma linha."""
+    c = m.proj.cfg.get('colisao', {})
+    ditos = [tuple(x) for x in c.get('pares', [])]
+    partes = {k: dict(ossos='^(' + '|'.join(map(re.escape, v)) + ')$') for k, v in anatomia.volumes(m.E).items()} | c.get('partes', {})
+    partes |= {k: partes[v] for k, v in OUTRO.items() if v in partes}
+    if 'cabeca' in partes and len(v := _peca_nova(m, [partes[a]['ossos'] for a, b in ditos if b == 'cabeca' and a in partes])):
+        partes[NOVA], ditos = dict(ossos='^(' + '|'.join(re.escape(m.E.nomes[i]) for i in np.unique(m.dom[v])) + ')$', vertices=v), ditos + [(NOVA, 'cabeca')]
+    return ditos + [p for p in PARES if p not in ditos and all(k in partes for k in p)], partes
+
+
+def _peca_nova(m, ja=()):
+    """Vértices do que a skin pôs na malha e nenhum par do corpo confere: ilha que o original não tem, sem pele de membro nem de cabeça. `ja`: os ossos que o skin.toml já confere contra a cabeça.
+
+    Caso real: a pedra do ombro de uma Annie atravessava o rosto em 13 quadros do ataque e a varredura dizia 0. Presa à clavícula, ela contava como tronco."""
+    if m.original or not hasattr(m, 'modelo') or not (f := m.proj.orig(m.proj.rel(m.modelo, 'skn'))).is_file():
+        return np.zeros(0, int)
+    if not hasattr(m, 'ilhas_novas'):
+        from .malha import componentes
+        era = para_interno(fm.ler_skn(f)['v']['p'])
+        lugar = np.unique(np.round(np.r_[era, m.pos], 4), axis=0, return_inverse=True)[1].ravel()
+        nova, ilha = ~np.isin(lugar[len(era):], lugar[:len(era)]), np.unique(componentes(m.pos, m.F), return_inverse=True)[1].ravel()
+        usado, conta = np.isin(np.arange(len(m.pos)), m.F), lambda k: np.bincount(ilha, k, ilha.max() + 1)
+        V = anatomia.volumes(m.E)
+        corpo = [m.E.id(o) for k in ('braco', 'perna', 'cabeca') for o in V.get(k, ())]
+        corpo += [i for o in V.get('cabeca', ()) for i in m.E.descendentes(m.E.id(o))]                # cabelo, dente e língua moram na cabeça
+        fica = (conta(nova & usado) > .5 * conta(usado)) & (conta(usado) >= 6) & (conta(usado & np.isin(m.dom, corpo)) == 0)
+        m.ilhas_novas = np.flatnonzero(usado & fica[ilha])
+    return m.ilhas_novas[~np.isin(m.dom[m.ilhas_novas], [i for o in ja for i in m.E.ids(o)])]
+
 
 def _medir(pasta, modelo, clipe, original):
     from .imagens import Modelo
@@ -403,40 +498,63 @@ def _medir(pasta, modelo, clipe, original):
     proj = pasta if isinstance(pasta, Projeto) else Projeto(pasta)
     chave = (type(proj), str(proj.pasta), modelo, original)
     if chave not in _medir.g:
-        _medir.g[chave] = Pele(Modelo(proj, modelo, original))
+        _medir.g[chave] = Pele(Modelo(proj, modelo, original, textura=False))
     s = _medir.g[chave]
-    m, cfg = s.m, s.m.proj.cfg
-    W = m.matrizes(clipe) @ m.E.bind
-    n = len(W)
-    vis, r = m.mostra(clipe, range(n)), {}
-    junto, todo = {}, {}
-    for a, b in cfg['colisao']['pares']:                               # pedaço de corpo é malha aberta: o corte não pode contar como interior
-        junto.setdefault(a, set()).add(b)
-    for a, b in cfg['colisao']['pares']:
-        ids = {}
-        for k in (a, b):
-            p = cfg['colisao']['partes'][k]
-            ids[k] = s.parte(p['ossos'], p.get('submesh'))
-        if not len(ids[a]) or not len(ids[b]):
+    W = s.m.matrizes(clipe) @ s.m.E.bind
+    return medir(s, W, s.m.mostra(clipe, range(len(W))))
+
+
+def invasoes(s, W, vis):
+    """De cada par de `pares`: (a, b, pontos de a, onde estão (n,k,3), quais se veem (n,k), metros para dentro de b (n,k)); só (a, b) quando falta uma das partes nesta malha."""
+    m, (dupla, partes), n = s.m, pares(s.m), len(W)
+    sempre = [i for i, x in enumerate(m.nomes) if x in m.proj.cfg['colisao'].get('sempre', [])]
+    ids = {k: v if (v := partes[k].get('vertices')) is not None else s.parte(partes[k]['ossos'], partes[k].get('submesh')) for k in {k for p in dupla for k in p}}
+    A = {a: s.amostra(ids[a]) for a, _ in dupla if len(ids[a])}
+    P, ver = {a: s.posar(W, k) for a, k in A.items()}, {a: s.visto(W, k, vis) for a, k in A.items()}
+    D = {(a, b): np.zeros((n, len(A[a]))) for a, b in dupla if a in A and len(ids[b])}
+    outro = lambda x: np.array([dict(l='r', r='l').get(l, '?') for l in s.lado[m.dom[x]]])
+    for i in range(0, n, BLOCO):
+        w, cascas = W[i:i + BLOCO], {}
+        for a, b in D:
+            if b not in cascas:
+                cascas[b] = *s.casca(w, ids[b]), s.visto(w, ids[b], None if vis is None else vis[i:i + BLOCO]) | np.isin(s.sub[ids[b]], sempre)
+            C, S, ha = cascas[b]
+            for l in ('l', 'r') if b in OUTRO else ('',):
+                meus, seus = (np.flatnonzero(x == l) if l else np.arange(len(x)) for x in (s.lado[m.dom[A[a]]], outro(ids[b])))
+                for q in range(len(w)):
+                    v = seus[ha[q, seus]]
+                    if len(v) < 8 or not len(meus):
+                        continue
+                    c, p = C[q, v], P[a][i + q, meus]
+                    k = np.flatnonzero(ver[a][i + q, meus] & (p > c.min(0)).all(1) & (p < c.max(0)).all(1))
+                    if len(k):
+                        volta, fundo_ = voltas(p[k], c, S[q, v])
+                        D[a, b][i + q, meus[k]] = np.where(volta > .5, fundo_, 0)
+    if (x := (NOVA, 'cabeca')) in D and D[x].any():                    # gola e capuz já nascem encostados na cabeça: só conta o que entra além do repouso
+        p, (c, S) = s.posar(s.m.E.bind[None], A[NOVA])[0], (z[0] for z in s.casca(s.m.E.bind[None], ids['cabeca']))
+        volta, fundo_ = voltas(p, c, S)
+        D[x] = np.maximum(D[x] - np.where(volta > .5, fundo_, 0), 0)
+    for a, b in dupla:
+        yield (a, b, A[a], P[a], ver[a], D[a, b]) if (a, b) in D else (a, b)
+
+
+def medir(s, W, vis, escala=1.):
+    """{'braco dentro de tronco': (cm, quadro, % do clipe, onde, osso, {lado: `_do_lado`}), ..., 'estalo da malha', 'pé abaixo do chão', 'tranco'} de um clipe posado.
+    `s`: a Pele; `vis` (n,submalhas); `escala`: tamanho em relação a um corpo de 1,9 m."""
+    m, cfg, n, r = s.m, s.m.proj.cfg, len(W), {}
+    for a, b, *x in invasoes(s, W, vis):
+        if not x:
             continue
-        P, (C, N) = s.posar(W, ids[a]), s.posar(W, ids[b], True)
-        fixo = np.isin(s.sub[ids[b]], [i for i, x in enumerate(m.nomes) if x in cfg['colisao'].get('sempre', [])])
-        C, k = sem_escondido(C, s.visto(W, ids[b], vis) | fixo)
-        N = N if k is None else np.take_along_axis(N, k[..., None], 1)
-        d = profundidade(P, C, N)[1] * s.visto(W, ids[a], vis)
-        if len(junto[a]) > 1 and d.max() > .015:
-            if a not in todo:
-                u = np.unique(np.concatenate([s.parte(cfg['colisao']['partes'][x]['ossos'], cfg['colisao']['partes'][x].get('submesh')) for x in junto[a]]))
-                C, N = s.posar(W, u, True)
-                fixo = np.isin(s.sub[u], [i for i, x in enumerate(m.nomes) if x in cfg['colisao'].get('sempre', [])])
-                C, k = sem_escondido(C, s.visto(W, u, vis) | fixo)
-                todo[a] = profundidade(P, C, N if k is None else np.take_along_axis(N, k[..., None], 1))[1]
-            d = np.minimum(d, todo[a])
-        f = fundo(d)
+        ids, P, ver, d = x
+        f = fundo(d, 2)                                                # a amostra tem um ponto a cada 3 cm: dois já são uma ponta de dedo
         q = int(f.argmax())
         k = d[q] > .5 * d[q].max()
-        r[f'{a} dentro de {b}'] = (f.max() * 100, q, float((f > .015).mean() * 100), P[q, k].mean(0).tolist() if d.max() > 0 else None, m.E.nomes[m.dom[ids[a][d[q].argmax()]]])
-    solto = [] if original else sorted({x.rsplit('_', 1)[0] for x in m.E.nomes if re.match(cfg['colisao'].get('apendices', r'^$'), x)})
+        dono, seu = m.dom[ids], {}
+        for l in np.unique(s.lado[dono]):
+            j = np.flatnonzero(s.lado[dono] == l)
+            seu[str(l)] = _do_lado(d[:, j], ver[:, j], .015 * escala, [m.E.nomes[z] for z in dono[j]])
+        r[f'{a} dentro de {b}'] = (f.max() * 100, q, float((f > .015 * escala).mean() * 100), P[q, k].mean(0).tolist() if d.max() > 0 else None, m.E.nomes[dono[d[q].argmax()]], seu)
+    solto = sorted({x.rsplit('_', 1)[0] for x in m.E.nomes if re.match(cfg['colisao'].get('apendices', r'^$'), x)})
     if len(solto) > 1:                                                 # um apêndice atravessando o outro
         L, pior = [tubo_do_apendice(s, W, g) for g in solto], (0., 0, 0., None, '')
         total = np.zeros(n)
@@ -460,11 +578,13 @@ def _medir(pasta, modelo, clipe, original):
             q, k = np.unravel_index(e.argmax(), e.shape)
             r['estalo da malha'] = (e[q, k] * 100, int(q) + 2, float((e.max(1) > .08).mean() * 100), P[q + 2, A[k]].mean(0).tolist(), m.E.nomes[m.dom[A[k, 0]]])
     pe = s.parte('Foot$|Toe$')
-    P = s.posar(W, pe)
-    z = P[..., 2]
-    r['pé abaixo do chão'] = (max(0, -z.min() * 100), int(z.min(1).argmin()), float((z.min(1) < -.03).mean() * 100), P[z.min(1).argmin()].mean(0).tolist())
-    if n > 3:
-        oss = [m.E.id(x) for x in cfg['colisao'].get('tremor', ['Head', 'L_Hand', 'R_Hand', 'L_Foot', 'R_Foot'])]
+    if len(pe):                                                        # criatura sem pé ou sem mão com esses nomes: a medida não existe, e as outras continuam
+        P = s.posar(W, pe)
+        z = P[..., 2]
+        r['pé abaixo do chão'] = (max(0, -z.min() * 100), int(z.min(1).argmin()), float((z.min(1) < -.03).mean() * 100), P[z.min(1).argmin()].mean(0).tolist())
+    nomes = [x.lower() for x in m.E.nomes]
+    oss = [nomes.index(x.lower()) for x in cfg['colisao'].get('tremor', ['Head', 'L_Hand', 'R_Hand', 'L_Foot', 'R_Foot']) if x.lower() in nomes]
+    if n > 3 and oss:
         J = W[:, oss][..., :3, 3]
         a = np.linalg.norm(np.diff(J, 3, axis=0), axis=-1) * 100       # tranco: muda de aceleração de um quadro para outro
         q = int(a.max(1).argmax())
@@ -474,63 +594,3 @@ def _medir(pasta, modelo, clipe, original):
 
 _medir.g = {}
 LIMITE = {'apendice dentro de apendice': 3., 'estalo da malha': 8., 'pé abaixo do chão': 3., 'tranco': 45.}          # o resto: 1.5 cm
-
-
-def _originais(proj, modelo):
-    """Arquivo com as medidas do original. O nome leva a impressão digital do código da medida, da configuração e da malha: mudou algo, mede de novo."""
-    h = hashlib.sha1(Path(__file__).read_bytes() + json.dumps(proj.cfg['colisao'], sort_keys=True).encode() + str(proj.orig(proj.rel(modelo, 'skn')).stat()[6:9]).encode())
-    p = proj.trabalho / f'revisao_original_{modelo}_{h.hexdigest()[:10]}.json'
-    if not p.exists():
-        for x in proj.trabalho.glob(f'revisao_original_{modelo}_*.json'):
-            x.unlink()
-    return p, json.loads(p.read_text(encoding='utf8')) if p.exists() else {}
-
-
-def revisar(proj, a):
-    """Varre TODOS os clipes, compara com o original e lista os piores defeitos, com foto de cada um."""
-    from .projeto import paralelo
-    clipes = a.clipes or list(proj.anims(a.modelo))
-    guarda, velho = _originais(proj, a.modelo)
-    falta = [c for c in clipes if c not in velho]                      # o original não muda: mede uma vez só
-    T = [(_medir, str(proj.pasta), a.modelo, c, False) for c in clipes] + [(_medir, str(proj.pasta), a.modelo, c, True) for c in falta]
-    M = paralelo(T, 3)
-    velho.update(zip(falta, M[len(clipes):]))
-    if falta:
-        guarda.write_text(json.dumps(velho, default=float), encoding='utf8')
-    R = [x for c, m in zip(clipes, M) for x in (m, velho[c])]
-    linhas = []
-    for i, c in enumerate(clipes):
-        novo, orig = R[2 * i], R[2 * i + 1]
-        for k, (v, q, pct, onde, *osso) in novo.items():
-            o = orig.get(k, (0., 0, 0., None))[0]
-            lim = LIMITE.get(k, 1.5)
-            if v > lim and v > o * 1.15:
-                linhas.append(((v - max(o, lim)) / lim * (.4 + pct / 100), c, q, k, v, o, pct, onde, *osso))
-    linhas.sort(key=lambda x: -x[0])
-    print(f'{len(clipes)} clipes; {len(linhas)} defeitos piores que o original (cm; % = tempo do clipe com o defeito)')
-    for _, c, q, k, v, o, pct, _, *osso in linhas[:a.mostrar]:
-        print(f'  {c[-34:]:34s} q{q:<4d} {k:28s} {v:6.1f}  (original {o:5.1f})  {pct:3.0f}%  {''.join(osso)}')
-    if a.fotos and linhas:
-        _fotos(proj, a, linhas[:a.fotos])
-    if not proj.cfg['colisao']['pares']:
-        print(SEM_PARES)
-    if a.exigir and (linhas or not proj.cfg['colisao']['pares']):
-        sys.exit(1)
-
-
-def _fotos(proj, a, linhas):
-    from PIL import Image
-    from . import folhas
-    from .imagens import Modelo, VISTAS, _pasta, rodar_blender, rotulo
-    m, d = Modelo(proj, a.modelo), _pasta(proj, 'revisao')
-    P = np.concatenate([m.poses(c, [q]) for _, c, q, *_ in linhas])
-    V = np.concatenate([m.mostra(c, [q]) for _, c, q, *_ in linhas])
-    vistas = ['frente', 'lado', 'direita']
-    rodar_blender('render.py', dict(objetos=[m.salvar(d / 'a.npz', P, V)], vistas={v: VISTAS[v] for v in vistas}, px=[280, 280], escala=1.7,
-                                    alvos=[list(x[7]) for x in linhas], saida=str(d), seguir=True), d)
-    T = []
-    for i, x in enumerate(linhas):
-        ims = [Image.open(d / f'{i:04d}_{v}.png').convert('RGB') for v in vistas]
-        rotulo(ims[0], f'{x[1][-20:]} q{x[2]} {x[3]}')
-        T.append(folhas.tira(ims))
-    folhas.gravar(proj.trabalho / 'revisao.png', [folhas.tira(x) for x in folhas.fatias(T, 2)])

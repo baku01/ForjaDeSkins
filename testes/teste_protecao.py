@@ -2,6 +2,7 @@
 import io
 import json
 import shutil
+import struct
 from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -243,6 +244,39 @@ def teste_cor_acompanha_a_uv_que_repete():
         assert pinta(slice(0, 32)) == 'inconclusiva'
 
 
+def teste_cor_com_textura_de_outro_tamanho():
+    """A textura da Annie original tem 512 e sem alfa; a da skin nova, 1024. A proteção do rosto ficava inconclusiva para sempre. Cor igual passa, cor diferente reprova, e só o que não se lê fica sem resposta."""
+    with TemporaryDirectory() as t:
+        P = Projeto(criar(Path(t) / 'a'))
+        cor = lambda: compara(P, compara=['cor'])
+        im = fm.ler_tex(P.orig('pele.tex')).copy()
+        im[..., 3] = 255
+        fm.gravar_tex(P.orig('pele.tex'), im, P.orig('pele.tex'))
+        maior, menor = im.repeat(2, 0).repeat(2, 1), im.reshape(64, 2, 64, 2, 4).mean((1, 3))
+        grava = lambda a, modelo=P.orig('pele.tex'): fm.gravar_tex(P.saida('pele.tex'), a, modelo)
+        for a in (maior, menor, maior[:, ::2]):                                         # maior, menor e com outra proporção
+            grava(a)
+            assert cor()[0] == 'ok', (a.shape, cor())
+        for a, (y, x) in ((maior, (slice(212, 224), slice(124, 134))), (menor, (slice(53, 56), slice(31, 34)))):
+            a = a.copy()
+            a[y, x, :3] = 255                                                           # o mesmo borrão branco que reprova no tamanho original
+            grava(a)
+            assert cor()[0] == 'mudou' and 'cor: ' in cor()[1], (a.shape, cor())
+        # Sem alfa no formato (BC1), a textura é opaca: igual a alfa 255, e diferente de uma região que ficou transparente.
+        bc1 = Path(t) / 'bc1.tex'
+        bc1.write_bytes(struct.pack('<4sHH4B', b'TEX\0', 4, 4, 0, 10, 0, 0) + bytes(8))
+        liso = np.full((128, 128, 4), (90, 40, 120, 255), np.uint8)
+        fm.gravar_tex(P.orig('pele.tex'), liso, bc1)
+        assert fm.ler_tex(P.orig('pele.tex')).shape == (128, 128, 3)
+        bgra = struct.pack('<4sHH4B', b'TEX\0', 1, 1, 0, 20, 0, 0) + bytes(4)
+        (Path(t) / 'bgra.tex').write_bytes(bgra)
+        for alfa, quer in ((255, 'ok'), (0, 'mudou')):
+            grava(liso.repeat(2, 0).repeat(2, 1) * [1, 1, 1, 0] + [0, 0, 0, alfa], Path(t) / 'bgra.tex')
+            assert fm.ler_tex(P.novo('pele.tex')).shape == (256, 256, 4) and cor()[0] == quer, (alfa, cor())
+        P.saida('pele.tex').write_bytes(bgra[:10])
+        assert cor()[0] == 'inconclusiva' and 'ilegível' in cor()[1], cor()
+
+
 def teste_selecao_trocada_nao_passa_por_correspondencia():
     with TemporaryDirectory() as t:
         P = Projeto(criar(Path(t) / 'a'))
@@ -413,11 +447,16 @@ def teste_joelho_melhora_num_eixo_e_piora_no_giro():
         assert k not in acusa(R, A, reto, {('principal:run', 'bracos')})
 
 
-def teste_medida_de_atraso_so_e_perda_se_havia():
+def teste_outra_pose_nao_e_piora():
+    """Num E refeito a pedido, a direção do joelho deixou de rodar 175 graus e passou a 12, o passo e o alcance mudaram, e a conta cobrava 260 explicações porque a original é diferente."""
     f = lambda **k: dict(clipes={'principal:run': {a.replace('__', '.'): b for a, b in k.items()}}, contato={}, vfx={})
-    R, foco = f(tronco__atraso_peito=50, tronco__torcao=10), {('principal:run', 'tronco')}
-    assert not acusa(R, f(tronco__torcao=10), f(tronco__torcao=10), foco)
-    assert set(acusa(R, R, f(tronco__torcao=10), foco)) == {'tronco.atraso_peito'}
+    foco = {('principal:run', 'pernas'), ('principal:run', 'tronco')}
+    era = f(pernas__joelho_gira_l=175, pernas__separa_pes=-8, tronco__sobe_bacia=75, tronco__atraso_peito=50)
+    assert not acusa(era, era, f(pernas__joelho_gira_l=12, pernas__separa_pes=34, tronco__sobe_bacia=6), foco)
+    assert 'direção do joelho muda no ciclo, 175 para 12' in inv.o_que_mudou(era['clipes']['principal:run'], f(pernas__joelho_gira_l=12)['clipes']['principal:run']), 'o revisor recebe o que mudou, sem juízo'
+    bom = f(pernas__joelho_gira_l=12)
+    assert set(acusa(bom, bom, era, foco)) == {'pernas.joelho_gira_l'}, 'o contrário é piora'
+    assert not acusa(f(tronco__torcao=10), f(pernas__joelho_gira_l=5), f(tronco__torcao=10), foco), 'medida que a original não tem não se perde'
 
 
 def teste_limiar_de_compressao_no_foco():
@@ -543,10 +582,11 @@ def teste_protecao_ate_o_portao():
 
                 agora = medidas(12)
                 escala = lambda k: malha(P, lambda subs, idx, v: v['p'].__setitem__(slice(0, subs[0][2]), v['p'][:subs[0][2]] * k))
-                escala(1.05)                       # corpo inchado fora da região protegida: a cauda passa, a série do tronco não
-                recusa(lambda: inv.validar(P, arg), 'regressao secao')
+                escala(1.05)                       # corpo inchado fora da região protegida: a cauda passa, e ninguém pediu para mexer na malha
+                recusa(lambda: inv.validar(P, arg), 'mudou o que nenhum pedido pede: corpo.skn')
                 shutil.copyfile(p / 'original/corpo.skn', P.saida('corpo.skn'))
-                escala(1.001)                      # mudança fora da região, dentro da folga das séries
+                escala(1.001)                      # fora da região protegida e fora do pedido: só com o motivo escrito
+                inv.investigar(P, SimpleNamespace(**vars(arg) | dict(aceita='mudou:corpo.skn', porque='o corpo incha um milésimo de propósito neste ensaio da proteção')))
                 inv.validar(P, arg)
                 marca = estado.marca(p)
                 assert not portao.portao(p, e, marca)[0], portao.portao(p, e, marca)[0]

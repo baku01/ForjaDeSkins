@@ -34,7 +34,7 @@ def comando(proj, a):
     """./f dorso: por clipe, quanto a bacia, o peito e o arco variam (menor a maior, no quadro) e a diferença média; --quadros mostra as curvas."""
     from .percepcao import _modelo
     M = [(r, _modelo(proj, v)) for r, v in (('Riot', 'riot'), ('nosso', a.versao))]
-    todos = [n.split('_', 2)[-1] if a.prefixo is None else n.removeprefix(a.prefixo) for n in proj.anims('principal')]
+    todos = list(proj.curtos()) if a.prefixo is None else [n.removeprefix(a.prefixo) for n in proj.anims()]
     try:
         costas(M[0][1].E)
     except KeyError as x:

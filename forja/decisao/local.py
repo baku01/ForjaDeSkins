@@ -7,6 +7,7 @@ import sqlite3
 
 import numpy as np
 
+from .. import assinaturas
 from ..base import banco, relatorio
 from ..projeto import Projeto
 from . import corrida, intencao, referencias as ref, sinais
@@ -350,7 +351,6 @@ def _com_catalogo(r,c):
 
 
 def _do_projeto(p,pedido,acao,clipe,regiao,lado,fase,janela,quadros,ms,top,curva,dominio,referencia,selecao,catalogo):
-    from .. import estado
     provado = catalogo['estado']=='ok'
     if top<0:
         raise ValueError('top negativo')
@@ -402,9 +402,9 @@ def _do_projeto(p,pedido,acao,clipe,regiao,lado,fase,janela,quadros,ms,top,curva
     a = r['atual']
     r['estado'] = a['estado']
     if (p.pasta/'estado.json').exists():
-        aprovados = [v for v in reversed(estado.ler(p.pasta).get('vereditos',[])) if v['juizo']=='aprovado']
+        aprovados = [v for v in reversed(json.loads((p.pasta/'estado.json').read_text(encoding='utf8')).get('vereditos',[])) if v['juizo']=='aprovado']
         if aprovados:
-            marca = estado.marca(p.pasta)
+            marca = assinaturas.marca(p.pasta)
             recuperado = next((v for v in aprovados if v.get('marca')==marca),None)
             r['aprovado'] = dict(id=aprovados[0]['id'],estado='artefato indisponível',amplitude=None)
             if recuperado:

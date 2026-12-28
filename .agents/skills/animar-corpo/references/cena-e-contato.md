@@ -27,7 +27,9 @@ Risada, dança, recall e morte podem trocar o corpo por outro. `grafo.trocar_sub
 `grafo.mostrar` cria o evento num clipe que não tem. Armadura que se abre: skill `modelar-malha-e-pesos`, `casca`.
 
 ## Contato: tirar um membro de dentro do corpo (`forja/contato.py`)
-`afastar` gira as juntas do próprio membro e suaviza no tempo; `encolher` recolhe peça mole (língua) onde girar não basta; `pisar` tira o pé do chão.
+`afastar` gira as juntas do próprio membro e suaviza no tempo; `encolher` recolhe peça mole (língua) onde girar não basta; `pisar` sobe o pé que passou do chão, com o joelho cedendo, e deixa a perna como veio enquanto o corpo inteiro está embaixo dele (nascer, sumir no R).
+Ao misturar um golpe com o parado, o quadril desce e leva junto o pé que já estava no chão: guarde a altura do calcanhar e da ponta de antes e não deixe nenhum dos dois descer mais.
+Peça que cresce (espinho, lâmina, garra) sai de dentro do corpo: com a escala perto de zero o osso fica no eixo do membro e vai para o lugar enquanto ela aumenta. Crescendo já no lugar, ela aparece solta no ar.
 Ordem: pés → braços → língua → tentáculos → fios. Serve para o resto de 1 a 5 cm; mais que isso, mude a pose.
 
 ## Conferir

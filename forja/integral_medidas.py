@@ -11,13 +11,15 @@ As exceções são as emendas: um número por passo da troca simulada, como diz 
 skin. Aí o que se tem é a própria curva: `resumo.pior` (quadro e trecho), `atipicos` (quadros que destoam do resto do MESMO clipe) e a mesma medida com `original=True`.
 Nada aqui aprova. O que não deu para medir está em `lacunas`.
 """
-import hashlib
 import re
 from types import SimpleNamespace
 import numpy as np
 from . import anatomia, contato, formatos as fm, funcional as fu, grafo, inventario, medidas
+from .assinaturas import digest
+from .deformacoes import superficie
 from .esqueleto import orto, quat
 from .imagens import Modelo
+from .integral import LADOS, PINTURA
 
 VERSAO = 1
 UNIDADES = {                                                            # propriedade -> unidade. `<junta>`: as chaves de JUNTAS
@@ -25,14 +27,16 @@ UNIDADES = {                                                            # propri
         rotacao_velocidade='graus/s', rotacao_aceleracao='graus/s2', rotacao_descontinuidade='graus', velocidade='cm/s', aceleracao='cm/s2').items()},
     **{f'{j}_intermediario_rotacao_descontinuidade': 'graus' for j in ('pescoco', 'cabeca', 'ombro', 'cotovelo', 'mao', 'coxa', 'joelho', 'pe', 'dedo')},
     **dict.fromkeys(('joelho_dobra', 'joelho_abre', 'joelho_torcao', 'canela_torcao', 'cotovelo_dobra', 'antebraco_torcao', 'tronco_inclinacao', 'tronco_inclinacao_lateral', 'tronco_curvatura',
-                     'tronco_torcao', 'boca_abertura', 'cadeia_dobra', 'empunhadura_giro'), 'graus'),
+                     'tronco_torcao', 'boca_abertura', 'cadeia_dobra', 'empunhadura_giro', 'eixo_guinada', 'eixo_arfagem', 'pe_aponta', 'pe_apoio_direcao'), 'graus'),
     **dict.fromkeys(('braco_comprimento', 'antebraco_comprimento', 'coxa_comprimento', 'canela_comprimento', 'pe_comprimento', 'pescoco_comprimento', 'perna_alcance', 'mao_escala', 'cabeca_escala',
                      'escala_local_min', 'escala_local_max', 'tronco_comprimento', 'tronco_corda', 'tronco_corda_por_flexao', 'tronco_espessura_lateral', 'tronco_espessura_profundidade',
                      'tronco_volume', 'tronco_volume_aproximado', 'cadeia_comprimento', 'malha_aresta_p99'), 'razao'),
     **dict.fromkeys(('altura', 'pe_altura', 'pe_abaixo_do_chao', 'corpo_abaixo_do_chao', 'cadeia_descontinuidade', 'interseccao', 'apendice_interseccao', 'malha_estalo', 'empunhadura_distancia',
-                     'empunhadura_desliza', 'empunhadura_desliza_no_eixo'), 'cm'),
+                     'empunhadura_desliza', 'empunhadura_desliza_no_eixo', 'cadeia_raiz_desloca'), 'cm'),
+    **dict.fromkeys(('mao_pega_velocidade', 'arma_pega_velocidade', 'cadeia_raiz_velocidade'), 'cm/s'), 'cadeia_segmento_giro': 'graus/s', 'peca_visivel': '0/1',
     'rosto_muda': 'dE', 'rosto_contraste': 'L*', 'rosto_coberto': '%', 'pe_apoio': '0/1', 'pe_desliza': 'cm/s', 'cadeia_ponta_velocidade': 'cm/s', 'empunhadura_velocidade': 'cm/s', 'passo_de_rotacao': 'graus/quadro', 'coordenacao_progresso': 'fracao',
-    'emenda_rotacao': 'graus/quadro', 'emenda_deslocamento': 'cm/quadro'}
+    'emenda_rotacao': 'graus/quadro', 'emenda_deslocamento': 'cm/quadro',
+    **{f'pintura_{m}': u for m, u in PINTURA.items()}, **{f'pintura_{m}_sem_numero': '%' for m in PINTURA}}
 
 # junta: (contra quem gira, família). O giro é o da junta em relação à anterior do corpo, com os ossos do meio já somados
 JUNTAS = dict(quadril=(None, 'tronco'), pescoco=('quadril', 'tronco'), cabeca=('pescoco', 'cabeca'), ombro=('pescoco', 'bracos'), cotovelo=('ombro', 'bracos'), mao=('cotovelo', 'bracos'),
@@ -46,12 +50,6 @@ CHAO, TOCA = 3., .02                                                    # % da a
 RUIDO = {'graus': .5, 'cm': .5}                                         # por quadro: abaixo disto é a compressão do ANM, e não conta como quadro atípico
 MISTURA = .2                                                            # s: troca sem entrada na tabela do grafo, segundo a lol-meta-wiki (não medido no cliente)
 SEM_LIMITE = 'sem limite universal: compare com original=True, com o pedido ou com o resto da curva'
-
-
-class _SemTextura(Modelo):
-    """O Modelo das prévias converte texturas para dentro de trabalho/. Medir não grava nada no projeto."""
-    def _png(self, rel):
-        return ''
 
 
 def _limite(valor, fonte, tipo='ferramenta', sentido='max'):
@@ -118,14 +116,16 @@ def _volta(v, ref=1.):
 class _Coleta:
     """Séries de um arquivo, ainda por quadro. `ordem` = quantas vezes a unidade divide por segundo: cada variante multiplica pelo seu ritmo."""
 
-    def __init__(self, n, lacunas, onde):
-        self.n, self.itens, self.lacunas, self.onde = n, [], lacunas, onde
+    def __init__(self, n, lacunas, onde, so=None):
+        self.n, self.itens, self.lacunas, self.onde, self.so = n, [], lacunas, onde, so
 
     def __call__(self, prop, regiao, lado, v, metodo, ordem=0, ref=None, limite=None, atraso=None, ruido=None, **mais):
         v = np.asarray(v, float)
         if mais.pop('por_quadro', True) and len(v) != self.n:
             raise ValueError(f'{prop}: {len(v)} valores para {self.n} quadros')
         UNIDADES[prop]                                                  # nome fora do contrato para aqui
+        if self.so is not None and prop not in self.so:
+            return
         if np.isfinite(v).any():
             self.itens.append(dict(prop=prop, regiao=regiao, lado=lado, v=v, metodo=metodo, ordem=ordem, ref=ref, limite=limite, atraso=atraso, ruido=ruido, mais=mais))
         else:
@@ -135,8 +135,10 @@ class _Coleta:
         if (t := f'{self.onde}: {txt}') not in self.lacunas:
             self.lacunas.append(t)
 
-    def tenta(self, nome, faz, *a):
-        """Uma medida que falha vira lacuna com o motivo; as outras seguem."""
+    def tenta(self, nome, faz, *a, serve=()):
+        """Uma medida que falha vira lacuna com o motivo; as outras seguem. `serve`: as propriedades que ela dá. Se ninguém pediu nenhuma, nem roda."""
+        if self.so is not None and serve and not self.so & set(serve):
+            return
         try:
             faz(self, *a)
         except Exception as x:                                          # noqa: BLE001  o erro aparece em `lacunas`
@@ -263,6 +265,21 @@ def _membros(c, E, W, o):
         c('boca_abertura', 'cabeca', 'c', graus_da_boca(E, W, cabeca=E.nomes[o['cabeca']]), 'mandíbula contra a cabeça, a partir do repouso')
 
 
+def _eixos(c, E, W, o):
+    """Para onde bacia, peito e cabeça estão virados, com sinal: é o que separa girar junto de contra-girar. `coordenacao_progresso` só vê o módulo do giro."""
+    col = _caminho(E, o['quadril'], o['pescoco']) if {'quadril', 'pescoco'} <= o.keys() else None
+    for nome, i in (('quadril', o.get('quadril')), ('peito', col[-2] if col and len(col) > 2 else None), ('cabeca', o.get('cabeca'))):
+        if i is None:
+            c.falta(f'eixo do {nome}: osso não reconhecido')
+            continue
+        f = (orto(W[:, i]) @ orto(E.bind[i][None])[0].T) @ [0., -1., 0.]
+        chao = np.hypot(f[:, 0], f[:, 1])
+        g, ve = np.full(c.n, np.nan), chao > .3                         # frente quase na vertical: a guinada não existe
+        g[ve] = np.degrees(np.unwrap(np.arctan2(f[ve, 0], -f[ve, 1])))
+        c('eixo_guinada', 'eixo:' + nome, 'c', g, f'para onde {E.nomes[i]} está virado visto de cima, no espaço do modelo (0 = pose de repouso, + = para a esquerda). Sem valor com a frente quase na vertical', ref=0.)
+        c('eixo_arfagem', 'eixo:' + nome, 'c', np.degrees(np.arctan2(f[:, 2], chao)), f'quanto {E.nomes[i]} está inclinado, no espaço do modelo (0 = pose de repouso, + = olha para cima)', ref=0.)
+
+
 def _coordenacao(c):
     for a, b in ANDAM_JUNTAS:
         x, y = c.giro.get(a), c.giro.get(b)
@@ -295,7 +312,7 @@ def _tronco(c, E, W, o, s, vis):
         if {'ombro_l', 'ombro_r'} <= o.keys():
             om = W[:, o['ombro_l'], :3, 3] - W[:, o['ombro_r'], :3, 3]
             c('tronco_torcao', 'tronco', 'c', fu._abre(om[:, 1], om[:, 0]) - fu._abre(q[:, 1], q[:, 0]), 'linha dos ombros contra a das coxas, vistas de cima')
-    c.tenta('superfície do tronco', _pele_do_tronco, E, W, col, s, vis, t)
+    c.tenta('superfície do tronco', _pele_do_tronco, E, W, col, s, vis, t, serve=('tronco_espessura_lateral', 'tronco_espessura_profundidade', 'tronco_volume', 'tronco_volume_aproximado'))
 
 
 def _pele_do_tronco(c, E, W, col, s, vis, comprimento):
@@ -433,7 +450,7 @@ def _volume_aproximado(P0, P, F):
 # ------------------------------------------------------------------ pele: chão, arma, cruzamentos, malha
 def _chao(c, E, W, o, s, vis):
     m, alt = s.m, float(E.bind[o['cabeca'], 2, 3]) * 100 if 'cabeca' in o else 0.
-    piso = _limite(contato.LIMITE['pé abaixo do chão'], 'contato.LIMITE, o que `./f revisar` cobra')
+    piso = _limite(contato.LIMITE['pé abaixo do chão'], 'contato.LIMITE')
     anda = np.abs(W[0, list(o.values()), :3, 3] - W[-1, list(o.values()), :3, 3]).max() < .02
     for l in 'lr':
         ids = np.flatnonzero(np.isin(m.dom, E.descendentes(o[f'pe_{l}'])) & s.usado) if f'pe_{l}' in o else []
@@ -454,6 +471,18 @@ def _chao(c, E, W, o, s, vis):
         sola = m.pos[ids, 2] <= np.percentile(m.pos[ids, 2], 25)
         d = np.diff(P[:, sola].mean(1)[:, :2], axis=0)
         k = apoia[1:] & apoia[:-1]
+        if {'coxa_l', 'coxa_r'} <= o.keys():
+            _, lado, frente = _direcoes(W, o)
+            i, s2 = o[f'pe_{l}'], 1 if l == 'l' else -1
+            f = (orto(W[:, i]) @ orto(E.bind[i][None])[0].T) @ [0., -1., 0.]
+            deitado = np.hypot(f[:, 0], f[:, 1]) > .3
+            c('pe_aponta', 'pernas', l, np.where(deitado, np.degrees(np.arctan2(s2 * (f * lado).sum(1), (f * frente).sum(1))), np.nan), 'para onde o pé aponta contra a frente do corpo (0 = pose de repouso, + = para fora)')
+            anda_sola = k & (np.linalg.norm(d, axis=1) > RUIDO['cm'])
+            if anda_sola.any():
+                x = np.c_[d, 0 * d[:, 0]]
+                g = np.degrees(np.arctan2(s2 * (x * lado[1:]).sum(1), (x * frente[1:]).sum(1)))
+                c('pe_apoio_direcao', 'pernas', l, np.r_[np.nan, np.where(anda_sola, g, np.nan)], f'para onde a sola anda enquanto apoia, contra a frente do corpo (0 = frente, 180 = trás, + = para fora), sem descontar nada. '
+                  f'Sem valor abaixo de {RUIDO["cm"]:g} cm por quadro')
         if k.any():
             r = np.linalg.norm(d, axis=1)
             leva = np.median(d[k & (r > .5 * r[k].max())], 0) if anda and r[k].max() > 0 else np.zeros(2)
@@ -510,7 +539,14 @@ def _empunhadura(c, E, W, o, s, vis):
         achou = True
         tri, pesos = _pontos(m, F, 1500)
         A = _posar_pontos(s, W, tri, pesos)
-        preso = next((k for k, i in o.items() if E.pai[raiz] >= 0 and i in (raiz, E.pai[raiz])), E.nomes[E.pai[raiz]] if E.pai[raiz] >= 0 else 'solta')
+        preso = next((k for x in (raiz, E.pai[raiz]) if x >= 0 for k, i in o.items() if i == x), E.nomes[E.pai[raiz]] if E.pai[raiz] >= 0 else 'solta')      # o próprio osso antes do pai: arma com peso na mão é da mão, não do cotovelo
+        acima = [raiz]
+        while E.pai[acima[-1]] >= 0:
+            acima.append(int(E.pai[acima[-1]]))
+        dono = next((k for i in acima for k, j in o.items() if i == j), '')
+        if dono and not dono.startswith('mao_'):                         # a primeira junta do corpo acima dela: peça do peito ou lâmina do antebraço não se segura
+            c.falta(f'arma {E.nomes[raiz]}: presa ao corpo ({dono}), não à mão: não há pega para perder')
+            continue
         for l in 'lr':
             pele = np.flatnonzero(np.isin(m.dom, E.descendentes(o[f'mao_{l}'])) & s.usado & ~np.isin(np.arange(len(m.pos)), ids)) if f'mao_{l}' in o else []
             FM = m.F[np.isin(m.F, pele).all(1)]
@@ -524,6 +560,8 @@ def _empunhadura(c, E, W, o, s, vis):
             dist = np.where(np.isfinite(D.min(1)), D.min(1), np.nan)
             reg = f'arma:{E.nomes[raiz]}'
             if not np.isfinite(dist).any() or np.nanmin(dist) > .15:
+                if np.isfinite(dist).any():
+                    c.falta(f'arma {E.nomes[raiz]}: a mão {l} fica a mais de 15 cm dela o clipe inteiro')
                 continue
             mais = dict(presa_a=preso, identificacao='nome de osso ou submesh')
             c('empunhadura_distancia', reg, l, dist * 100, f'menor distância entre a pele da mão e a superfície de {E.nomes[raiz]}', ref=0., **mais)
@@ -545,6 +583,10 @@ def _empunhadura(c, E, W, o, s, vis):
             c('empunhadura_desliza', reg, l, dentro(np.linalg.norm(x - ref, axis=1)), fala + '. Trocar a pega de propósito também aparece', ref=0., **mais)
             eixo = np.linalg.svd(m.pos[ids] - m.pos[ids].mean(0), full_matrices=False)[2][0] @ orto(E.bind[b][None])[0]
             c('empunhadura_desliza_no_eixo', reg, l, dentro((x - ref) @ eixo), fala + ', só ao longo do comprimento da arma', ref=0., **mais)
+            arma_visivel = lambda y: np.where(ver, y, np.nan)
+            cabo_mundo = np.einsum('nij,j->ni', R, ref / 100) + W[:, b, :3, 3]
+            c('mao_pega_velocidade', reg, l, arma_visivel(_anda(M[:, pega].mean(1) * 100)), 'pele da mão que segura, no espaço do modelo', 1, 0., **mais)
+            c('arma_pega_velocidade', reg, l, arma_visivel(_anda(cabo_mundo * 100)), f'o ponto da pega preso a {E.nomes[b]}, no espaço do modelo: numa pega firme é a mesma curva de mao_pega_velocidade', 1, 0., **mais)
             passo = np.where(np.r_[False, toca[1:] & toca[:-1]], _anda(x), np.nan)
             if np.isfinite(passo).any():
                 c('empunhadura_velocidade', reg, l, passo, fala.split(', contra')[0] + ', entre quadros em contato', 1, 0., ruido=RUIDO['cm'], **mais)
@@ -557,33 +599,18 @@ def _empunhadura(c, E, W, o, s, vis):
 
 
 def _cruzamentos(c, W, s, vis):
-    """Os pares de `[colisao]`, com a conta de `contato._medir`, que só devolve o pior quadro."""
+    """Os pares do corpo e os de `[colisao]`, com a conta de `contato.medir`, que só devolve o pior quadro."""
     m, cfg = s.m, s.m.proj.cfg['colisao']
-    if not cfg['pares']:
+    if not contato.pares(m)[0]:
         c.falta('interseções: o skin.toml não tem `pares` em [colisao]')
-    sempre = [i for i, x in enumerate(m.nomes) if x in cfg.get('sempre', [])]
-    def corpo(ids):
-        C, N = s.posar(W, ids, True)
-        C, k = contato.sem_escondido(C, s.visto(W, ids, vis) | np.isin(s.sub[ids], sempre))
-        return C, N if k is None else np.take_along_axis(N, k[..., None], 1)
-    junto, todo = {}, {}
-    for a, b in cfg['pares']:
-        junto.setdefault(a, set()).add(b)
-    parte = lambda k: s.parte(cfg['partes'][k]['ossos'], cfg['partes'][k].get('submesh'))
-    for a, b in cfg['pares']:
-        A, B = parte(a), parte(b)
-        if len(A) < 1 or not len(B):
+    for a, b, *x in contato.invasoes(s, W, vis):
+        if not x:
             c.falta(f'interseção {a} dentro de {b}: parte sem vértices nesta versão')
             continue
-        P, ver = s.posar(W, A), s.visto(W, A, vis)
-        d = contato.profundidade(P, *corpo(B))[1] * ver
-        if len(junto[a]) > 1 and d.max() > .015:                         # pedaço de corpo é malha aberta: o corte não pode contar como interior
-            if a not in todo:
-                todo[a] = contato.profundidade(P, *corpo(np.unique(np.concatenate([parte(x) for x in junto[a]]))))[1]
-            d = np.minimum(d, todo[a])
-        c('interseccao', f'contato:{a}>{b}', 'c', np.where(ver.any(1), contato.fundo(d) * 100, np.nan), f'{a} dentro de {b}: média dos 6 pontos mais fundos', ref=0., limite=_limite(1.5, 'contato.revisar'),
+        A, _, ver, d = x
+        c('interseccao', f'contato:{a}>{b}', 'c', np.where(ver.any(1), contato.fundo(d, 2) * 100, np.nan), f'{a} dentro de {b}: média dos 2 pontos mais fundos', ref=0., limite=_limite(1.5, 'contato.LIMITE'),
           osso=[m.E.nomes[m.dom[A[i]]] for i in d.argmax(1)])
-    solto = [] if m.original else sorted({x.rsplit('_', 1)[0] for x in m.E.nomes if re.match(cfg.get('apendices', r'^$'), x)})
+    solto = sorted({x.rsplit('_', 1)[0] for x in m.E.nomes if re.match(cfg.get('apendices', r'^$'), x)})
     if len(solto) > 1:
         L, par, pior = [contato.tubo_do_apendice(s, W, g) for g in solto], [''] * c.n, np.zeros(c.n)
         for a in range(len(L)):
@@ -618,6 +645,10 @@ def _malha(c, E, W, s, vis):
         c('malha_estalo', 'malha', 'c', np.r_[np.nan, np.nan, np.where(ha, np.maximum(e.max(1), 0) * 100, np.nan), np.nan, np.nan],
           'aresta que cresce e volta em 4 quadros, só as visíveis nos três quadros comparados', ref=0., limite=_limite(contato.LIMITE['estalo da malha'], 'contato.LIMITE'),
           osso=[None, None, *(E.nomes[m.dom[A[i, 0]]] if h else None for i, h in zip(e.argmax(1), ha)), None, None])
+
+
+def _giros(c, E, W, s, vis):
+    m = s.m
     usa = np.unique(m.ossos[m.w > 0])
     q = quat(np.swapaxes(orto(W[:, np.maximum(E.pai[usa], 0)]), -1, -2) @ orto(W[:, usa]))
     vivo = np.cbrt(np.abs(np.linalg.det(W[:, usa, :3, :3]))) > ENCOLHIDO
@@ -626,6 +657,56 @@ def _malha(c, E, W, s, vis):
         p = medidas.entre(q[1:], q[:-1]) * (aparece[1:] & aparece[:-1])
         c('passo_de_rotacao', 'malha', 'c', np.r_[np.nan, p.max(1)], 'maior giro local de um osso visível entre quadros vizinhos', ref=0., ruido=RUIDO['graus'], osso=[None, *(E.nomes[usa[i]] for i in p.argmax(1))],
           limite=_limite(90., 'amostragem: acima de 90 graus por quadro o caminho interpolado entre as duas chaves já não representa o movimento, e perto de 180 o lado do giro é indefinido', 'tecnico'))
+
+
+def _texel(u, v, g):
+    """Lado maior sobre o menor de um texel posto na superfície, dos dois eixos (m/texel) e do ângulo entre eles."""
+    s1, s2, *_ = superficie._principais(np.stack([u, 0 * u, 0 * u], 1), np.stack([v * np.cos(g), v * np.sin(g), 0 * v], 1))
+    return s1 / s2
+
+
+_DISTORCE = dict(                                                       # (medida do quadro, repouso) de `superficie` -> um número por triângulo
+    estica=lambda r, o: r['s1'], comprime=lambda r, o: 1 / r['s2'], anisotropia=lambda r, o: r['anisotropia'], eixo_u=lambda r, o: np.maximum(r['u'], 1 / r['u']), eixo_v=lambda r, o: np.maximum(r['v'], 1 / r['v']),
+    cisalha=lambda r, o: np.abs(r['angulo']), texel=lambda r, o: _texel(r['u'] * o['u'], r['v'] * o['v'], np.radians(r['angulo'] + o['angulo'])))
+_ACHATADO = dict(razao=1 / superficie.COLAPSO, graus=180.)              # o triângulo virou linha: a distorção não tem fim, e o número para aqui
+_PRECISO = .05                                                          # incerteza do repouso acima do que já se nota (`funcional.NOTA`): o triângulo não tem número
+
+
+def _pintura(c, W, s, vis, tela, pedidos):
+    """Os limites que alguém fixou. Por quadro, o maior valor que sobra depois de descontar a área tolerada dos piores triângulos: ficar abaixo do máximo é o mesmo que passar dele em área menor que a tolerada.
+
+    Triângulo visível sem número gasta a tolerância; se não couber nela, a série `_sem_numero` diz quanto é."""
+    a = tela()
+    o, area, L = a.origem, np.nan_to_num(a.area), []
+    for regiao, lado, medida, tolera in pedidos:
+        ids = np.flatnonzero((o['regiao'] == regiao) & (o['lado'] == lado))
+        onde = f'pintura:{regiao}@{tolera:g}', LADOS[lado]
+        if not len(ids):
+            c.falta(f'pintura_{medida} ({onde[0]}, {onde[1]}): região sem pele neste modelo. Há ' + ', '.join(sorted({f'{x} {y}' for x, y in zip(o['regiao'], o['lado'])})))
+            continue
+        with np.errstate(all='ignore'):
+            existe = np.isfinite(_DISTORCE[medida](a.medir(s.m.pos), o)) & (o['incerteza'] <= _PRECISO)
+        L.append((ids, medida, tolera, onde, existe[ids], np.full(c.n, np.nan), np.full(c.n, np.nan)))
+    todos = np.arange(a.V)
+    for i in range(0, c.n if L else 0, 32):
+        w = W[i:i + 32]
+        for q, (P, ver) in enumerate(zip(s.posar(w, todos), s.visto(w, todos, vis[i:i + 32])[:, a.F].all(-1)), i):
+            with np.errstate(all='ignore'):
+                r = a.medir(P)
+                for ids, medida, tolera, _, existe, v, sem in L:
+                    if not (total := area[ids[ver[ids]]].sum()) > 0:
+                        continue
+                    x = _DISTORCE[medida](r, o)[ids]
+                    x = np.minimum(np.where(np.isnan(x) & r['colapsado'][ids], np.inf, x), _ACHATADO[PINTURA[medida]])
+                    bom = ver[ids] & existe & np.isfinite(x)
+                    sem[q] = round(100 * area[ids[ver[ids] & ~bom]].sum() / total, 4)
+                    if bom.any():
+                        k = np.argsort(-x[bom], kind='stable')
+                        sobra = total * (tolera - sem[q] if sem[q] <= tolera else tolera) / 100
+                        v[q] = x[bom][k][min(np.searchsorted(np.cumsum(area[ids[bom]][k]), sobra, 'right'), len(k) - 1)]
+    for _, medida, tolera, onde, _, v, sem in L:
+        c(f'pintura_{medida}', *onde, v, f'{medida} de cada triângulo visível, o maior depois de descontar {tolera:g}% da área', ref=0. if PINTURA[medida] == 'graus' else 1.)
+        c(f'pintura_{medida}_sem_numero', *onde, sem, 'área visível da região em que a medida não existe', ref=0.)
 
 
 def _soltas(c, E, W, o):
@@ -644,9 +725,26 @@ def _soltas(c, E, W, o):
         c('cadeia_dobra', reg, l, fu._ang(X[:, 1] - X[:, 0], X[:, -1] - X[:, -2]), 'ângulo entre o primeiro e o último gomo')
         ponta, base = _anda(X[:, -1]), _anda(X[:, 0])
         c('cadeia_ponta_velocidade', reg, l, ponta, 'ponta no espaço do modelo. atraso_ms: contra a raiz', 1, 0., ruido=RUIDO['cm'], atraso=(base[1:], ponta[1:]))
+        c('cadeia_raiz_velocidade', reg, l, base, f'raiz {n} no espaço do modelo', 1, 0.)
+        pai = int(E.pai[k[0]])
+        if pai >= 0:
+            v = np.einsum('nji,nj->ni', orto(W[:, pai]), X[:, 0] - W[:, pai, :3, 3] * 100) - orto(E.bind[pai][None])[0].T @ (E.bind[k[0], :3, 3] - E.bind[pai, :3, 3]) * 100
+            c('cadeia_raiz_desloca', reg, l, np.linalg.norm(v, axis=1), f'quanto a raiz {n} sai do lugar dela em {E.nomes[pai]}, contra o repouso', ref=0., presa_a=E.nomes[pai])
+        for i in range(len(k) - 1):
+            u = X[:, i + 1] - X[:, i]
+            if np.linalg.norm(u, axis=1).min() > .1:                    # gomo recolhido num ponto não tem direção
+                c('cadeia_segmento_giro', f'{reg}:{E.nomes[k[i]]}', l, np.r_[np.nan, fu._ang(u[:-1], u[1:])], f'giro do gomo {i + 1} de {len(k) - 1}, no espaço do modelo', 1, 0., gomo=i + 1, gomos=len(k) - 1)
         c('cadeia_descontinuidade', reg, l, _fora_do_meio(X[:, -1]), 'distância da ponta ao meio dos quadros vizinhos', ref=0., ruido=RUIDO['cm'])
     if sumidas:
         c.falta(f'{sumidas} cadeias soltas escondidas (encolhidas) neste clipe, não medidas')
+
+
+def _pecas_visiveis(c, m, vis):
+    """Submesh que acende ou apaga por evento, ou que o clipe mantém fora do estado de repouso: é a troca de material que o arquivo da animação comanda."""
+    base = [bool(m.visivel[m.M == k].any()) for k in range(len(m.nomes))]
+    for k, nome in enumerate(m.nomes):
+        if vis[:, k].any() != vis[:, k].all() or bool(vis[0, k]) != base[k]:
+            c('peca_visivel', 'material:' + nome, 'c', vis[:, k].astype(float), 'submesh visível segundo os eventos do grafo. Troca por código, desvanecer e parâmetro de shader não aparecem aqui', ref=float(base[k]), repouso=float(base[k]))
 
 
 # ------------------------------------------------------------------ grafo: variantes e emendas
@@ -745,10 +843,16 @@ def _emendas(c, proj, abre, E, g, k, fps, rel, anm, o, nome):
     return r, lido.keys()
 
 
+def _fecha(W, o):
+    """O arquivo termina na pose em que começa?"""
+    ossos = sorted(set(o.values()))
+    return bool(len(W) >= 4 and ossos and np.abs(W[0, ossos, :3, 3] - W[-1, ossos, :3, 3]).max() < .02)
+
+
 def _ciclo(c, E, W, o, anm):
     """O arquivo que termina onde começa volta ao quadro 0: o passo da volta contra os vizinhos."""
     ossos = sorted(set(o.values()))
-    if c.n < 4 or np.abs(W[0, ossos, :3, 3] - W[-1, ossos, :3, 3]).max() >= .02:
+    if not _fecha(W, o):
         return
     k = [c.n - 3, c.n - 2, c.n - 1, 1, 2]                                # o último quadro repete o primeiro
     g = medidas.entre(anm[1][k[1:]][:, ossos], anm[1][[k[0], k[1], 0, 1]][:, ossos])
@@ -776,25 +880,40 @@ def _rosto(c, r):
     c('rosto_coberto', 'cabeca:rosto', 'c', curva('cobre_pct'), 'parte do rosto visível que o efeito muda', ref=0.)
 
 
-def medir(proj, clipes, *, original=False):
-    """Todas as curvas dos clipes pedidos ('run' ou 'modelo:run'). Leia com `ProjetoExportado`: o `Projeto` comum não enxerga variante criada pela skin. Não grava nada."""
-    series, lacunas, arquivos, por_clipe, modelos = [], [], {}, {}, {}
+def medir(proj, clipes, *, original=False, pintura=(), so=None, abertos=None):
+    """Todas as curvas dos clipes pedidos ('run' ou 'modelo:run'). Leia com `ProjetoExportado`: o `Projeto` comum não enxerga variante criada pela skin. Não grava nada.
+
+    `pintura`: [(regiao, lado, medida, area_pct)] de `integral.PINTURA`, para estes clipes. Sem pedido, a distorção da pintura não é calculada.
+    `so`: as propriedades que interessam. O registro usa 5 das 120, e as outras custavam metade do tempo. `abertos`: dict de quem chama várias vezes, para a malha abrir uma vez só."""
+    series, lacunas, arquivos, por_clipe, modelos, abertos = [], [], {}, {}, {}, {} if abertos is None else abertos
     abre = proj.orig if original else proj.novo
     def le(rel):
         f = abre(rel)
         if rel not in arquivos:
-            arquivos[rel] = dict(sha256=hashlib.sha256(f.read_bytes()).hexdigest(), origem='original' if f.is_relative_to(proj.original) else 'exportado')
+            arquivos[rel] = dict(sha256=digest(f).hex(), origem='original' if f.is_relative_to(proj.original) else 'exportado')
         return f
+    telas = {}
+    def tela(modelo):
+        if modelo not in telas:
+            m, tx = modelos[modelo][0], proj.modelos()[modelo]['texturas']
+            rel = {x: tx.get(x, tx['*']).lower() for x in m.nomes}
+            lado = {r: fm.ler_tex(le(r)).shape[1::-1] for r in set(rel.values())} if any(p[2] == 'texel' for p in pintura) else {}      # só `texel` depende do tamanho
+            telas[modelo] = superficie.preparar(m.E, SimpleNamespace(p=m.pos, uv=m.uv, b=m.ossos, w=m.w, nomes=m.nomes, F=[m.F[m.M == k] for k in range(len(m.nomes))]),
+                                                {x: dict(textura=r, tamanho=lado.get(r)) for x, r in rel.items()})
+        return telas[modelo]
     for pedido in dict.fromkeys(clipes):
         modelo, _, curto = pedido.rpartition(':')
         modelo = modelo or 'principal'
         try:
             if modelo not in modelos:
-                m = _SemTextura(proj, modelo, original)
-                g = _grafo(proj, abre, modelo)
-                for campo in ('skl', 'skn', *(['bin_anim'] if g else [])):
+                campos = [k for k in ('skl', 'skn', 'bin_anim') if k in proj.modelos()[modelo]]
+                chave = original, modelo, str(proj.pasta), str((proj.cfg['colisao'], proj.modelos())), *((str(x), x.stat().st_mtime_ns) for k in campos if (x := abre(proj.rel(modelo, k))).is_file())
+                if chave not in abertos:
+                    m = Modelo(proj, modelo, original, textura=False)        # medir não grava nada no projeto
+                    abertos[chave] = m, contato.Pele(m), _grafo(proj, abre, modelo)
+                modelos[modelo] = abertos[chave]
+                for campo in ('skl', 'skn', *(['bin_anim'] if modelos[modelo][2] else [])):
                     le(proj.rel(modelo, campo))
-                modelos[modelo] = m, contato.Pele(m), g
             m, s, g = modelos[modelo]
             rel = proj.anims(modelo)[proj.nome_anim(curto, modelo)]
             anm = fm.ler_anm(le(rel), m.E.sk)
@@ -806,19 +925,24 @@ def medir(proj, clipes, *, original=False):
             continue
         E, n = m.E, len(W)
         o, vis = _corpo(E), m.mostra(curto, range(n))
-        c = _Coleta(n, lacunas, pedido)
+        c = _Coleta(n, lacunas, pedido, so)
         if anatomia.achar(E) is None:
             c.falta('esqueleto sem todas as juntas de gente: só as reconhecidas foram medidas (' + ', '.join(sorted(o)) + ')')
         c.tenta('cinemática', _cinematica, E, W, o)
-        c.tenta('membros', _membros, E, W, o)
-        c.tenta('coordenação', _coordenacao)
+        c.tenta('membros', _membros, E, W, o, serve=[p for p in UNIDADES if p.endswith(('_comprimento', '_escala')) and p != 'tronco_comprimento' or p.startswith(('joelho_', 'canela_', 'cotovelo_dobra', 'antebraco_', 'perna_', 'escala_', 'boca_'))])
+        c.tenta('coordenação', _coordenacao, serve=('coordenacao_progresso',))
+        c.tenta('eixos do corpo', _eixos, E, W, o, serve=('eixo_guinada', 'eixo_arfagem'))
         c.tenta('tronco', _tronco, E, W, o, s, vis)
-        c.tenta('chão', _chao, E, W, o, s, vis)
+        c.tenta('chão', _chao, E, W, o, s, vis, serve=[p for p in UNIDADES if p.startswith('pe_') and not p.endswith(('velocidade', 'aceleracao', 'descontinuidade', 'comprimento')) or p == 'corpo_abaixo_do_chao'])
         c.tenta('empunhadura', _empunhadura, E, W, o, s, vis)
-        c.tenta('interseções', _cruzamentos, W, s, vis)
-        c.tenta('malha', _malha, E, W, s, vis)
-        c.tenta('peças soltas', _soltas, E, W, o)
-        c.tenta('ciclo', _ciclo, E, W, o, anm)
+        c.tenta('interseções', _cruzamentos, W, s, vis, serve=('interseccao', 'apendice_interseccao'))
+        c.tenta('malha', _malha, E, W, s, vis, serve=('malha_aresta_p99', 'malha_estalo'))
+        c.tenta('giros', _giros, E, W, s, vis, serve=('passo_de_rotacao',))
+        if pintura:
+            c.tenta('pintura', _pintura, W, s, vis, lambda: tela(modelo), pintura)
+        c.tenta('peças soltas', _soltas, E, W, o, serve=[p for p in UNIDADES if p.startswith('cadeia_')])
+        c.tenta('peças visíveis', _pecas_visiveis, m, vis, serve=('peca_visivel',))
+        c.tenta('ciclo', _ciclo, E, W, o, anm, serve=('emenda_rotacao',))
 
         alvo = fm.hash_caminho(rel.lower())
         variantes = [(k, x) for k, x in g.mapa.items() if _toca(x) == alvo] if g else []
@@ -830,7 +954,7 @@ def medir(proj, clipes, *, original=False):
             except OSError as x:
                 c.falta(f'nomes do grafo ilegíveis, ficam os hashes: {x}')
         nome = lambda k: nomes.get(k, f'{k:08x}')
-        ficha = por_clipe[pedido] = dict(modelo=modelo, arquivo=rel, quadros=n, fps_do_arquivo=round(float(anm[3]), 3), variantes=[])
+        ficha = por_clipe[pedido] = dict(modelo=modelo, arquivo=rel, quadros=n, fps_do_arquivo=round(float(anm[3]), 3), variantes=[], submeshes=list(m.nomes), ciclo=_fecha(W, o))
         if not variantes:
             c.falta('nenhum clipe do grafo toca este arquivo: ritmo de 30 suposto, sem emendas' if g else 'projeto sem grafo de animação: ritmo do arquivo, sem variantes nem emendas')
             c.falta('rosto: ' + ('nenhum efeito do grafo toca com este arquivo' if g else 'sem grafo, nenhum disparo de efeito é conhecido'))
@@ -838,7 +962,13 @@ def medir(proj, clipes, *, original=False):
             continue
         if len(variantes) > 1:
             c.falta('peças visíveis lidas da primeira variante do grafo que toca o arquivo (`grafo.visibilidade`)')
-        rostos = {}
+        rostos, efeitos = {}, {}
+        def solta(c):
+            from .previa_vfx import eventos_de_efeito
+            ossos = {fm.H(x): x for x in E.nomes}
+            for x in eventos_de_efeito(proj, rel, modelo, original):
+                efeitos[x['clipe']] = [dict(chave=f'{chave or 0:08x}', osso=ossos.get(osso, f'{osso or 0:08x}'), quadro=q0, fim=fim, herdado=pai) for chave, osso, q0, fim, pai in x['eventos']]
+        c.tenta('disparos do grafo', solta)
         def ve(c):
             from .cena_validacao import rosto_por_variante
             r, fora = rosto_por_variante(proj, curto, original=original, modelo=modelo)
@@ -855,7 +985,7 @@ def medir(proj, clipes, *, original=False):
         c.tenta('rosto:', ve)
         for k, x in variantes:
             fps = _ritmo(x)
-            v = dict(variante=f'{k:08x}', nome=nome(k), fps=fps, fonte_fps='mTickDuration' if fm.valor(x, 'mTickDuration') else 'padrão de 30, o grafo não diz')
+            v = dict(variante=f'{k:08x}', nome=nome(k), fps=fps, fonte_fps='mTickDuration' if fm.valor(x, 'mTickDuration') else 'padrão de 30, o grafo não diz', efeitos=efeitos.get(k))
             if (q := fm.valor(x, 'mMaskDataName')) is not None:
                 v['mascara'] = nome(q)
                 c.falta(f'variante {nome(k)} toca com a máscara {nome(q)}: parte dos ossos vem de outro clipe, aqui o arquivo foi medido inteiro')
@@ -863,14 +993,14 @@ def medir(proj, clipes, *, original=False):
                 v['updater'] = True
                 c.falta(f'variante {nome(k)} tem Updater: o jogo pode mudar o ritmo ao vivo (velocidade de ataque ou de corrida)')
             series += c.series(pedido, v['variante'], fps)
-            e = _Coleta(n, lacunas, pedido)
+            e = _Coleta(n, lacunas, pedido, so)
             if k in rostos:
                 e.tenta('rosto:', _rosto, rostos[k])
             def faz(e):
                 v['emendas'], usados = _emendas(e, proj, abre, E, g, k, fps, rel, tuple(anm[:3]), o, nome)
                 for r in usados:
                     le(r)
-            e.tenta(f'emendas de {nome(k)}', faz)
+            e.tenta(f'emendas de {nome(k)}', faz, serve=('emenda_rotacao', 'emenda_deslocamento'))
             series += e.series(pedido, v['variante'], fps)
             ficha['variantes'].append(v)
     if not original and (herdados := sorted(r for r, x in arquivos.items() if x['origem'] == 'original')):

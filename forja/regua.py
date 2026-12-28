@@ -20,7 +20,7 @@ def refazer(nome, funcao, processos=4):
     from .estudo import campeoes
     from .projeto import paralelo
     C = sorted(campeoes())
-    R = dict(zip(C, paralelo([(funcao, c) for c in C], processos)))
+    R = dict(zip(C, paralelo([(funcao, c) for c in C], processos, folego=6)))
     ruins = {c: x for c, x in R.items() if not isinstance(x, dict) or not x}
     arquivo(nome).write_text(json.dumps({c: x for c, x in R.items() if c not in ruins}, ensure_ascii=False, separators=(',', ':')), encoding='utf8')
     ler.cache_clear()

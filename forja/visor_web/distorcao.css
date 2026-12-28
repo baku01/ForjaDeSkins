@@ -1,0 +1,61 @@
+/* O ponteiro atravessa o gráfico e continua inspecionando a tela. */
+.area .df-face {
+  position: absolute; left: 7px; bottom: 27px; pointer-events: none;
+  width: min(266px, calc(100% - 14px)); box-sizing: border-box;
+  padding: 3px 7px 4px; background: linear-gradient(110deg, #010a13f2, #091428e6);
+  color: var(--txt, #f0e6d2); border: 1px solid var(--linha2, #785a28);
+  border-left: 2px solid var(--ambar, #c8aa6e);
+  font-size: 11px; line-height: 1.32; font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.df-face .df-topo, .df-face .df-eixos {
+  display: flex; flex-wrap: wrap; gap: 1px 6px; align-items: center;
+}
+.df-face .df-topo strong { font: 600 12px/1.2 var(--titulo, Georgia, serif); }
+.df-face .df-quando { margin-left: auto; color: var(--meio, #b3ad9c); }
+.df-face .df-fechar {
+  pointer-events: auto; width: 22px; height: 22px; padding: 0; margin: -1px -4px -1px 0;
+  color: var(--txt, #f0e6d2); background: var(--f2, #0d1d33); border: 1px solid var(--linha2, #785a28);
+  font: 16px/1 sans-serif;
+}
+.df-face .df-fechar:hover, .df-face .df-fechar:focus-visible { border-color: var(--ambar, #c8aa6e); }
+.df-face .df-a { color: var(--ambar, #c8aa6e); }
+.df-face .df-b { color: var(--ciano, #0ac8b9); }
+.df-face .df-eixos { justify-content: space-between; font-size: 12px; }
+.df-face .df-eixos b::before {
+  content: ''; display: inline-block; vertical-align: middle; width: 13px; margin-right: 4px;
+  border-top: 2px solid currentColor;
+}
+.df-face .df-eixos .df-b::before { border-top-style: dashed; }
+.df-face svg {
+  display: block; width: 100%; height: clamp(26px, 4.4vh, 40px); margin: 2px 0;
+  background: var(--f0, #010a13); stroke-width: 1.5;
+}
+.df-face svg path { vector-effect: non-scaling-stroke; }
+.df-face path.df-a, .df-face path.df-b { stroke: currentColor; fill: none; stroke-linecap: round; }
+.df-face path.df-b { stroke-dasharray: 4 3; }
+.df-face .df-zero { stroke: #53647a; stroke-width: 1; }
+.df-face .df-ponta { fill: var(--erro, #f0907e); stroke: none; }
+.df-face .df-agora { stroke: var(--txt, #f0e6d2); stroke-width: 1; }
+.df-face circle { fill: currentColor; stroke: #010a13; stroke-width: .75; }
+.df-face .df-pico { color: var(--txt, #f0e6d2); }
+.df-face .df-pico::before { content: '▾ '; color: var(--erro, #f0907e); }
+.df-face .df-cobertura { display: block; font-size: 10px; color: var(--meio, #b3ad9c); }
+@container (max-width: 340px) {
+  .area .df-face { left: 4px; width: min(244px, calc(100% - 8px)); padding: 2px 5px; }
+  .df-face svg { height: 25px; }
+  .df-face .df-topo strong, .df-face .df-eixos { font-size: 11px; }
+}
+/* Em mosaico, a curva ocupa o espaço à esquerda dos números. */
+.area .df-face[data-baixa="sim"] {
+  display: grid; grid-template-columns: 30% minmax(0, 1fr); column-gap: 6px;
+  width: min(290px, calc(100% - 12px)); padding: 1px 5px 3px;
+}
+.df-face[data-baixa="sim"] :is(.df-topo, .df-pico, .df-cobertura) { grid-column: 1/-1; }
+.df-face[data-baixa="sim"] svg { grid-row: 2/4; height: 31px; align-self: center; }
+.df-face[data-baixa="sim"] .df-eixos { font-size: 11px; }
+.df-face[data-baixa="sim"] .df-eixos b::before { width: 8px; margin-right: 2px; }
+.df-face[data-baixa="sim"] .df-derivadas { font-size: 10px; }
+@media (pointer: coarse) {
+  .df-face .df-fechar { width: 28px; height: 28px; }
+}

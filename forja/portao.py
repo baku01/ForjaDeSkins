@@ -1,11 +1,13 @@
 """Confere os vínculos da validação sem importar o renderizador nem recalcular medidas."""
 import json
-from . import estado, integral
+import re
+from . import estado, integral, operacao
 
 
 def ferramenta():
+    """Assinatura do que mede e julga. O Visor só mostra: mexer nele não joga fora medida nem investigação."""
     raiz = estado.RAIZ / 'forja'
-    return estado._assinatura([*raiz.rglob('*.py'), *estado._nucleo()])
+    return estado._assinatura([*(f for f in raiz.rglob('*.py') if not f.name.startswith('visor')), *estado._nucleo()])
 
 
 def entrega(p):
@@ -42,14 +44,17 @@ def pendencias(p, x, inv):
         return [f'{i}: pedido mudou ou voltou. Rode ./f investigar {p.name} {i} --refaz']
     c = inv.get('conclusao')
     if not c:
-        return [f'{i}: investigação aberta, sem causa nem critério']
+        return [f'{i}: investigação aberta, sem conclusão']
     erros = []
     if inv.get('ferramenta') != ferramenta():
-        erros.append(f'{i}: a ferramenta mudou desde a fotografia inicial. Repita a investigação na versão de partida')
-    if not c.get('criterios') and not c.get('sem_medida'):
+        erros.append(f'{i}: a ferramenta mudou desde a fotografia inicial. Rode ./f investigar {p.name} --renova, que refaz todos os pedidos com o que já estava escrito')
+    if not c.get('criterios') and not c.get('pintura') and not c.get('sem_medida'):
         erros.append(f'{i}: conclusão sem critérios nem justificativa visual')
-    if inv.get('marca') != c.get('marca') or not c.get('hipoteses') or not c.get('causa'):
-        erros.append(f'{i}: faltam causa e hipóteses vinculadas à versão de partida')
+    pede = ('direcao', 'muda') if c.get('tipo') == 'criacao' else ('causa', 'hipoteses')          # skin ou peça nova não tem defeito a explicar
+    if inv.get('marca') != c.get('marca') or not all(c.get(k) for k in pede):
+        erros.append(f'{i}: faltam ' + ('a direção e o que muda, vinculados' if 'direcao' in pede else 'causa e hipóteses vinculadas') + ' à versão de partida')
+    if 'direcao' in pede and not (c.get('protege') or c.get('sem_protecao')):
+        erros.append(f'{i}: criação sem região protegida nem motivo em sem_protecao: falta a proteção')
     foto = p / '.investigacao' / inv['antes']
     if not foto.is_file() or estado.sha(foto) != inv.get('sha_antes'):
         erros.append(f'{i}: fotografia inicial ausente ou alterada')
@@ -81,18 +86,18 @@ def portao(p, e, m, revisao=False, so_base=False):
             continue
         assinaturas[i] = entradas(p, inv)
         c = inv['conclusao']
+        if c.get('tipo') == 'criacao':
+            avisos.append(f"{i}: criação, sem causa investigada. Direção: {c['direcao']}")
         if c.get('sem_medida'):
             avisos.append(f"{i}: só avaliação visual. {c['sem_medida']}")
         if c.get('sem_cena'):
             avisos.append(f"{i}: sem composição com efeito. {c['sem_cena']}")
         if not c.get('protege'):
             avisos.append(f"{i}: nenhuma região protegida foi comparada. {c.get('sem_protecao') or 'A conclusão não disse por quê'}")
-        for z in c.get('protege') or []:
-            if z.get('ausente'):
-                avisos.append(f"{i}: {z['nome']} saiu de propósito. {z['ausente']}")
-            elif 'movimento' not in z['compara']:
-                avisos.append(f"{i}: o movimento de {z['nome']} não foi comparado")
-        if inv['antes_de'] != 'agora':
+        avisos.extend(f"{i}: {z['nome']} saiu de propósito. {z['ausente']}" for z in c.get('protege') or [] if z.get('ausente'))
+        if parados := [z['nome'] for z in c.get('protege') or [] if not z.get('ausente') and 'movimento' not in z['compara']]:
+            avisos.append(f"{i}: regiões protegidas sem comparar o movimento: {', '.join(parados)}")
+        if inv['antes_de'] != 'agora' and not inv.get('copia'):
             avisos.append(f"{i}: investigação retrospectiva com {inv['antes_de']}")
     if not any(x['situacao'] == 'aberto' for x in e['pedidos']):
         erros.append('nenhum pedido em julgamento')
@@ -102,12 +107,15 @@ def portao(p, e, m, revisao=False, so_base=False):
         erros = faltas or integral.recusas(p, planos, partidas, invs)
     v = ler(p / 'trabalho/validacao.json')
     if not v or v.get('marca') != m or v.get('ferramenta') != ferramenta():
-        return erros + [f'medidas ausentes ou desatualizadas. Rode ./f validar {p.name}'], avisos
+        return erros + [f'medidas ausentes ou desatualizadas. Rode ./f validar {p.name}'], juntar(avisos, assinaturas)
     if any(v['investigacoes'].get(i) != s for i, s in assinaturas.items()) or v.get('excecoes') != estado._assinatura([d / 'aceitas.json']):
         erros.append('investigação ou ressalvas mudaram. Repita ./f validar')
+    faltas, ditos = operacao.recusas(estado, p, v, assinaturas)
+    erros.extend(faltas)
+    avisos.extend(ditos)
     if so_base:
-        return erros, avisos
-    obrigatorios = {'cobertura', 'estrutura', 'regressoes'}
+        return erros, juntar(avisos, assinaturas)
+    obrigatorios, falham = {'cobertura', 'estrutura', 'regressoes'}, {x['nome'] for x in v['itens'] if x['ok'] is not True}
     for i in assinaturas:
         inv = ler(d / f'{i}.json')
         if inv['conclusao'].get('criterios'):
@@ -115,25 +123,25 @@ def portao(p, e, m, revisao=False, so_base=False):
         if inv['conclusao'].get('protege'):
             obrigatorios.add('protecao ' + i)
             regioes = v.get('protecoes', {}).get(i, [])
-            if ([z['nome'] for z in regioes] != [z['nome'] for z in inv['conclusao']['protege']]
+            if f'protecao {i}' not in falham and ([z['nome'] for z in regioes] != [z['nome'] for z in inv['conclusao']['protege']]
                     or any(z.get('estado') not in ('ok','ausente') for z in regioes)):
                 erros.append(f'{i}: seleção protegida incompleta ou não preservada')
         for clipe in inv['conclusao'].get('cenas', {}):
             obrigatorios.add(f'cena {i} {clipe}')
             cena = v.get('cenas', {}).get(i, {}).get(clipe, {})
             imagens = cena.get('pranchas', {})
-            if (cena.get('ok') is not True or not imagens or
+            if f'cena {i} {clipe}' not in falham and (cena.get('ok') is not True or not imagens or
                     any(not (p / f).is_file() or estado.sha(p / f) != s for f,s in imagens.items())):
                 erros.append(f'{i}: cena {clipe} inconclusiva ou prancha ausente ou alterada')
     if not estado._config(p).get('sintetico'):
-        obrigatorios.update(('integridade', 'pacote'))
+        obrigatorios.update(('varredura', 'integridade', 'pacote'))
         arq = entrega(p)
         if not arq.is_file() or v.get('entrega') != estado._assinatura([arq]):
             erros.append('o .fantome mudou ou sumiu depois da validação')
     for i in v['itens']:
         obrigatorios.discard(i['nome'])
         if i['ok'] is not True:
-            erros.append(f"{i['nome']}: {i['detalhe']}" + (f" ({i['lista'][0]})" if i['lista'] else ''))
+            erros.append(f"{i['nome']}: {i['detalhe']}" + (f" ({i['lista'][0]})" if i['lista'] else '') + (f". {i['faca']}" if i.get('faca') else ''))
     if obrigatorios:
         erros.append('verificações ausentes: ' + ', '.join(sorted(obrigatorios)))
     if assinaturas:
@@ -143,4 +151,19 @@ def portao(p, e, m, revisao=False, so_base=False):
         avisos.extend(ditos)
     avisos.extend(v.get('avisos', []))
     avisos.extend(f"piora aceita em {z['medida']}: {z['porque']}" for z in v['aceitas'] if z['casos'])
-    return erros, avisos
+    return erros, juntar(avisos, {*assinaturas, *(c for L in v.get('cenas', {}).values() for c in L)})
+
+
+def juntar(avisos, ids):
+    """A ressalva que vale para vários pedidos, ou para vários clipes, sai uma vez, com a lista deles. Com 17 abertos eram 110 linhas quase iguais, e a que importava sumia no meio."""
+    r = {}
+    for s in avisos:
+        i, _, t = s.partition(': ')
+        r.setdefault(t if i in ids else s, []).extend([i] if i in ids else [])
+    return [f'{", ".join(D[:3])}{f" e mais {len(D) - 3}" if len(D) > 3 else ""}: {t}' if D else t for t, D in r.items()]
+
+
+def ja_dito(erro, falham):
+    """A recusa repete uma linha que a tabela de `validar` já mostrou? falham: os nomes das linhas que não passaram."""
+    quem = re.sub('^(pedido|qualidade|regressao) ', '', erro.partition(':')[0]).replace('criterio ', 'criterios ')
+    return any(quem in (n, ' '.join(n.split()[:2])) for n in falham)

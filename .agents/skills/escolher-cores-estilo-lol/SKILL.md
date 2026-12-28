@@ -14,7 +14,7 @@ Para uma referência independente, use `./f referencia render ID --foco ombros -
 **Opções para investigar uma edição** — Consulte `./f cor NOME` e `./f decidir diagnosticar NOME --regiao rosto --pedido-id ID --json` com máscara mapeada. Compare área de destaque, fundos e materiais. Preserve a intenção e os pixels protegidos. Fluxo comum em `docs/DECISAO.md`.
 
 
-**Analise antes de mudar.** Rode `./f estilo NOME --pose idle1:0`, abra `trabalho/estilo.png` e escreva o que destoa. Só então pinte.
+**Analise antes de mudar.** Rode `./f estilo NOME`, que mede no primeiro quadro do `idle1`, abra `trabalho/estilo.png` e escreva o que destoa. Só então pinte.
 
 ## O que a Riot ensina
 - **Ordem de leitura:** cenário < personagem < efeitos < interface. Faixas lidas dos gráficos do guia de VFX (aproximadas):
@@ -64,5 +64,4 @@ Medidas fora da faixa: de 7 para 2 em 11. Ruído de 15,0 para 6,6 (a Riot fica e
 - [High Noon Senna](https://sketchfab.com/blogs/community/art-spotlight-high-noon-senna), [Riot ArtEd](https://www.riotgames.com/en/artedu/about)
 
 ## Contra 413 skins da Riot
-`.venv/bin/python -m forja.base.cor comparar skins/NOME` põe paleta, valor, saturação, contraste, foco, leitura a 40 px e distância entre corpo e efeito nas faixas da Riot. O que elas querem dizer está em `base/COR.md`. A prévia não tem o shader nem a luz do jogo.
-(Este comando ainda não está no `./f`. É a única exceção conhecida: a capacidade deve entrar na CLI.)
+`./f cor NOME` põe paleta, valor, saturação, contraste, foco, leitura a 40 px e distância entre corpo e efeito nas faixas da Riot. `--contra raridade:legendary` ou `classe:mage` estreita a comparação. O que elas querem dizer está em `base/COR.md`. A prévia não tem o shader nem a luz do jogo.

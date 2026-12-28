@@ -4,6 +4,9 @@ import csv
 import functools
 from . import formatos as fm
 
+PARADO = 'Idle1', 'Idle', 'Idle1_Base', 'Idle_Base'                        # o clipe a que o motor volta quando um golpe acaba e ninguém pediu outro
+SEM_VOLTA = 'Recall', 'Death'                                            # acabam com o campeão fora dali: ninguém vê a volta deles ao parado
+
 
 def caminhos(proj):
     """u64 -> caminho interno, pelo índice gravado em `extrair`."""
@@ -12,17 +15,52 @@ def caminhos(proj):
 
 
 def clipes(proj, modelo='principal', original=False):
-    """[(hash do clipe, campo do clipe, caminho do .anm)] dos clipes atômicos."""
+    """[(hash do clipe, campo do clipe, caminho do .anm)] dos clipes atômicos. Arquivo sem nome conhecido sai com o próprio hash, como a Forja o guarda no pacote."""
     rel = proj.rel(modelo, 'bin_anim')
     b = fm.ler_bin(proj.orig(rel) if original else proj.novo(rel))
     onde, r = caminhos(proj), []
+    if not original:                                                   # o arquivo que a skin criou não está no WAD da Riot: sem isto o clipe novo saía como arquivo que falta
+        onde |= {fm.hash_caminho(x): x for p in proj.pacote.rglob('*.anm') if (x := p.relative_to(proj.pacote).as_posix().lower())}
     for e in b.entradas:
         for k, c in fm.valor(e, 'mClipDataMap', []) or []:
-            res = fm.campo(c, 'mAnimationResourceData')
-            p = fm.valor(res, 'mAnimationFilePath') if res is not None else None
-            if p is not None:
-                r.append((k, c, onde.get(p, p).lower() if isinstance(onde.get(p, p), str) else None))
+            if (p := arquivo_do(c)) is not None:
+                r.append((k, c, (p if isinstance(p, str) else onde.get(p, f'{p:016x}.anm')).lower()))
     return r
+
+
+def tocados(proj, modelo='principal', original=False):
+    """{caminho do .anm: [hash dos clipes que o tocam]}: tudo o que o jogo pode tocar nesta skin.
+
+    A pasta de animações da skin não responde isso. Três em cada quatro skins da Riot tocam também arquivos da skin base, em média 6 de cada 10: quem lista a pasta
+    deixa de converter e de conferir a maior parte. Caso real: o W do Zed 13 toca `skins/base/animations/zed_spell2.anm`; sem conversão para o esqueleto novo, a placa
+    do olho saía 35 cm do rosto, e nenhuma medida via."""
+    if 'bin_anim' not in proj.modelos()[modelo]:
+        return {}
+    f = proj.rel(modelo, 'bin_anim')
+    f, indice = proj.orig(f) if original else proj.novo(f), proj.original / 'conteudo_do_wad.csv'
+    if not f.is_file() or not indice.is_file():                        # projeto que ainda não foi extraído
+        return {}
+    chave = str(f), f.stat().st_mtime_ns, str(indice), indice.stat().st_mtime_ns
+    if chave not in _TOCADOS:
+        r = {}
+        for k, _, anm in clipes(proj, modelo, original):
+            r.setdefault(anm, []).append(k)
+        if len(_TOCADOS) > 16:
+            _TOCADOS.clear()
+        _TOCADOS[chave] = r
+    return _TOCADOS[chave]
+
+
+_TOCADOS = {}                                                          # abrir o grafo custa mais que quase toda medida, e a lista é pedida a cada clipe
+
+
+def no_original(proj, rel, modelo='principal'):
+    """O .anm do original com que comparar `rel`: o mesmo arquivo ou, se a skin trocou o arquivo do clipe, o que o mesmo clipe tocava antes. None: a skin criou o clipe."""
+    era, rel = tocados(proj, modelo, True), rel.lower()
+    if rel in era or not era:
+        return rel
+    antes = {k: anm for anm, L in era.items() for k in L}
+    return next((antes[k] for k in tocados(proj, modelo).get(rel, ()) if k in antes), None)
 
 
 def ritmo(proj, rel, modelo='principal', original=False):
@@ -68,7 +106,7 @@ def eventos_dos_pais(proj, modelo='principal', original=False):
             fila, vistos = [c] if ev else [], set()
             while fila:
                 for f in fm.percorrer(fila.pop()):
-                    if not isinstance(f, fm.nu.Campo) or f.hash not in _FILHOS:
+                    if not isinstance(f, fm.nu.Campo) or f.hash not in _filhos():
                         continue
                     for k in f.dado if isinstance(f.dado, list) else [f.dado]:
                         if k in mapa and k not in vistos:
@@ -78,33 +116,81 @@ def eventos_dos_pais(proj, modelo='principal', original=False):
     return r
 
 
-_FILHOS = {fm.H(x) for x in ('mClipName', 'mClipNameList', 'mTrueConditionClipName', 'mFalseConditionClipName')}
+@functools.cache
+def _filhos():
+    """Hashes dos campos que apontam para outro clipe. No primeiro uso: importar este módulo não exige o núcleo."""
+    return {fm.H(x) for x in ('mClipName', 'mClipNameList', 'mTrueConditionClipName', 'mFalseConditionClipName')}
+
+
+def __getattr__(nome):
+    if nome == '_FILHOS':
+        return _filhos()
+    raise AttributeError(f'module {__name__!r} has no attribute {nome!r}')
 
 
 def visibilidade(proj, modelo, nomes, original=False):
-    """{caminho do .anm: função(quadro) -> conjunto de submeshes visíveis}.
+    """{caminho do .anm: função(quadro) -> conjunto de submeshes visíveis}, a do primeiro clipe que toca o arquivo. As outras em `aparencias`.
 
     Sem isso a prévia mostra arma errada: muitas skins trocam submesh por evento.
     """
+    return {anm: L[0][1] for anm, L in aparencias(proj, modelo, nomes, original).items()}
+
+
+def aparencias(proj, modelo, nomes, original=False):
+    """{caminho do .anm: [(hash do clipe, função(quadro) -> submeshes visíveis)]}: um arquivo tocado por dois clipes pode mostrar peças diferentes em cada um."""
     cfg = proj.cfg['modelo'][modelo]
     esc = {fm.H(x.strip()) for x in cfg.get('ocultar', [])}
     h = {fm.H(n): n for n in nomes}
     base = {n for k, n in h.items() if k not in esc}
     r = {}
-    dos_pais = eventos_dos_pais(proj, modelo, original)
+    for anm, k, ev in trocas_de_peca(proj, modelo, original):
+        def f(q, ev=ev):
+            v = set(base)
+            for ini, fim, mostra, some in ev:
+                if ini <= q and (fim is None or fim < 0 or q <= fim):
+                    v |= {h[x] for x in mostra if x in h}
+                    v -= {h[x] for x in some if x in h}
+            return v
+        r.setdefault(anm, []).append((k, f))
+    return r
+
+
+def trocas_de_peca(proj, modelo, original=False):
+    """[(caminho do .anm, hash do clipe, [(quadro inicial, final, mostra, esconde)])]: o que cada clipe liga e desliga, com o que herda de quem o chama."""
+    r, dos_pais = [], eventos_dos_pais(proj, modelo, original)
     for k, c, anm in clipes(proj, modelo, original):
         evs = [e for _, e in [*(fm.valor(c, 'mEventDataMap', []) or []), *dos_pais.get(k, [])] if e.classe == fm.H('SubmeshVisibilityEventData')]
-        ev = sorted(((fm.valor(e, 'mStartFrame', 0) or 0, fm.valor(e, 'mEndFrame', -1), fm.valor(e, 'mShowSubmeshList', []) or [],
-                      fm.valor(e, 'mHideSubmeshList', []) or []) for e in evs), key=lambda x: x[0])
-        if anm and anm not in r:
-            def f(q, ev=ev):
-                v = set(base)
-                for ini, fim, mostra, some in ev:
-                    if ini <= q and (fim is None or fim < 0 or q <= fim):
-                        v |= {h[x] for x in mostra if x in h}
-                        v -= {h[x] for x in some if x in h}
-                return v
-            r[anm] = f
+        r.append((anm, k, sorted(((fm.valor(e, 'mStartFrame', 0) or 0, fm.valor(e, 'mEndFrame', -1), fm.valor(e, 'mShowSubmeshList', []) or [],
+                                   fm.valor(e, 'mHideSubmeshList', []) or []) for e in evs), key=lambda x: x[0])))
+    return r
+
+
+def trocas_de_clipe(proj, modelo, original=False):
+    """{(arquivo que acaba, arquivo que entra): segundos de mistura} das trocas que o grafo escreve, com o clipe de passagem no meio, e da volta ao parado, que o motor faz sozinho.
+    De cada par fica a mais seca."""
+    rel, r = proj.rel(modelo, 'bin_anim'), {}
+    quem = {k: anm for k, _, anm in clipes(proj, modelo, original)}
+    for e in fm.ler_bin(proj.orig(rel) if original else proj.novo(rel)).entradas:
+        mapa, tab = dict(fm.valor(e, 'mClipDataMap', []) or []), dict(fm.valor(e, 'mBlendDataTable', []) or [])
+        chave = {id(c): k for k, c in mapa.items()}
+
+        def ponta(h, fim):
+            L = [quem[chave[id(c)]] for c in folhas(mapa, h)]
+            if L and mapa[h].classe == fm.H('SequencerClipData'):
+                L = L[-1:] if fim else L[:1]
+            return set(L)
+        for k, x in tab.items():
+            a, b, meio = k >> 32, k & 0xffffffff, fm.valor(x, 'mClipName')
+            for de, para in [(a, meio), (meio, b)] if meio else [(a, b)]:
+                t = tab.get(de << 32 | para)                               # fora da tabela o motor mistura em 0,2 s (base/MOTOR.md)
+                t = .2 if t is None or fm.valor(t, 'mClipName') else float(fm.valor(t, 'mTime') or 0)
+                for p in ((i, j) for i in ponta(de, True) for j in ponta(para, False)):
+                    r[p] = min(t, r.get(p, t))
+        parado = next((h for n in PARADO if (h := fm.H(n)) in mapa), None)
+        fica = {parado, *map(fm.H, SEM_VOLTA)}
+        for p in ((i, j) for k in mapa if parado and k not in fica and k << 32 | parado not in tab for i in ponta(k, True) for j in ponta(parado, False)):
+            if p[0] != p[1]:
+                r.setdefault(p, .2)
     return r
 
 

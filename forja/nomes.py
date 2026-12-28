@@ -24,12 +24,17 @@ def fechar(pasta=None):
             _abertos.pop(chave).close()
 
 
+def _com_sinal(h):
+    """O inteiro do SQLite vai até 2^63. O hash de arquivo do WAD tem 64 bits: o que passa disso é guardado e procurado como negativo, e os de 32 bits não mudam."""
+    return h - (1 << 64) if h >= 1 << 63 else h
+
+
 def _linhas(p, arq):
     with open(p, encoding='utf8') as f:
         for l in f:
             h, _, n = l.rstrip('\n').partition(' ')
-            if len(h) == 8:
-                yield int(h, 16), arq, n
+            if len(h) in (8, 16):
+                yield _com_sinal(int(h, 16)), arq, n
 
 
 def _assinatura(pasta):
@@ -98,7 +103,7 @@ def procurar(pasta, h, ordem):
     pasta = Path(pasta)
     if not pasta.is_dir():
         return []
-    achados = dict(_abrir(pasta).execute('select arq, v from n where h=?', (index(h),)))
+    achados = dict(_abrir(pasta).execute('select arq, v from n where h=?', (_com_sinal(index(h)),)))
     return [achados[i] for i in map(ARQUIVOS.index, ordem) if i in achados]
 
 
@@ -107,5 +112,5 @@ def chaves(pasta, ordem):
     anterior = None
     for h, arq, v in _abrir(pasta).execute('select h, arq, v from n order by h, arq'):
         if h != anterior and arq in arquivos and len(v.split()) == 1:
-            yield h
+            yield h & (1 << 64) - 1
             anterior = h

@@ -1,5 +1,4 @@
 """Sondas no formato final e busca limitada em cópias. Nenhuma escrita no pacote da origem."""
-import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -11,15 +10,12 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from .. import cli, efeitos, formatos as fm
+from .. import construcao, efeitos, formatos as fm
 from ..projeto import Projeto
 from . import cores, memoria, movimento
 from .diagnostico import conferir, medir, perfil
 from .ajuste import PARAMETROS
-
-
-def sha(f):
-    return hashlib.sha256(f.read_bytes()).hexdigest()
+from .procedencia import sha
 
 
 def aplicar(P, rel, valores, entrada):
@@ -156,7 +152,7 @@ from forja.decisao.intervencao import aplicar
 aplicar(Projeto(os.environ['FORJA_PROJETO']), {plano['arquivo']!r}, {valores!r}, {plano['entrada']!r})
 """)
     with (destino/'trabalho/construcao.log').open('w') as log, redirect_stdout(log):
-        cli.construir(SimpleNamespace(projeto=str(destino),desde=etapa,etapa=[],extra=[],rascunho=False,log=log))
+        construcao.construir(SimpleNamespace(projeto=str(destino),desde=etapa,etapa=[],extra=[],rascunho=False,log=log))
     return Q
 
 

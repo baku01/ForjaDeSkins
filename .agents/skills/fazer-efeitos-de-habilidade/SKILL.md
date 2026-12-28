@@ -13,6 +13,8 @@ description: "Cria e corrige efeitos visuais: partículas de Q, W, E, R, ataque,
 Recolorir não é efeito novo. Vestir as camadas da Riot com forma nova (`fo.vestir`, mesma massa e mesmo histograma) **ainda parece a Riot**. Habilidade, ataque, passiva, clone e morte se escrevem **do zero** (`references/construcao.md`).
 `vestir` fica só para camada miúda de apoio (clarão, faísca, erosão). **Toda** textura de efeito ganha desenho da skin: habilidade, ataque, passiva, clone, morte, chamado, emotes.
 
+**Retomada obrigatória** ([guia](../../../docs/RETOMADA.md)). No início, ao retomar e antes de editar, validar ou entregar, rode `./f estado retomar NOME --pedido ID --acao E --regiao braco --json` com a ação e a região do pedido. Use `--regiao emissor`. Antes de criar efeito, veja rejeições, restrições e referências a reusar, e consulte `./f acervo deformacao --guia-vfx TERMO --json` (orienta, não aprova). Registre parâmetros, provas com `depende` em `emissor`, `textura` e `rig`, restrições e, à parte, a hipótese. A Forja confere as assinaturas sozinha, sem hash manual. A/B não aprova. As medidas de `forja/medidas_vfx.py` só comparam com um fator trocado e registro de catálogo.
+
 ## Ordem de trabalho
 1. `./f inventario NOME` -> `trabalho/inventario.md`: skin e efeitos **camada por camada** (ordem, mistura, tempo, taxa, tamanho, pico, recursos, do que é feita). Leia antes de desenhar.
 2. `./f inventario NOME --contra` mede 24 skins da Riot: é a régua de construção (tabela em `references/construcao.md`).
@@ -27,6 +29,7 @@ Todo efeito tem de **vir de algum lugar do corpo e ir para algum lugar**. Defeit
 Míssil, âncora, sistema novo, evento no clipe: `references/nascer-e-morrer.md`.
 
 - **Confira na cena**, corpo e efeitos juntos: `./f cena NOME spell1_0:0,3,6,7,8,9 --mais Q_Mis@7.5:Buffbone_Glb_Ground_Loc:1700:100 --contra` (`efeito@quadro:osso:rapidez:altura[:à frente]`).
+- **O que nunca apaga** não mora em clipe: está em `idleParticlesEffects`, na ficha da skin (`effectKey` e `boneName`). Entra em toda `cena`, dito como `sempre ligado em OSSO`. Peça que saiu do corpo leva o efeito junto: mude o osso ou ele fica no ar.
 - **O corpo volta a aparecer logo.** Poça e respingo nos pés duram até ~0,45 s e a trilha do míssil começa com `espera`: com 0,9 s a mancha tapou as pernas durante quase todo o W.
 - Pense no **verbo** da habilidade antes da forma: brota, morde, amarra, varre, empala. Exemplo pequeno e completo: `modelos/exemplo/04_efeitos.py`.
 - **Brota e recolhe** por erosão: mapa claro na raiz e escuro na ponta. Quem some tem de sumir para algum lugar.
@@ -62,9 +65,9 @@ Sem o campo vale o de fábrica (0), que nunca aparece escrito e **se comporta co
 
 - **A cor mora em dois lugares multiplicados:** BIN (constantes, curvas, fresnel) e textura. Textura usada por várias habilidades fica branca e o BIN tinge; camada sem cor no BIN recebe cópia colorida.
 - **Rampa `color-*`, `flicker`, gradiente** é curva de tempo, não desenho: não redesenhe.
-- **Arquivo de outra skin, da base ou partilhado:** nunca sobrescreva, mudaria outro campeão. Aponte para arquivo próprio.
+- **Textura de outra skin, da base ou partilhada:** se fica numa pasta `particles`, grave no mesmo caminho que o pacote a separa só para esta skin. Fora dali, aponte para arquivo próprio: sobrescrever mudaria outro campeão.
 
-**Onde estão.** Muitas vezes em BIN ligado, não no da skin. Veja `b.links` e ponha em `ligados`.
+**Onde estão.** Quase todos em BIN ligado ao da skin, que serve a várias: na mediana das skins base, só 7 % moram no BIN dela. `extrair` traz todos e `inventario.bins(P)` os percorre. Edite cada um no arquivo em que está: ao empacotar, o que mudou vai com nome próprio, e as outras skins não mudam.
 
 **Material do personagem** também é BIN e não aparece na prévia: camadas que rolam, brilho, bloom. Com UV nova viram manchas; neutralize com `ef.material(...)`. **Física** (`rigPoseModifierData`) fica no mesmo BIN: `grafo.seguir_caminho`.
 

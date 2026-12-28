@@ -132,6 +132,9 @@ def teste_corrida_catalogo():
         return 'sem jogo'
     if not r.banco.BANCO.exists() or not r.banco.consultar("SELECT 1 FROM sqlite_master WHERE name='tempos'"):
         return 'sem banco temporal'
+    from forja.projeto import hashes
+    if not hashes(baixar=False).is_file():
+        return 'sem dicionário hashes.game.txt'
     d = diagnosticar('annie')
     assert d['acao'] == 'corre' and len(d['hipoteses']) == 3
     for grupo in d['referencias'].values():

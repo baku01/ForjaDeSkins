@@ -11,7 +11,7 @@ Durante a investigação, pare após `consultar`. Uma pausa pode ser intencional
 ./f decidir reverter NOME --ensaio ID_ENSAIO --json
 ```
 
-A consulta também pode vir de um apoio. O ensaio usa os índices exatos de cada ocorrência. Recalcula a amplitude da mão, a velocidade, os picos e a flexão com `local.medir`. O controle usa a mediana das excursões angulares por ocorrência. Os hashes do ANM e do SKL, o projeto, a amplitude da mão e a versão do diagnóstico precisam coincidir. Repita a investigação se mudarem.
+A consulta também pode vir de um apoio. O ensaio usa os índices exatos de cada ocorrência. Recalcula a amplitude da mão, a velocidade, os picos e a flexão com `local.medir`. O controle usa a mediana das excursões angulares por ocorrência. Os hashes do ANM e do SKL, o projeto, a amplitude da mão e a versão do diagnóstico precisam coincidir. A própria ferramenta confere, sem `shasum` nem passo manual. Repita a investigação se ela apontar mudança.
 
 ## Limites do controle
 

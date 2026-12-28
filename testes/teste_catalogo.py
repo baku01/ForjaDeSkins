@@ -210,6 +210,10 @@ def teste_catalogo_investigar_pecas_reais():
     from forja.catalogo_investigacao import investigar, _tempo
     if motivo := _sem_cliente():
         return motivo
+    from forja.projeto import hashes
+    nomes = [f'hashes.{x}.txt' for x in ('game', 'binfields', 'binhashes', 'bintypes')]
+    if faltam := [n for n in nomes if not hashes(n, baixar=False).is_file()]:
+        return 'sem dicionários ' + ', '.join(faltam)
     refs = ['nami/51','illaoi/0','zed/31','yasuo/45','illaoiminion/0']
     r = investigar('sylas/46','tentaculo',referencias=refs,acoes='run,attack',excluir='recall,invocações')
     ev = {k.split('#')[0]:v for k,v in r['evidencias'].items()}

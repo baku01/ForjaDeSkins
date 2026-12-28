@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Visor da Forja</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f0b429' d='M2 7h5v2h15c-1 4-4 5-7 5v2l3 2v2H7v-2l3-2v-2C6 14 3 11 2 7z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/estilo.css">
+<link rel="stylesheet" href="/comparar.css">
+<link rel="stylesheet" href="/distorcao.css">
+<link rel="stylesheet" href="/vivo.css">
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-elo" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+<symbol id="i-pessoa" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.7"/><path d="M4.5 20.5c.6-4.6 3.4-7 7.500-7s6.900 2.400 7.500 7"/></symbol>
+<symbol id="i-mover" viewBox="0 0 24 24"><circle cx="14.500" cy="4.500" r="2"/><path d="M6 11l4-3.500 4 1.500 2 3.500 3 .5M12 9l-1.500 5.500 3.500 2.500.5 4.500M10 15l-2 3.500H4.500"/></symbol>
+<symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.300"/><circle cx="8.500" cy="17" r="2.300"/></symbol>
+<symbol id="i-forja" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 7h5v2h15c-1 4-4 5-7 5v2l3 2v2H7v-2l3-2v-2C6 14 3 11 2 7z"/></symbol>
+  <symbol id="i-tocar" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.5v15l12.5-7.5z"/></symbol>
+  <symbol id="i-pausar" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></symbol>
+  <symbol id="i-antes" viewBox="0 0 24 24"><path d="M16 5.5 8.5 12l7.5 6.5zM5.5 5.5v13"/></symbol>
+  <symbol id="i-depois" viewBox="0 0 24 24"><path d="M8 5.5 15.5 12 8 18.5zM18.5 5.5v13"/></symbol>
+  <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M11.5 6 6 12l5.5 6M18 6l-5.5 6 5.5 6"/></symbol>
+  <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12V9.5A2.5 2.5 0 0 1 6.5 7H19M16 4l3 3-3 3M20 12v2.5a2.5 2.5 0 0 1-2.5 2.5H5M8 20l-3-3 3-3"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-trocar" viewBox="0 0 24 24"><path d="M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3"/></symbol>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="i-curva" viewBox="0 0 24 24"><path d="M3 16c3 0 3.5-9 7-9s4 10 7 10c2 0 2.5-3 4-5"/></symbol>
+  <symbol id="i-eixo" viewBox="0 0 24 24"><path d="M7 20 10 12l7-7"/><circle cx="7" cy="20" r="1.5"/><circle cx="10" cy="12" r="1.5"/><circle cx="17" cy="5" r="1.5"/></symbol>
+  <symbol id="i-vertical" viewBox="0 0 24 24"><path d="M12 3v18M5 21h14" /></symbol>
+  <symbol id="i-rastro" viewBox="0 0 24 24"><path d="M5 20 8 6M10 20l4-13M15 20l5-11"/></symbol>
+  <symbol id="i-numeros" viewBox="0 0 24 24"><path d="M9 4 7 20M17 4l-2 16M4 9h16M3.5 15h16"/></symbol>
+  <symbol id="i-solo" viewBox="0 0 24 24"><path d="M3 9h18M3 15h18M3 21h18M8 9 5 21M16 9l3 12M12 9v12M3 4h18"/></symbol>
+  <symbol id="i-luz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 1 0 16z"/></symbol>
+  <symbol id="i-copiar" viewBox="0 0 24 24"><path d="M9 8h11v12H9zM15 8V4H4v12h5"/></symbol>
+  <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-lateral" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM15 5v14"/></symbol>
+  <symbol id="i-teclado" viewBox="0 0 24 24"><path d="M3 6.5h18v11H3zM6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></symbol>
+  <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.01"/></symbol>
+  <symbol id="i-abrir" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v6h16v-6"/></symbol>
+  <symbol id="i-esq" viewBox="0 0 24 24"><path d="m14 7-5 5 5 5"/></symbol>
+  <symbol id="i-dir" viewBox="0 0 24 24"><path d="m10 7 5 5-5 5"/></symbol>
+  <symbol id="i-mira" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v5M12 16.500v5M2.500 12h5M16.500 12h5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7.5h11v9H3zM14 11l6.5-3.5v9L14 13"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+</svg>
+
+<header class="topo">
+  <h1 class="marca"><svg><use href="#i-forja"/></svg><span>Forja</span></h1>
+  <div class="camera placa" role="group" aria-label="Câmera">
+    <button class="bt so" id="v-antes" aria-label="Câmera anterior" title="Câmera anterior (vírgula)"><svg><use href="#i-esq"/></svg></button>
+    <button class="bt" id="ver-cameras" aria-controls="cameras" title="Escolher a câmera (C)"><svg><use href="#i-camera"/></svg><b id="v-nome">Lado direito, reto</b><small id="v-conta"></small></button>
+    <button class="bt so" id="v-depois" aria-label="Próxima câmera" title="Próxima câmera (ponto)"><svg><use href="#i-dir"/></svg></button>
+  </div>
+  <div class="placa" role="group" aria-label="Enquadramento">
+    <div class="seg"><button id="foco-auto" type="button" aria-label="Automático" title="Automático (0): mostra tudo, ou aproxima no corpo quando uma arma ou efeito distante o deixaria pequeno. Cada painel decide pelo clipe">Auto</button><button id="foco-tudo" type="button" title="Tudo na tela, com armas e capa (H)">Inteiro</button><button id="foco-corpo" type="button">Corpo</button></div>
+    <div class="seg zoom"><button id="z-menos" type="button" aria-label="Afastar" title="Afastar (ou role sobre o palco)">−</button><button id="z-valor" type="button" title="Voltar a 100% e ao centro">100%</button><button id="z-mais" type="button" aria-label="Aproximar" title="Aproximar (ou role sobre o palco). Arraste para mover">+</button><button id="recentralizar" type="button" aria-label="Recentralizar" title="Recentralizar"><svg><use href="#i-mira"/></svg></button></div>
+  </div>
+  <div class="placa" role="group" aria-label="Aparência">
+    <label class="ver-como" title="Como mostrar o corpo (Z)"><span>Ver</span><select id="ver-modo" aria-label="Como mostrar o corpo"><option value="textura">Textura</option><option value="malha">Malha</option><option value="grade">Grade UV</option><optgroup label="Deformação"><option value="calor">Alongamento</option><option value="area">Área</option><option value="forma">Forma</option></optgroup></select></label>
+    <label class="ver-como" title="Equilibrada: tocando, reduz a resolução só o preciso para manter a fluidez. Fixa: resolução cheia sempre, mesmo que perca quadros (Q)"><span>Nitidez</span><select id="nitidez" aria-label="Nitidez ao tocar"><option value="equilibrada">Equilibrada</option><option value="fixa">Fixa</option></select></label>
+  </div>
+  <span class="mola"></span>
+  <button class="bt" id="ao-vivo" type="button" title="Acompanhar a edição de um projeto enquanto ela acontece"><i class="pulso" aria-hidden="true"></i><span>Ao vivo</span></button>
+  <button class="bt" id="ver-lateral" aria-controls="lateral" title="Escolher métricas (M)"><svg><use href="#i-numeros"/></svg><span>Métricas</span></button>
+  <button class="bt" id="comparar" aria-controls="painel-comparacao" title="Comparar métricas (X)"><svg><use href="#i-curva"/></svg><span>Comparar métricas</span><small id="medindo"></small></button>
+</header>
+
+<main class="corpo">
+  <nav class="trilho" aria-label="Painéis">
+    <button id="catalogo" aria-controls="escolha" title="Personagens e skins (T)"><svg><use href="#i-pessoa"/></svg><span>Skins</span></button>
+    <button id="ver-movimento" aria-controls="movimento" title="Movimento (Y)"><svg><use href="#i-mover"/></svg><span>Movimento</span></button>
+    <button id="importar" aria-controls="pacotes" title="Importar .fantome (I)"><svg><use href="#i-abrir"/></svg><span>Importar</span></button>
+    <div class="riscos" role="group" aria-label="Desenhar no corpo"><span aria-hidden="true">No corpo</span>
+      <button id="btn-pontos" type="button" aria-pressed="true">Pontos</button><button id="btn-ligacoes" type="button" aria-pressed="true">Ligações</button><button id="btn-trajetoria" type="button" aria-pressed="false">Trajetória</button><button id="btn-rastro" type="button">Fixo</button>
+    </div>
+    <button id="ver-ajustes" aria-controls="exibir" title="Ajustes da tela"><svg><use href="#i-ajustes"/></svg><span>Ajustes</span></button>
+    <button id="ajuda" aria-controls="atalhos" title="Atalhos (?)"><svg><use href="#i-teclado"/></svg><span>Atalhos</span></button>
+  </nav>
+
+  <aside class="encaixe" id="encaixe" aria-label="Ferramentas" hidden>
+    <section id="escolha" aria-labelledby="e-titulo" hidden>
+      <header><h2 id="e-titulo">Personagem e skin</h2><button class="bt so" id="e-fechar" aria-label="Recolher painel" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button></header>
+      <div class="topo-lista">
+        <div class="linha-op"><span>Trocar em</span><div class="seg lados" id="e-lado" role="group" aria-label="Trocar em"></div></div>
+        <label class="busca grande"><svg><use href="#i-busca"/></svg><input id="e-busca" type="search" placeholder="Personagem ou skin" aria-label="Buscar personagem ou skin" autocomplete="off" spellcheck="false"></label>
+        <select id="e-tipos" aria-label="Mostrar"></select>
+        <p id="e-conta" role="status"></p>
+      </div>
+      <div class="lista rola" id="e-skins"></div>
+      <p class="pe" id="e-nota" hidden></p>
+    </section>
+    <section id="movimento" aria-labelledby="c-titulo" hidden>
+      <header><h2 id="c-titulo">Movimento</h2><button class="bt so" id="c-fechar" aria-label="Recolher painel" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button></header>
+      <div class="topo-lista">
+        <div class="linha-op"><span>Trocar em</span><div class="seg lados" id="c-lado" role="group" aria-label="Trocar em"></div></div>
+        <p id="c-quem"></p>
+        <label class="busca grande"><svg><use href="#i-busca"/></svg><input id="c-busca" type="search" placeholder="Corrida, ataque ou clipe" aria-label="Buscar movimento" autocomplete="off" spellcheck="false"></label>
+        <label class="marca-so" id="c-pe"><input type="checkbox" id="e-todos"> <span id="c-junto"></span></label>
+        <p id="c-conta" role="status"></p>
+      </div>
+      <div class="lista rola" id="e-clipes"></div>
+    </section>
+    <section id="pacotes" aria-labelledby="p-titulo" hidden>
+      <header><h2 id="p-titulo">Importar minha skin</h2><button class="bt so" id="p-fechar" aria-label="Recolher painel" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button></header>
+      <div class="pacotes rola">
+        <input type="file" id="p-arquivo" accept=".fantome" multiple hidden>
+        <button class="soltar" id="p-soltar" type="button"><svg><use href="#i-abrir"/></svg><b>Escolher .fantome</b><span>ou arraste para qualquer lugar da tela</span></button>
+        <div id="p-fila" aria-live="polite"></div>
+        <details id="p-base"><summary>Skin de origem: <b id="p-base-nome"></b></summary>
+          <label class="busca"><svg><use href="#i-busca"/></svg><input id="p-busca" type="search" placeholder="Personagem ou skin" aria-label="Buscar a skin de origem" autocomplete="off" spellcheck="false"></label>
+          <div class="lista" id="p-bases"></div>
+        </details>
+        <p class="fraco">O arquivo é só lido e vale enquanto o visor estiver aberto. Nada muda no jogo nem no pacote.</p>
+      </div>
+    </section>
+    <section id="cameras" aria-labelledby="v-titulo" hidden>
+      <header><h2 id="v-titulo">Câmera</h2><button class="bt so" id="v-fechar" aria-label="Recolher painel" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button></header>
+      <div class="folha rola" id="vistas"></div>
+    </section>
+    <section id="exibir" aria-labelledby="x-titulo" hidden>
+      <header><h2 id="x-titulo">Ajustes da tela</h2><button class="bt so" id="x-fechar" aria-label="Recolher painel" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button></header>
+      <div class="folha opcoes rola">
+      <section><h2>Personagens na tela</h2><div class="par-op"><div class="seg" id="grade" role="group" aria-label="Quantos personagens na tela"></div><button class="bt" id="adicionar"><svg><use href="#i-mais"/></svg><span>Adicionar</span></button></div>
+        <label class="linha-op"><span>Comparar o ativo com</span><select id="ref"></select></label></section>
+      <section><h2>Tempo</h2><label class="linha-op"><span>Alinhar os movimentos por</span><span class="seg" id="modo" role="group" aria-label="Alinhar os movimentos por"></span></label>
+        <label class="linha-op"><span>Pé no chão, nas curvas</span><select id="apoio"><option value="">não mostrar</option><option value="esquerdo">esquerdo</option><option value="direito">direito</option></select></label>
+        <button class="bt" id="t-repetir"><span>Repetir o movimento</span></button></section>
+      <section><h2>Modelo e tamanho</h2>
+        <label><input type="checkbox" id="motor-wasm"><span>Desenhar a malha com WebAssembly</span></label>
+        <label><input type="checkbox" id="escala-fisica" aria-describedby="fisica-nota"><span>Mesma escala física para todos</span></label>
+        <p class="explica" id="fisica-nota"></p></section>
+      <section><h2>Desenhar sobre o personagem</h2><div id="camadas"></div></section>
+      <section id="op-visao"><h2>Visão 2D (OpenCV)</h2><div class="par-op"><button class="bt" id="contornos" aria-pressed="false" aria-describedby="cv-nota"><span>Mostrar contornos</span><kbd>D</kbd></button><button class="bt" id="ver-visao" aria-describedby="cv-nota"><span>Ver medidas</span><kbd>F</kbd></button></div>
+        <p class="nota" id="cv-nota"></p></section>
+      <button class="bt" id="csv"><svg><use href="#i-baixar"/></svg><span>Salvar curvas em CSV</span></button>
+      </div>
+    </section>
+    <section id="atalhos" aria-labelledby="a-titulo" hidden>
+      <header><h2 id="a-titulo">Atalhos</h2><button class="bt so" id="a-fechar" aria-label="Recolher painel" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button></header>
+      <dl class="rola" id="a-lista"></dl>
+    </section>
+  </aside>
+  <section class="centro" aria-label="Palco">
+    <p class="demo" id="demo" hidden></p>
+    <div class="movimentos">
+      <button class="bt" id="vincular" aria-pressed="true"><svg><use href="#i-elo"/></svg><span id="vincular-texto">Movimentos vinculados</span></button>
+      <div class="acoes-mov" id="acoes" role="group" aria-label="Movimento, por ação"></div>
+    </div>
+    <div class="palco" id="palco"></div>
+    <div class="legenda" id="legenda" role="note" hidden>
+      <div class="calor" id="legenda-calor" role="img" aria-label="Escala de cor"><span id="l-menos"></span><i></i><span id="l-zero"></span><i></i><span id="l-mais"></span></div>
+      <p id="legenda-texto"></p>
+    </div>
+  </section>
+
+  <aside class="lateral" id="lateral" aria-label="Escolher métricas" hidden>
+    <div class="abas" role="tablist" aria-label="Análise">
+      <button role="tab" id="aba-metricas" aria-controls="p-metricas">Métricas</button>
+      <button role="tab" id="aba-fase" aria-controls="p-fase">Fase</button>
+      <button role="tab" id="aba-eventos" aria-controls="p-eventos">Eventos</button>
+      <button role="tab" id="aba-clipe" aria-controls="p-clipe">Sobre</button>
+      <button class="fecha" id="l-fechar" type="button" aria-label="Recolher métricas" title="Recolher (Esc)"><svg><use href="#i-fechar"/></svg></button>
+    </div>
+    <p class="alvo" id="alvo"></p>
+    <div class="pagina" id="p-metricas" role="tabpanel" aria-labelledby="aba-metricas">
+      <div class="filtros">
+        <div class="linha-busca">
+          <label class="busca"><svg><use href="#i-busca"/></svg><input id="m-busca" type="search" placeholder="Buscar métrica ou osso" aria-label="Buscar métrica ou osso" autocomplete="off" spellcheck="false"></label>
+          <button class="bt" id="m-abre" aria-expanded="false" aria-controls="m-avancado">Filtros</button>
+        </div>
+        <div class="avancado" id="m-avancado" hidden><div class="selects" id="m-filtros"></div><button class="lk" id="m-zera">Limpar filtros</button></div>
+        <div class="chips" id="m-conjuntos" role="group" aria-label="Conjuntos prontos"></div>
+        <div class="acoes"><button class="lk" id="m-todas">Selecionar todas</button><button class="lk" id="m-nenhuma">Limpar</button><label class="marca-so"><input type="checkbox" id="m-so"> Só selecionadas</label></div>
+      </div>
+      <div class="lista" id="m-lista"></div>
+      <div class="pe-lateral"><span id="m-conta"></span><button class="bt" id="m-extras"></button></div>
+    </div>
+    <div class="pagina" id="p-fase" role="tabpanel" aria-labelledby="aba-fase"></div>
+    <div class="pagina" id="p-eventos" role="tabpanel" aria-labelledby="aba-eventos"></div>
+    <div class="pagina" id="p-clipe" role="tabpanel" aria-labelledby="aba-clipe"></div>
+  </aside>
+
+  <aside id="painel-comparacao" aria-label="Comparação de métricas" hidden></aside>
+</main>
+
+<footer class="doca" id="doca">
+  <div class="puxador" id="puxador" role="separator" aria-orientation="horizontal" aria-label="Altura das curvas" tabindex="0" title="Arraste para mudar a altura. Dois cliques voltam ao padrão"></div>
+  <div class="transporte">
+    <div class="lado">
+      <div class="seg" id="ver-doca" role="group" aria-label="Curvas ou tabela"></div>
+    </div>
+    <div class="botoes" role="group" aria-label="Reprodução">
+      <button class="bt so" id="t-antes" aria-label="Quadro anterior" title="Quadro anterior (seta esquerda)"><svg><use href="#i-antes"/></svg></button>
+      <button class="bt so tocar" id="t-tocar" aria-label="Tocar" title="Tocar ou pausar (espaço)"><svg><use href="#i-tocar"/></svg></button>
+      <button class="bt so" id="t-depois" aria-label="Próximo quadro" title="Próximo quadro (seta direita)"><svg><use href="#i-depois"/></svg></button>
+    </div>
+    <div class="lado fim">
+      <div class="relogio" id="relogio"><span>Quadro</span><input id="r-quadro" inputmode="numeric" autocomplete="off" value="0" aria-label="Quadro" title="Digite um quadro e Enter para ir a ele"><span id="r-total">/ 0</span><span id="r-ms">0 ms</span></div>
+      <button class="bt" id="copiar" type="button" title="Copiar clipe, quadro, câmera e o comando que mostra o mesmo a quem edita (Ctrl+C ou ⌘C)"><svg><use href="#i-copiar"/></svg><span>Copiar quadro</span></button>
+      <select id="vel" aria-label="Velocidade" title="Velocidade (+ e −)"></select>
+    </div>
+  </div>
+  <div class="tempo" id="tempo" role="slider" tabindex="0" aria-label="Posição no clipe" aria-valuemin="0" aria-valuemax="100"><canvas id="regua"></canvas></div>
+  <div class="achados" id="achados" role="region" aria-label="Achados da varredura" hidden></div>
+  <div class="faixas" id="faixas"><canvas id="curvas"></canvas><div id="altura"></div></div>
+  <div class="tabela" id="tabela" tabindex="0" role="region" aria-label="Valores por painel" hidden></div>
+  <div class="dica" id="dica" hidden></div>
+</footer>
+
+<div class="cortina" id="cortina" aria-hidden="true"><p>Solte para abrir o .fantome</p></div>
+<p class="recado" id="recado" role="status" aria-live="polite"></p>
+<noscript><p class="recado aberto">O visor precisa de JavaScript ligado neste navegador.</p></noscript>
+<script src="/comparar.js" defer></script>
+<script src="/ligacoes.js" defer></script>
+<script src="/modelo.js" defer></script>
+<script src="/distorcao.js" defer></script>
+<script src="/achados.js" defer></script>
+<script src="/vivo.js" defer></script>
+<script src="/enquadramento.js" defer></script>
+<script src="/relogio.js" defer></script>
+<script src="/cenas.js" defer></script>
+<script src="/palco.js" defer></script>
+<script src="/metricas.js" defer></script>
+<script src="/app.js" defer></script>
+</body>
+</html>

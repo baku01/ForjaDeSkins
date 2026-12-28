@@ -62,5 +62,5 @@ def base_sintetica(P):
     """Catálogo temporário com o slot do projeto `P`, visto por quem consulta. A base real não é aberta."""
     with tempfile.TemporaryDirectory() as t, cache_proprio():
         arq = catalogo_pequeno(Path(t) / 'lol.sqlite', P)
-        with patch.object(banco, 'BANCO', arq), patch.object(catalogo, 'BANCO', arq):
+        with patch.object(banco, 'BANCO', arq), patch.object(catalogo, 'BANCO', arq), patch.object(catalogo, 'RAIZ', Path(t)):
             yield arq

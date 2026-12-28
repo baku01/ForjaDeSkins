@@ -29,6 +29,8 @@ Todo vértice precisa somar 1 e usar osso da lista de influências.
 **Submesh é interruptor.** O jogo liga e desliga peças pelo nome da submesh. Ponha a peça nova na submesh que aparece junto com ela, e
 corte o corpo nas mesmas emendas da Riot (`tampar` fecha o buraco).
 
+**Pé, mão e outra ponta com dedos:** volumes para o campo, `escultura.malhar` numa grade mais fina nos dedos e larga no resto, e um sulco entre eles em vez de fresta. Fresta de 2 mm dobra a malha do avesso ao simplificar. O corte onde a peça encosta no corpo precisa sair plano, senão a costura fica com furo. `construir` diz quantos triângulos ficaram do avesso e quantas arestas abriram.
+
 **Erros já vistos:** cabeça lisa parece bola (dê arcada, maçã do rosto e mandíbula); cintura precisa ser um V contínuo do peito ao
 quadril; silhueta cresce ~40 % antes de parecer "imponente" de cima; espinhos sempre deitados para a ponta.
 
@@ -43,7 +45,10 @@ Muitas skins trocam o traje pelo hospedeiro por evento (risada, dança, recall, 
    tentáculos finos brotam da fenda e puxam a máscara de volta.
 5. Língua e o que não deve sobrar: escala do osso a .01. O que fica nos dois estados (braços das costas) vai numa submesh sempre visível.
 
-**Limite de ossos:** 255 no total. Peça pequena vive com 2 ossos. Sem vaga, use um osso da Riot que nenhuma peça visível usa, mas veja antes: (1) o pai: `fm.reparentar(skl, skl, {osso: pai})`, com pai de índice menor; (2) quem mais usa os mesmos clipes (sombra, clone); (3) a escala que a Riot lhe dá em cada clipe.
+**Limite de ossos:** 255 no total. Peça pequena vive com 2 ossos. Sem vaga, use um osso da Riot que nenhuma peça visível usa, mas veja antes: (1) o pai: `fm.reparentar(skl, skl, {osso: pai})`, com pai de índice menor, e todo clipe que o jogo toca regravado; (2) quem mais usa os mesmos clipes (sombra, clone); (3) a escala que a Riot lhe dá em cada clipe.
+
+## Proporção antes e depois
+Antes de esculpir, meça a partida e o original por parte, com mãos, pés e envergadura, e repita na versão nova (`./f acervo proporcoes avaliar NOME --versao partida` e depois sem `--versao`). Além da faixa de todos os campeões, que vai da fada ao gigante, ela diz quanto a parte mudou contra o original e quanto a Riot muda entre skins do mesmo campeão: um pé 48 % mais largo cabia na primeira e estoura a segunda. O esqueleto não muda quando só a malha muda: não use número de osso como prova de volume ou alcance. `corpos.ombros` mede cotovelos, não ombros. Sem número comparável, é inconclusivo. Regra em `docs/VALIDACAO.md`, "Proporções por parte".
 
 ## Peso da malha (quantidade de vértices)
 Medido em 24 skins da Riot: 4,4 mil / 8 mil / 14,5 mil vértices (10 % / metade / 90 %). Superfície derretida ou esculpida nasce muito acima disso.
@@ -53,7 +58,12 @@ Medido em 24 skins da Riot: 4,4 mil / 8 mil / 14,5 mil vértices (10 % / metade 
 - Depois: `./f folha`, `./f esticamento` e `./f revisar`. Menos vértices na junta muda a dobra em movimento.
 
 ## Peças com dois donos
+Antes de mudar peso ou forma: `./f inspecionar NOME --impacto OSSO SUBMALHA` mostra as costuras com pesos diferentes, a divisa e as peças que dividem a textura. Depois, `construir` lista os vértices que mudaram, o osso que ganhou peso, os furos e as faces do avesso que apareceram, e que parte do corpo cada textura repintou.
 - **Duas metades que encostam:** se cada uma é rígida a um osso (uma por mão), separe pelo osso dominante ANTES de `derreter`. Juntas, viram uma peça só que estica de uma mão à outra.
+- **Vértice preso a osso longe** vira faixa no ar quando os dois se afastam. `./f revisar` chama de `malha estica` e diz os ossos que puxam, as peças e o quadro.
+- **Emenda que se abre no meio do corpo** (`o corpo se parte no meio`): cada metade segue o osso do seu lado, quase sempre a clavícula, e a costura do peito ou das costas abre quando os braços se afastam. Some os pesos dos vértices que ocupam o mesmo lugar e dê a todos a mesma média, só na linha da costura. Aproximar os pesos sem igualar deixa fresta.
+- **Escama, espinho ou placa que voa longe do membro** (`a peça se afasta`): o osso dela tem outro pai. Compare o esquerdo com o direito: num esqueleto da Riot a placa de um antebraço era filha da clavícula e a do outro, do cotovelo. Passe o peso para o osso do membro.
+- **Pele que fura a roupa por cima** não vira achado: veja `trabalho/aparencias.png`. `malha.recolher(p, dentro, fora)` põe a camada de baixo pelo menos `folga` metros por dentro da de cima.
 - **Peso em osso de adereço:** o pulso da Riot pode seguir um suporte de arma preso ao tronco. Se o braço ganha pose nova, a mão rasga. Passe esse peso para o cotovelo.
 
 **Só acaba quando** você abriu `./f folha NOME idle1:0 --contra --vistas todas` e rodou de novo as etapas que dependem da malha (01 a 03).

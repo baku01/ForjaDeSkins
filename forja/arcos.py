@@ -147,7 +147,7 @@ def comando(proj, a):
     R = regua(a.refazer)
     m = _modelo(proj, a.versao)
     n0 = _modelo(proj, 'riot') if a.original else None
-    todos = [n.split('_', 2)[-1] if a.prefixo is None else n.removeprefix(a.prefixo) for n in proj.anims('principal')]
+    todos = list(proj.curtos()) if a.prefixo is None else [n.removeprefix(a.prefixo) for n in proj.anims()]
     fora = []
     for c in a.clipes or todos:
         cat = e.categoria(c)

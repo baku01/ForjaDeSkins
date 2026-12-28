@@ -6,8 +6,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .. import formatos as fm, qualidade
+from .. import formatos as fm, qualidade, visao
 from ..base import RAIZ, banco, cor, ver
+from ..estilo import pintura_do_atlas
 from ..estudo import arquivo_do, campeoes, folhas, nome
 from . import prancha, angulos
 from .animacoes import preferida
@@ -15,6 +16,8 @@ from .animacoes import preferida
 CACHE = RAIZ/'.cache/referencias'
 LIMITES = ['Projeção ortográfica, câmera do jogo aproximada a 56°, escala de apresentação.',
            'Textura difusa e recorte alfa aproximado. Sem iluminação dinâmica, shaders animados, emissão e partículas.']
+LIMITES_VISAO = ['Visão computacional mede a imagem de cada vista já recortada, só nas vistas e quadros pedidos: área, centro, largura e altura são do recorte. Compare na mesma vista e perto do mesmo px_por_m.',
+                 'Visão computacional do atlas cobre só os texels usados pelos triângulos à vista na primeira vista em que o material aparece. Indício para abrir a imagem, sem faixa da Riot.']
 
 
 def hash_de(dados):
@@ -164,7 +167,7 @@ def _modelo(ref,wad,op):
                 raise ValueError('material ausente, submalhas disponíveis: '+', '.join(nomes))
         ficha = dict(id=ref['id'],nome=ref['nome'],pacote=str(wad),arquivos=f.lidos,aspecto=a,
                      formas=[x[0] for x in formas],forma=op['forma'] or 'inicial',grafo=fm.valor(grafo,'AnimationGraphData') if grafo else None,
-                     quadros=q,materiais={},faltas=[],**pose)
+                     quadros=q,materiais={},faltas=[],visao=[],**pose)
         linhas = []
         for i,x in zip(q,X):
             rot = pose['clipe']
@@ -190,6 +193,8 @@ def _modelo(ref,wad,op):
                     sub = K.subs[k]
                     if sub not in ficha['materiais']:
                         ficha['materiais'][sub] = dict(texturas=F.cor_de(a,sub)[0],material=d['mat'][k],alfa=d['corte'].get(k))
+                        if d['T'][k] is not None and not visao.falta():
+                            ficha['materiais'][sub]['atlas'] = pintura_do_atlas(d['T'][k],K.uv,K.F[K.M==k])[0]
                         if material and d['T'][k] is not None:
                             ficha['cor_textura'] = prancha.cores(d['T'][k])
                 ficha['faltas'] = sorted(set(ficha['faltas']+d['falta']))
@@ -198,6 +203,8 @@ def _modelo(ref,wad,op):
                 if not im.getbbox():
                     raise ValueError('foco sem pixels visíveis')
                 fator = a['escala']/K.px_por_m
+                if not visao.falta():
+                    ficha['visao'].append(dict(quadro=i,vista=v,largura_px=im.width,altura_px=im.height,px_por_m=round(float(1/fator),3),medidas=visao.quadro(np.asarray(im))))
                 linha['vistas'].append(dict(imagem=im,origem=np.array(K.origem)*a['escala']+np.array(canto)*fator,largura_m=im.width*fator,altura_m=im.height*fator,vista=v))
                 if 'cor' not in linha:
                     linha['cor'] = prancha.cores(im)
@@ -211,12 +218,12 @@ def _modelo(ref,wad,op):
 
 
 def _versao():
-    fontes = [Path(m.__file__) for m in (ver,cor,fm,prancha,qualidade,angulos)] + [Path(__file__)]
+    fontes = [Path(m.__file__) for m in (ver,cor,fm,prancha,qualidade,angulos,visao)] + [Path(__file__)]
     fontes.append(Path(__file__).with_name('animacoes.py'))
     fontes += list((RAIZ/'forja').glob('forja_nucleo.*'))
-    fontes += [RAIZ/'forja'/n for n in ('esqueleto.py','anatomia.py','medidas.py','estudo.py','grafo.py','nomes.py','decisao/fase_visual.py',
+    fontes += [RAIZ/'forja'/n for n in ('estilo.py','esqueleto.py','transformacoes.py','anatomia.py','medidas.py','estudo.py','grafo.py','nomes.py','decisao/fase_visual.py',
                'decisao/sinais.py','decisao/local.py','decisao/corrida.py','base/relatorio.py','base/medir.py')]
-    return chave([hash_de(p.read_bytes()) for p in fontes])
+    return chave([hash_de(p.read_bytes()) for p in fontes]+[visao.cv2.__version__ if visao.cv2 else None])
 
 
 def _json(x):
@@ -232,6 +239,8 @@ def _resumo(info,dir_,cache):
             dados[-1]['folha'] = f['folha']
         if f.get('evento'):
             dados[-1]['detector'] = f['evento']['detector']
+        if f.get('visao'):
+            dados[-1]['visao'] = f['visao'] if len(f['visao'])<=6 else 'por quadro e vista em dados.json'
     return dict(estado='ok',referencias=dados,patch=info['refs'][0]['patch'],cache=cache,
                 imagem=str(dir_/'prancha.png'),detalhes=str(dir_/'dados.json'),
                 camera=info['camera'],px_por_m=info['px_por_m'],foco=info['op']['foco'],limitacoes=info['limitacoes'],
@@ -297,6 +306,7 @@ def _gerar(refs,op):
         limites.append('materiais sem textura legível foram omitidos, confira faltas')
     if 'jogo' in op['vistas']:
         limites.append('O enquadramento amplia o modelo para leitura e não reproduz o zoom do cliente.')
+    limites += [f'Visão computacional indisponível: {motivo}'] if (motivo := visao.falta()) else LIMITES_VISAO
     if op['foco']:
         limites.append('recorte projetado pelos ossos, inclui possíveis oclusões')
     info = params | dict(fontes=fontes,cores=[x['cor'] for x in linhas],px_por_m=escala,limitacoes=limites)

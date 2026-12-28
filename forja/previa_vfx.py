@@ -54,7 +54,7 @@ class Previa:
         self.fundura = None                                              # profundidade do corpo por pixel, quando há corpo na cena
         self.orig, self.O, self.proj, self.modelo, self.original, self.filhos, self.corpo = proj.orig, {}, proj, modelo, original, {}, None
         for onde, o in ((self.S, original), (self.O, True)):
-            for _, b in iv.bins(proj, o, modelo):
+            for _, b in (x for m in dict.fromkeys(('principal', modelo)) for x in iv.bins(proj, o, m)):      # os efeitos da sombra e do clone moram nos arquivos do campeão
                 for e in b.entradas:
                     if e.classe == H('ResourceResolver'):
                         self.filhos.update({k: v for k, v in valor(e, 'resourceMap') or []})
@@ -211,7 +211,7 @@ class Previa:
         if len(P) < 2:
             return
         tr = campo(campo(e, 'primitive'), 'mTrail')
-        lad = float(_em(campo(tr, 'mBirthTilingSize'), 0, 3, [500, 0, 0.])[0]) or 500.
+        lad = float(_em(tr and campo(tr, 'mBirthTilingSize'), 0, 3, [500, 0, 0.])[0]) or 500.
         L = [lugar(seg, False) for _, seg, _, _, _ in P]
         c = np.array([(R @ p + o - centro) @ OLHO.T for (R, o), (_, _, _, p, _) in zip(L, P)])
         w = np.array([_em(campo(e, 'birthScale0'), u, 3, [1, 1, 1.])[0] * (_em(campo(e, 'scale0'), v, 3, [1, 1, 1.])[0] if campo(e, 'scale0') else 1) for v, _, u, _, _ in P])
@@ -251,11 +251,13 @@ class Previa:
         if not m.any():
             return
         w = A[m].astype(float)
-        div, n = valor(e, 'texDiv') or (1, 1), valor(e, 'numFrames') or 1
-        w1 = w * _em(campo(e, 'uvScale'), 0, 2, [1, 1.]) + _em(campo(e, 'birthUvScrollRate'), u, 2, [0, 0.], q) * seg + _em(campo(e, 'birthUVOffset'), u, 2, [0, 0.], q)
-        if div[0] * div[1] > 1:
-            k = int(q.integers(n)) if valor(e, 'isRandomStartFrame') else int(min(vida * n, n - 1))
-            w1 = (np.clip(w, .01, .99) + [k % int(div[0]), k // int(div[0])]) / [div[0], div[1]]
+        div, n = np.array(valor(e, 'texDiv') or (1, 1), float), valor(e, 'numFrames') or 1
+        div[div == 0] = 1                                              # sem folha de quadros, `texDiv` repete (0,5 = duas vezes), estica ou espelha (−1) a textura
+        w1, anda = w * _em(campo(e, 'uvScale'), 0, 2, [1, 1.]), _em(campo(e, 'birthUvScrollRate'), u, 2, [0, 0.], q) * seg + _em(campo(e, 'birthUVOffset'), u, 2, [0, 0.], q)
+        if n > 1:
+            k, (col, lin) = int(q.integers(n)) if valor(e, 'isRandomStartFrame') else int(min(vida * n, n - 1)), np.maximum(div.astype(int), 1)
+            w1 = np.clip(w, .01, .99) + [k % col, k // col % lin]
+        w1 = w1 / div + anda                                           # rolagem e deslocamento não se dividem (evidência em teste_texdiv_e_divisor_de_uv)
         tx = self._amostra(valor(e, 'texture'), w1, valor(e, 'texAddressModeBase') != 2)
         cor = _em(campo(e, 'birthColor'), u, 4, [1, 1, 1, 1.]) * _em(campo(e, 'Color'), vida, 4, [1, 1, 1, 1.])
         if valor(e, 'particleColorTexture'):
@@ -284,7 +286,7 @@ class Palco:
         self.m, self.clipe, self.proj = Modelo(proj, modelo, original), clipe, proj
         abre = SimpleNamespace(orig=proj.orig if original else proj.novo, rel=proj.rel)         # a escala é a da versão desenhada, não sempre a da Riot
         self.k = 100. * (materiais(abre, modelo).get('escala') or 1.)
-        rel = proj.anims(modelo)[proj.nome_anim(clipe, modelo)]
+        rel = self.m.arquivo(clipe)
         T, R, S, _, _ = fm.ler_anm((proj.orig if original else proj.novo)(rel), self.m.E.sk)
         self.fps = grafo.ritmo(proj, rel, modelo, original)
         self.W, self.rel, self.tex = self.m.E.fk(T, R, S), rel, [np.asarray(Image.open(p).convert('RGB'), float) / 255 for p in self.m.tex]
@@ -349,11 +351,23 @@ def eventos_de_efeito(proj, rel, modelo='principal', original=False):
     return r
 
 
+def sempre_ligados(proj, modelo='principal', original=False):
+    """[(chave, osso)] dos efeitos que a ficha da skin deixa ligados o tempo todo (`idleParticlesEffects`). Clipe nenhum os dispara: a cena do parado saía vazia, e quem edita concluía que a skin não tinha efeito contínuo."""
+    f = (proj.orig if original else proj.novo)(proj.rel(modelo, 'bin')) if 'bin' in proj.cfg['modelo'][modelo] else None
+    if f is None or not f.is_file():
+        return []
+    return [(valor(x, 'effectKey'), H(valor(x, 'boneName') or '')) for e in fm.ler_bin(f).entradas for x in valor(e, 'idleParticlesEffects') or []]
+
+
 def disparos(proj, P, v, mais=(), modelo='principal', original=False):
-    """O que o clipe do Palco P solta: [dict(efeito, osso, quadro, voo, fonte 'grafo' ou 'manual', ...)] e [o que não dá para desenhar, com o motivo]."""
-    r, fora, ossos = {}, [], {H(n): n for n in P.m.E.nomes}
+    """O que se vê no clipe do Palco P: [dict(efeito, osso, quadro, voo, fonte 'grafo', 'manual' ou 'sempre', ...)] e [o que não dá para desenhar, com o motivo]."""
+    E = P.m.E
+    raiz = min((i for i in range(len(E)) if E.pai[i] < 0), key=lambda i: float(np.linalg.norm(E.bind[i, :3, 3])))
+    r, fora, ossos = {}, [], {H(n): n for n in E.nomes} | dict.fromkeys((None, 0), E.nomes[raiz])      # evento sem osso nasce na origem do personagem: um em cada cinco do Zed 13 original é assim
     for x in eventos_de_efeito(proj, P.rel, modelo, original):
         for chave, osso, q0, fim, herdado in x['eventos']:
+            if not chave:                                              # evento vazio, que a Riot também deixa no arquivo: não solta nada
+                continue
             s, n = v.filhos.get(chave), ossos.get(osso)
             s = v.filhos.get(s, s)
             if s not in v.S or not n:
@@ -362,6 +376,13 @@ def disparos(proj, P, v, mais=(), modelo='principal', original=False):
             d = r.setdefault((s, n, q0), dict(efeito=s, osso=n, quadro=q0, voo=None, fonte='grafo', chave=chave, variantes={}, fim_marcado=fim))
             d['variantes'][x['clipe']] = herdado
     r = list(r.values())
+    for chave, osso in sempre_ligados(proj, modelo, original):
+        s = v.filhos.get(chave)
+        s = v.filhos.get(s, s)
+        if v.S.get(s) and osso in ossos:                                # nasceu bem antes do quadro 0: já está no regime dele
+            r.append(dict(efeito=s, osso=ossos[osso], quadro=-4. * P.fps, voo=None, fonte='sempre', chave=chave, variantes={}, fim_marcado=None))
+        else:
+            fora.append('efeito sempre ligado: ' + (f'o osso {osso or 0:08x} de {s} não existe no esqueleto' if v.S.get(s) else f'a chave {chave or 0:08x} não leva a nenhum efeito lido'))
     for x in mais or []:                                               # Q_Mis@7.5:osso:rapidez:altura:frente
         n, _, resto = x.partition('@')
         c = [k for k in v.S if n and k.lower().endswith(n.lower())]
@@ -409,7 +430,7 @@ def _cena(proj, original, a):
         for x in toca:
             soltar(P, v, x, q, img, a.px, a.largura, a.centro)
         tira.append(img)
-    return qs, tira, [f"{x['efeito']}@{x['quadro']:g}:{x['osso']}" for x in toca]
+    return qs, tira, [f"{x['efeito']}@{x['quadro']:g}:{x['osso']}" if x['fonte'] != 'sempre' else f"{x['efeito']} sempre ligado em {x['osso']}" for x in toca]
 
 
 def cena(proj, a):
@@ -459,7 +480,7 @@ def vfx(proj, a):
     nomes = [k for f in a.efeitos or ['BA_tar', 'Q_tar', 'E_cas', 'W_tar', 'R_Tar_pop_Kill'] for k in B.S if f.lower() in k.lower()]
     if not nomes:
         raise SystemExit(f'nenhum efeito com esse nome no projeto. Há {len(B.S)}: {", ".join(sorted(B.S)[:40]) or "nenhum"}\n'
-                         'Os das habilidades costumam morar em BINs ligados: `./f construir NOME --etapa 04` lista os que faltam. Ponha-os em `ligados`, no skin.toml, e rode `./f extrair` de novo')
+                         'Projeto antigo não tem os das habilidades, que moram em BINs ligados ao da skin: `./f extrair NOME` traz todos')
     if a.medir:
         from . import regua_vfx
         return regua_vfx.contra_a_riot(proj, B, nomes)

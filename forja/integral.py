@@ -2,8 +2,11 @@
 
   investigar            consulta o catálogo de comparação ANTES da edição
   investigar --conclui  congela o PLANO (falas, critérios, ação completa, lista de verificações esperadas) e a PARTIDA (hash de cada arquivo e séries)
-  validar               compara os hashes, amplia o escopo pelo que mudou, mede e grava `trabalho/integral.json` com os números brutos
-  portão                refaz pelo disco o catálogo, o escopo e cada estado. O que está escrito como resultado não vale por si
+  validar               compara os hashes, mede a ação dos pedidos e grava `trabalho/integral.json` com os números brutos
+  portão                refaz pelo disco o catálogo e cada estado. O que está escrito como resultado não vale por si
+
+Quem olha todo quadro de todo clipe é a varredura (`forja/varredura.py`), com a régua medida nas skins da Riot. Aqui ficam as poucas medidas que ela não tem, só na ação dos pedidos,
+e só do que é ruim em si. Estar longe da original não é defeito: numa skin de corpo e golpes novos tudo está, e a lista de antes cobrava 1.093 respostas por um pedido só.
 
 Cada série é comparada com a de MESMA propriedade, região, lado e variante. Respostas possíveis para um número:
   passou de um limite com fonte e o original não faz igual   reprovado. Só um exagero que o dono pediu, com referência, alcance e teto, libera
@@ -11,7 +14,7 @@ Cada série é comparada com a de MESMA propriedade, região, lado e variante. R
   destoa pouco; ou passa do limite e o original faz igual    inconclusivo: só o revisor independente fecha, olhando. Nunca vira aviso
   número que outra versão tinha e esta não                   inconclusivo ou nao_executado, sem saída além de medir. Leitura visual não supre número
 
-Só biblioteca padrão: o portão roda sem renderizador. NÃO prova que ficou bonito, que o revisor abriu a imagem, nem que o jogo mostra igual.
+O portão roda sem renderizador. NÃO prova que ficou bonito, que o revisor abriu a imagem, nem que o jogo mostra igual.
 """
 import hashlib
 import json
@@ -21,9 +24,12 @@ import re
 import tempfile
 from fnmatch import fnmatch
 from pathlib import Path
+from . import validacao_proporcoes as proporcoes
+from .assinaturas import conferencia, digest
+from .projeto import curto, curtos, no_disco
 
 RAIZ = Path(__file__).resolve().parents[1]
-ESQUEMA, REGISTRO = 1, 3                            # formato dos arquivos; versão da lista de verificações abaixo
+ESQUEMA, REGISTRO = 1, 4                            # formato dos arquivos; versão da lista de verificações abaixo
 PROVAS = ('pedido', 'qualidade', 'regressao')
 ESTADOS = ('aprovado', 'reprovado', 'inconclusivo', 'nao_executado', 'nao_aplicavel')
 NOTAVEL = 1.5                                       # vezes a folga: daqui em diante destoar exige demonstração, o mesmo corte de `investiga.pioras`
@@ -33,57 +39,26 @@ BLOB, PASTA = 'trabalho/integral.json', '.investigacao/integral'
 PASSA = re.compile(r'^(.+?)_to_?(idle|run_?fast|run|haste)$')
 PARADO = re.compile(r':(idle1?|run)$')
 REF = re.compile(r'[a-z0-9_]+/\d+')
+DURA = 4                                            # quadros a 30 por segundo: menos que isso na frente do rosto não se lê
 
 _NOTA = ('forja/funcional.py', 'NOTA = dict(graus=8., razao=.05, ms=50.,')      # o que já se nota
-_CONTATO = ('forja/contato.py', "LIMITE = {'apendice dentro de apendice': 3., 'estalo da malha': 8., 'pé abaixo do chão': 3., 'tranco': 45.}          # o resto: 1.5 cm")
 _COR = ('base/COR.md', 'difere mais de 10 de L do chão')
-_JUNTAS = ('quadril', 'pescoco', 'cabeca', 'ombro', 'cotovelo', 'mao', 'coxa', 'joelho', 'pe', 'dedo')
 
 
-def _v(dimensao, dados, unidade, conta, folga, fonte, metodo, limite=None, afeta='a', ausente='', leitura='', foge='', limites=''):
-    return dict(dimensao=dimensao, dados=tuple(dados), unidade=unidade, conta=conta, folga=folga, fonte=fonte, metodo=metodo, limite=limite, afeta=afeta, ausente=ausente, leitura=leitura, foge=foge, limites=limites)
+def _v(dimensao, dados, unidade, conta, folga, fonte, metodo, limite=None, ausente='', leitura='', limites=''):
+    return dict(dimensao=dimensao, dados=tuple(dados), unidade=unidade, conta=conta, folga=folga, fonte=fonte, metodo=metodo, limite=limite, ausente=ausente, leitura=leitura, limites=limites)
 
 
-# afeta: a = animação, esqueleto ou grafo; m = malha; v = aparência e efeito. Sem `limite` não há norma: destoar do original além de `folga` pede investigação.
+# Sem `limite` não há norma: destoar do original além de `folga` pede investigação.
 # ausente: lacuna de `medir` que prova que a peça não existe. leitura: lacuna que prova que a peça existe e não tem medidor.
-# foge: lacuna que prova que a grandeza não existe nesta forma, mesmo que outra versão a tenha.
-_SEM_ARMA, _SEM_JUNTA = r'empunhadura: nenhuma arma visível', r'juntas não reconhecidas|sem coluna ligando|sem aceleração nem descontinuidade'
-_ABERTA = r'volume do tronco: (sem volume medido|a pose separa a costura)'                 # volume só existe em superfície fechada e orientada
-_SEM_VOLUME = r'superfície do tronco: só|volume do tronco: (triângulos de menos|superfície fechada, mas sem volume)'
-_ARMA_LONGE = r'mas mão nenhuma encosta nela'
-CURVAS = ('joelho_dobra', 'joelho_abre', 'cotovelo_dobra', 'tronco_inclinacao', 'tronco_inclinacao_lateral', 'tronco_curvatura', 'boca_abertura')
+_SEM_JUNTA = r'juntas não reconhecidas|sem coluna ligando|sem aceleração nem descontinuidade'
 SERIES = dict(
-    joelho=_v('movimento', ['joelho_rotacao_velocidade'], 'graus/s', 'passo', 8., ('forja/conferir.py', 'lim = max(75.,'), 'maior giro do joelho entre quadros vizinhos', 75., ausente=_SEM_JUNTA),
-    giro=_v('rig', ['passo_de_rotacao'], 'graus/quadro', 'passo', 8., ('forja/integral_medidas.py', 'limite=_limite(90.,'), 'maior giro local de um osso visível entre quadros vizinhos', 90., 'am', ausente='clipe curto demais para passo_de_rotacao'),
-    estalo_de_junta=_v('movimento', [*(f'{j}_rotacao_descontinuidade' for j in _JUNTAS), *(f'{j}_intermediario_rotacao_descontinuidade' for j in _JUNTAS[1:])], 'graus', 'max', 8., _NOTA,
-                       'quanto a junta sai do meio dos quadros vizinhos', ausente=_SEM_JUNTA),
-    torcao=_v('rig', ['joelho_torcao', 'canela_torcao', 'antebraco_torcao', 'tronco_torcao'], 'graus', 'passo', 8., _NOTA, 'maior passo da torção, pelo menor arco', ausente=_SEM_JUNTA),
-    torcao_total=_v('rig', ['joelho_torcao', 'canela_torcao', 'antebraco_torcao', 'tronco_torcao'], 'graus', 'angulo', 8., _NOTA, 'maior torção, pelo menor arco', ausente=_SEM_JUNTA),
+    giro=_v('rig', ['passo_de_rotacao'], 'graus/quadro', 'max', 8., ('forja/integral_medidas.py', 'limite=_limite(90.,'), 'maior giro local de um osso visível entre quadros vizinhos', 90., ausente='clipe curto demais para passo_de_rotacao'),
     tronco=_v('geometria', ['tronco_comprimento'], 'razao', 'desvio', .05, _NOTA, 'maior desvio do comprimento de repouso, para mais ou para menos', ausente=_SEM_JUNTA),
     tronco_fim=_v('geometria', ['tronco_comprimento'], 'razao', 'residuo', .05, _NOTA, 'desvio que sobra na mediana do último oitavo', ausente=_SEM_JUNTA),
-    secao=_v('geometria', ['tronco_espessura_lateral', 'tronco_espessura_profundidade'], 'razao', 'desvio', .05, _NOTA, 'maior desvio de cada seção do tronco', afeta='am',
-             ausente=_SEM_JUNTA, leitura=r'(superfície|espessura) do tronco'),
-    secao_fim=_v('geometria', ['tronco_espessura_lateral', 'tronco_espessura_profundidade'], 'razao', 'residuo', .05, _NOTA, 'desvio de cada seção que sobra no fim', afeta='am',
-                 ausente=_SEM_JUNTA, leitura=r'(superfície|espessura) do tronco'),
-    volume=_v('geometria', ['tronco_volume'], 'razao', 'desvio', .05, _NOTA, 'maior desvio do volume do tronco, só com superfície fechada e orientada nas duas versões', afeta='am',
-              ausente=f'{_SEM_JUNTA}|{_SEM_VOLUME}', foge=_ABERTA, limites='`tronco_volume_aproximado` não entra: não sustenta aprovação nem reprovação'),
-    volume_fim=_v('geometria', ['tronco_volume'], 'razao', 'residuo', .05, _NOTA, 'desvio do volume do tronco que sobra no fim, só com superfície fechada e orientada nas duas versões', afeta='am',
-                  ausente=f'{_SEM_JUNTA}|{_SEM_VOLUME}', foge=_ABERTA),
-    membros=_v('rig', [*(f'{j}_comprimento' for j in ('braco', 'antebraco', 'coxa', 'canela', 'pe', 'pescoco')), 'mao_escala', 'cabeca_escala', 'escala_local_min', 'escala_local_max'], 'razao', 'desvio', .05, _NOTA,
-               'maior desvio do tamanho de repouso', ausente=_SEM_JUNTA),
-    aresta=_v('geometria', ['malha_aresta_p99'], 'razao', 'desvio', .05, _NOTA, 'pele que espicha, percentil 99 das arestas', afeta='am', ausente='malha: nenhuma aresta visível'),
-    estalo=_v('contatos', ['malha_estalo'], 'cm', 'max', 1.2, _CONTATO, 'aresta que cresce e volta em 4 quadros', 8., 'am', ausente='malha: nenhuma aresta visível', limites='não se aplica a clipe completo com menos de 5 quadros'),
-    interseccao=_v('contatos', ['interseccao'], 'cm', 'max', .225, _CONTATO, 'uma parte dentro da outra, nos pares de [colisao]', 1.5, 'am', leitura='não tem `pares` em|parte sem vértices nesta versão', limites='só os pares declarados'),
-    apendices=_v('contatos', ['apendice_interseccao'], 'cm', 'max', .45, _CONTATO, 'um apêndice dentro do outro', 3., 'am', ausente='.'),
-    chao=_v('contatos', ['pe_abaixo_do_chao'], 'cm', 'max', .45, _CONTATO, 'quanto a pele do pé passa do chão do arquivo', 3., 'am', ausente='sem pele visível para medir contato com o chão', limites='o terreno do jogo não entra'),
-    empunhadura_desliza=_v('contatos', ['empunhadura_desliza'], 'cm', 'max', 1.5, _CONTATO, 'mão contra a posição mediana dela na arma, nos quadros em contato', afeta='am', ausente=f'{_SEM_ARMA}|{_ARMA_LONGE}|sem empunhadura para medir',
-                           limites='trocar a pega de propósito também aparece'),
-    empunhadura_distancia=_v('contatos', ['empunhadura_distancia'], 'cm', 'max', 1.5, _CONTATO, 'menor distância entre a pele da mão e a arma, no pior quadro', afeta='am', ausente=f'{_SEM_ARMA}|{_ARMA_LONGE}', limites='arremesso também aparece'),
-    emendas=_v('emendas', ['emenda_rotacao'], 'graus/quadro', 'passo', 8., _NOTA, 'maior giro por quadro na troca simulada', ausente='nenhuma emenda medida|sem emendas|sem variantes nem emendas', leitura='sem arquivo extraído para medir',
-               limites='mistura linear simulada, do último quadro'),
-    coordenacao=_v('coordenacao', ['coordenacao_progresso'], 'fracao', 'atraso', 50., _NOTA, 'atraso entre as partes, contra o do original', ausente='.', limites='par sem pico claro de correlação fica sem número'),
-    pose=_v('movimento', CURVAS, 'graus', 'contra', 8., _NOTA, 'maior distância da curva até a do original, na mesma fase do clipe', ausente=_SEM_JUNTA + '|boca', limites='diz que a pose é outra, não que é pior'),
-    rosto=_v('leitura', ['rosto_muda'], 'dE', 'max', 12.5, ('base/COR.md', 'Até a cor mais parecida do corpo: 12,5'), 'quanto o efeito muda a cor do rosto (CIEDE2000, percentil 90 dos pixels), no pior quadro aceso', afeta='amv', ausente=r'rosto: (sem cabeça|sem grafo|nenhum efeito)',
+    empunhadura_distancia=_v('contatos', ['empunhadura_distancia'], 'cm', 'max', 1.5, ('forja/integral_medidas.py', 'pele da mão encostada na arma'), 'menor distância entre a pele da mão e a arma, no pior quadro',
+                   ausente=r'empunhadura: nenhuma arma visível|mas mão nenhuma encosta nela', limites='arremesso também aparece'),
+    rosto=_v('leitura', ['rosto_muda'], 'dE', 'dura', 12.5, ('base/COR.md', 'Até a cor mais parecida do corpo: 12,5'), f'quanto o efeito muda a cor do rosto (CIEDE2000, percentil 90 dos pixels) por {DURA} quadros seguidos: a arma que passa na frente dele no golpe não o esconde', ausente=r'rosto: (sem cabeça|sem grafo|nenhum efeito)',
              leitura='rosto: não aparece', limites='prévia sem bloom, luz do mapa nem material'),
 )
 # Sem medidor nem norma: só o revisor independente fecha. `muda`: tipos de arquivo que tornam a leitura necessária; None = toda ação do plano.
@@ -93,14 +68,11 @@ LEITURAS = dict(
     pesos=dict(dimensao='pesos', muda=('malha', 'esqueleto'), metodo='pele nas juntas nas poses extremas: rasgo, degrau, perda de volume'),
     vfx=dict(dimensao='vfx', muda=('definição da skin', 'efeito ou recurso', 'grafo de animação'), metodo='forma, leitura e tempo de cada efeito alterado, com o corpo'),
 )
-TIPOS = {'animação': 'amv', 'esqueleto': 'am', 'grafo de animação': 'av', 'malha': 'm', 'definição da skin': 'v', 'textura': 'v', 'efeito ou recurso': 'v'}
 PEDE = dict(movimento=(), efeito=('definição da skin', 'efeito ou recurso', 'grafo de animação', 'textura'), cor=('textura', 'definição da skin'), forma=('malha', 'textura'), mostrar=(), geral=())
 # Onde um valor pode faltar por definição (`integral_medidas`). Fora daqui, quadro sem número é série incompleta.
-_PONTAS = (('malha_estalo', 2, 2), ('_descontinuidade', 1, 1), ('_velocidade', 1, 0), ('passo_de_rotacao', 1, 0))      # quadros sem derivada no começo e no fim
-_JANELA = dict(malha_estalo=5)                      # quadros que a conta compara de uma vez, contando do primeiro ao último: q-2, q e q+2
-_SO_QUANDO = dict(joelho_abre=('joelho_dobra', lambda x: x <= 15.001), empunhadura_desliza=('empunhadura_distancia', lambda x: x > 1.999))      # DOBRA e TOCA: perna reta não aponta, mão longe não segura
-_ESCONDE = {'empunhadura_distancia', 'interseccao', 'pe_abaixo_do_chao', 'tronco_espessura_lateral', 'tronco_espessura_profundidade', 'tronco_volume', 'malha_aresta_p99', 'malha_estalo'}      # peça apagada: só vale se o original apaga na mesma fase
-_APAGADO = {'rosto_muda'}                           # sem efeito aceso não há o que mudar no rosto
+_PONTAS = {'passo_de_rotacao': 1}                   # quadros sem derivada no começo
+_ESCONDE = set()                                    # peça apagada: só vale se o original apaga na mesma fase
+_APAGADO = {'rosto_muda', 'empunhadura_distancia'}  # sem efeito aceso não há o que mudar no rosto; arma fora de cena não se segura, e quem diz que ela sumiu é a varredura
 # Partes que uma fala cita e os nomes de osso ou submesh que as cobrem.
 _PARTES = dict(
     rosto=(r'\brostos?\b|\bfaces?\b|express|\bolh(o|os|ar)\b|\bboca|sobrancelh|queixo|m[áa]scara|sorris', r'face|rosto|head|cabe[cç]a|jaw|eye|mouth|brow|mask'),
@@ -110,6 +82,17 @@ _PARTES = dict(
     tronco=(r'tronco|lombo|costas|coluna|dors[ao]|quadril|bacia|peito|cintura|torso|spine|chest', r'spine|chest|pelvis|torso|waist|tronco|peito'),
     soltas=(r'tent[áa]cul|\bcapa\b|saia|cabel|cauda|\basas?\b|faixa|\bpano|l[íi]ngua|manto|mecha|cape\b|skirt|\bhair|\btail|\bwings?\b', r'tent|cape|capa|skirt|saia|hair|cabel|tail|cauda|wing|asa|cloth|tongue'))
 _PROPS = {p for r in SERIES.values() for p in r['dados']}
+_COM_OSSO = {'passo_de_rotacao'}                    # o medidor diz o osso do pior de cada quadro: sem ele, "um osso girou" não leva a lugar nenhum
+# Cada verificação como se diz a quem nunca viu a ferramenta. O nome técnico fica na evidência e no começo da linha.
+_FALA = dict(giro='maior giro de um osso de um quadro para o outro', tronco='comprimento do tronco fora do repouso', tronco_fim='comprimento do tronco que não volta no fim', empunhadura_distancia='distância da mão até a arma',
+             rosto='quanto o efeito muda a cor do rosto')
+# Distorção da pintura: só se mede e só se cobra onde a conclusão fixou um limite. Mais alto é sempre pior; razão 1 e 0 grau são iguais ao repouso (em `texel`, 1 é o pixel quadrado na pele).
+PINTURA = dict(estica='razao', comprime='razao', anisotropia='razao', eixo_u='razao', eixo_v='razao', cisalha='graus', texel='razao')
+LADOS = dict(esquerdo='l', direito='r', centro='c')
+_FOLGA = dict(razao=.05, graus=8.)                  # `funcional.NOTA`: o que já se nota, para dizer que piorou
+_DA_PINTURA = {f'pintura_{m}{x}' for m in PINTURA for x in ('', '_sem_numero')}
+_PROPS |= _DA_PINTURA
+_ESCONDE |= _DA_PINTURA
 
 
 class Falta(ValueError):
@@ -118,8 +101,7 @@ class Falta(ValueError):
 
 # ------------------------------------------------------------------ identidade e arquivos
 def sha(f):
-    with Path(f).open('rb') as entrada:
-        return hashlib.file_digest(entrada, 'sha256').hexdigest()[:16]
+    return digest(f).hex()[:16]
 
 
 def selo(x):
@@ -150,21 +132,21 @@ def gravar(f, x):
     return trocar(f, json.dumps(x, ensure_ascii=False, separators=(',', ':'), allow_nan=False))
 
 
-def curto(nome):
-    """Retira campeão e slot, como `funcional.curto`."""
-    partes = nome.split('_', 2)
-    return partes[2] if len(partes) == 3 else nome
-
-
 def achar_clipe(c, chaves):
     """A chave 'modelo:clipe' de `chaves` para um nome dito de qualquer jeito: curto, com campeão e slot, com ou sem modelo. None se não há."""
     m, _, n = str(c).rpartition(':')
     por = {k.lower(): k for k in chaves}
-    return next((por[k] for x in (n, curto(n)) if (k := f'{m or "principal"}:{x}'.lower()) in por), None)      # inteiro primeiro: `curto` cortaria spell3_to_run
+    return next((por[k] for x in (n, curto(n)) if (k := f'{m or "principal"}:{x}'.lower()) in por), None)
+
+
+def _abre(p, original=False):
+    """abre(rel) da versão exportada, com o original no que ela não trocou, como em `manifesto`."""
+    p = Path(p)
+    return lambda rel: f if not original and (f := p / 'trabalho/pacote' / no_disco(rel)).is_file() else p / 'original' / no_disco(rel)
 
 
 def manifesto(p, original=False):
-    """{caminho interno: hash} da versão exportada (o pacote por cima do original) ou só do original."""
+    """{caminho no disco (`no_disco`): hash} da versão exportada (o pacote por cima do original) ou só do original."""
     r = {}
     for raiz in (p / 'original', *(() if original else (p / 'trabalho/pacote',))):
         for f in sorted(raiz.rglob('*')):
@@ -173,16 +155,31 @@ def manifesto(p, original=False):
     return {k: sha(f) for k, f in r.items()}
 
 
-def modelos(cfg):
-    """{modelo: {papel: caminho}} do skin.toml. `texturas` vem como lista."""
+def modelos(cfg, de_fora=None):
+    """{modelo: {papel: caminho}} do skin.toml. `texturas` vem como lista, e também `de_fora`, a resposta de `tocados`."""
     return {m: {k: str(v[k]).lower() for k in ('skl', 'skn', 'bin', 'bin_anim', 'animacoes') if v.get(k)}
-            | dict(texturas=sorted({str(t).lower() for t in (v.get('texturas') or {}).values()})) for m, v in (cfg.get('modelo') or {}).items()}
+            | dict(texturas=sorted({str(t).lower() for t in (v.get('texturas') or {}).values()})) | (dict(de_fora=de_fora[m]) if (de_fora or {}).get(m) else {}) for m, v in (cfg.get('modelo') or {}).items()}
+
+
+def tocados(p, cfg, original=False):
+    """{modelo: [.anm que o grafo da versão toca de fora da pasta de animações da skin]}, quase sempre os da skin base. Sem eles o portão aprovava sem olhar o que o jogo mostra."""
+    from . import grafo                                                     # abrir o BIN precisa de numpy; o resto do portão, não
+    from .projeto import Projeto
+    proj, r = Projeto(p, leitura=True), {}
+    for m, x in modelos(cfg).items():
+        if L := sorted(c for c in grafo.tocados(proj, m, original) if x.get('animacoes') and c.rpartition('/')[0] != x['animacoes']):
+            r[m] = L
+    return r
 
 
 def clipes(mapa, arquivos):
-    """{modelo:clipe curto: caminho do .anm} do que existe em `arquivos`."""
-    return {f'{m}:{curto(Path(rel).stem)}': rel for m, x in mapa.items() if x.get('animacoes')
-            for rel in sorted(arquivos) if rel.endswith('.anm') and rel.rpartition('/')[0] == x['animacoes']}
+    """{modelo:clipe curto: caminho do .anm} do que existe em `arquivos`: os da pasta de animações e os que o grafo busca fora dela."""
+    r = {}
+    for m, x in mapa.items():
+        if x.get('animacoes'):
+            L = [rel for rel in sorted(arquivos) if rel.endswith('.anm') and rel.rpartition('/')[0] == x['animacoes']]
+            r |= {f'{m}:{n}': rel for rel, n in curtos([*L, *(rel for rel in x.get('de_fora', ()) if rel in arquivos)]).items()}
+    return r
 
 
 # ------------------------------------------------------------------ catálogo: toda comparação resolve por aqui
@@ -240,7 +237,7 @@ def normalizar(r):
         raise ValueError('medir devolve um dict com series (lista), lacunas (lista) e dependencias (dict)')
     def chave(c):
         m, _, n = str(c).rpartition(':')
-        return f'{m or "principal"}:{curto(n)}'
+        return f'{m or "principal"}:{n}'                                    # o nome já vem curto: cortar de novo juntava attack1_to_run com run
     S, vistos = [], set()
     for s in r['series']:
         falta = [k for k in ('propriedade', 'regiao', 'lado', 'clipe', 'variante', 'unidade', 'valores', 'fps', 'metodo') if k not in s]
@@ -252,9 +249,9 @@ def normalizar(r):
         vistos.add(k)
         mudo = f'{s["propriedade"]} ({s["regiao"]}, {s["lado"]}): nenhum quadro mensurável'
         if s['propriedade'] in _PROPS and f'{s["clipe"]}: {mudo}' not in r['lacunas']:                    # o medidor disse que não há número: valor de outra origem não entra
-            S.append({x: s[x] for x in ('propriedade', 'regiao', 'lado', 'variante', 'valores', 'fps')} | dict(clipe=chave(s['clipe']), unidade=str(s['unidade']).lower()) | ({'atraso_ms': s['atraso_ms']} if 'atraso_ms' in s else {}))
+            S.append({x: s[x] for x in ('propriedade', 'regiao', 'lado', 'variante', 'valores', 'fps')} | dict(clipe=chave(s['clipe']), unidade=str(s['unidade']).lower()) | ({'osso': list(s['osso'])} if s['propriedade'] in _COM_OSSO and s.get('osso') else {}))
     d = r['dependencias']
-    return dict(series=S, lacunas=[str(x) for x in r['lacunas']], arquivos={k.lower(): v['sha256'][:16] for k, v in d.get('arquivos', {}).items()},
+    return dict(series=S, lacunas=[str(x) for x in r['lacunas']], arquivos={no_disco(k.lower()): v['sha256'][:16] for k, v in d.get('arquivos', {}).items()},
                 clipes={chave(k): dict(quadros=v['quadros'], variantes={x['variante']: x['fps'] for x in v.get('variantes', [])}) for k, v in d.get('clipes', {}).items()})
 
 
@@ -276,42 +273,32 @@ def recortar(dados, C):
 
 def _numero(s, r):
     """(valor, quadro) de uma série, ou None se ela não tem o que responder. Valor maior é sempre mais longe do repouso ou da continuidade."""
-    v, fps, conta = s['valores'], s['fps'], r['conta']
+    v, fps = s['valores'], s['fps']
     certo = lambda x: type(x) in (int, float) and math.isfinite(x)
     if s['unidade'] != r['unidade'].lower():
         raise Falta(f'{s["propriedade"]} em {s["unidade"]}, o registro espera {r["unidade"]}')
     if not certo(fps) or fps <= 0 or not isinstance(v, list) or any(x is not None and not certo(x) for x in v):
         raise Falta(f'{s["propriedade"]}: relógio ou valor inválido')
-    if conta == 'atraso':
-        x = s.get('atraso_ms')
-        return None if x is None else (float(x), None) if certo(x) else (_ for _ in ()).throw(Falta(f'{s["propriedade"]}: atraso inválido'))
-    if conta == 'residuo':
+    if r['conta'] == 'residuo':
         fim = sorted(x for x in v[-max(2, len(v) // 8):] if x is not None)
         n = len(fim)
         return (abs((fim[(n - 1) // 2] + fim[n // 2]) / 2 - 1), len(v) - 1) if n else None
     return max(((x, q) for q, x in enumerate(_curva(s, r)) if x is not None), default=None)
 
 
-def _curva(s, r, o=None):
-    """O que a conta mede em cada quadro, None onde não há número. `o`: a série do original, para a conta `contra`."""
-    v, conta = s['valores'], r['conta']
-    arco = lambda x: abs((x + 180) % 360 - 180)                # 313 graus e -47 são a mesma rotação
-    if conta == 'contra':                                       # fase a fase: duração diferente não vira diferença de pose
-        w = o['valores'] if o else []
-        par = lambda q: w[round(q * (len(w) - 1) / max(len(v) - 1, 1))] if w else None
-        return [None if x is None or par(q) is None else arco(x - par(q)) for q, x in enumerate(v)]
-    if conta == 'passo' and s['unidade'] == 'graus':            # buraco na série não é passo
-        return [None] * bool(v) + [None if a is None or b is None else arco(b - a) for a, b in zip(v, v[1:])]
-    ritmo = s['fps'] if s['unidade'] == 'graus/s' else 1
-    faz = dict(passo=lambda x: arco(x / ritmo), angulo=arco, desvio=lambda x: abs(x - 1), residuo=lambda x: abs(x - 1)).get(conta, lambda x: x)
+def _curva(s, r):
+    """O que a conta mede em cada quadro, None onde não há número."""
+    v = s['valores']
+    if r['conta'] == 'dura':                                                # em cada quadro, o menor dos últimos: só cresce o que ficou
+        n = max(1, round(DURA * s['fps'] / 30))
+        return [None if q + 1 < min(n, len(v)) or None in (w := v[max(0, q + 1 - n):q + 1]) else min(w) for q in range(len(v))]
+    faz = (lambda x: abs(x - 1)) if r['conta'] in ('desvio', 'residuo') else (lambda x: x)
     return [None if x is None else faz(x) for x in v]
 
 
-def _trecho(s, r, o, q, limiar):
-    """[primeiro, último] quadro seguido em que a curva passa de `limiar`, em volta do pico `q`. No resíduo, o trecho que chega ao fim. None: a conta não tem quadro."""
-    if q is None:
-        return None
-    acima = [x is not None and x > limiar + 1e-9 for x in _curva(s, r, o)]
+def _trecho(s, r, q, limiar):
+    """[primeiro, último] quadro seguido em que a curva passa de `limiar`, em volta do pico `q`. No resíduo, o trecho que chega ao fim."""
+    acima = [x is not None and x > limiar + 1e-9 for x in _curva(s, r)]
     if r['conta'] == 'residuo':
         q = next((i for i in range(len(acima) - 1, len(acima) - 1 - max(2, len(acima) // 8), -1) if i >= 0 and acima[i]), q)
     if not acima[q]:
@@ -328,8 +315,7 @@ def _quando(x):
     """' no quadro 30 (quadros 16 a 45)': o pico e o trecho seguido em volta dele."""
     if x['quadro'] is None:
         return ''
-    nome = 'passo' if x['propriedade'].startswith('emenda_') else 'quadro'         # a emenda conta passos da troca simulada
-    return f' no {nome} {x["quadro"]}' + (f' ({nome}s {x["quadros"][0]} a {x["quadros"][1]})' if x['quadros'] else '')
+    return f' no quadro {x["quadro"]}' + (f' (quadros {x["quadros"][0]} a {x["quadros"][1]})' if x['quadros'] and x['quadros'][0] != x['quadros'][1] else '')
 
 
 def _piores(L):
@@ -340,47 +326,53 @@ def _piores(L):
     return list(r.values())
 
 
-def _demais(L, valor):
-    """O que segue a primeira no motivo: a pior das outras propriedades e lados, e quantas séries ficaram sem citar."""
+def _demais(L, valor, r):
+    """O que segue a primeira no motivo: a pior das outras propriedades e lados, e quantas medidas ficaram sem citar."""
     P = _piores(L)[1:4]
     n = len(L) - 1 - len(P)
-    return ''.join(f'; {x["serie"]}: {x[valor]:.3g}{_quando(x)}' for x in P) + (f', e mais {n} séries' if n else '')
+    return ''.join(f'; {x["lugar"] or x["serie"]}: {_num(r, x[valor])}{_quando(x)}' for x in P) + (f', e mais {n} medida{"s" if n > 1 else ""}' if n else '')
 
 
-def _sem_pegas(saiu, chave, r, agora, outras):
-    """Tira de `outras` a pega da arma que saiu de propósito, e só ela. -> ([{pega, motivo, ...}], outras)
-
-    `saiu`: {(modelo, regiao): prova} de `protecao`. Se a versão nova ainda mede a mesma pega, ela não saiu."""
-    if chave not in agora['clipes']:                            # clipe não medido não prova ausência
-        return [], outras
-    modelo = chave.partition(':')[0]
-    regs = {g: x for (m, g), x in saiu.items() if m == modelo and not any(s['clipe'] == chave and s['regiao'] == g for s in agora['series'])}
-    e = lambda s: s['clipe'] == chave and s['propriedade'].startswith('empunhadura_') and s['regiao'] in regs
-    tinha = {s['regiao'] for _, d in outras for s in d['series'] if e(s) and s['propriedade'] in r['dados']}
-    return [dict(pega=g, **regs[g]) for g in sorted(tinha)], [(n, d | dict(series=[s for s in d['series'] if not e(s)])) for n, d in outras] if tinha else outras
+def _num(r, v):
+    """O número com a unidade que se lê: razão é quanto se afasta do tamanho de repouso."""
+    return f'{v * 100:.3g}%' if r['unidade'] == 'razao' else f'{v:.3g} ' + {'dE': 'de diferença de cor', 'graus/quadro': 'graus'}.get(r['unidade'], r['unidade'])
 
 
-def _saiu(L):
-    return '; '.join(f'{x["pega"]}: {x["nome"]} saiu de propósito. {x["motivo"]}' for x in L)
+def _lugar(k, dados, s=None, q=None):
+    """Onde a medida está, por extenso: o osso do pior quadro ou a mão e a arma. O código da variante só aparece quando o clipe tem mais de uma."""
+    _, regiao, lado, variante = k
+    tipo, _, alvo = regiao.partition(':')
+    ossos = (s or {}).get('osso') or []
+    onde = f'{dict(l="mão esquerda", r="mão direita").get(lado, "mão")}, arma em {alvo}' if tipo.startswith('arma') else f'osso {ossos[q]}' if q is not None and q < len(ossos) and ossos[q] else ''
+    varias = len({z[3] for z in dados if z[:3] == k[:3]}) > 1
+    return ', '.join(filter(None, (onde, f'variante {variante}' if varias else '')))
 
 
-def tabela(dados, chave, r, riot=None):
-    """{(propriedade, regiao, lado, variante): (valor, quadro) ou None}: nada se agrega antes de comparar. Na conta `contra`, o valor é a distância até a curva de `riot`."""
-    chaves = lambda D: {(s['propriedade'], s['regiao'], s['lado'], s['variante']): s for s in (D or {}).get('series', []) if s['clipe'] == chave and s['propriedade'] in r['dados']}
-    S = chaves(dados)
-    if r['conta'] != 'contra':
-        return {k: _numero(s, r) for k, s in S.items()}
-    O = chaves(riot)
-    return {k: _contra(s, _igual(O, k), r) for k, s in S.items()}
+def _frase(nome, lugar):
+    return ', '.join(filter(None, (_FALA[nome], lugar)))
 
 
-def _contra(s, o, r):
-    """(maior distância, quadro) entre duas curvas, fase a fase: duração diferente não vira diferença de pose."""
-    _numero(s, dict(r, conta='max'))
-    if o is None:
-        return None
-    _numero(o, dict(r, conta='max'))
-    return max(((x, q) for q, x in enumerate(_curva(s, r, o)) if x is not None), default=None)
+def _quem(base):
+    tipo, _, i = str(base).partition(':')
+    return {'partida': f'a versão de partida do pedido {i}', 'aprovado': f'a versão aprovada em {i}'}.get(tipo, str(base))
+
+
+def _pega(s):
+    """A mão segura mesmo esta arma: encostada em metade dos quadros. Arma que só passa perto da outra mão não é pega. Vale para tudo o que não é empunhadura."""
+    v = sorted(x for x in s['valores'] if x is not None) if s['propriedade'] == 'empunhadura_distancia' else [0]
+    return bool(v) and v[len(v) // 2] <= 2
+
+
+def _devidas(chave, agora, antes, r, T):
+    """As séries que outra versão mede e esta não, e que ela deve. Arma que saiu de cena não deve nada aqui: a varredura cobra a peça que some. Arma à vista com a mão longe o clipe inteiro é mão solta."""
+    longe = lambda k: f'{_prefixo(chave)}: arma {k[1].partition(":")[2]}: a mão {k[2]} fica a mais de 15 cm dela o clipe inteiro' in agora['lacunas']
+    S = _series(antes, chave)
+    return [k for k, z in tabela(antes, chave, r).items() if z is not None and T.get(k) is None and (k[0] != 'empunhadura_distancia' or longe(k) and _pega(S[k]))]
+
+
+def tabela(dados, chave, r):
+    """{(propriedade, regiao, lado, variante): (valor, quadro) ou None}: nada se agrega antes de comparar."""
+    return {k: _numero(s, r) for k, s in _series(dados, chave).items() if k[0] in r['dados']}
 
 
 def _par(O, k):
@@ -399,24 +391,20 @@ def _series(dados, chave):
 
 
 def furos(dados, chave, r, riot):
-    """{série: [quadros sem número que nada explica]}. Ponta de derivada, perna reta, mão longe e peça que o original também apaga na mesma fase não são furo."""
+    """{série: [quadros sem número que nada explica]}. Ponta de derivada e peça que o original também apaga na mesma fase não são furo."""
     S, O, F = _series(dados, chave), _series(riot, chave), {}
     for k, s in S.items():
         prop, v, n = k[0], s['valores'], len(s['valores'])
-        if prop not in r['dados'] or prop in _APAGADO or r['conta'] == 'atraso':
+        if prop not in r['dados'] or prop in _APAGADO:
             continue
-        a, b = next(((a, b) for nome, a, b in _PONTAS if prop.endswith(nome)), (0, 0))
-        L = [q for q in range(a, n - b) if v[q] is None]
-        if L and prop in _SO_QUANDO:
-            nome, vale = _SO_QUANDO[prop]
-            w = (S.get((nome, *k[1:])) or {}).get('valores') or []
-            L = [q for q in L if len(w) != n or not (w[q] is None or vale(w[q]))]      # furo da outra série conta nela
+        a = _PONTAS.get(prop, 0)
+        L = [q for q in range(a, n) if v[q] is None]
         if L and prop in _ESCONDE and (o := _igual(O, k)):
             w = o['valores']
-            fim, perto = len(w) - b, 0 if len(w) == n else 1                # duração diferente: um quadro de arredondamento
+            perto = 0 if len(w) == n else 1                             # duração diferente: um quadro de arredondamento
             def some(q):                                                    # a ponta sem derivada do original não prova que a peça some
-                j = min(max(round(q * (len(w) - 1) / max(n - 1, 1)), a), fim - 1)
-                return any(w[i] is None for i in range(max(a, j - perto), min(fim, j + perto + 1)))
+                j = max(round(q * (len(w) - 1) / max(n - 1, 1)), a)
+                return any(w[i] is None for i in range(max(a, j - perto), min(len(w), j + perto + 1)))
             L = [q for q in L if not some(q)]
         elif L and prop in _ESCONDE and f'{_prefixo(chave)}: {prop} ({k[1]}, {k[2]}): nenhum quadro mensurável' in riot['lacunas']:
             L = []                                                          # o original não mostra a peça em quadro nenhum
@@ -427,13 +415,12 @@ def furos(dados, chave, r, riot):
 
 def _incompleta(nome, chave, agora, riot):
     """'' ou o motivo: o que se compara tem quadros sem número no meio."""
-    r = SERIES[nome]
-    F = [(f'{_onde(k)}', L) for k, L in furos(agora, chave, r, riot).items()]
-    F += [(f'{_onde(k)} no original', L) for k, L in furos(riot, chave, r, riot).items()] if r['conta'] == 'contra' else []
+    S = _series(agora, chave)
+    F = [(_frase(nome, _lugar(k, S)), L) for k, L in furos(agora, chave, SERIES[nome], riot).items()]
     if not F:
         return ''
     onde, L = max(F, key=lambda x: len(x[1]))
-    return f'{len(F)} séries incompletas. {onde}: sem número em {len(L)} quadros, a partir do {L[0]}, sem causa conhecida. Leitura visual não supre o número'
+    return f'{len(F)} medida{"s com buracos" if len(F) > 1 else " com buraco"}. {onde}: sem número em {len(L)} quadros, a partir do {L[0]}, e nada explica. Olhar a imagem não supre o número'
 
 
 def _onde(k):
@@ -473,167 +460,120 @@ def _dita(D, chave, k):
     return None
 
 
-def _foge(r, chave, versoes):
-    """A lacuna que prova, numa destas versões, que a grandeza não existe nesta forma: não há o que comparar, nem número que falte."""
-    return next((f'{n}: {x}' for n, d in versoes for x in d['lacunas'] if r['foge'] and x.startswith(_prefixo(chave) + ':') and re.search(r['foge'], x) and not any(tabela(d, chave, r).values())), None)
-
-
-def _sem_serie(faz, r, chave, agora, outras, riot):
+def _sem_serie(faz, r, chave, agora, outras):
     """Nenhuma série desta propriedade: só uma lacuna que diga por quê separa "não existe" de "não foi medido". Número que outra versão tinha é obrigatório, e o olho não o substitui."""
     L = [x for x in agora['lacunas'] if x.startswith(_prefixo(chave) + ':')]
-    mudo = '|'.join(map(re.escape, r['dados']))
     motivo = lambda padrao: next((x for x in L if padrao and re.search(padrao, x)), None)
     if chave not in agora['clipes']:
         return faz('nao_executado', next(iter(L), 'clipe não medido'))
-    quebrou = motivo(' não medido: ')
-    porque = motivo(rf'\b({mudo}) \(.*nenhum quadro mensurável') or motivo(r['leitura']) or (None if quebrou else 'o medidor omite esta série quando não há peça ou par para medir') if r['ausente'] == '.' else \
-        motivo(rf'\b({mudo}) \(.*nenhum quadro mensurável') or motivo(r['leitura']) or motivo(r['ausente'])
-    if tinham := [n for n, d in outras if any(tabela(d, chave, r, riot).values())]:
-        return faz('inconclusivo', f'{", ".join(tinham)} tinha esta medida e a versão nova não: {porque or quebrou or "sem lacuna que explique"}. Leitura visual não supre o número')
+    quebrou, porque = motivo(' não medido: '), motivo(rf'\b({"|".join(map(re.escape, r["dados"]))}) \(.*nenhum quadro mensurável') or motivo(r['leitura']) or motivo(r['ausente'])
+    if tinham := [n for n, d in outras if _devidas(chave, agora, d, r, {})]:
+        return faz('inconclusivo', f'{", ".join(map(_quem, tinham))} tinha esta medida e a versão nova não: {motivo("fica a mais de 15 cm") or porque or quebrou or "sem lacuna que explique"}. Olhar a imagem não supre o número')
+    if r['dados'] == ('empunhadura_distancia',):
+        return faz('nao_aplicavel', 'nenhuma arma em cena nesta versão. Se ela sumiu sem querer, a varredura diz')
     return faz('nao_aplicavel', f'sem número em nenhuma versão: {porque}') if porque else faz('nao_executado', quebrou or f'{r["dados"][0]}: sem série nem lacuna que explique')
 
 
-def _janela_curta(faz, r, chave, agora, outras):
-    """Clipe com menos quadros do que a janela da conta. Só não se aplica se o clipe está comprovadamente completo; se falta quadro da ação, bloqueia. None: a janela cabe."""
-    pede, ficha = _JANELA.get(r['dados'][0]), agora['clipes'].get(chave)
-    if not pede or not ficha or ficha['quadros'] >= pede:
-        return None
-    n, pre = ficha['quadros'], _prefixo(chave) + ':'
-    tem = [len(s['valores']) for s in agora['series'] if s['clipe'] == chave and not s['propriedade'].startswith('emenda_')]
-    ditos = [int(g[1]) for x in agora['lacunas'] if x.startswith(pre) and (g := re.search(rf'{r["dados"][0]} \(.*o clipe tem (\d+) quadros', x))]
-    outros = {quem: d['clipes'][chave]['quadros'] for quem, d in outras if chave in d['clipes']}
-    cegos = [quem for quem, d in outras if chave not in d['clipes'] and any(x.startswith(f'{pre} clipe não medido') for x in d['lacunas'])]
-    ev = dict(quadros=n, minimo=pede, quadros_mensuraveis=0, series_conferidas=len(tem), outras_versoes=outros)
-    if n < 1 or not tem or set(tem + ditos) != {n} or cegos:
-        return faz('inconclusivo', f'não está provado que o clipe de {n} quadros está completo: ' + (f'{", ".join(cegos)} sem medida deste clipe' if cegos else f'as séries e o medidor contam {sorted(set(tem + ditos)) or "nada"}')
-                   + '. Leitura visual não supre o número', evidencia=ev)
-    if maior := {quem: x for quem, x in outros.items() if x > n}:
-        return faz('inconclusivo', f'faltam quadros da ação: agora {n}, ' + ', '.join(f'{quem} tem {x}' for quem, x in maior.items()) + f', e a conta pede {pede}. Leitura visual não supre o número', evidencia=ev)
-    return faz('nao_aplicavel', f'a conta compara cada quadro com o de 2 antes e o de 2 depois e pede {pede} quadros. O clipe está completo com {n}, conferidos em {len(tem)} séries'
-               + (', e ' + ', '.join(f'{quem} tem {x}' for quem, x in outros.items()) if outros else '') + ': nenhum quadro mensurável', evidencia=ev)
-
-
-def _qualidade(nome, chave, agora, riot, partidas=(), exageros=(), D=None, saiu=None):
+def _qualidade(nome, chave, agora, riot, partidas=(), exageros=(), D=None):
     r = SERIES[nome]
-    sairam, ((_, riot), *partidas) = _sem_pegas(saiu or {}, chave, r, agora, [('o original', riot), *partidas])
     faz = lambda estado, motivo, **k: _item('qualidade', nome, chave, estado, motivo, **dict(dimensao=r['dimensao'], fonte=list(r['fonte']), metodo=r['metodo'], limites=r['limites'],
-                                                                                                criterio=dict(limite=r['limite'], folga=r['folga'], unidade='ms' if r['conta'] == 'atraso' else r['unidade'])) | k)
-    if r['conta'] == 'contra' and chave in agora['clipes'] and chave not in riot['clipes']:
-        return faz('nao_aplicavel', 'clipe sem par no original')
-    if x := _janela_curta(faz, r, chave, agora, [('o original', riot), *partidas]):
-        return x
+                                                                                                criterio=dict(limite=r['limite'], folga=r['folga'], unidade=r['unidade'])) | k)
     try:
-        T, O = tabela(agora, chave, r, riot), tabela(riot, chave, r, riot)
-        P = [tabela(d, chave, r, riot) for _, d in partidas]
+        T, O, P = tabela(agora, chave, r), tabela(riot, chave, r), [tabela(d, chave, r) for _, d in partidas]
     except Falta as x:
         return faz('inconclusivo', str(x))
-    if x := _foge(r, chave, [('versão nova', agora), ('original', riot)]):
-        return faz('nao_aplicavel', x)
-    if sairam and not T and not any(z for t in (O, *P) for z in t.values()):
-        return faz('nao_aplicavel', _saiu(sairam), evidencia=dict(ausentes=sairam))
     if not T:
-        return _sem_serie(faz, r, chave, agora, [('o original', riot), *partidas], riot)
-    if nome == 'joelho' and (so := {'l', 'r'} - {k[2] for k in T}) and not any(f'perna {x}: juntas' in y for x in so for y in agora['lacunas']):
-        return faz('inconclusivo', f'só um lado medido, falta {", ".join(sorted(so))}')
-    sumiu = [_onde(k) for k, z in O.items() if z is not None and T.get(k) is None]
+        return _sem_serie(faz, r, chave, agora, [('o original', riot), *partidas])
+    sumiu = _devidas(chave, agora, riot, r, T)
     furo = _incompleta(nome, chave, agora, riot)
     if not any(T.values()) and not sumiu and not furo:
-        return faz('nao_aplicavel', 'nenhum par com pico claro de correlação, nem no original' if r['conta'] == 'atraso' else f'{len(T)} séries sem quadros bastantes para esta conta, como no original')
+        return faz('nao_aplicavel', f'{len(T)} séries sem quadros bastantes para esta conta, como no original')
     ruins, longes, investiga, exagerou = [], [], [], []
     S, R = _series(agora, chave), _series(riot, chave)
     for k, z in T.items():
         if z is None:
             continue
-        v, q = z
-        o = _par(O, k)
-        base = 0. if r['conta'] == 'atraso' else o or 0.
-        longe = abs(v - (o or 0.)) if r['conta'] == 'atraso' else v
-        teto = r['limite'] if r['limite'] is not None else r['folga'] + base
-        if longe <= teto + 1e-9:
+        (v, q), o = z, _par(O, k)
+        teto = r['limite'] if r['limite'] is not None else r['folga'] + (o or 0.)
+        if v <= teto + 1e-9 or (era := _igual(R, k)) and not _pega(era):
             continue
-        x = dict(serie=_onde(k), propriedade=k[0], lado=k[2], valor=round(v, 4), quadro=q, quadros=_trecho(S[k], r, _igual(R, k), q, teto), original=o, partida=next((p[k][0] for p in P if p.get(k)), None), limite=round(teto, 4))
-        if e := _exagero(exageros, nome, chave, longe):
+        x = dict(serie=_onde(k), lugar=_lugar(k, S, S[k], q), propriedade=k[0], lado=k[2], valor=round(v, 4), quadro=q, quadros=_trecho(S[k], r, q, teto), original=o, partida=next((p[k][0] for p in P if p.get(k)), None), limite=round(teto, 4))
+        if e := _exagero(exageros, nome, chave, v):
             exagerou.append(x | dict(porque=f'exagero pedido pelo dono, "{e["fala"]}", até {e["ate"]:g}, referência {e["referencia"]}'))
         elif r['limite'] is None and (e := _dita(D, chave, k)):
             exagerou.append(x | e)
         elif r['limite'] is not None:
-            (investiga if o is not None and v <= o * RIOT + 1e-9 else ruins).append((longe / max(teto, 1e-9), x))
+            (investiga if o is not None and v <= o * RIOT + 1e-9 else ruins).append((v / max(teto, 1e-9), x))
         else:
-            (longes if longe - base > NOTAVEL * r['folga'] + 1e-9 else investiga).append(((longe - base) / r['folga'], x))
+            passa = (v - (o or 0.)) / r['folga']
+            (longes if passa > NOTAVEL + 1e-9 else investiga).append((passa, x))
     lidas = sum(z is not None for z in T.values())
     pior = [x for _, x in sorted(ruins or longes or investiga, key=lambda x: -x[0])]
-    ev = dict(series=len(T), trechos=_piores(pior), fora=pior[:12], total_fora=len(pior), exageros=exagerou[:12], sem_par=sumiu[:12], **(dict(ausentes=sairam) if sairam else {}))
+    ev = dict(series=len(T), trechos=_piores(pior), fora=pior[:12], total_fora=len(pior), exageros=exagerou[:12], sem_par=[_onde(k) for k in sumiu[:12]])
     if sumiu and not ruins:
-        return faz('inconclusivo', f'{len(sumiu)} séries que o original mede ficaram sem número na versão nova: {", ".join(sumiu[:3])}. Leitura visual não supre o número', evidencia=ev)
+        L = [_frase(nome, _lugar(k, R)) for k in sumiu]
+        return faz('inconclusivo', f'o original mede e a versão nova ficou sem número em {len(L)} caso{"s" if len(L) > 1 else ""}: {"; ".join(L[:3])}. Olhar a imagem não supre o número', evidencia=ev)
     if furo and not ruins:
         return faz('inconclusivo', furo, evidencia=ev)
     if pior:
         x = pior[0]
-        conta = (f'{x["serie"]}: {x["valor"]:.3g}{_quando(x)}, {"limite" if r["limite"] is not None else "teto"} {x["limite"]:.3g}, original '
-                 + ('sem par' if x['original'] is None else f'{x["original"]:.3g}') + _demais(pior, 'valor'))
-        velho = x['partida'] is not None and (abs(x['partida'] - (x['original'] or 0.)) if r['conta'] == 'atraso' else x['partida']) > x['limite']
-        origem = 'original' if x['original'] is not None and r['limite'] is not None and x['original'] > x['limite'] else 'partida' if velho else 'nova'
+        o, conta = x['original'], f'{_frase(nome, x["lugar"])}: {_num(r, x["valor"])}{_quando(x)}'
+        conta += _demais(pior, 'valor', r) + f'. O limite é {_num(r, r["limite"])}, ' + ('e o original não tem esta medida' if o is None else f'e o original chega a {_num(r, o)}' if ruins else f'mas o original também passa, com {_num(r, o)}') if r['limite'] is not None else \
+            (', e o original não tem esta medida' if o is None else f', contra {_num(r, o)} no original') + _demais(pior, 'valor', r) + f'. Até {_num(r, r["folga"])} de diferença não se nota'
+        origem = 'original' if o is not None and r['limite'] is not None and o > x['limite'] else 'partida' if x['partida'] is not None and x['partida'] > x['limite'] else 'nova'
         if ruins:
             return faz('reprovado', conta, evidencia=ev, origem=origem)
         if longes:
-            return faz('inconclusivo', conta + '. Destoa do original sem demonstração: corrija, ou registre o que o dono quis com --exagero', evidencia=ev, origem=origem)
-        return faz('inconclusivo', conta + ('. O original também passa' if r['limite'] is not None else '. Sem norma: investigar'), fase='revisao', evidencia=ev, origem=origem)
+            return faz('inconclusivo', conta + f'. Corrija ou, se foi o dono quem pediu assim, registre com ./f investigar NOME ID --exagero {nome}:{_prefixo(chave)} --ate N --referencia CAMPEÃO/SLOT --fala "o que ele disse"', evidencia=ev, origem=origem)
+        return faz('inconclusivo', conta + '. Quem decide é o revisor, olhando', fase='revisao', evidencia=ev, origem=origem)
     if exagerou:
-        return faz('aprovado', f'{len(exagerou)} séries longe do original com motivo escrito. {exagerou[0]["serie"]}: {exagerou[0]["porque"]}', evidencia=ev, origem='exagero')
-    return faz('aprovado', f'{lidas} séries ' + ('dentro do limite' if r['limite'] is not None else 'sem destoar do original além da folga'), evidencia=dict(series=len(T), sem_numero=len(T) - lidas, **(dict(ausentes=sairam) if sairam else {})))
+        return faz('aprovado', f'{len(exagerou)} séries longe do original com motivo escrito. {_frase(nome, exagerou[0]["lugar"])}: {exagerou[0]["porque"]}', evidencia=ev, origem='exagero')
+    return faz('aprovado', f'{lidas} séries ' + ('dentro do limite' if r['limite'] is not None else 'sem destoar do original além da folga'), evidencia=dict(series=len(T), sem_numero=len(T) - lidas))
 
 
-def _regressao(nome, chave, agora, riot, bases, exageros=(), D=None, saiu=None):
-    """`bases`: [(quem, dados)]. Piora = afastar-se do original mais do que a base se afastava, na mesma série. Sem nenhum par comparado, nunca aprova."""
+def _regressao(nome, chave, agora, riot, bases, exageros=(), D=None):
+    """`bases`: [(quem, dados)]. Piora = afastar-se do original mais do que a base se afastava, na mesma série; onde há limite, só conta o que passou dele. Sem nenhum par comparado, nunca aprova."""
     r = SERIES[nome]
     faz = lambda estado, motivo, **k: _item('regressao', nome, chave, estado, motivo, **dict(dimensao=r['dimensao'], fonte=list(r['fonte']), metodo=r['metodo'] + ', série a série contra a partida e o aprovado', limites=r['limites'],
                                                                                                 criterio=dict(folga=r['folga'])) | k)
     bases = [(q, d) for q, d in bases if chave in d['clipes']]
     if not bases:
         return faz('nao_aplicavel', 'o clipe não existia na partida nem em versão aprovada')
-    sairam, bases = _sem_pegas(saiu or {}, chave, r, agora, bases)
-    if r['conta'] == 'contra' and chave not in riot['clipes']:
-        return faz('nao_aplicavel', 'clipe sem par no original')
-    if x := _janela_curta(faz, r, chave, agora, [('o original', riot), *bases]):
-        return x
     try:
-        T, O, B = tabela(agora, chave, r, riot), tabela(riot, chave, r, riot), [(q, tabela(d, chave, r, riot)) for q, d in bases]
+        T, O, B = tabela(agora, chave, r), tabela(riot, chave, r), [(q, tabela(d, chave, r)) for q, d in bases]
     except Falta as x:
         return faz('inconclusivo', str(x))
-    if sairam and not T and not any(any(b.values()) for _, b in B):
-        return faz('nao_aplicavel', _saiu(sairam), evidencia=dict(ausentes=sairam))
     if not any(any(b.values()) for _, b in B):
         return faz('nao_aplicavel', 'nenhuma versão anterior tinha número para esta medida')
-    if x := _foge(r, chave, [('versão nova', agora)]):
-        return faz('nao_aplicavel', x)
     if not T:
-        return _sem_serie(faz, r, chave, agora, bases, riot)
+        return _sem_serie(faz, r, chave, agora, bases)
     pior, sumiu, dito, comparadas = [], [], [], 0
-    S, R = _series(agora, chave), _series(riot, chave)
+    S = _series(agora, chave)
     for quem, b in B:
+        sumiu += [f'{_frase(nome, _lugar(k, b))} ({_quem(quem)})' for k in _devidas(chave, agora, dict(bases)[quem], r, T)]
+        antes = _series(dict(bases)[quem], chave)
         for k, z in b.items():
-            if z is None:
-                continue
-            if T.get(k) is None:
-                sumiu.append(f'{_onde(k)} ({quem})')
+            if z is None or T.get(k) is None or not _pega(antes[k]):
                 continue
             comparadas += 1
-            v, q, o = *T[k], _par(O, k)
-            excesso = (lambda x: abs(x - (o or 0.))) if r['conta'] == 'atraso' else (lambda x: max(0., x - (o or 0.)))
-            if excesso(v) - excesso(z[0]) <= r['folga'] + 1e-9 or _exagero(exageros, nome, chave, excesso(v) if r['conta'] == 'atraso' else v):
+            (v, q), o = T[k], _par(O, k) or 0.
+            piorou = max(0., v - o) - max(0., z[0] - o)
+            if piorou <= r['folga'] + 1e-9 or v <= (r['limite'] or 0.) or _exagero(exageros, nome, chave, v):
                 continue
-            x = dict(serie=_onde(k), propriedade=k[0], lado=k[2], base=quem, antes=round(z[0], 4), agora=round(v, 4), quadro=q, quadros=_trecho(S[k], r, _igual(R, k), q, (o or 0.) + excesso(z[0]) + r['folga']), original=o)
+            x = dict(serie=_onde(k), lugar=_lugar(k, S, S[k], q), propriedade=k[0], lado=k[2], base=quem, antes=round(z[0], 4), agora=round(v, 4), quadro=q, quadros=_trecho(S[k], r, q, max(o, z[0]) + r['folga']), original=_par(O, k))
             if r['limite'] is None and (e := _dita(D, chave, k)):
                 dito.append(x | e)
             else:
-                pior.append((excesso(v) - excesso(z[0]), x))
+                pior.append((piorou, x))
     pior = [x for _, x in sorted(pior, key=lambda x: -x[0])]
-    ev = dict(comparadas=comparadas, trechos=_piores(pior), pioras=pior[:12], sem_par=sumiu[:12], aceitas=dito[:12], **(dict(ausentes=sairam) if sairam else {}))
+    ev = dict(comparadas=comparadas, trechos=_piores(pior), pioras=pior[:12], sem_par=sumiu[:12], aceitas=dito[:12])
     if pior:
         x = pior[0]
-        return faz('reprovado', f'{x["serie"]}: antes {x["antes"]:.3g}, agora {x["agora"]:.3g}{_quando(x)}, contra {x["base"]}' + _demais(pior, 'agora'), origem='nova', evidencia=ev)
-    if sumiu or not comparadas:
-        return faz('inconclusivo', f'{len(sumiu)} séries perderam o número: {", ".join(sumiu[:3])}. Leitura visual não supre o número', evidencia=ev)
+        return faz('reprovado', f'{_frase(nome, x["lugar"])}: antes {_num(r, x["antes"])}, agora {_num(r, x["agora"])}{_quando(x)}, comparando com {_quem(x["base"])}' + _demais(pior, 'agora', r), origem='nova', evidencia=ev)
+    if sumiu:
+        return faz('inconclusivo', f'{len(sumiu)} medida{"s perderam" if len(sumiu) != 1 else " perdeu"} o número: {"; ".join(sumiu[:3])}. Olhar a imagem não supre o número', evidencia=ev)
+    if not comparadas:
+        return faz('nao_aplicavel', 'a arma que as versões anteriores seguravam não está em cena nesta. Se ela sumiu sem querer, a varredura diz')
     if furo := _incompleta(nome, chave, agora, riot):
         return faz('inconclusivo', furo, evidencia=ev)
     return faz('aprovado', f'{comparadas} séries sem piora além de {r["folga"]:g}' + (f', fora {len(dito)} com motivo escrito' if dito else ''), evidencia=ev)
@@ -653,7 +593,7 @@ def _relogio(chave, agora, bases):
             continue
         if f['variantes'] and s['variante'] not in f['variantes'] or f['variantes'] and s['fps'] != f['variantes'][s['variante']] or not s['fps'] > 0:
             ruins.append(f'{s["propriedade"]} {s["variante"]}: {s["fps"]} por segundo')
-        elif not s['propriedade'].startswith('emenda_') and len(s['valores']) != f['quadros']:
+        elif len(s['valores']) != f['quadros']:
             ruins.append(f'{s["propriedade"]}: {len(s["valores"])} valores para {f["quadros"]} quadros')
     r = [q('reprovado', f'{len(ruins)} séries fora do relógio: {ruins[0]}') if ruins else q('aprovado', f'{f["quadros"]} quadros, variantes no grafo: {len(f["variantes"])}', evidencia=f)]
     if not bases:
@@ -663,6 +603,131 @@ def _relogio(chave, agora, bases):
     if sumiu:
         return [*r, g('reprovado', f'variantes que sumiram: {", ".join(sumiu)}', origem='nova')]
     return [*r, g('inconclusivo', f'a duração mudou. Agora {f["quadros"]} quadros; {mudou[0]}', fase='revisao', evidencia=f) if mudou else g('aprovado', 'mesmas variantes, quadros e ritmo')]
+
+
+# ------------------------------------------------------------------ limite de distorção da pintura
+def alvo_da_pintura(k):
+    return f'{k["clipe"]}:{k["regiao"]}.{k["medida"]}_{LADOS[k["lado"]]}'
+
+
+def _da_pintura(k):
+    """(propriedade, regiao, lado) da série. A tolerância entra no nome: número medido com outra não se compara."""
+    return f'pintura_{k["medida"]}', f'pintura:{k["regiao"]}@{k["area_pct"]:g}', LADOS[k['lado']]
+
+
+def pinturas(L, acao):
+    """Os limites escritos na conclusão, conferidos e numa forma só. -> (limites, erros). O número é de quem conclui: aqui não há valor padrão nem limite para toda skin."""
+    certo = lambda x: type(x) in (int, float) and math.isfinite(x)
+    bons, erros, campos = [], [], {'clipe', 'regiao', 'lado', 'medida', 'max', 'area_pct', 'porque'}
+    if not isinstance(L, list) or not all(isinstance(k, dict) for k in L):
+        return [], ['pintura: lista de objetos com ' + ', '.join(sorted(campos))]
+    for n, k in enumerate(L, 1):
+        clipe, area, ruins = achar_clipe(k.get('clipe'), acao), k.get('area_pct', 0), []
+        if sobra := set(k) - campos:
+            ruins.append(f'campo desconhecido: {", ".join(sorted(sobra))}')
+        if not clipe:
+            ruins.append(f'clipe {k.get("clipe")!r} fora da ação do pedido: ' + ', '.join(map(_prefixo, acao)))
+        if not isinstance(k.get('regiao'), str) or not k['regiao'].strip():
+            ruins.append('diga a regiao')
+        if k.get('lado') not in LADOS:
+            ruins.append('lado: ' + ', '.join(LADOS))
+        if k.get('medida') not in PINTURA:
+            ruins.append('medida: ' + ', '.join(PINTURA))
+        elif not certo(k.get('max')) or k['max'] < (1 if PINTURA[k['medida']] == 'razao' else 0):
+            ruins.append('max: número, ' + ('razão de 1 para cima' if PINTURA[k['medida']] == 'razao' else 'graus de 0 para cima'))
+        if not certo(area) or not 0 <= area < 100:
+            ruins.append('area_pct: de 0 a menos de 100, quanto da área visível pode passar do máximo')
+        if len(str(k.get('porque') or '').strip()) < 20:
+            ruins.append('porque: de onde saiu o máximo, em 20 letras ou mais')
+        if ruins:
+            erros.append(f'pintura {n}: ' + '; '.join(ruins))
+            continue
+        k = dict(clipe=clipe, regiao=k['regiao'].strip(), lado=k['lado'], medida=k['medida'], max=float(k['max']), area_pct=float(area), porque=k['porque'].strip())
+        if alvo_da_pintura(k) in map(alvo_da_pintura, bons):
+            erros.append(f'pintura {n}: {alvo_da_pintura(k)} já tem limite')
+        else:
+            bons.append(k)
+    return bons, erros
+
+
+def por_clipe(L):
+    """{clipe: [(regiao, lado, medida, area_pct)]}: o que o medidor precisa abrir, e só isso."""
+    r = {}
+    for k in L:
+        r.setdefault(k['clipe'], set()).add((k['regiao'], k['lado'], k['medida'], k['area_pct']))
+    return {c: sorted(x) for c, x in r.items()}
+
+
+def _lida(dados, k):
+    """O pior quadro deste limite numa versão: dict(valor, quadro, quadros, sem_numero, falta). `falta` diz por que o número não sustenta aprovação; '' se sustenta."""
+    chave, (prop, regiao, lado), r = k['clipe'], _da_pintura(k), dict(conta='max', unidade=PINTURA[k['medida']])
+    S = {p: [s for s in dados['series'] if (s['clipe'], s['propriedade'], s['regiao'], s['lado']) == (chave, p, regiao, lado)] for p in (prop, prop + '_sem_numero')}
+    x = dict(valor=None, quadro=None, quadros=None, sem_numero=None, falta='')
+    try:
+        V = [(*z, s) for s in S[prop] if (z := _numero(s, r))]
+        X = [z[0] for s in S[prop + '_sem_numero'] if (z := _numero(s, dict(conta='max', unidade='%')))]
+    except Falta as e:
+        return x | dict(falta=str(e))
+    if V:
+        v, q, s = max(V, key=lambda z: z[0])
+        x.update(valor=v, quadro=q, quadros=_trecho(s, r, q, k['max']))
+    x['sem_numero'] = max(X, default=None)
+    if x['sem_numero'] is not None and x['sem_numero'] > k['area_pct'] + 1e-9:
+        x['falta'] = f'{x["sem_numero"]:.3g}% da área visível sem número (UV ou triângulo sem área, ou textura sem tamanho), e o limite tolera {k["area_pct"]:g}%'
+    elif not V or not X:
+        L = [y for y in dados['lacunas'] if y.startswith(_prefixo(chave) + ':')]
+        x['falta'] = next((y for p in (f'({regiao}, {lado})', 'pintura não medido', 'clipe não medido') for y in L if p in y), 'esta versão não tem a medida de pintura')
+    return x
+
+
+def partida_da_pintura(L, partida, riot):
+    """Põe em cada limite o número de antes e o do original. -> erros: limite que a própria partida não consegue medir não serve de critério."""
+    erros = []
+    for k in L:
+        a, o = _lida(partida, k), _lida(riot, k)
+        k.update(antes=a['valor'], riot=o['valor'])
+        if a['falta']:
+            erros.append(f'pintura {_prefixo(alvo_da_pintura(k))}: sem número na versão de partida. {a["falta"]}')
+    return erros
+
+
+def _pintura(z, k, agora, riot, bases):
+    """Um limite, três respostas: o pedido (cumpriu o que foi fixado?), a qualidade (o valor absoluto, mesmo que já viesse assim) e a regressão (contra a partida e a aprovada, descontado o que o original já tem).
+
+    Só passar do limite escrito reprova. Piora dentro dele vai para o revisor, e distância do original, sozinha, é informada e não barra."""
+    chave, alvo, u, (prop, regiao, lado) = k['clipe'], alvo_da_pintura(k), PINTURA[k['medida']], _da_pintura(k)
+    dele, folga, n, o = f'partida:{z["id"]}', _FOLGA[u], _lida(agora, k), _lida(riot, k)
+    B = {quem: _lida(d, k) for quem, d in bases if chave in d['clipes']}
+    antes = dict(bases).get(dele)
+    falta = n['falta']
+    if not falta and antes:
+        some = next((L for s, L in furos(agora, chave, dict(dados=[prop], conta='max'), antes).items() if s[1:3] == (regiao, lado)), None)
+        falta = some and f'a região sumiu em {len(some)} quadros que a partida mostra, a partir do {some[0]}'
+    ev = dict(agora=n, original=o['valor'], contra={quem: x['valor'] for quem, x in B.items()})
+    faz = lambda prova, estado, motivo, **x: _item(prova, 'pintura', alvo, estado, motivo, **dict(
+        pedido=z['id'], dimensao='superficie', evidencia=ev, fonte=['critério do pedido', k['porque']], criterio=dict(limite=k['max'], area_pct=k['area_pct'], folga=folga, unidade=u),
+        metodo='distorção de cada triângulo visível, no pior quadro, depois de descontar a área tolerada', limites='região e lado vêm do nome do osso e dos pesos; não vê shader nem se a arte disfarça') | x)
+    num = lambda v: 'sem número' if v is None else f'{v:.3g}'
+    passou = n['valor'] is not None and n['valor'] > k['max'] + 1e-9
+    onde = _quando(dict(propriedade=prop, quadro=n['quadro'], quadros=n['quadros']))
+    conta = f'{num(n["valor"])}{onde}, máximo {k["max"]:.3g} com {k["area_pct"]:g}% da área de tolerância'
+    estado = 'reprovado' if passou else ('nao_executado' if chave not in agora['clipes'] else 'inconclusivo') if falta else 'aprovado'
+    alem = lambda v: v is not None and v > k['max'] + 1e-9
+    origem = ('original' if alem(o['valor']) else 'partida' if alem((B.get(dele) or n)['valor']) and dele in B else 'nova') if passou else None
+    r = [faz('pedido', estado, conta if passou or not falta else falta),
+         faz('qualidade', estado, (conta if passou or not falta else falta) + f'. Original {num(o["valor"])}, partida {num((B.get(dele) or {}).get("valor"))}', origem=origem)]
+    # o original desconta: chegar aonde ele está não é piora, passar dele mais do que a base passava é
+    excesso = lambda v: max(0., v - (o['valor'] or 0.))
+    piora = {quem: excesso(n['valor']) - excesso(x['valor']) for quem, x in B.items() if x['valor'] is not None and n['valor'] is not None}
+    mudos = [quem for quem in B if quem != dele and quem not in piora]
+    ev = ev | dict(comparadas=len(piora), sem_numero=mudos)
+    lista = ', '.join(f'{quem} {num(x["valor"])}' for quem, x in B.items()) + f', original {num(o["valor"])}'
+    if ruim := [quem for quem, d in piora.items() if d > folga + 1e-9]:
+        motivo = f'agora {num(n["valor"])}{onde}, pior que {", ".join(ruim)}. Antes: {lista}'
+        return [*r, faz('regressao', 'reprovado', motivo, origem='nova') if passou or falta else faz('regressao', 'inconclusivo', motivo + '. Dentro do máximo fixado: olhar se a piora aparece', fase='revisao', origem='nova')]
+    if falta or dele not in piora or B[dele]['falta']:
+        return [*r, faz('regressao', 'inconclusivo', falta or f'a partida não tem o número: {B[dele]["falta"] if dele in B else "clipe ausente"}')]
+    return [*r, faz('regressao', 'aprovado', f'agora {num(n["valor"])}, sem piora além de {folga:g}. Antes: {lista}')]
 
 
 # ------------------------------------------------------------------ plano, antes de editar
@@ -698,7 +763,7 @@ def rejeicoes(e, i):
 
 def intencoes(fala, rejeitadas, c):
     """-> (intenções, rejeições, erros). Sem `intencoes`, a fala inteira é uma só. Toda rejeição entra, com resposta própria do revisor."""
-    ha, erros = [f'criterio:{k["medida"]}' for k in c.get('criterios') or []] + [f'cena:{n}' for n in c.get('cenas') or {}], []
+    ha, erros = [f'criterio:{k["medida"]}' for k in c.get('criterios') or []] + [f'cena:{n}' for n in c.get('cenas') or {}] + [f'pintura:{alvo_da_pintura(k)}' for k in c.get('pintura') or []], []
     I = c.get('intencoes') or [dict(fala=fala, verifica=ha or ['visual'])]
     R = c.get('rejeicoes') or [dict(fala=f, verifica=['visual']) for f in rejeitadas]
     if not all(isinstance(L, list) and all(isinstance(x, dict) and isinstance(x.get('verifica'), list) and x['verifica'] for x in L) for L in (I, R)):
@@ -738,16 +803,19 @@ def _conteudo(x, rejeitadas, inv):
                 cenas=sorted(c.get('cenas') or {}), queda=bool(c.get('medir_queda')), protege=[z['nome'] for z in c.get('protege') or []],
                 regioes=[dict(nome=z['nome'], alvo=[*(z.get('ossos') or []), *(z.get('submeshes') or [])], compara=list(z.get('compara') or []), clipes=sorted(f'{z.get("modelo", "principal")}:{curto(k)}' for k in z.get('clipes') or {}))
                          for z in c.get('protege') or []],
-                sem_protecao=c.get('sem_protecao'), muda=c.get('muda') or [], exageros=inv.get('exageros') or [])
+                sem_protecao=c.get('sem_protecao'), muda=c.get('muda') or [], exageros=inv.get('exageros') or [], **(dict(pintura=c['pintura']) if c.get('pintura') else {}))
 
 
 def esperar(z):
-    """A lista que o plano promete, item a item, já com o que não tem medidor. O escopo só pode crescer a partir daqui."""
+    """A lista que o plano promete, item a item, já com o que não tem medidor. Ela só pode crescer a partir daqui."""
     r = []
     def poe(prova, verificacao, alvo, dimensao, quando, dados, metodo, pedido=None, fase='tecnica'):
         r.append(dict(id=':'.join(filter(None, (prova, verificacao, pedido, alvo))), prova=prova, verificacao=verificacao, alvo=alvo, dimensao=dimensao, quando=quando, dados=dados, metodo=metodo, fase=fase, bloqueia=True))
     for k in z['criterios']:
         poe('pedido', 'criterio', k['medida'], 'intencao', 'sempre', 'fotografia da exportação', 'faixa fixada antes da edição', z['id'])
+    for k in z.get('pintura') or []:
+        for prova in PROVAS:
+            poe(prova, 'pintura', alvo_da_pintura(k), 'superficie', 'sempre', list(_da_pintura(k)), 'máximo fixado antes da edição', z['id'])
     for n in z['cenas']:
         poe('pedido', 'cena', n, 'vfx', 'sempre', 'cena_validacao', 'corpo e efeito no mesmo relógio', z['id'])
         poe('qualidade', 'contorno', n, 'leitura', 'com cena', 'cena_validacao', 'contorno do corpo sem e com efeito', z['id'])
@@ -758,7 +826,7 @@ def esperar(z):
     for n, _ in enumerate(z['rejeicoes'], 1):
         poe('pedido', 'rejeicao', str(n), 'intencao', 'pedido rejeitado', 'segunda passagem do revisor', 'resposta própria com imagem', z['id'], 'revisao')
     for n in z['protege'] or ['']:
-        poe('regressao', 'protecao', n, 'protecao', 'sempre', 'malha, pesos, cor e movimento' if n else 'hash de cada arquivo', 'região relida' if n else 'motivo escrito e nada mudou fora do pedido', z['id'])
+        poe('regressao', 'protecao', n, 'protecao', 'sempre', 'malha, pesos, cor e movimento' if n else 'a conclusão', 'região relida' if n else 'motivo escrito antes da edição', z['id'])
     poe('qualidade', 'catalogo', '', 'catalogo', 'sempre', 'base local', 'consulta congelada antes e refeita no portão', z['id'])
     for c in z['acao']:
         for nome, v in SERIES.items():
@@ -770,7 +838,10 @@ def esperar(z):
     for nome, v in LEITURAS.items():
         if v['muda']:
             poe('qualidade', nome, '', v['dimensao'], 'mudou ' + ', '.join(v['muda']), 'SEM MEDIDOR', v['metodo'], fase='revisao')
-    for prova, nome in (('regressao', 'dependencias'), ('regressao', 'regressoes'), ('regressao', 'estrutura'), ('qualidade', 'cobertura')):
+    if z.get('proporcoes'):                             # plano de antes desta medida continua valendo como foi prometido
+        for prova in ('regressao', 'qualidade'):
+            poe(prova, 'proporcao', '', 'geometria', 'mudou malha, esqueleto ou o que aparece, ou pedido de forma', 'proporcoes.medir', 'cada parte em repouso')
+    for prova, nome in (('regressao', 'alcance'), ('regressao', 'dependencias'), ('regressao', 'regressoes'), ('regressao', 'estrutura'), ('qualidade', 'cobertura')):
         poe(prova, nome, '', nome, 'sempre', './f validar', 'laudo da validação')
     for nome in ('revisao_cega', 'revisao_informada'):
         poe('qualidade', nome, '', 'revisao', 'sempre', 'revisor independente', 'duas passagens', fase='revisao')
@@ -787,14 +858,17 @@ def _versao_nova(p, x, plano):
 
 def planejar(p, x, e, inv, cfg, partida, riot, chaves, base):
     """Grava a partida e a próxima versão do plano. -> referência que a investigação guarda."""
-    mapa = modelos(cfg)
+    mapa = modelos(cfg, partida.get('de_fora'))
     todos = clipes(mapa, partida['manifesto'])
+    if partida.get('pasta'):
+        partida = partida | dict(proporcoes=proporcoes.medir(mapa, _abre(partida['pasta']), partida['manifesto']))
     dados = selo(partida)
     arquivo = f'partida_{dados}.json'
     ref = dict(arquivo=arquivo, sha=gravar(p / PASTA / x['id'] / arquivo, partida))
     acao = acao_completa(chaves, todos)
-    antigos = [f'{i["id"]}: {i["motivo"]}' for i in (_qualidade(n, c, partida['dados'], riot) for c in acao for n in SERIES) if i['bloqueia']]
-    plano = dict(esquema=ESQUEMA, registro=REGISTRO, **_conteudo(x, rejeicoes(e, x['id']), inv), clipes=sorted(chaves), acao=acao, dependencias=mapa, compartilhados=compartilhados(mapa), catalogo=base,
+    dito = _conteudo(x, rejeicoes(e, x['id']), inv)
+    antigos = [f'{i["id"]}: {i["motivo"]}' for i in (*(_pintura(dito, k, partida['dados'], riot, [])[1] for k in dito.get('pintura', [])), *(_qualidade(n, c, partida['dados'], riot) for c in acao for n in SERIES)) if i['bloqueia']]
+    plano = dict(esquema=ESQUEMA, registro=REGISTRO, **dito, clipes=sorted(chaves), acao=acao, dependencias=mapa, compartilhados=compartilhados(mapa), catalogo=base, proporcoes=1,
                  aprovados=[y['id'] for y in e['pedidos'] if y['situacao'] == 'aprovado' and y['id'] != x['id']], preexistentes=antigos, partida=ref)
     return _versao_nova(p, x, plano | dict(esperados=esperar(plano)))
 
@@ -846,28 +920,16 @@ def abrir_plano(p, x, e, inv):
     plano, partida = ler(L[0][0]), ler(L[1][0])
     if (plano.get('esquema'), plano.get('registro')) != (ESQUEMA, REGISTRO):
         return None, None, [f'{i}: plano de outra versão do registro. Repita a investigação']
-    novo = json.loads(json.dumps(_conteudo(x, rejeicoes(e, i), inv)))
+    novo = json.loads(json.dumps(({'pintura': []} if 'pintura' in plano else {}) | _conteudo(x, rejeicoes(e, i), inv)))       # tirar o limite da conclusão também derruba o plano
     mudou = [k for k, v in novo.items() if plano.get(k) != v] + (['esperados'] if plano['esperados'] != json.loads(json.dumps(esperar(plano))) else [])
     return plano, partida, [f'{i}: o plano não corresponde mais a {", ".join(mudou)}'] if mudou else []
 
 
-# ------------------------------------------------------------------ o que entrou no escopo, e por quê
-def expandir(planos, partidas, agora, cfg, aprovados=()):
-    """-> (escopo {clipe: {afeta, motivos}}, arquivos [{arquivo, tipos, motivo, clipes}]). Sai dos hashes, não do que o autor diz ter mudado."""
-    mapa = modelos(cfg)
-    todos, escopo, arquivos, usos = clipes(mapa, agora), {}, [], compartilhados(mapa)
-
-    def entra(c, afeta, motivo):
-        x = escopo.setdefault(c, dict(afeta='', motivos=[]))
-        x['afeta'] = ''.join(sorted(set(x['afeta'] + afeta)))
-        if motivo not in x['motivos']:
-            x['motivos'].append(motivo)
-    for z in planos:
-        for c, motivo in z['acao'].items():
-            entra(c, 'amv', f'{z["id"]}: {motivo}')
-    for a in aprovados:
-        for c in a.get('clipes', []):
-            entra(c, 'amv', f'aprovado em {a["id"]}')
+# ------------------------------------------------------------------ o que mudou, e se algum pedido pedia
+def mudancas(partidas, agora, cfg, de_fora):
+    """[{arquivo, tipos, motivo, clipes}] do que é diferente da partida. Sai dos hashes, não do que o autor diz ter mudado."""
+    mapa = modelos(cfg, de_fora)
+    todos, r, usos = clipes(mapa, agora), [], compartilhados(mapa)
     for rel in sorted({k for q in partidas for k in q['manifesto'].keys() | agora.keys() if q['manifesto'].get(k) != agora.get(k)}):
         achou = {}
         for m, x in mapa.items():
@@ -877,28 +939,27 @@ def expandir(planos, partidas, agora, cfg, aprovados=()):
                     achou.setdefault(tipo, []).extend(dele)
             if rel in x['texturas']:
                 achou.setdefault('textura', []).extend(dele)
-            if x.get('animacoes') and rel.endswith('.anm') and rel.rpartition('/')[0] == x['animacoes']:
-                achou.setdefault('animação', []).append(f'{m}:{curto(Path(rel).stem)}')
+            if rel.endswith('.anm') and (dele := [c for c in dele if todos[c] == rel] or [f'{m}:{curto(Path(rel).stem)}'] * (rel.rpartition('/')[0] == x.get('animacoes'))):
+                achou.setdefault('animação', []).extend(dele)               # sem dono em `todos`: o clipe sumiu desta versão
         if not achou and rel.rpartition('.')[2] in ('bin', 'tex', 'dds', 'scb', 'sco'):
             achou['efeito ou recurso'] = list(todos)
-        motivo = f'{rel} mudou desde a partida' + (f', partilhado por {", ".join(usos[rel])}' if rel in usos else '')
-        for tipo, C in achou.items():
-            for c in C:
-                entra(c, TIPOS[tipo], motivo)
-        arquivos.append(dict(arquivo=rel, tipos=list(achou), motivo=motivo, clipes=sorted({c for C in achou.values() for c in C})))
-    return dict(sorted(escopo.items())), arquivos
+        r.append(dict(arquivo=rel, tipos=list(achou), motivo=f'{rel} mudou desde a partida' + (f', partilhado por {", ".join(usos[rel])}' if rel in usos else ''), clipes=sorted({c for C in achou.values() for c in C})))
+    return r
 
 
-def _sem_protecao(z, planos, arquivos):
-    """Sem região protegida, o que se confere é que nada mudou fora do que os pedidos precisam mexer."""
-    faz = lambda e, m, **k: _item('regressao', 'protecao', '', e, m, pedido=z['id'], metodo='arquivos mudados desde a partida contra o que o pedido precisa mexer', **k)
-    if len(str(z['sem_protecao'] or '').strip()) < 40:
-        return faz('inconclusivo', 'nenhuma região protegida nem motivo escrito em `sem_protecao`')
-    livres = {t for y in planos for t in PEDE[y['tipo']]} | ({'definição da skin', 'efeito ou recurso', 'grafo de animação'} if any(y['cenas'] for y in planos) else set())
-    acao, padroes = {c for y in planos for c in y['acao']}, [g.lower() for y in planos for g in y['muda']]
-    fora = [a['arquivo'] for a in arquivos if not any(fnmatch(a['arquivo'], g) for g in padroes) and not (a['tipos'] and all(t in livres or t == 'animação' and set(a['clipes']) <= acao for t in a['tipos']))]
-    ev = dict(mudaram=[a['arquivo'] for a in arquivos][:20], motivo=z['sem_protecao'])
-    return faz('inconclusivo', f'mudou fora do pedido: {", ".join(fora[:4])}. Declare `protege`, ou o arquivo em `muda`', evidencia=ev) if fora else faz('aprovado', f'{len(arquivos)} arquivos mudados, todos do pedido', evidencia=ev)
+def _alcance(planos, arquivos, aceitas, saiu=False):
+    """Conserto que mexe no que ninguém pediu é a origem de metade dos defeitos novos. Clipe fora da ação dos pedidos, malha, textura ou efeito que nenhum deles pede: desfaz, ou diz que era para mudar. `saiu`: há peça declarada como retirada, e tirar peça muda a malha."""
+    livres = {t for z in planos for t in PEDE[z['tipo']]} | ({'malha'} if saiu else set()) | ({'definição da skin', 'efeito ou recurso', 'grafo de animação'} if any(z['cenas'] for z in planos) else set())
+    acao, padroes = {c for z in planos for c in z['acao']}, [g.lower() for z in planos for g in z['muda']]
+    ditos = {x['medida'].removeprefix('mudou:') for x in aceitas if x['medida'].startswith('mudou:')}
+    pedido = lambda a: any(fnmatch(a['arquivo'], g) for g in padroes) or a['tipos'] and all(t in livres or t == 'animação' and set(a['clipes']) <= acao for t in a['tipos'])
+    nome = lambda a: ', '.join(map(_prefixo, a['clipes'])) if a['tipos'] == ['animação'] else '/'.join(a['arquivo'].split('/')[-3:])
+    fora = [a for a in arquivos if a['tipos'] and not pedido(a) and nome(a) not in ditos and 'tudo' not in ditos]
+    faz = lambda e, m, **k: _item('regressao', 'alcance', '', e, m, metodo='arquivos mudados desde a partida contra o que os pedidos precisam mexer', evidencia=dict(mudaram=len(arquivos), fora=[nome(a) for a in fora][:60]), **k)
+    if not fora:
+        return faz('aprovado', f'{len(arquivos)} arquivos mudados, todos do pedido')
+    return faz('inconclusivo', f'mudou o que nenhum pedido pede: {"; ".join(nome(a) for a in fora[:6])}{f" e mais {len(fora) - 6}" if len(fora) > 6 else ""}. Desfaça, ou diga que era para mudar: ./f investigar NOME --aceita "mudou:{nome(fora[0])}" --porque "...". '
+               'Se a skin inteira muda, mudou:tudo, ou `muda` na conclusão')
 
 
 def _faixa(k, agora):
@@ -991,7 +1052,7 @@ def _historico(a, laudo, planos):
     return faz('aprovado', 'região aprovada igual à da partida: ' + ', '.join(dict.fromkeys(z['nome'] for z in usadas)), limites='aprovação antiga, sem número guardado: vale só a região protegida')
 
 
-def registro(planos, partidas, aprovados, escopo, arquivos, blob, laudo, catalogo, sintetico=False):
+def registro(planos, partidas, aprovados, arquivos, blob, laudo, catalogo, sintetico=False):
     """Todos os itens esperados, cada um com o estado que os números sustentam. A lista sai do plano e dos hashes; os números só preenchem."""
     agora, riot, r = blob['versoes']['exportacao'], blob['versoes']['original'], []
     exageros, D = [x for z in planos for x in z['exageros']], ditas(planos, laudo.get('aceitas') or [])
@@ -999,30 +1060,36 @@ def registro(planos, partidas, aprovados, escopo, arquivos, blob, laudo, catalog
     bases = ps + [(f'aprovado:{a["id"]}', a['dados']) for a in aprovados if a.get('dados')]
     for z in planos:
         r += _pedido(z, laudo)
+        for k in z.get('pintura') or []:
+            r += _pintura(z, k, agora, riot, bases)
         r.append(_item('qualidade', 'catalogo', '', *catalogo[z['id']], pedido=z['id'], metodo='consulta congelada antes da edição contra a base de agora', evidencia={k: z['catalogo'][k] for k in ('versao', 'patch', 'assinatura', 'ids')}))
         L = {x['nome']: x for x in (laudo.get('protecoes') or {}).get(z['id']) or []}
         for nome in z['protege']:
             x = L.get(nome)
             r.append(_item('regressao', 'protecao', nome, 'nao_executado' if not x else dict(ok='aprovado', ausente='aprovado', mudou='reprovado').get(x['estado'], 'inconclusivo'), x['detalhe'] if x else 'região não comparada', pedido=z['id'], metodo='malha, pesos, cor e movimento relidos da partida e da exportação'))
         if not z['protege']:
-            r.append(_sem_protecao(z, planos, arquivos))
+            dito = str(z['sem_protecao'] or '').strip()
+            r.append(_item('regressao', 'protecao', '', *(('aprovado', dito) if len(dito) >= 40 else ('inconclusivo', 'nenhuma região protegida nem motivo escrito em `sem_protecao`')), pedido=z['id'], metodo='motivo escrito antes da edição'))
+    r.append(_alcance(planos, arquivos, laudo.get('aceitas') or [], any(x.get('estado') == 'ausente' for L in (laudo.get('protecoes') or {}).values() for x in L)))
     acao = {c for z in planos for c in z['acao']}
-    saiu = {(x['modelo'], g): dict(nome=x['nome'], motivo=x['detalhe'], pedido=z['id'], vertices=n) for z in planos for x in (laudo.get('protecoes') or {}).get(z['id']) or []
-            if x['nome'] in z['protege'] and x.get('estado') == 'ausente' for g, n in (x.get('pegas') or {}).items()}
-    for c, x in escopo.items():
-        for nome, v in SERIES.items():
-            if set(v['afeta']) & set(x['afeta']) or c in acao:
-                r += [_qualidade(nome, c, agora, riot, ps, exageros, D, saiu), _regressao(nome, c, agora, riot, bases, exageros, D, saiu)]
-        if 'a' in x['afeta'] or 'm' in x['afeta']:
-            r += _relogio(c, agora, bases)
+    for c in sorted(acao | {c for a in aprovados for c in a.get('clipes', [])}):      # fora daqui é com a varredura, que mede todo clipe, mudado ou não
+        for nome in SERIES:
+            r += [_qualidade(nome, c, agora, riot, ps, exageros, D), _regressao(nome, c, agora, riot, bases, exageros, D)]
+        r += _relogio(c, agora, bases)
+    por = {}
+    for x in laudo.get('varredura') or []:
+        por.setdefault(x['clipe'] if ':' in x['clipe'] else 'principal:' + x['clipe'], []).append(x['diz'])
+    r += [_item('qualidade', 'varredura', c, 'inconclusivo', '; '.join(L), dimensao='defeitos', fase='revisao', evidencia=L, metodo='todo quadro de todo clipe contra o original e a faixa da Riot. As fotos: ./f revisar NOME --fotos 12') for c, L in sorted(por.items())]
     pede = lambda nome, alvo, motivo: _item('qualidade', nome, alvo, 'nao_executado', motivo, dimensao=LEITURAS[nome]['dimensao'], fase='revisao', metodo=LEITURAS[nome]['metodo'], limites='sem medidor: só o revisor independente fecha')
     for c in sorted(acao):
         so = [i for i in r if i['alvo'] == c and i['prova'] == 'qualidade' and i['motivo'].startswith('sem número em nenhuma versão') and SERIES[i['verificacao']]['leitura'] and re.search(SERIES[i['verificacao']]['leitura'], i['motivo'])]
-        r.append(pede('movimento', c, 'falta a leitura do revisor' + (f'. Olhe também o que nenhuma versão tem em número: {", ".join(i["verificacao"] for i in so)}' if so else '')) | dict(evidencia=[i['motivo'] for i in so]))
+        mudou = (laudo.get('estilo') or {}).get(c)
+        r.append(pede('movimento', c, 'falta a leitura do revisor' + (f'. Olhe também o que nenhuma versão tem em número: {", ".join(i["verificacao"] for i in so)}' if so else '') + (f'. O que mais mudou: {mudou}' if mudou else '')) | dict(evidencia=[i['motivo'] for i in so]))
     for nome, v in LEITURAS.items():
         if v['muda']:
             M = [a['arquivo'] for a in arquivos if set(a['tipos']) & set(v['muda'])]
             r.append(pede(nome, '', 'falta a leitura do revisor. Mudaram ' + ', '.join(M[:4])) if M else pede(nome, '', '') | dict(estado='nao_aplicavel', bloqueia=False, motivo='nenhum arquivo destes mudou desde a partida: ' + ', '.join(v['muda']) + '. O que já existia fica com a passagem cega'))
+    r += proporcoes.julgar(planos, partidas, aprovados, blob.get('proporcoes'), arquivos, [a for a in laudo.get('aceitas') or [] if a.get('marca') == blob.get('marca')], _item)
     soltos = [a['arquivo'] for a in arquivos if not a['tipos']]
     r.append(_item('regressao', 'dependencias', '', 'inconclusivo' if soltos else 'aprovado', 'mudou fora do mapa de dependências: ' + ', '.join(soltos[:4]) if soltos else f'{len(arquivos)} arquivos mudados, todos com destino conhecido', metodo='hash de cada arquivo da partida contra a exportação', evidencia=arquivos[:40]))
     r += [_historico(a, laudo, planos) for a in aprovados]
@@ -1099,11 +1166,12 @@ def leituras(p, c, midia, desde=0, Q=None):
     r = []
     for x in L:
         f = (p / str(x.get('imagem') or '')).resolve()
-        if x.get('verificacao') not in {*SERIES, *LEITURAS, 'contorno', 'variantes', 'achado'} or x.get('resposta') not in ('ok', 'defeito') or len(str(x.get('onde') or '')) < 30 or not re.search(r'\d', str(x.get('quadros') or '')):
+        if x.get('verificacao') not in {*SERIES, *LEITURAS, 'varredura', 'contorno', 'variantes', 'achado', 'pintura', 'proporcao'} or x.get('resposta') not in ('ok', 'defeito') or len(str(x.get('onde') or '')) < 30 or not re.search(r'\d', str(x.get('quadros') or '')):
             raise ValueError(f'leitura incompleta: {x}. Use verificacao, clipes, resposta ok ou defeito, quadros, onde (30 letras ou mais) e imagem')
         if not midia(f) or not any(f.is_relative_to((p / d).resolve()) for d in ('trabalho', 'entrega')):
             raise ValueError(f'leitura sem imagem nem vídeo da rodada que se decodifique: {x.get("imagem")}')
-        if fora := quadro_fora(x['quadros'], x.get('clipes'), Q, todos=True):
+        citados = [str(y).rpartition(':')[0] for y in x.get('clipes') or []] if x['verificacao'] == 'pintura' else x.get('clipes')      # ali o alvo é clipe:região.medida_lado
+        if fora := quadro_fora(x['quadros'], citados, Q, todos=True):
             raise ValueError(f'leitura de {x["verificacao"]}: {fora}')
         if f.stat().st_mtime < desde:
             raise ValueError(f'leitura com imagem mais velha que o pacote: {x.get("imagem")}')
@@ -1210,13 +1278,14 @@ def problemas(itens, revisao=False):
 
 
 def pendentes(itens):
-    """O que a segunda passagem precisa responder em `leituras`: [{verificacao, clipes, porque, como}]"""
+    """O que a segunda passagem precisa responder em `leituras`, uma entrada por verificação: [{verificacao, clipes, porque, como, casos}]. `casos`: o que olhar em cada clipe, quando não é o mesmo em todos."""
     r = {}
     for i in itens:
         if i['fase'] == 'revisao' and i['prova'] != 'pedido' and i['bloqueia'] and not i['verificacao'].startswith('revisao_'):
             x = r.setdefault((i['verificacao'], i['alvo'] if i['verificacao'] == 'achado' else ''), dict(verificacao=i['verificacao'], clipes=[], porque=i['motivo'], como=i['metodo']))
             x['clipes'] += [i['alvo']] if i['alvo'] and i['alvo'] not in x['clipes'] else []
-    return list(r.values())
+            x.setdefault('casos', {})[i['alvo']] = i['motivo']
+    return [{k: v for k, v in x.items() if k != 'casos' or len(set(v.values())) > 1} for x in r.values()]
 
 
 def fontes():
@@ -1237,7 +1306,7 @@ def guardar_aprovado(p, i, m):
         return None
     plano = ler(p / PASTA / blob['planos'][i]['arquivo']) or {}
     C = sorted(plano.get('acao', {}))
-    x = dict(id=i, fala=plano.get('fala', ''), marca=m, origem='trabalho/pacote/', manifesto=blob['catalogo']['exportacao']['manifesto'], clipes=C, criterios=plano.get('criterios', []), dados=recortar(blob['versoes']['exportacao'], C))
+    x = dict(id=i, fala=plano.get('fala', ''), marca=m, origem='trabalho/pacote/', manifesto=blob['catalogo']['exportacao']['manifesto'], clipes=C, criterios=plano.get('criterios', []), dados=recortar(blob['versoes']['exportacao'], C), proporcoes=(blob.get('proporcoes') or {}).get('exportacao'))
     f = f'aprovados/{i}.json'
     return dict(arquivo=f, sha=gravar(p / PASTA / f, x))
 
@@ -1268,12 +1337,12 @@ def _placar(itens):
 def tentativas(p, planos):
     """As versões medidas sob estas mesmas causas. Causa nova zera a conta; exagero ou releitura, não."""
     x = ler(p / PASTA / 'tentativas.json') or {}
-    return x.get('versoes', []) if x.get('causas') == [z['causa'] for z in planos] else []
+    return x.get('versoes', []) if x.get('causas') == [z['causa'] or z['direcao'] for z in planos] else []          # criação não tem causa: a tentativa é a direção
 
 
 def anotar(p, planos, m, itens):
     L = [x for x in tentativas(p, planos) if x['marca'] != m] + [dict(marca=m, placar=_placar(itens))]
-    gravar(p / PASTA / 'tentativas.json', dict(causas=[z['causa'] for z in planos], versoes=L))
+    gravar(p / PASTA / 'tentativas.json', dict(causas=[z['causa'] or z['direcao'] for z in planos], versoes=L))
 
 
 def parado(L):
@@ -1335,22 +1404,40 @@ def vincular(p, pasta, base):
     return None, 'os arquivos não são os de nenhuma versão congelada deste projeto'
 
 
+def _proporcoes(p, planos, cfg, original, agora):
+    """As duas versões medidas em repouso e onde a nova cai no acervo. A assinatura dele é a própria resposta, fora da do catálogo geral."""
+    mapa = modelos(cfg)
+    x = dict(campos=proporcoes.campos(), original=proporcoes.medir(mapa, _abre(p, True), original), exportacao=proporcoes.medir(mapa, _abre(p), agora))
+    return json.loads(json.dumps(x | dict(avaliacao=proporcoes.situar(proporcoes.origens(planos[0]['catalogo']['registros']), x['exportacao'], completa=not cfg.get('sintetico')))))
+
+
+def _acervo_mudou(planos, x, itens):
+    """O acervo de proporções responde hoje o mesmo que respondeu em `validar`? Só pergunta pelos modelos que esta entrega julga."""
+    M = {m for i in itens if i['verificacao'] == 'proporcao' for m in i['evidencia']['modelos']} & (x or {}).get('exportacao', {}).keys()
+    if not M:
+        return []
+    agora = json.loads(json.dumps(proporcoes.situar(proporcoes.origens(planos[0]['catalogo']['registros']), {m: x['exportacao'][m] for m in M})))
+    return sorted(m for m in M if agora[m] != x['avaliacao'].get(m))
+
+
 def montar(p, e, m, laudo, invs, cfg, medidos):
     """Grava o registro da versão. `medidos`: {'original', 'exportacao'} no formato de `normalizar`. -> (referência para o laudo, itens)"""
     planos, partidas, aprovados, erros = abrir(p, e, invs)
     if erros:
         raise ValueError('; '.join(erros))
     agora, original = manifesto(p), manifesto(p, True)
-    escopo, arquivos = expandir(planos, partidas, agora, cfg, aprovados)
-    blob = dict(esquema=ESQUEMA, registro=REGISTRO, marca=m, ferramenta=laudo['ferramenta'], planos={z['id']: invs[z['id']]['plano'] for z in planos}, catalogo=versoes(planos, partidas, aprovados, original, agora, m), versoes=medidos)
-    itens = registro(planos, partidas, aprovados, escopo, arquivos, blob, laudo, resolver(p, planos, partidas, invs), cfg.get('sintetico'))
-    blob |= dict(escopo=escopo, itens=itens, cobertura=cobertura(itens))
+    arquivos = mudancas(partidas, agora, cfg, tocados(p, cfg))
+    blob = dict(esquema=ESQUEMA, registro=REGISTRO, marca=m, ferramenta=laudo['ferramenta'], planos={z['id']: invs[z['id']]['plano'] for z in planos}, catalogo=versoes(planos, partidas, aprovados, original, agora, m), versoes=medidos,
+                proporcoes=_proporcoes(p, planos, cfg, original, agora))
+    itens = registro(planos, partidas, aprovados, arquivos, blob, laudo, resolver(p, planos, partidas, invs), cfg.get('sintetico'))
+    blob |= dict(itens=itens, cobertura=cobertura(itens))
     anotar(p, planos, m, itens)
     return dict(sha=gravar(p / BLOB, blob)), itens
 
 
+@conferencia()
 def conferir(p, e, m, laudo, invs, cfg, selos=None):
-    """Refaz tudo pelo disco: planos, catálogo, hashes, escopo, itens e estados. `selos` (cego, informado) inclui as duas passagens. -> (erros, avisos, itens)"""
+    """Refaz tudo pelo disco, com cada arquivo lido de verdade uma vez, sem confiar na cache de hashes: planos, catálogo, hashes, itens e estados. `selos` (cego, informado) inclui as duas passagens. -> (erros, avisos, itens)"""
     planos, partidas, aprovados, erros = abrir(p, e, invs)
     ref, blob, refaz = laudo.get('integral') or {}, ler(p / BLOB), f'. Rode ./f validar {p.name}'
     if erros or not planos:
@@ -1365,20 +1452,26 @@ def conferir(p, e, m, laudo, invs, cfg, selos=None):
     for nome, atual in (('exportacao', agora), ('original', original)):
         if velhos := [k for k, s in blob['versoes'][nome]['arquivos'].items() if atual.get(k) != s]:
             erros.append(f'medida de {nome} feita em outro arquivo: {", ".join(velhos[:3])}' + refaz)
+        if velhos := [k for x in ((blob.get('proporcoes') or {}).get(nome) or {}).values() for k, s in x['arquivos'].items() if atual.get(no_disco(k)) != s]:
+            erros.append(f'proporções de {nome} medidas em outro arquivo: {", ".join(velhos[:3])}' + refaz)
     if trocou := [z['id'] for z, q in zip(planos, partidas) if q['original'] != selo(original)]:
         erros.append(f'{", ".join(trocou)}: o original mudou desde a partida. Repita a investigação')
-    escopo, arquivos = expandir(planos, partidas, agora, cfg, aprovados)
-    itens = registro(planos, partidas, aprovados, escopo, arquivos, blob, laudo, resolver(p, planos, partidas, invs), cfg.get('sintetico'))
+    arquivos = mudancas(partidas, agora, cfg, tocados(p, cfg))
+    itens = registro(planos, partidas, aprovados, arquivos, blob, laudo, resolver(p, planos, partidas, invs), cfg.get('sintetico'))
     ids = {i['id']: i['estado'] for i in itens}
     if some := sorted({x['id'] for z in planos for x in z['esperados']} - ids.keys()):
         erros.append(f'{len(some)} verificações prometidas no plano não foram montadas: {", ".join(some[:4])}')
     escritos = {i['id']: i['estado'] for i in blob['itens']}
     if dif := sorted(k for k in ids.keys() | escritos.keys() if ids.get(k) != escritos.get(k)):
         erros.append(f'{len(dif)} verificações não correspondem ao registro: {", ".join(dif[:4])}' + refaz)
+    if mudou := _acervo_mudou(planos, blob.get('proporcoes'), itens):
+        erros.append(f'o acervo de proporções mudou desde a validação, em {", ".join(mudou)}' + refaz)
     if parado(tentativas(p, planos)):
         erros.append(f'{SEM_PROGRESSO} versões seguidas sem progresso com a mesma causa. Pare e entregue o diagnóstico, ou investigue outra causa com --refaz')
     avisos = [f'{i["verificacao"]} em {i["alvo"].removeprefix("principal:")}, {i["motivo"]}' for i in itens if i['prova'] == 'qualidade' and i['motivo'].startswith('sem número em nenhuma versão') and SERIES[i['verificacao']]['leitura'] and re.search(SERIES[i['verificacao']]['leitura'], i['motivo'])]
     avisos += [f'{i["verificacao"]} em {i["alvo"].removeprefix("principal:")}: {i["motivo"]}' for i in itens if i['origem'] == 'exagero' and i['prova'] == 'qualidade']
+    avisos += [f'pintura em {_prefixo(i["alvo"])}: {", ".join(i["evidencia"]["sem_numero"])} não guardou esta medida, e a comparação com ela não foi feita' for i in itens if i['prova'] == 'regressao' and i['verificacao'] == 'pintura' and i['evidencia'].get('sem_numero')]
+    avisos += [f'proporção: {t}' for i in itens if i['verificacao'] == 'proporcao' and i['prova'] == 'regressao' for t in i['evidencia']['avisos']]
     if selos:
         itens += anteriores(e, m)
         revisar(p, itens, e, m, *selos)

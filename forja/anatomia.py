@@ -63,6 +63,39 @@ def corpo_amplo(E):
     return C
 
 
+def volumes(E):
+    """{braco, perna, canela, cabeca, tronco: nomes dos ossos}: o corpo em volumes, para conferir contato sem ninguém declarar nada. Arma e apêndice ficam fora."""
+    C, r = corpo_amplo(E), {}
+
+    def desce(a, b, pontas):
+        """De `a` até `b`, mais as pontas de `b` (dedos). Vazio se `b` não desce de `a`."""
+        L = [b]
+        while L[-1] != a and E.pai[L[-1]] >= 0:
+            L.append(int(E.pai[L[-1]]))
+        return L + [i for i in E.descendentes(b) if re.search(pontas, E.nomes[i], re.I)] if L[-1] == a else []
+    for k, de, ate, pontas in (('braco', 'cotovelo', 'mao', r'thumb|index|middle|ring|pink|finger'), ('perna', 'coxa', 'pe', r'toe|ball'), ('canela', 'joelho', 'pe', r'toe|ball')):
+        r[k] = [i for l in ('_l', '_r') if de + l in C and ate + l in C for i in desce(C[de + l], C[ate + l], pontas)]
+    if 'cabeca' in C:
+        r['cabeca'] = [C['cabeca'], *(i for i in E.descendentes(C['cabeca']) if re.search(r'jaw|chin|face', E.nomes[i], re.I))]
+        # tronco: os ossos que ligam cabeça, ombros e coxas. Não dá para descer da bacia à cabeça: em 143 de 173 campeões as duas saem de um osso comum
+        saem = {C[k] for k in ('cabeca', 'ombro_l', 'ombro_r', 'coxa_l', 'coxa_r') if k in C}
+        fora = {i for k in (*saem, C.get('pescoco', C['cabeca'])) for i in E.descendentes(k)}
+        leva = {i: saem & set(E.descendentes(i)) for i in range(len(E.nomes)) if i not in fora}
+        juntos = [i for i, s in leva.items() if s == saem]                                  # do osso comum para cima é a raiz do modelo
+        r['tronco'] = [i for i, s in leva.items() if (len(s) > 1 or C['cabeca'] in s) and (s < saem or not set(juntos) & set(E.descendentes(i)) - {i})]
+    return {k: sorted({E.nomes[i] for i in v}) for k, v in r.items() if v}
+
+
+def lados(E):
+    """'l', 'r' ou '' para cada osso, pela árvore: nem todo nome diz o lado."""
+    C, r = corpo_amplo(E), [''] * len(E.nomes)
+    for k in ('ombro', 'cotovelo', 'mao', 'coxa', 'joelho', 'pe'):
+        for l in 'lr':
+            for i in E.descendentes(C[f'{k}_{l}']) if f'{k}_{l}' in C else ():
+                r[i] = l
+    return r
+
+
 def partes_com_reserva(E):
     """As partes do corpo com os nomes de `qualidade`; esqueleto de nomes próprios passa pelo reconhecimento acima"""
     p = {k: i for k, i in partes(E).items() if i is not None}

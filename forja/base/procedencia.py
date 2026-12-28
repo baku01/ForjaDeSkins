@@ -9,7 +9,7 @@ from pathlib import Path
 from . import BASE, LOCAL, banco
 
 # Etapa, resumo, módulos cuja mudança exige rever a comparação.
-LEITURA = '../estudo ../grafo ../nomes ../formatos ../esqueleto ../anatomia ../medidas'
+LEITURA = '../estudo ../grafo ../nomes ../formatos ../transformacoes ../esqueleto ../anatomia ../medidas'
 MOVIMENTO = 'extrair medir catalogo ' + LEITURA
 RESUMOS = {
     'extrair': ('erro_interpolacao', MOVIMENTO),
@@ -18,8 +18,9 @@ RESUMOS = {
     'estatistica': ('estatistica', 'estatistica dicionario direcao trocas ' + MOVIMENTO),
     'percepcao': ('percepcao pesos', 'percepcao estatistica dicionario direcao trocas ' + MOVIMENTO),
     'dicionario': ('dicionario', 'dicionario'),
-    'cor': ('cor_padroes', 'cor colorimetria ../qualidade ../percepcao ../inventario ../previa_vfx ' + LEITURA),
+    'cor': ('cor_padroes', 'cor colorimetria regua_cor ../qualidade ../percepcao ../inventario ../previa_vfx ' + LEITURA),
     'vfx': ('vfx_resumo', 'efeitos_censo efeitos_resumo ../efeitos cor ' + LEITURA),
+    'varredura': ('varredura', 'varredura ../varredura ../contato ../acervo_movimento ' + LEITURA),
 }
 
 

@@ -17,6 +17,25 @@ def rasterizar(uv, F, atributos, tam, borda=0.):
     return np.frombuffer(i, '<f4').reshape(tam, tam, -1).astype(float), np.frombuffer(d, '<i4').reshape(tam, tam)
 
 
+def canto_livre(pecas, w, h, tam=1024, folga=.006):
+    """Onde cabe uma ilha nova de w por h num atlas já usado, em UV. pecas: [(uv, F)] de TODAS as submalhas que usam a textura, em todos os modelos.
+    -> (x0, y0, x1, y1), já com `folga` em volta para o mipmap não misturar, ou None se não couber"""
+    cheio = np.zeros((tam, tam), bool)
+    for uv, F in pecas:
+        u = np.asarray(uv, float)[F]
+        u = (u - np.floor(u.min(1, keepdims=True) + 1e-6)).reshape(-1, 2)      # a UV que repete conta no quadro de 0 a 1, face por face
+        cheio |= rasterizar(u, np.arange(len(u)).reshape(-1, 3), np.zeros((len(u), 1)), tam, 1.)[1] >= 0
+    a, b = (int(np.ceil((x + 2 * folga) * tam)) for x in (h, w))
+    soma = np.pad(cheio.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    if a > tam or b > tam:
+        return None
+    livre = np.argwhere(soma[a:, b:] - soma[:-a, b:] - soma[a:, :-b] + soma[:-a, :-b] == 0)
+    if not len(livre):
+        return None
+    y, x = livre[0] / tam + folga
+    return x, y, x + w, y + h
+
+
 def dilatar(img, m, n=8):
     """Espalha a cor para fora da ilha: sem isso o mipmap puxa fundo para dentro (linha escura)."""
     img, m = img.copy(), m.copy()

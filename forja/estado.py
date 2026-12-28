@@ -11,13 +11,14 @@
   ./f estado pode    NOME                               pode mostrar ao dono? sai com 1 se não
   ./f estado veredito NOME ID aprovado|rejeitado "fala literal do dono"
   ./f estado situacao [NOME]                            resumo curto para começar a sessão
+  ./f estado retomar NOME [--pedido ID --acao E --regiao braco --json]   o que já se sabe: conflitos, restrições, parâmetros, evidências que valem, lacunas, próximo comando
+  ./f estado registrar NOME --pedido ID --arquivo R.json --revisao N     guarda parâmetros, evidências, rejeições e restrições na memória do projeto
   ./f estado gancho                                     gancho Stop: segura quem diz "pronto" sem passar no portão
 
 O que ele NÃO prova: que alguém enxergou a imagem, que a crítica está certa, nem que a frase foi mesmo do dono.
 """
 import argparse
 import ast
-import hashlib
 import json
 import os
 import re
@@ -26,8 +27,11 @@ import subprocess
 import sys
 import tomllib
 from datetime import datetime
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
+from . import assinaturas
+from .assinaturas import arquivos as _arquivos, assinar as _assinatura, construido as _construido, fontes, marca, pacote as _pacote
+from .decisao import memoria, retomada
 
 SKINS = Path(os.environ.get('FORJA_SKINS') or Path(__file__).resolve().parents[1] / 'skins')
 IMAGENS = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm', '.mov'}
@@ -35,7 +39,6 @@ VOLTAS = 3                       # críticas antes de levar ao dono com ressalva
 RUIM = {'pior_que_antes': 'sim'}  # nas outras perguntas, o ruim é "nao"
 RESPOSTAS = ('sim', 'nao', 'igual_ao_original', 'nao_da_para_ver')
 PERGUNTAS = Path(__file__).resolve().parents[1] / '.agents/skills/criticar-antes-de-mostrar/references/perguntas.md'
-FORA = {'original', 'trabalho', 'entrega', 'referencias', '__pycache__'}      # nem fonte nem dado da skin
 SER_IGUAL = re.compile(r'(?<!não )(?<!nao )\b(parec\w+|igua\w+|lembra\w*|ainda|continua\w*|mesm[ao]s?)\b[^.;,]{0,40}\b(origina\w+|padr[ãa]o|base|riot)\b|\bnada (a ver|de novo)|s[óo] (pint|mud|troc)|outra cor|recolori', re.I)      # queixa em que ser igual ao original É o defeito
 ASSINATURA = (b'\x89PNG', b'\xff\xd8', b'GIF8', b'RIFF', b'\x1aE\xdf\xa3')
 
@@ -44,34 +47,7 @@ def agora():
     return datetime.now().isoformat(timespec='microseconds')                    # a ordem das duas passagens sai daqui: em segundos, empatava
 
 
-def fontes(p):
-    """Código e dados da skin, com subpastas. Fica de fora o que é gerado, cópia antiga (`copia_*`), anotação (`.md`), arquivo oculto e o próprio estado."""
-    r = []
-    for x in sorted(p.iterdir()):
-        if x.name.startswith(('.', 'copia_')) or x.name in FORA or x.name == 'estado.json':
-            continue
-        r += [f for f in ([x] if x.is_file() else sorted(x.rglob('*'))) if f.is_file() and '__pycache__' not in f.parts and not f.name.startswith('.') and f.suffix != '.md']
-    return r
-
-
 RAIZ = Path(__file__).resolve().parents[1]
-
-
-def _assinatura(arquivos, *metadados):
-    """Inclui o caminho, a ausência e os bytes de cada entrada, sem carregar o pacote em memória."""
-    h = hashlib.sha256(json.dumps(metadados, sort_keys=True).encode())
-    for f in sorted(set(arquivos)):
-        h.update(os.fsencode(f) + b'\0')
-        if f.is_file():
-            with f.open('rb') as entrada:
-                h.update(hashlib.file_digest(entrada, 'sha256').digest())
-        else:
-            h.update(b'ausente')
-    return h.hexdigest()
-
-
-def _arquivos(pasta):
-    return [f for f in pasta.rglob('*') if f.is_file() and not f.name.startswith('.')]
 
 
 @lru_cache(maxsize=256)
@@ -137,17 +113,8 @@ def da_etapa(p, etapa):
     arquivos.update(_arquivos(p / 'original'))
     arquivos.update(p / f for f in _config(p).get('dependencias', {}).get(etapa, []))
     amb = {k: v for k, v in os.environ.items() if k.startswith('FORJA_')
-           and k not in ('FORJA_PROJETO', 'FORJA_RASCUNHO', 'FORJA_SKINS', 'FORJA_HASHES')}
+           and k not in ('FORJA_PROJETO', 'FORJA_RASCUNHO', 'FORJA_SKINS', 'FORJA_HASHES', assinaturas.VARIAVEL)}
     return _assinatura(arquivos, amb, sys.version)
-
-
-def _pacote(p):
-    return _assinatura(_arquivos(p / 'trabalho/pacote'))
-
-
-def marca(p):
-    """Aprovação artística vinculada à construção e ao conteúdo exato entregue."""
-    return _assinatura(fontes(p), _pacote(p), _construido(p)['etapas'])
 
 
 def marca_previa(p):
@@ -155,7 +122,7 @@ def marca_previa(p):
     codigo = RAIZ / 'forja'
     return _assinatura([*(codigo / 'blender').glob('*.py'), *_nucleo(),
                         *(codigo / f'{n}.py' for n in ('imagens', 'folhas', 'previa_vfx', 'percepcao',
-                                                      'esqueleto', 'grafo', 'formatos', 'virada'))], marca(p))
+                                                      'esqueleto', 'transformacoes', 'grafo', 'formatos', 'virada'))], marca(p))
 
 
 def marca_diagnostico(p, dados=()):
@@ -163,15 +130,9 @@ def marca_diagnostico(p, dados=()):
     codigo = RAIZ / 'forja'
     return _assinatura([*(codigo / 'base').glob('*.py'), *(codigo / 'decisao').glob('*.py'),
                         *codigo.glob('regua*.json'), *_nucleo(), *map(Path, dados),
-                        *(codigo / f'{n}.py' for n in ('qualidade', 'arcos', 'estudo', 'deforma', 'esqueleto',
+                        *(codigo / f'{n}.py' for n in ('qualidade', 'arcos', 'estudo', 'deforma', 'esqueleto', 'transformacoes',
                                                       'percepcao', 'ritmo', 'chao', 'dorso', 'trajeto', 'pernas'))],
                        marca(p))
-
-
-def _construido(p):
-    f = p / 'trabalho/construido.json'
-    d = json.loads(f.read_text()) if f.exists() else {}
-    return d if 'etapas' in d else {'etapas': {}, 'arquivos': []}
 
 
 def comeca(p, etapa):
@@ -223,12 +184,12 @@ def geracao(p):
 
 
 def perguntas():
-    return set(re.findall(r'^\| ([a-z_]+) \| [^|]+ \|$', PERGUNTAS.read_text(encoding='utf8'), re.M)) - {'id'}
+    """{id: texto}, na ordem do arquivo."""
+    return {i: x.strip() for i, x in re.findall(r'^\| ([a-z_]+) \| ([^|]+) \|$', PERGUNTAS.read_text(encoding='utf8'), re.M) if i != 'id'}
 
 
 def sha(f):
-    with f.open('rb') as entrada:
-        return hashlib.file_digest(entrada, 'sha256').hexdigest()[:16]
+    return assinaturas.digest(f).hex()[:16]
 
 
 def pasta(nome):
@@ -246,9 +207,19 @@ def ler(p):
 
 
 def gravar(p, e):
-    t = p / f'.estado.{os.getpid()}'
-    t.write_text(json.dumps(e, ensure_ascii=False, indent=1) + '\n', encoding='utf8')
-    t.replace(p / 'estado.json')
+    memoria.escrever(p / 'estado.json', json.dumps(e, ensure_ascii=False, indent=1) + '\n')
+
+
+def _um_por_vez(f):
+    """Comando que lê, muda e grava: sem a trava, dois agentes ao mesmo tempo perdem o que um deles registrou."""
+    @wraps(f)
+    def g(a):
+        try:
+            with memoria.trava(pasta(a.nome)):
+                return f(a)
+        except TimeoutError as x:
+            sys.exit(str(x))
+    return g
 
 
 def item(e, i):
@@ -262,6 +233,7 @@ def falta(p, e):
     """-> (o que impede de mostrar, ressalvas a dizer ao dono)"""
     m, impede, ressalva = marca(p), [], []
     abertos = [x for x in e['pedidos'] if x['situacao'] == 'aberto']
+    impede += retomada.pendencias(p, e, marca)
     if not e['pedidos']:
         impede.append('nenhum pedido: registre a fala do dono com `pedido`')
     elif not abertos and not any(v['juizo'] == 'aprovado' and v['marca'] == m for v in e['vereditos']):
@@ -355,14 +327,20 @@ def _reabrir(p, e):
     return e | dict(pedidos=[x | dict(situacao='aberto') if x['id'] in ids else x for x in e['pedidos']])
 
 
+def vazio(nome):
+    return {'esquema': 1, 'skin': nome, 'ativa': True, 'voltas': 0, 'pedidos': [], 'criticas': [], 'vereditos': []}
+
+
+@_um_por_vez
 def iniciar(a):
     p = pasta(a.nome)
     if (p / 'estado.json').exists():
         sys.exit('já existe: não sobrescrevo')
-    gravar(p, {'esquema': 1, 'skin': p.name, 'ativa': True, 'voltas': 0, 'pedidos': [], 'criticas': [], 'vereditos': []})
+    gravar(p, vazio(p.name))
     print('criado', p / 'estado.json')
 
 
+@_um_por_vez
 def pedido(a):
     if not re.fullmatch(r'[\w.-]+', a.id) or a.id in ('.', '..', 'aceitas') or a.id.startswith('antes_'):
         sys.exit('ID inválido ou reservado para evidências')
@@ -371,7 +349,12 @@ def pedido(a):
         sys.exit(f'{a.id!r} já existe. Queixa que voltou se registra com veredito ... rejeitado')
     e['pedidos'].append({'id': a.id, 'fala': a.fala, 'clipes': a.clipes, 'quando': agora(), 'situacao': 'aberto', 'rejeicoes': 0, 'prova': None})
     e['ativa'] = True
+    e['revisao'] = e.get('revisao', 0) + 1
     gravar(p, e)
+    s = dict(acoes=[], clipes=[c.lower() for c in a.clipes], regioes=[], lados=[], emissores=[])
+    valem = [z['texto'] for z in retomar(p, a.id)['restricoes'] if z['alcance'] == 'global' or z['pedido'] != a.id and retomada.cruza(z['escopo'], s)]
+    if valem:
+        print('Restrições que já valem para este pedido:', *valem, sep='\n- ')
 
 
 def _vi_fora(p, m, vi, clipes):
@@ -418,6 +401,8 @@ def _video(f):
     return int(n) if r.returncode == 0 and not r.stderr.strip() and n.isdigit() else 0
 
 
+@_um_por_vez
+@assinaturas.conferencia()                       # o que vai ao dono, ou fica preso ao que ele disse, lê os arquivos de verdade. O resto confia na cache
 def prova(a):
     p = pasta(a.nome); e = ler(p); x = item(e, a.id)
     f = Path(a.imagem).resolve()
@@ -499,6 +484,7 @@ def _json(p, arquivo):
         sys.exit('a resposta não é um JSON')
 
 
+@_um_por_vez
 def cega(a):
     """Primeira passagem. Sem ARQUIVO, imprime o que entregar ao revisor; com ele, registra a resposta."""
     from . import integral
@@ -534,11 +520,42 @@ def rodada(a):
     for x in dados['pedidos']:
         if not x['imagem'] or item(e, x['id'])['prova'].get('previa') != previa or not (p / x['imagem']).is_file() or sha(p / x['imagem']) != x['sha']:
             sys.exit(f"{x['id']}: falta prova atual para a crítica")
-    print(json.dumps(dados | _a_ler(p, e), ensure_ascii=False, indent=2))
+    extra, cega = _a_ler(p, e), _cega(p, e, previa)['rodada']
+    quem = next((c['quem'] for c in reversed(e.get('cegas', [])) if c['rodada'] == cega), '')
+    if len(dados['pedidos']) > 2:
+        extra['perguntas'] = perguntas()
+    print(json.dumps(dados | extra | dict(modelo_diz=MODELO_DIZ.format(p.name), modelo='@@modelo@@'), ensure_ascii=False, indent=2).replace('"@@modelo@@"', _modelo(p, dados, extra.get('leituras_pedidas') or [], quem)))
+
+
+MODELO_DIZ = ('copie `modelo`, preencha `resposta` (sim, nao, igual_ao_original ou nao_da_para_ver), `quadros` e `onde`, e salve em skins/{}/trabalho/critica.json. `quem` é o mesmo da passagem cega. defeito_do_pedido é obrigatória. '
+              'Das outras perguntas, responda as que cabem no clipe: linha que ficar com `resposta` vazia não conta. Em `leituras`, uma para cada item, `resposta` é ok ou defeito e `onde` tem 30 letras ou mais. '
+              'Em `achados`, o que viu agora, inclusive fora do pedido, no formato da passagem cega')
+
+
+def _obrigatorias(p, x, texto):
+    """[(retorno, o que se pergunta)] de um pedido da rodada: a queixa e, com resposta própria, cada rejeição do dono. Skin ou peça nova não é queixa: ali se pergunta pelo que ele pediu."""
+    from . import integral
+    c = (integral.ler(p / '.investigacao' / f'{x["id"]}.json') or {}).get('conclusao') or {}
+    if c.get('tipo') == 'criacao':
+        texto = 'O que o dono pediu, lido ao pé da letra, está na imagem? Se falta uma parte do pedido, é `nao`: diga qual'
+    return [(None, texto), *((n, f'O dono rejeitou dizendo "{fala}". Isso deixou de ser verdade na imagem?') for n, fala in enumerate(x['retornos'], 1))]
+
+
+def _modelo(p, dados, pedidas, quem=''):
+    """O JSON da segunda passagem pronto para preencher, uma linha por resposta. Com mais de dois pedidos, só as obrigatórias de cada um: as outras estão em `perguntas`, uma vez."""
+    Q, R = perguntas(), []
+    for x in dados['pedidos']:
+        faz = lambda q, diz, **k: dict(item=x['id'], pergunta=q, diz=diz, **k, resposta='', quadros='', onde='', imagem=x['imagem'])
+        R += [faz('defeito_do_pedido', diz, **(dict(retorno=n) if n else {})) for n, diz in _obrigatorias(p, x, Q['defeito_do_pedido'])]
+        R += [faz(q, diz) for q, diz in Q.items() if len(dados['pedidos']) <= 2 and q != 'defeito_do_pedido']
+    linhas = lambda L: '[' + ','.join('\n    ' + json.dumps(z, ensure_ascii=False) for z in L) + ']'
+    imagem = dados['pedidos'][0]['imagem'] if dados['pedidos'] else ''
+    L = [dict(verificacao=z['verificacao'], clipes=z['clipes'], resposta='', quadros='', onde='', imagem=imagem) for z in pedidas]
+    return f'{{"skin": {json.dumps(dados["skin"], ensure_ascii=False)}, "quem": {json.dumps(quem, ensure_ascii=False)}, "rodada": "{dados["rodada"]}",\n  "respostas": {linhas(R)},\n  "achados": [],\n  "leituras": {linhas(L)},\n  "pior": ""}}'
 
 
 def _a_ler(p, e):
-    """O que o registro integral deixou para o olho, junto do formato da resposta. Fora do selo: só a prova e as falas o definem."""
+    """O que o registro integral deixou para o olho. Fora do selo: só a prova e as falas o definem."""
     from . import integral
     from .portao import ler as abre
     v = abre(p / 'trabalho/validacao.json')
@@ -547,18 +564,30 @@ def _a_ler(p, e):
         return {}
     erros, _, itens = integral.conferir(p, e, marca(p), v, invs, _config(p), selos(p, e))
     return dict(leituras_pedidas=integral.pendentes(itens), quadros_por_clipe=integral.quadros(p, marca(p)), sem_registro=erros if not itens else [], formato_extra=dict(
-        achados='lista como na passagem cega: o que viu agora, inclusive fora do pedido',
-        leituras='[{"verificacao", "clipes", "resposta": "ok" ou "defeito", "quadros", "onde": "o que se vê", "imagem"}], uma para cada leitura pedida. `quadros` vale para cada clipe citado: com durações diferentes, "run 0-2, idle1 0-42"',
+        leituras='`quadros` vale para cada clipe citado: com durações diferentes, "run 0-2, idle1 0-42"',
         retorno='em defeito_do_pedido, "retorno": 1 responde à primeira rejeição, 2 à segunda. Cada uma tem resposta própria'))
 
 
+@_um_por_vez
 def critica(a):
     from . import integral
     p = pasta(a.nome); e = ler(p)
     c = _json(p, a.arquivo)
     ids, conhece = {x['id'] for x in e['pedidos']}, perguntas()
-    if not isinstance(c, dict) or not isinstance(c.get('respostas'), list) or not c['respostas'] or not all(isinstance(r, dict) for r in c['respostas']):
-        sys.exit('crítica sem respostas no formato do modelo')
+    abertos = [dict(id=x['id'], retornos=integral.rejeicoes(e, x['id'])) for x in e['pedidos'] if x['situacao'] == 'aberto']
+    L = c.get('respostas') if isinstance(c, dict) else None
+    if not isinstance(L, list) or not all(isinstance(r, dict) for r in L):
+        L = []
+    ditas = [(r.get('item'), r.get('retorno')) for r in L if r.get('pergunta') == 'defeito_do_pedido' and r.get('resposta')]
+    faltam = [f'{x["id"]}/defeito_do_pedido' + (f', retorno {n}' if n else '') + f': {diz}' for x in abertos for n, diz in _obrigatorias(p, x, conhece['defeito_do_pedido']) if (x['id'], n) not in ditas]
+    if not any(r.get('resposta') for r in L):
+        sys.exit('\n- '.join([f'crítica sem nenhuma resposta. O JSON pronto para preencher sai em ./f estado rodada {p.name}, no campo `modelo`. Obrigatórias:', *faltam])
+                 + '\nE as que couberem no clipe:\n- ' + '\n- '.join(f'{q}: {diz}' for q, diz in conhece.items() if q != 'defeito_do_pedido'))
+    c['respostas'] = [{k: v for k, v in r.items() if k != 'diz'} for r in L if r.get('resposta')]          # linha em branco do modelo é a pergunta que não cabia
+    if isinstance(c.get('leituras'), list):
+        em_branco = lambda x: isinstance(x, dict) and x.get('resposta') == ''
+        faltam += [f'leitura de {x.get("verificacao")}' + (f' em {", ".join(str(y).removeprefix("principal:") for y in x["clipes"])}' if x.get('clipes') else '') for x in c['leituras'] if em_branco(x)]
+        c['leituras'] = [x for x in c['leituras'] if not em_branco(x)]
     for r in c['respostas']:
         if r.get('resposta') not in RESPOSTAS:
             sys.exit(f'resposta fora do modelo: {r}')
@@ -591,10 +620,13 @@ def critica(a):
     e['criticas'].append({'quando': agora(), 'marca': m, 'geracao': geracao(p), 'previa': previa, 'rodada': selo, 'quem': c['quem'], 'respostas': c['respostas'], 'pior': c.get('pior', ''), **extra})
     gravar(p, e)
     print('registrada; volta', e['voltas'], 'de', VOLTAS)
+    if faltam:
+        print('ainda sem resposta, e ./f estado pode vai cobrar:', *faltam, sep='\n- ')
     if e['criticas'][-1] not in integral.passagens(e, m, _cega(p, e, previa)['rodada'], selo)[-1]:
         print(f'Não libera: {c["quem"]} não fez a passagem cega desta rodada como revisor independente')
 
 
+@_um_por_vez
 def contesta(a):
     """Crítico reprova até skin oficial da Riot: dá para discordar, com quadro. O dono ouve os dois lados."""
     p = pasta(a.nome); e = ler(p); x = item(e, a.id); m = marca(p)
@@ -608,6 +640,7 @@ def contesta(a):
     gravar(p, e)
 
 
+@assinaturas.conferencia()
 def pode(a):
     p = pasta(a.nome); impede, ressalva = falta(p, ler(p))
     if impede:
@@ -618,6 +651,8 @@ def pode(a):
         print('Diga junto:', *ressalva, sep='\n- ')
 
 
+@_um_por_vez
+@assinaturas.conferencia()
 def veredito(a):
     p = pasta(a.nome); e = ler(p); x = item(e, a.id)
     prova = x.get('prova') or {}
@@ -628,6 +663,7 @@ def veredito(a):
     if avaliada != atual:
         print('Veredito guardado na versão da prova. A saída atual mudou e exige nova revisão.')
     e['voltas'] = 0
+    e['revisao'] = e.get('revisao', 0) + 1
     if a.juizo == 'aprovado':
         from . import integral
         x['situacao'] = 'aprovado'
@@ -658,6 +694,92 @@ def situacao(a):
             print(f"- {'NÃO MEXER, aprovado' if x['situacao'] == 'aprovado' else 'ABERTO'}{r} {x['id']}: \"{x['fala']}\"")
         for v in e['vereditos'][-3:]:
             print(f"- ele disse em {v['quando'][:10]}, {v['juizo']}: \"{v['fala']}\"")
+        if e.get('retomada') or memoria.guardados(p):
+            t = retomar(p)
+            for titulo, L in (('conflito', t['conflitos']), ('bloqueio', t['bloqueios']), ('restrição', [z for z in t['restricoes'] if z['registro']])):
+                for z in L:
+                    print(f"- {titulo}: {z['texto']}")
+            n = t['evidencias']['por_estado']
+            print(f"- memória na revisão {t['revisao']}: {n['valida']} evidências valem, {n['vencida']} venceram. Próximo: {t['proximo']['comando'] or t['proximo']['porque']}")
+            print(f'- tudo: ./f estado retomar {p.name} --pedido ID --acao E --regiao braco')
+
+
+# ------------------------------------------------------------------ memória do projeto (decisao/retomada.py)
+def _projeto(p):
+    return Path(p) if (Path(p) / 'skin.toml').is_file() else pasta(p)
+
+
+def retomar(p, pedido=None, acao=None, regiao=None, **opcoes):
+    """Só lê. opcoes: desde e limite paginam as evidências, historico traz os registros substituídos. Pedido, ação ou região que não existe: ValueError."""
+    p = _projeto(p)
+    return retomada.montar(p, ler(p), marca, pedido, acao, regiao, **opcoes)
+
+
+def registrar(p, pedido, dados, revisao):
+    """Guarda um registro pequeno. Repetir o mesmo conteúdo devolve o mesmo ID e não grava. Revisão vencida: retomada.Conflito, com `.atual`."""
+    p = _projeto(p)
+    with memoria.trava(p):
+        e = ler(p)
+        x = next((x for x in e['pedidos'] if x['id'] == pedido), None)
+        if not x:
+            raise ValueError(f'pedido {pedido!r} não existe. Há: ' + (', '.join(x['id'] for x in e['pedidos']) or 'nenhum'))
+        r = retomada.anexar(p, e, x, dados, revisao, marca, agora())
+        if r['gravado']:
+            gravar(p, e)
+        return r
+
+
+def antes_de_operar(p, operacao, pedido=None, acao=None, regiao=None, usa=(), revisao=None):
+    """Para quem vai construir, investigar ou validar: `segue` diz se nada impede, `impede` diz o quê. `usa` são os IDs em que a operação se apoia.
+    Só lê, e projeto sem estado segue. O retorno é JSON: guarde e entregue a depois_de_operar, mesmo de outro processo."""
+    p = _projeto(p)
+    if not (p / 'estado.json').is_file():
+        return dict(operacao=operacao, revisao=0, usa=sorted(set(usa)), filtro=None, segue=True, impede=[], restricoes=[], vencidas=[], validas=[], sem_estado=True)
+    return retomada.antes(p, ler(p), marca, operacao, pedido, acao, regiao, usa, revisao)
+
+
+def depois_de_operar(p, contexto, dados=None):
+    """O que a operação fez à memória: evidências que venceram e se alguém gravou no meio. Com `dados`, registra sobre a revisão lida antes e anota os IDs usados."""
+    p = _projeto(p)
+    r = dict(operacao=contexto['operacao'], revisao_antes=contexto['revisao'], usa=contexto['usa'], registro=None)
+    if contexto.get('sem_estado'):
+        return r | dict(revisao=0, mudou_no_meio=False, venceram=[])
+    if dados is not None:
+        dados = dados | dict(operacao=dict(nome=contexto['operacao'], revisao=contexto['revisao'], usa=contexto['usa']))
+        r['registro'] = registrar(p, (contexto['filtro'] or {}).get('pedido'), dados, contexto['revisao'])
+    e = ler(p)
+    r['revisao'] = e.get('revisao', 0)
+    r['mudou_no_meio'] = r['revisao'] != contexto['revisao'] + bool(r['registro'] and r['registro']['gravado'])
+    return r | dict(venceram=retomada.venceram(p, e, marca, contexto))
+
+
+def _pela_cli(f, a):
+    """ValueError vira saída 1 e revisão vencida, 3. Com --json, o erro também é JSON."""
+    try:
+        return f()
+    except (ValueError, TimeoutError) as x:
+        atual = getattr(x, 'atual', None)
+        if a.json:
+            print(json.dumps(dict(erro='revisao' if atual is not None else 'recusado', texto=str(x), revisao=atual), ensure_ascii=False))
+        else:
+            print(x, file=sys.stderr)
+        sys.exit(1 if atual is None else 3)
+
+
+def _retomar(a):
+    t = _pela_cli(lambda: retomar(pasta(a.nome), a.pedido, a.acao, a.regiao, desde=a.desde, limite=a.limite, historico=a.historico), a)
+    print(json.dumps(t, ensure_ascii=False, indent=1) if a.json else retomada.escrever(t))
+
+
+def _registrar(a):
+    p = pasta(a.nome)
+    r = _pela_cli(lambda: registrar(p, a.pedido, _json(p, a.arquivo), a.revisao), a)
+    if a.json:
+        return print(json.dumps(r, ensure_ascii=False, indent=1))
+    print(f"{r['id']} {'já estava guardado' if r['repetido'] else 'guardado'}, revisão {r['revisao']}")
+    for titulo, L in (('CONFLITOS, resolva antes de editar', [c['texto'] for c in r['conflitos']]), ('ficou desconhecido', r['desconhecidos']), ('recuperados de uma gravação interrompida', r['recuperados'])):
+        if L:
+            print(titulo + ':', *L, sep='\n- ')
 
 
 DIZ = re.compile(r'(?<!não )(?<!nao )\b(est[áa] pront[ao]|ficou pront[ao]|pront[ao] para|terminei|conclu[íi]|finalizad[ao]|pode testar|j[áa] (pode|d[áa]))|(?<!não )(?<!nao )\bpront[ao]\s*[!.]', re.I)
@@ -692,7 +814,7 @@ def main(args=None):
     z = argparse.ArgumentParser(prog='./f estado', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = z.add_subparsers(dest='c', required=True)
     def c(f, *args):
-        q = s.add_parser(f.__name__); q.set_defaults(f=f)
+        q = s.add_parser(f.__name__.strip('_')); q.set_defaults(f=f)
         for n, k in args:
             q.add_argument(n, **k)
     c(iniciar, ('nome', {}))
@@ -705,6 +827,10 @@ def main(args=None):
     c(pode, ('nome', {}))
     c(veredito, ('nome', {}), ('id', {}), ('juizo', dict(choices=['aprovado', 'rejeitado'])), ('fala', {}))
     c(situacao, ('nome', dict(nargs='?')))
+    js = ('--json', dict(action='store_true'))
+    c(_retomar, ('nome', {}), ('--pedido', {}), ('--acao', dict(help='E, corrida ou o nome do clipe')), ('--regiao', dict(help='braco, "braço esquerdo", pintura, emissor...')),
+      ('--desde', dict(type=int, default=0)), ('--limite', dict(type=int, default=20, help='evidências por página')), ('--historico', dict(action='store_true', help='traz os substituídos')), js)
+    c(_registrar, ('nome', {}), ('--pedido', dict(required=True)), ('--arquivo', dict(required=True)), ('--revisao', dict(type=int, required=True, help='a que você leu em retomar')), js)
     c(gancho)
     a = z.parse_args(args)
     a.f(a)

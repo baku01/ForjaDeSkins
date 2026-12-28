@@ -441,6 +441,9 @@ def teste_relatorio():
     assert v == sorted(v) and v[1] == 5 and v[3] == 50 and v[5] == 95 and 0 <= v[0] < 5 and 95 < v[-1] <= 100, v
     if not BANCO.exists():
         return 'sem catálogo'
+    from forja.projeto import hashes
+    if not hashes(baixar=False).is_file():
+        return 'sem dicionário hashes.game.txt'
     with tempfile.TemporaryDirectory() as d:
         q, x = r.gravar('annie', ['Run', 'Idle1'], saida=Path(d) / 'a.html', pares=[('Idle1', 'Run')])
         assert [c['categoria'] for c in x['clipes']] == ['corre', 'parado']
@@ -537,6 +540,7 @@ def teste_instrucoes_apontam_para_o_que_existe():
     cli = set(re.findall(r"cmd\('([a-z_]+)'", (raiz / 'forja/cli.py').read_text()))
     # base, estudo etc. entram na lista por outro caminho: pergunta ao próprio f
     ajuda = subprocess.run([str(raiz / 'f'), '--help'], capture_output=True, text=True).stdout
+    assert 'iniciar' in ajuda and 'Outros' not in ajuda, 'comando novo entra num grupo de `cli.GRUPOS`'
     for f in [raiz / 'AGENTS.md', raiz / 'docs/COMANDOS.md', *(raiz / '.agents/skills').rglob('*.md')]:
         t = f.read_text()
         for x in set(re.findall(r'\./f ([a-z_]+)', t)):
@@ -545,6 +549,23 @@ def teste_instrucoes_apontam_para_o_que_existe():
             assert (raiz / x).exists() or (f.parent / x).exists() or (f.parents[1] / x).exists(), f'{f} cita {x}, que não existe'
     critico = tomllib.loads((raiz / '.codex/agents/critico_de_skin.toml').read_text())['developer_instructions'].strip()
     assert critico == (raiz / '.claude/agents/critico-de-skin.md').read_text().split('---\n', 2)[2].strip(), 'o crítico do Codex e o do Claude divergem'
+
+
+def teste_passo_a_passo_leva_ate_o_portao():
+    """O guia parava em empacotar: quem o seguia descobria investigar, validar, prova, cega e pode pela recusa de cada comando. A ordem é a que funciona, e nenhum texto nega comando que existe."""
+    import re
+    raiz = Path(__file__).resolve().parents[1]
+    t = (raiz / 'docs/PASSO_A_PASSO.md').read_text(encoding='utf8')
+    assert len(t.splitlines()) <= 45
+    ditos = re.findall(r'\./f ((?:estado )?[a-z]+)(?: NOME)?(?: ID)?( --conclui)?', t)
+    ordem = ['iniciar', 'estado pedido', 'extrair', 'inspecionar', 'tela', 'folha', 'estilo', 'investigar', 'investigar --conclui', 'construir', 'ritmo', 'revisar', 'inventario', 'vfx', 'conferir', 'colisao',
+             'empacotar', 'validar', 'estado prova', 'estado cega', 'estado rodada', 'estado critica', 'estado pode']
+    primeira = list(dict.fromkeys(a + b for a, b in ditos))
+    assert primeira == ordem, primeira
+    cli = set(re.findall(r"cmd\('([a-z_]+)'", (raiz / 'forja/cli.py').read_text(encoding='utf8')))
+    for f in [*(raiz / '.agents/skills').rglob('*.md'), *(raiz / 'docs').glob('*.md'), *(raiz / 'modelos').rglob('*.md')]:
+        for x in re.findall(r'-m forja\.(?:base\.)?(\w+)', f.read_text(encoding='utf8')):
+            assert x not in cli, f'{f.name} manda rodar o módulo {x}, e existe ./f {x}'
 
 
 def uma(n, f):

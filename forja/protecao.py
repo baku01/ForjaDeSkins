@@ -9,27 +9,26 @@ Quatro respostas, que não se confundem: `ok`, `mudou`, `ausente` (retirada decl
 O tempo do clipe é o do jogo: um quadro a cada `mTickDuration` da variante no grafo (base/MOTOR.md). Sem o campo, 30.
 Variante que passa a tocar o arquivo ou deixa de tocar também é mudança. A taxa escrita no ANM só vale se o projeto não declara `bin_anim`. Se há grafo e nenhuma variante toca
 o arquivo nas duas versões, ele não tem relógio no jogo: só as poses são comparadas, e o detalhe avisa.
-Região `ausente` só vale se a peça não continua na malha nova, nem movida ou deformada em outra submesh. O resultado traz `pegas`: as armas da partida que estavam inteiras na seleção,
-saíram e não têm no lugar superfície nova nem peça solta parecida nos mesmos ossos.
+Região `ausente` só vale se a peça não continua na malha nova, nem movida ou deformada em outra submesh.
 NÃO prova: material, efeito, física ao vivo, visibilidade por evento, nem que a região continua bonita ao lado do que mudou.
 """
 import re
 import shutil
 from collections import Counter
 from functools import cached_property
-from types import SimpleNamespace
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from . import estado, formatos as fm
 from .esqueleto import Esqueleto
 from .grafo import arquivo_do
 from .malha import Malha
+from .projeto import clonar
 
 COMPARA = ('forma', 'pesos', 'cor', 'movimento')
 CAMPOS = {'nome', 'modelo', 'submeshes', 'ossos', 'ancora', 'clipes', 'compara', 'ausente'}
 FORMA, UV, PESO, MOVE = .0005, .002, .02, .002          # metros, fração da textura, peso, metros
 VOLTAS = 8                                              # repetições da textura num triângulo; acima disso ele cobre quase tudo e não diz nada
-MOVIDA, OCUPA, LUGAR = .2, .5, .015                      # fração dos triângulos que denuncia peça movida; fração do lugar ou do tamanho da arma, e metros, que denunciam outra no lugar
+MOVIDA = .2                                             # fração dos triângulos que denuncia peça movida
 TINTA, AREA = 16, .005                                  # níveis de 255, fração dos texels (recompressão muda poucos texels, pouco)
 
 
@@ -150,8 +149,17 @@ def _malha(A, B, compara):
     return r, trocados
 
 
+def _na_mesma(x, y):
+    """As duas texturas no tamanho da menor, a maior reduzida por área, e com alfa: formato que não o guarda é opaco."""
+    h, l = (min(a, b) for a, b in zip(x.shape[:2], y.shape[:2]))
+    def leva(a):
+        a = a if a.shape[2] == 4 else np.dstack([a, np.full(a.shape[:2], 255, np.uint8)])
+        return a if a.shape[:2] == (h, l) else np.dstack([np.asarray(Image.fromarray(c).resize((l, h), Image.BOX)) for c in np.moveaxis(a, 2, 0)])      # canal a canal: em RGBA o PIL apagaria a cor do transparente
+    return leva(x), leva(y)
+
+
 def _cor(A, B):
-    """Os texels que a região usa na versão de partida, sem a borda de 4 px: o bloco comprimido do vizinho vaza até ali. Supõe textura que repete."""
+    """Os texels que a região usa na versão de partida, sem a borda de 4 px: o bloco comprimido do vizinho vaza até ali. Supõe textura que repete. Tamanho diferente não impede: as duas vão ao da menor."""
     r, sel = [], np.isin(np.arange(len(A.M.p)), A.sel)
     for k in A.k:
         f = A.M.F[k][sel[A.M.F[k]].all(1)]
@@ -161,10 +169,10 @@ def _cor(A, B):
         tx = A.cfg['texturas']
         rel = tx.get(A.M.nomes[k], tx['*']).lower()
         try:
-            x, y = (fm.ler_tex(L.abre(rel)).astype(int) for L in (A, B))
+            x, y = (fm.ler_tex(L.abre(rel)) for L in (A, B))
         except Exception as e:                          # noqa: BLE001
             raise Inconclusiva(f'textura ilegível: {rel} ({type(e).__name__})') from e
-        _exige(x.shape == y.shape, f'{rel}: tamanho ou canais da textura mudaram, {x.shape} e {y.shape}')
+        x, y = (a.astype(int) for a in (_na_mesma(x, y) if x.shape != y.shape else (x, y)))
         h, l = x.shape[:2]
         m = Image.new('L', (l, h)); d = ImageDraw.Draw(m)
         uv = A.M.uv[f]
@@ -228,23 +236,6 @@ def _movimento(A, B, z):
     return r, vistos
 
 
-def _armas(L):
-    """{'arma:OSSO': vértices} da malha inteira, com o agrupamento e os nomes de `integral_medidas._empunhadura`."""
-    from .integral_medidas import ARMA, _corpo
-    E, M, corpo = L.E, L.M, set(_corpo(L.E).values())
-    sub, osso = (np.array([bool(re.search(ARMA, n, re.I)) for n in x.nomes]) for x in (M, E))
-    dom = M.b[np.arange(len(M.p)), M.w.argmax(1)]
-    v = np.unique(np.concatenate(M.F))
-    v = v[(sub[M.sub[v]] | osso[dom[v]]) & (sub[M.sub[v]] | ~np.isin(dom[v], list(corpo)))]
-    r = {}
-    for b in np.unique(dom[v]):
-        k = int(b)
-        while k not in corpo and E.pai[k] >= 0 and E.pai[k] not in corpo and (osso[E.pai[k]] or not osso[k]):
-            k = int(E.pai[k])
-        r.setdefault(f'arma:{E.nomes[k]}', []).extend(v[dom[v] == b].tolist())
-    return r
-
-
 def _conta(M, F):
     """Triângulos pela posição dos três vértices, em décimos de milímetro."""
     return [tuple(sorted(map(tuple, x))) for x in (np.round(M.p[F], 4) + 0.).tolist()]
@@ -291,42 +282,6 @@ def _retirada(A, B):
     return saiu, novos, ''
 
 
-def _equivalente(A, B, v, novos):
-    """'' ou o motivo: superfície nova que ocupa o lugar da arma `v`, ou peça solta nova, nos mesmos ossos e de tamanho parecido."""
-    from .integral_medidas import _pontos
-    if not len(novos):
-        return ''
-    F = np.concatenate(A.M.F)
-    F = F[np.isin(F, v).all(1)]
-    if not len(F):
-        return 'arma sem triângulo inteiro na partida'
-    def pontos(M, F, teto):
-        i, w = _pontos(SimpleNamespace(pos=M.p), F, teto)
-        return np.einsum('pik,pi->pk', M.p[i], w)
-    a, b = pontos(A.M, F, 1500), pontos(B.M, novos, 8000)
-    perto = np.concatenate([np.sqrt(((x[:, None] - b[None]) ** 2).sum(-1).min(1)) for x in np.array_split(a, max(1, len(a) // 128))]) <= LUGAR
-    if perto.mean() >= OCUPA:
-        return f'superfície nova em {perto.mean():.0%} do lugar dela'
-    dono = lambda L, i: np.array(L.nomes)[L.M.b[i, L.M.w[i].argmax(1)]]
-    ossos, vao = set(dono(A, np.asarray(v)).tolist()), lambda p: float(np.linalg.norm(np.ptp(p, axis=0)))
-    U = np.concatenate(B.M.F)
-    solda = np.unique(np.round(B.M.p, 4), axis=0, return_inverse=True)[1].ravel()
-    peca = np.arange(solda.max() + 1)
-    while True:                                                                 # cada peça ligada fica com o menor vértice dela
-        menor, antes = peca[solda[U]].min(1), peca.copy()
-        for c in range(3):
-            np.minimum.at(peca, solda[U[:, c]], menor)
-        peca = peca[peca]
-        if (peca == antes).all():
-            break
-    velhas = set(peca[solda[_tira(U, _conta(B.M, U), _conta(B.M, novos))[:, 0]]].tolist())
-    for q in set(peca[solda[novos[:, 0]]].tolist()) - velhas:
-        i = np.unique(U[peca[solda[U[:, 0]]] == q])
-        if np.isin(dono(B, i), list(ossos)).mean() > .5 and vao(B.M.p[i]) >= OCUPA * vao(A.M.p[v]):
-            return f'peça solta nova presa a {", ".join(sorted(ossos))}, em {", ".join(sorted(set(B.sub(i).tolist())))}'
-    return ''
-
-
 def comparar(antes, agora, cfg, z):
     """-> dict(nome, estado, detalhe). `antes` e `agora` abrem o arquivo exportado de cada versão pelo caminho interno."""
     diz = lambda e, t: dict(nome=z['nome'], estado=e, detalhe=t)
@@ -341,11 +296,7 @@ def comparar(antes, agora, cfg, z):
             if ficou:
                 return diz('mudou', f'devia ter saído: {ficou}')
             _exige(len(saiu), 'nenhum triângulo inteiro na seleção de partida: não há como provar que saiu')
-            tem, sel = _armas(B), set(A.sel.tolist())
-            inteiras = {g: v for g, v in _armas(A).items() if g not in tem and sel.issuperset(v)}
-            outra = {g: x for g, v in inteiras.items() if (x := _equivalente(A, B, v, novos))}
-            return diz('ausente', z['ausente'] + ''.join(f'. {g} não foi dispensada: {x}' for g, x in outra.items())) | dict(
-                modelo=z.get('modelo', 'principal'), pegas={g: len(v) for g, v in inteiras.items() if g not in outra}, prova=dict(triangulos_retirados=len(saiu), triangulos_novos=len(novos), equivalentes=outra))
+            return diz('ausente', z['ausente']) | dict(modelo=z.get('modelo', 'principal'), prova=dict(triangulos_retirados=len(saiu), triangulos_novos=len(novos)))
         _exige(len(B.sel), 'seleção vazia na versão nova. Se saiu de propósito, declare `ausente` com o motivo antes de editar')
         (ida, n), (volta, m) = _malha(A, B, z['compara']), _malha(B, A, z['compara'])
         r = list(dict.fromkeys(ida + volta))
@@ -423,7 +374,7 @@ def congelar(proj, abre, L, pasta):
         if abre(rel).is_file():                         # textura de outra submesh pode não existir; a que faz falta já foi lida no controle
             f = pasta / rel
             f.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(abre(rel), f)
+            clonar(abre(rel), f)
             r[rel] = estado.sha(f)
     return r
 

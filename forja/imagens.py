@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from . import folhas, formatos as fm, grafo, projeto as pj, virada
+from . import anatomia, folhas, formatos as fm, grafo, projeto as pj, virada
 from .esqueleto import Esqueleto, deformar, para_interno, rot
 from .projeto import rodar_blender
 
@@ -20,11 +20,12 @@ TODAS = ('frente', 'costas', 'lado', 'direita', 'cima', 'jogo')
 class Modelo:
     """Malha + esqueleto + texturas de um projeto, original ou nova."""
 
-    def __init__(self, proj, modelo='principal', original=False, mostrar=None):
+    def __init__(self, proj, modelo='principal', original=False, mostrar=None, textura=True):
+        """`textura=False`: para medir. Não converte textura para trabalho/previa."""
         cfg = proj.cfg['modelo'][modelo]
         pega = proj.orig if original else proj.novo
         self.proj, self.modelo, self.original, self.pega = proj, modelo, original, pega
-        if not original and pega(cfg['skn'].lower()) == proj.orig(cfg['skn'].lower()):
+        if textura and not original and pega(cfg['skn'].lower()) == proj.orig(cfg['skn'].lower()):
             print('AVISO: a malha ainda é a original (textura e clipe já construídos aparecem). Para gravar a sua: ./f construir', proj.pasta.name, '--etapa 01', file=sys.stderr)
         self.E = Esqueleto(pega(cfg['skl'].lower()))
         d = fm.ler_skn(pega(cfg['skn'].lower()))
@@ -42,9 +43,9 @@ class Modelo:
         esc = {x.strip().lower() for x in cfg.get('ocultar', [])}
         vis = [k for k, n in enumerate(self.nomes) if (n.lower() not in esc if mostrar is None else n in mostrar)]
         self.visivel = np.isin(self.M, vis)
-        self.vis_clipe = grafo.visibilidade(proj, modelo, self.nomes, original) if mostrar is None and cfg.get('bin_anim') else {}
+        self.vis_clipe = grafo.aparencias(proj, modelo, self.nomes, original) if mostrar is None and cfg.get('bin_anim') else {}
         tx = cfg['texturas']
-        self.tex = [self._png(tx.get(n, tx['*'])) for n in self.nomes]
+        self.tex = [self._png(tx.get(n, tx['*'])) if textura else '' for n in self.nomes]
 
     def _png(self, rel):
         p = self.pega(rel.lower())
@@ -56,14 +57,30 @@ class Modelo:
             t.replace(q)
         return str(q)
 
+    def arquivo(self, clipe):
+        """O .anm que esta versão toca com este nome. O clipe que a skin criou ou trocou de arquivo não está na lista do original: vale a da versão, e o original responde com o que tocava no lugar."""
+        onde = self.__dict__.setdefault('_onde', {})                       # procurar relê a pasta e o grafo, e uma cena pergunta a cada quadro
+        if clipe not in onde:
+            onde[clipe] = self._procurar(clipe)
+        return onde[clipe]
+
+    def _procurar(self, clipe):
+        nome = virada.separar(clipe)[0]
+        try:
+            return self.proj.anims(self.modelo)[self.proj.nome_anim(nome, self.modelo)]
+        except SystemExit:
+            dela = pj.ProjetoExportado(self.proj.pasta, leitura=True)
+            rel = dela.anims(self.modelo)[dela.nome_anim(nome, self.modelo)]
+        if self.original and not (rel := grafo.no_original(dela, rel, self.modelo)):
+            raise SystemExit(f'{nome}: a skin criou este clipe, não há original para pôr ao lado')
+        return rel
+
     def matrizes(self, clipe, passo=None):
         """Matrizes de skinning (quadros, J, 4, 4) de um clipe."""
         if clipe == 'bind':
             return np.tile(np.eye(4), (1, len(self.E), 1, 1))
-        clipe, vira = virada.separar(clipe)
-        rel = self.proj.anims(self.modelo)[self.proj.nome_anim(clipe, self.modelo)]
-        T, R, S, _, _ = fm.ler_anm(self.pega(rel), self.E.sk)
-        if vira:
+        T, R, S, _, _ = fm.ler_anm(self.pega(self.arquivo(clipe)), self.E.sk)
+        if vira := virada.separar(clipe)[1]:
             return virada.provar(self.E, T, R, S, vira, passo, None if self.original else self.pega) @ self.E.inv
         if passo is not None:
             f = np.clip(passo, 0, len(T) - 1)
@@ -73,13 +90,24 @@ class Modelo:
     def poses(self, clipe, quadros=None):
         return deformar(self.pos, self.ossos, self.w, self.matrizes(clipe, quadros))
 
+    def centro(self, osso, clipe, quadros, P):
+        """Onde o osso está em cada quadro de P: a pele mais presa a ele, ou a própria junta, se ele não tem pele (a raiz, por exemplo)."""
+        i = self.E.id(osso)
+        k = ((self.ossos == i) * self.w).sum(1) > .5
+        return P[:, k].mean(1) if k.any() else (self.matrizes(clipe, quadros) @ self.E.bind)[:, i, :3, 3]
+
     def mostra(self, clipe, quadros):
         """(quadros, submeshes) visível, segundo os eventos do clipe; padrão do BIN sem eventos."""
-        f = None
-        if clipe != 'bind':
-            f = self.vis_clipe.get(self.proj.anims(self.modelo)[self.proj.nome_anim(virada.separar(clipe)[0], self.modelo)])
-        base = [bool(self.visivel[self.M == k].any()) for k in range(len(self.nomes))]
-        return np.array([[n in v for n in self.nomes] if f and (v := f(q)) is not None else base for q in quadros])
+        return self.aparencias(clipe, quadros)[0]
+
+    def aparencias(self, clipe, quadros):
+        """[(quadros, submeshes)], uma por aparência diferente: dois clipes do grafo podem tocar o mesmo arquivo e mostrar peças diferentes. A primeira é a de `mostra`."""
+        L = [] if clipe == 'bind' else self.vis_clipe.get(self.arquivo(clipe), [])
+        r = {}
+        for _, f in L:
+            v = np.array([[n in ha for n in self.nomes] for ha in map(f, quadros)]).reshape(-1, len(self.nomes))
+            r.setdefault(v.tobytes(), v)
+        return list(r.values()) or [np.tile([bool(self.visivel[self.M == k].any()) for k in range(len(self.nomes))], (len(quadros), 1))]
 
     def salvar(self, arq, P, vis=None):
         ver = self.visivel if vis is None else vis.any(0)[self.M]
@@ -92,7 +120,7 @@ class Modelo:
                 dono[self.F[self.M == k]] = k
             for q in range(len(P)):
                 m = vis[q][dono[usados]]
-                P[q, ~m] = P[q, m].mean(0)
+                P[q, ~m] = P[q, m if m.any() else ~m].mean(0)      # corpo todo escondido: junta tudo no meio dele
         np.savez(arq, P=P, tris=np.searchsorted(usados, F), uv=self.uv[usados], mat=M)
         return dict(npz=str(arq), texturas=self.tex)
 
@@ -146,18 +174,15 @@ def _fotos(proj, a, original, vistas):
     """Fotografa os quadros pedidos. -> (rótulos, {(quadro, vista): imagem})"""
     m = Modelo(proj, a.modelo, original)
     d = _pasta(proj, 'folha_o' if original else 'folha')
-    P, nomes, V = [], [], []
+    P, nomes, V, alvos = [], [], [], []
     for c, q in _pedidos(m, a.clipes or ['bind']):
         P.append(m.poses(c, q))
         nomes += [f'{c}:{x}' for x in q]
         V.append(m.mostra(c, q))
-    P = np.concatenate(P)
-    alvos = None
-    if a.foco:                     # centro = pele mais presa ao osso pedido
-        k = ((m.ossos == m.E.id(a.foco)) * m.w).sum(1) > .5
-        alvos = P[:, k].mean(1).tolist()
-    o = m.salvar(d / 'a.npz', P, np.concatenate(V))
-    rodar_blender('render.py', dict(objetos=[o], vistas={v: VISTAS[v] for v in vistas}, px=[a.px, a.px], escala=a.escala or (.7 if a.foco else 1.45 * altura(proj, a.modelo)), alvos=alvos,
+        if a.foco:
+            alvos += m.centro(a.foco, c, q, P[-1]).tolist()
+    o = m.salvar(d / 'a.npz', np.concatenate(P), np.concatenate(V))
+    rodar_blender('render.py', dict(objetos=[o], vistas={v: VISTAS[v] for v in vistas}, px=[a.px, a.px], escala=a.escala or (.7 if a.foco else 1.45 * altura(proj, a.modelo)), alvos=alvos or None,
                                     saida=str(d), seguir=True), d)
     acha = lambda i, v: d / (f'{i:04d}_{v}.png' if len(vistas) > 1 else f'{i:04d}.png')
     return nomes, {(i, v): Image.open(acha(i, v)).convert('RGB') for i in range(len(nomes)) for v in vistas}
@@ -181,8 +206,7 @@ def retrato(proj, clipe, quadro=0, vista=(-1.2, -5, .2), px=(924, 1680), escala=
     m = Modelo(proj, modelo)
     d = _pasta(proj, f'retrato{abs(hash((clipe, quadro, tuple(px), tuple(vista)))) % 9999}')
     P = m.poses(clipe, [quadro])
-    k = ((m.ossos == m.E.id(foco)) * m.w).sum(1) > .5
-    alvo = (P[0, k].mean(0) + desloca).tolist()
+    alvo = (m.centro(foco, clipe, [quadro], P)[0] + desloca).tolist()
     o = m.salvar(d / 'a.npz', P, m.mostra(clipe, [quadro]))
     rodar_blender('render.py', dict(objetos=[o], vistas={'v': vista}, px=list(px), escala=escala, alvos=[alvo], saida=str(d), transparente=True, aa='16'), d)
     return np.asarray(Image.open(d / '0000.png').convert('RGBA'), float)
@@ -206,7 +230,7 @@ def emendar(m, proj, pedidos):
     for ped in pedidos:
         ped, _, q = ped.partition(':')
         c, vira = virada.separar(ped)
-        rel = proj.anims(m.modelo)[proj.nome_anim(c, m.modelo)]
+        rel = m.arquivo(c)
         T, R, S, _, _ = fm.ler_anm(m.pega(rel), m.E.sk)
         fps = grafo.ritmo(proj, rel, m.modelo, m.original)
         a, b = (int(x) for x in q.split('-')) if q else (0, len(T) - 1)
@@ -256,7 +280,7 @@ def video(proj, a):
                 P, V, nomes = emendar(m, proj, a.clipes)
             else:
                 P = m.poses(c)
-                q = grafo.em_trinta(len(P), grafo.ritmo(proj, proj.anims(a.modelo)[proj.nome_anim(virada.separar(c)[0], a.modelo)], a.modelo, m.original))
+                q = grafo.em_trinta(len(P), grafo.ritmo(proj, m.arquivo(c), a.modelo, m.original))
                 P, V = P[q], m.mostra(c, q)
             n = len(P)
             if n < 60 and n < a.ate and not a.emenda:
@@ -297,19 +321,27 @@ def colisao(proj, a):
     cfg = proj.cfg['colisao']
     if not cfg['pares']:
         sys.exit(SEM_PARES)
+    M = {lado: Modelo(proj, a.modelo, lado == 'original') for lado in ('original', 'nova')}
+    prontas = {lado: anatomia.volumes(m.E) for lado, m in M.items()}       # braço, perna, canela, cabeça e tronco, como na varredura
+    usadas = sorted({x for p in cfg['pares'] for x in p})
+    if falta := [x for x in usadas if x not in cfg['partes'] and x not in prontas['nova']]:
+        sys.exit(f'[colisao] do skin.toml: não sei o que é {", ".join(falta)}. Partes prontas neste esqueleto: {", ".join(sorted(prontas["nova"])) or "nenhuma"}. '
+                 f'Outra peça se declara em [colisao.partes.{falta[0]}], com ossos = "padrão do osso que mais puxa a pele dela"')
     clipes = [c for c in a.clipes] or list(proj.anims(a.modelo))
     d = _pasta(proj, 'colisao')
     tudo = {}
-    for lado in ('original', 'nova'):
-        m = Modelo(proj, a.modelo, lado == 'original')
+    for lado, m in M.items():
         partes = {}
-        for n, p in cfg['partes'].items():
-            alvo = np.isin(m.dom, m.E.ids(p['ossos']))
+        for n in usadas:
+            p = cfg['partes'].get(n, {})
+            alvo = np.isin(m.dom, m.E.ids(p['ossos']) if p else [m.E.id(x) for x in prontas[lado].get(n, ())])
             f = alvo[m.F].all(1) & m.visivel
             if 'submesh' in p:
                 f &= np.isin(m.M, [i for i, x in enumerate(m.nomes) if x in p['submesh']])
             idx = np.unique(m.F[f])
             partes['v_' + n], partes['f_' + n] = idx, np.searchsorted(idx, m.F[f])
+            if lado == 'nova' and not len(idx):
+                print(f'AVISO: {n}: nenhuma face visível desta malha tem osso dominante {p.get("ossos", "do corpo")!r}. Os pares com ela não foram medidos', file=sys.stderr)
         pares = [p for p in cfg['pares'] if all(len(partes['f_' + x]) for x in p)]
         arq = {}
         for c in clipes:

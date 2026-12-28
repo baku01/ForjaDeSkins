@@ -21,6 +21,16 @@ As versões de um projeto, como partida e nova, não são itens do catálogo. El
 
 **Registro necessário ausente ou incompatível torna o resultado inconclusivo.** Isso vale mesmo que as imagens pareçam suficientes. Inconclusivo não aprova nem reprova, não conta como prova e não libera a entrega. Diga o que falta. Na resposta do crítico, use `nao_da_para_ver`.
 
+### Assinaturas são da ferramenta
+
+Ninguém calcula hash à mão. Não rode `shasum` nem repita conferência a cada consulta. O campo Hash recebe a assinatura que a consulta ou a ferramenta devolve. Fonte, procedência, versão e compatibilidade continuam obrigatórias, e o que mudou se revalida.
+
+Passam por `forja/assinaturas.py` leituras de `estado`, `projeto`, `operacao`, `investiga`, `integral`, `integral_medidas`, `material_validacao`, `catalogo_comparacao`, `decisao/retomada` e `deformacoes/projeto`. Nelas a assinatura é reaproveitada enquanto os metadados do arquivo não mudam (dispositivo, inode, tamanho, mtime e ctime), também entre processos. Arquivo mudado é lido de novo sozinho, e no Windows todo arquivo é lido sempre.
+
+A leitura completa é forçada na recuperação de operação interrompida, inclusive ao repetir um `registrar` que parou no meio, em `integral.conferir`, no fecho de `./f validar` e em `./f estado prova`, `pode` e `veredito`. Defeito de disco, relógio do sistema mexido e escrita por `mmap` ainda não descarregada só a leitura completa vê.
+
+Há outros trechos, por exemplo no catálogo, no acervo, no estudo e na procedência da base, que calculam o hash lendo o arquivo ou têm verificação própria. Ela também não pede passo manual, mas o critério pode ser diferente deste.
+
 A regra não exige indexação completa. Um recorte local com os itens comparados basta, com a cobertura declarada. Não rode lotes durante uma sessão de jogo.
 
 ### O que a CLI consulta e recusa
@@ -29,6 +39,7 @@ Em projeto, a consulta usa o banco local `base/dados/lol.sqlite`, só para leitu
 
 - `investigar`, `--conclui`, `--exagero` e `validar` param com `COMPARAÇÃO RECUSADA`. O portão refaz a consulta e exige a mesma assinatura.
 - Os comandos que põem a skin contra a Riot também recusam, como `revisar`, `ritmo`, `vfx`, `video`, `estrutura`, `conferir`, `empacotar` e `estudo comparar` ou `fora`.
+- `construir` termina mesmo sem registro. A [varredura](#varredura) do fim sai como `inconclusiva`, com o motivo.
 - `folha` e `cena` sem `--contra` e `tela` de uma versão só, sem `--medir`, são prévia e não consultam.
 - Sem o banco, rode `./f base restaurar`. Objeto sem par na Riot precisa de `catalogo_comparacao.registrar_construcao(pasta, descricao)`, que só existe em Python.
 
@@ -44,15 +55,33 @@ Um defeito que o original ou a partida também têm continua sendo defeito. Regi
 |---|---|---|---|
 | Registrar | `./f estado pedido`, `./f estado veredito` | guarda a fala literal e conta as rejeições | separar as intenções |
 | Investigar | `./f investigar NOME ID`, depois `--conclui F.json` | catálogo, causa, referências, critérios e proteções. Grava o plano e a partida | conferir a lista da ação |
-| Construir | `./f construir NOME --desde ETAPA` | carimbo de cada etapa inteira | cópia e reversão |
-| Inspecionar | `./f revisar NOME --fotos 12` | nada no portão exige este passo | abrir as imagens e comparar |
-| Empacotar e validar | `./f empacotar NOME`, `./f validar NOME` | pedido, qualidade e regressão da ação inteira, estrutura, integridade e pacote | julgar o que não tem número |
+| Construir | `./f construir NOME --desde ETAPA` | carimbo de cada etapa inteira. No fim, roda a [varredura](#varredura) | cópia e reversão. Corrigir o `DEFEITO` antes de seguir |
+| Inspecionar | `./f revisar NOME --fotos 12` | a mesma varredura, com a lista inteira e fotos. O portão cobra o resultado dela em `validar`, não este passo | abrir as imagens e comparar |
+| Empacotar e validar | `./f empacotar NOME`, `./f validar NOME` | pedido, qualidade e regressão da ação inteira, varredura, estrutura, integridade e pacote | julgar o que não tem número |
 | Provar | `./f estado prova NOME ID IMAGEM --vi "..."` | imagem atual e o que se viu | escolher mídias que mostrem tudo |
 | Passagem cega | `./f estado cega NOME`, depois `cega NOME CEGA.json` | autoria, independência, rodada e formato | não mostrar a queixa |
 | Passagem informada | `./f estado rodada NOME`, depois `critica NOME CRITICA.json` | mesmo revisor, imagem citada, leituras pedidas | importar a resposta sem editar |
 | Liberar | `./f estado pode NOME` | refaz o registro pelo disco e cobra as duas passagens | dizer o que falta. Quem aprova é o dono |
 
 Liberar significa que pode mostrar. Não é aprovação artística.
+
+### Varredura
+
+`construir`, `revisar` e `validar` medem todo quadro de todo clipe que o jogo toca, inclusive os arquivos da skin base que o grafo usa. Cada achado sai com o número do original no mesmo clipe e o valor até onde vão 95% dos clipes da Riot. Os centímetros são os de um corpo de 1,9 m. Clipe que não mudou não é medido de novo.
+
+| A linha diz | O que é | Trava a entrega |
+|---|---|---|
+| `DEFEITO` | sempre além do original no mesmo clipe. **Sem conversão:** animação ainda nas trilhas do esqueleto original, com mais de 3 cm de desvio. **Malha rasgada à vista:** mais de 100 cm², com aresta acima de 15 vezes o repouso. **Corpo inteiro escondido** por mais tempo que no original. **Peça que pisca:** aparece ou some por até 2 quadros. **Corpo que se parte no meio:** emenda aberta mais de 2 cm, puxada pelo lado esquerdo e pelo direito do mesmo osso do corpo. **Membro, ou peça de `[colisao]`, dentro de outra parte** em 5% do clipe ou mais: 8 cm mais fundo que o original, ou com 10 pontos a mais da pele enfiada, e mais do que em 99% dos clipes da Riot. **Junta que sai do caminho num quadro só e volta:** 15 cm além do original e mais do que em 95% dos clipes da Riot. **Língua, cauda, mecha ou pano que entra e sai da peça de onde nasce:** em mais 20% do clipe do que no original e do que em 95% dos clipes da Riot | sim |
+| `NÃO VISTO` | clipe, malha ou animação que falta no projeto ou não deu para medir | sim |
+| `conferir` | o que fica abaixo desses cortes, e ainda: **golpe menor**, que nos quadros em que o original mais enche a tela enche menos de 65% dele (entre os golpes da Riot, 2 em 100), **peça nova dentro da cabeça**, sem precisar declarar o par, língua, cauda, mecha ou pano que fura a peça de onde nasce, emenda que abre, peça que se afasta, que some ou que aparece, giro, virada de joelho ou cotovelo, salto, chão, troca de clipe que não encosta e ciclo que não fecha | não. Decide quem edita, com o número ao lado |
+| `de propósito` | defeito declarado em `[varredura.intencional]` do `skin.toml`, com `ate`, `clipes` e `motivo`. `revisar` escreve a linha pronta e só falta o motivo. Em outro clipe, ou acima do valor escrito, continua defeito | não. O dono ouve a ressalva |
+| `nota` | o que não se compara: camada aditiva, clipe sem original, corpo sem braço, perna, cabeça ou tronco reconhecidos | não. Vira ressalva em `validar` |
+
+Antes da varredura, `construir` diz o que a edição mudou: peças da malha, ossos que ganharam peso, clipes e centímetros, a parte do corpo que cada textura repintou, e os furos e as faces do avesso que apareceram. Se a pele mudou, diz também a parte do corpo quase sem pintura, contra as skins da Riot. Nada disso trava a entrega: serve para achar o efeito colateral e a edição que não entrou.
+
+Estar dentro da faixa não aprova. A regra também erra: a animação da skin base em outra malha da própria Riot sai como `DEFEITO` em cerca de 1 de cada 15 clipes, quase sempre saia larga, chapéu ou arma que estica. Abra a imagem antes de corrigir ou de declarar.
+
+Ela não vê o que acontece entre dois quadros, a virada, a mistura do cliente, a textura nem os efeitos. Também não acusa pele por fora da roupa, buraco e peça sem pintura: as skins da própria Riot cruzam camadas do mesmo jeito, e nenhum corte separou os dois casos. Isso só se acha olhando `trabalho/aparencias.png`, que `./f revisar NOME --fotos 12` desenha com cada estado das peças pelos quatro lados do tronco.
 
 ## Três provas independentes
 
@@ -64,13 +93,51 @@ Cada entrega responde às três, com evidência própria. Passar em uma não dis
 
 `./f validar` grava `trabalho/integral.json` e conta as três provas em separado, com aprovadas, reprovadas, inconclusivas, não executadas e não aplicáveis. Uma não compensa a outra, e prova sem nenhuma verificação aprovada não passa.
 
+**Diferente do original não é defeito.** Numa skin de corpo e golpes novos tudo é diferente. O que trava é o que é ruim em si e o que mudou sem ninguém pedir.
+
+| Quem olha | O quê | O que trava |
+|---|---|---|
+| [Varredura](#varredura) | todo quadro de todo clipe, mudado ou não | `DEFEITO` e `NÃO VISTO`. O que ela manda conferir vai para o revisor, até ser corrigido ou declarado em `[varredura.intencional]` |
+| Medidas da ação | só os clipes dos pedidos: giro de osso solto, tronco esticado, tronco que não volta no fim, mão que solta a arma e efeito que cobre o rosto | passar do limite, piorar contra a partida ou perder o número |
+| `regressoes` | o que é ruim em si e cresceu além da partida e do original: torção, bamboleio da junta, pé e joelho virados, osso esticado, salto na troca de clipe, efeito que apagou ou mudou de hora | cada uma, até corrigir ou explicar com `--aceita` |
+| `alcance` | arquivo que mudou e nenhum pedido pede, como o ataque que ficou diferente num conserto do E | desfazer, `--aceita "mudou:attack2"`, ou `muda` na conclusão. Skin inteira nova: `mudou:tudo` |
+| Revisor | movimento, superfície, pesos e efeitos, com o que mais mudou em cada clipe escrito ao lado | sem a resposta dele, nada passa |
+
 - Tudo o que não é `aprovado` ou `nao_aplicavel` bloqueia, inclusive `inconclusivo` e `nao_executado`.
 - O defeito que já vinha da partida bloqueia. Quando o original também passa do limite, a verificação fica inconclusiva e vai para o revisor.
 - Itens sem medidor ou sem norma só fecham na passagem informada, em `leituras`.
-- O escopo sai dos hashes dos arquivos, não do que o autor diz ter mudado. Ele só cresce.
 - A última versão que o dono aprovou é comparada de novo. Sem medida guardada, só uma região em `protege` demonstra que continua valendo.
 - Três versões seguidas sem melhorar, com a mesma causa, bloqueiam. Pare e entregue o diagnóstico, ou investigue outra causa com `--refaz`.
-- A lista de verificações está na versão 3 (`REGISTRO` em `forja/integral.py`). Plano gravado por outra versão é recusado. Repita a investigação e a validação.
+- A lista de verificações está na versão 4 (`REGISTRO` em `forja/integral.py`). Plano gravado por outra versão é recusado. Repita a investigação e a validação.
+
+## Proporções por parte
+
+Vale para toda edição que mude comprimento, volume ou posição de uma parte do corpo, pela malha ou pelo esqueleto. Meça **antes e depois**, parte a parte e lado a lado: tronco, pescoço, cabeça, largura de ombros e de quadril, braço, antebraço, **mão**, coxa, canela, **pé** e **envergadura**. Parte que você não mexeu também se mede, porque é ela que mostra a proporção que se perdeu.
+
+**Três lados em cada linha:** a partida, a versão nova e o original, mais a referência do banco de skins quando houver corpo comparável. Anote a fonte de cada número, como manda o [catálogo](#catálogo-em-toda-comparação).
+
+| Fonte do número | O que ela enxerga | O que ela não enxerga |
+|---|---|---|
+| Esqueleto (SKL, no repouso) | distância entre juntas | volume, garra, lâmina, sola, peça que passa do último osso |
+| Malha (SKN, submalhas visíveis) | o que aparece: extensão, largura, volume | onde a junta dobra. Depende da pose, da visibilidade e dos pesos |
+
+Mexer só na malha deixa as medidas do esqueleto **iguais**. Isso não prova que a proporção se manteve. Mão, pé e envergadura precisam da malha. O `skinScale` é registrado à parte, e as comparações dizem se o incluem.
+
+**Cuidado com `ombros`.** O nome tem dois significados no que já existe. Em `proporcoes.ombros` do acervo de forma é a distância entre os **ombros**. Em `corpos.ombros` da base, e em `numeros.ombros` do acervo, é a distância entre os **cotovelos** (`forja/decisao/sinais.py`, legado). Nunca compare um com o outro, nem chame o segundo de largura de ombros.
+
+**Inconclusivo**, e não aprovado, quando falta o osso de referência ou a malha da parte, quando os lados usam fontes, poses, escalas ou visibilidades diferentes, ou quando a referência do banco não tem a mesma estrutura de corpo. Lacuna não vira zero.
+
+**Alerta não é veredito.** Sair da faixa do banco pede imagem na câmera do jogo e uma explicação (exagero pedido, anatomia do tema ou erro). Ficar dentro da faixa também não aprova: o banco mistura anatomias, e quem julga é o dono.
+
+```sh
+./f acervo proporcoes avaliar NOME                    # o projeto contra o banco de skins
+./f acervo proporcoes avaliar NOME --versao partida   # nova, partida, original ou previa
+./f acervo proporcoes avaliar zed/13 --detalhe        # uma skin do jogo; --json para ler por programa
+```
+
+Para o antes e depois, rode `partida` e `nova` e compare as duas com o `original`. Cada medida sai `dentro`, `alerta` ou `inconclusivo`, com a faixa (P5, P50, P95), o percentil e os vizinhos usados. O percentil sozinho não é falha, e `ja_na_origem` diz que o desvio já existia, o que não o torna aceito. A comparação se apoia nas outras partes do corpo, então não há uma lista de confirmações a preencher à mão. Para exigir uma medida num plano, use o critério `proporcao:ID` ou `proporcao:MODELO:ID`.
+
+O banco se completa sozinho: na primeira vez, `./f validar` mede todas as skins do jogo, em um minuto e meio, e não repete enquanto o patch e o medidor forem os mesmos. Com partida em curso ou jogo de outro patch ele não mede, diz o motivo, e o resultado fica inconclusivo. Antes de validar, `./f acervo proporcoes indexar [IDs]` faz o mesmo, e `cobertura` diz o que há.
 
 ## Limites das séries
 
@@ -82,14 +149,18 @@ Cada medida é comparada série a série (propriedade, região, lado e variante)
 | sem norma, afasta-se do original mais de 1,5 folga | inconclusivo até corrigir ou registrar o exagero pedido |
 | até 1,5 folga sem norma, ou o original também passa | inconclusivo, vai para o revisor |
 | quadro sem número que nada explica, ou número que outra versão tinha e sumiu | inconclusivo. Leitura visual não supre |
-| clipe sem par, grandeza inexistente nesta forma, ou nenhuma versão com número e uma lacuna que explica | `nao_aplicavel` |
+| nenhuma versão com número, e uma lacuna que explica | `nao_aplicavel` |
 | sem série e sem lacuna, ou clipe não medido | `nao_executado` |
 
-`nao_aplicavel` não bloqueia e também não aprova nada. Ponta de derivada, perna reta, mão longe e peça que o original apaga na mesma fase não contam como furo. Volume só existe em superfície fechada e orientada.
+`nao_aplicavel` não bloqueia e também não aprova nada. Arma que saiu de cena não conta como mão solta: quem cobra a peça que some é a varredura.
 
 ## Cache de medidas
 
-As séries são guardadas por clipe em `.cache/validacao`, com chave que inclui a ferramenta, o projeto e os bytes da versão. A leitura confere o hash de cada arquivo que a medida abriu, e arquivo ilegível é medido de novo. A gravação usa um temporário e troca de uma vez. Os testes desviam o cache para pastas temporárias. O cache é compartilhado entre processos. Numa conferência desta rodada, 6 de 44 arquivos `in_*.json` tinham modificação posterior à criação, o que não prova escrita simultânea.
+As medidas são guardadas por clipe em `.cache/validacao`, com chave que inclui a ferramenta, o projeto e os bytes da versão. Arquivo mudado é medido de novo sozinho. Apagar a pasta só custa o tempo de medir outra vez.
+
+## Deformação da pele
+
+`./f acervo deformacao` aponta quadro, face e região em que a pele estica, comprime ou torce, num slot ou na ação de um projeto. Ajuda as três provas a escolher onde olhar e não fecha nenhuma. Os cortes separam sinal de ruído e não são norma,. Campos, unidades e limites em [Deformação da pele](DEFORMACOES.md).
 
 ## Ação completa e critérios prévios
 
@@ -135,7 +206,7 @@ Sem reproduzir o vídeo, o ritmo fica sem julgamento.
 **Exagero** vale só quando o dono pediu. Depois da conclusão, declare a verificação, o clipe, o teto, a referência do catálogo e um trecho literal de um pedido ou veredito, com 12 caracteres ou mais.
 
 ```sh
-./f investigar NOME ID --exagero joelho:run --ate 110 --referencia zed/13 --fala "trecho literal do dono"
+./f investigar NOME ID --exagero giro:run --ate 110 --referencia zed/13 --fala "trecho literal do dono"
 ```
 
 Isso cria nova versão do plano e exige `./f validar` outra vez. Só aquela verificação naquele clipe, até o teto, deixa de reprovar, e aparece como ressalva. Não dispensa o revisor. As verificações são as chaves de `SERIES` em `forja/integral.py`.
@@ -144,7 +215,6 @@ Isso cria nova versão do plano e exige `./f validar` outra vez. Só aquela veri
 
 ## Limites da ferramenta
 
-- Os contratos descrevem código em integração, ainda sem revisão aprovada nem ciclo real numa skin.
 - `igual_ao_original` só prova uma intenção quando a fala pede para manter ou voltar ao original. Fala que também pede mudança não conta. Esse reconhecimento é feito por padrões de texto e pode errar, então confira a fala.
 - Depois de três voltas, uma reprovação de pergunta fora de `defeito_do_pedido` e `pior_que_antes` pode virar ressalva.
 - Sem pedido aberto, o portão não cobra as passagens.
@@ -158,7 +228,7 @@ Se uma nova tentativa não fecha nenhum achado, ou apenas troca um por outro, e 
 
 ## Antes da edição
 
-1. Execute `./f investigar NOME ID`. Pode ser pesado. A primeira execução mede a versão atual e o original. Guarde as imagens iniciais fora das pastas que serão reconstruídas. A fotografia numérica fica em `.investigacao/`. Se a edição já ocorreu, use `--antes OUTRO_PROJETO` com o mesmo campeão e slot e declare a análise retrospectiva. `--refaz` abre nova investigação após rejeição.
+1. Execute `./f investigar NOME ID`. Pode ser pesado. A primeira execução mede a versão atual e o original. A fotografia numérica e as imagens que a conclusão cita ficam em `.investigacao/`: limpar `trabalho/` não apaga a prova. Se a edição já ocorreu, use `--antes OUTRO_PROJETO` com o mesmo campeão e slot e declare a análise retrospectiva. `--refaz` abre nova investigação após rejeição. Atualizou a ferramenta no meio do caminho? `./f investigar NOME --renova` refaz as contas de todos os pedidos abertos, da mesma partida e com a conclusão que já estava escrita.
 2. Leia as diferenças de `./f estrutura NOME` e examine o ciclo com `./f funcional NOME run --regiao pernas --tudo`. Os eixos usados são estimativas de rotação nos clipes amostrados, com limiar de 3°. A topologia solda posições coincidentes. Consulte também o modelo secundário com `--modelo`. A versão recebida aparece quando existe em `trabalho/base`.
 3. Abra referências na câmera do jogo e compare a mesma fase, variante, escala e relógio. Identifique campeão/slot, quadro, procedência e limite da estimativa. Consulte [a pesquisa](pesquisa/FORJA_ANIMACAO_E_VFX.pdf) e a base contextual. Uma estatística descreve uma amostra. Fundamente a direção artística no efeito visível.
 4. Use o modelo JSON impresso pelo comando. Os [campos opcionais](#campos-opcionais-da-conclusão) alimentam o plano. Salve fora das fontes da skin e execute `./f investigar NOME ID --conclui F.json` antes de alterar o código. O comando registra a causa proposta, as hipóteses confrontadas com imagem ou medida, as dependências e os alvos. Corrija o tipo sugerido com `--tipo` ao iniciar a investigação se a frase for ambígua.
@@ -170,7 +240,7 @@ Se uma nova tentativa não fecha nenhum achado, ou apenas troca um por outro, e 
 | Efeito de habilidade | Consulte o grafo e a âncora. Veja conjuração, marca, cortes e impacto no mesmo relógio, com corpo e fundo. Diferencie evento real de efeito inserido manualmente. |
 | Forma, cor ou identidade | Compare silhueta, material, leitura da região focal, pesos e oclusões sob a mesma luz, em fundos e poses pertinentes. |
 
-Para movimento e efeitos, confronte duas hipóteses distintas. Para movimento, use propriedades diferentes, por exemplo `run:pernas.pe_aponta_l` e `run:pernas.joelho_eixo_l`. Registre o que muda nas regiões ligadas e na troca de clipe. Os alvos aceitam um intervalo fechado ou uma tolerância como `riot±8`. Pelo menos um deve detectar o problema inicial. Use `sem_medida` com a limitação concreta quando o critério for exclusivamente visual. Ele aparece como ressalva. Referências visuais usam `imagem` relativa ao projeto ou absoluta e `ensina`. Fontes numéricas usam `fonte` como `docs/pesquisa p.31` ou `base/VFX.md` e `ensina`.
+Para movimento e efeitos, confronte duas hipóteses distintas. Para movimento, use propriedades diferentes, por exemplo `run:pernas.pe_aponta_l` e `run:pernas.joelho_eixo_l`. Registre o que muda nas regiões ligadas e na troca de clipe. Os alvos aceitam um intervalo fechado ou uma tolerância como `riot±8`. Pelo menos um deve detectar o problema inicial. O que a [varredura](#varredura) acusa também serve: `varredura:idle1.apêndice atravessa`, com o nome que ela escreve entre colchetes, sem os ossos. Vale 0 quando ela não diz nada, então o alvo é `[0, 0]`. Medida de corpo usa `proporcao:largura_pe_l`. Use `sem_medida` com a limitação concreta quando o critério for exclusivamente visual. Ele aparece como ressalva. Referências visuais usam `imagem` relativa ao projeto ou absoluta e `ensina`. Fontes numéricas usam `fonte` como `docs/pesquisa p.31` ou `base/VFX.md` e `ensina`.
 
 ### Campos opcionais da conclusão
 
@@ -184,13 +254,15 @@ Fragmento a somar ao modelo do comando. `fala` é trecho literal do pedido em `i
  "referencias": [{"id": "zed/13", "ensina": "o peito chega dois quadros depois do quadril"}]}
 ```
 
+**Skin nova ou peça nova** não tem causa a explicar. Com `"tipo": "criacao"` no topo, a conclusão pede só a direção, os arquivos em `muda`, as referências, a proteção e como se julga. O comando imprime esse modelo ao lado do de conserto. Pedido que o dono já rejeitou não pode ser criação: há um defeito, e ele tem causa.
+
 `direcao` não pode conter a fala do dono, ou fica fora da passagem cega. `muda` lista arquivos além dos do pedido. Cada `id` de referência é resolvido pelo catálogo. A conclusão imprime o plano, os clipes da ação e o que já vinha da partida.
 
 ## Depois de editar em cópia
 
 - Reconstrua da etapa alterada em diante. Reabra os arquivos exportados, compare lado a lado e rode `./f revisar NOME --fotos 12`. Abra as imagens. Cubra a [ação completa](#ação-completa-e-critérios-prévios), com emendas, viradas e variantes. Compare regiões protegidas e mantenha os casos locais mais graves visíveis.
-- Rode `./f empacotar NOME` e depois `./f validar NOME`. Execute um comando pesado por vez. O relatório em `trabalho/validacao.json` guarda cobertura, critérios, regressões e vínculo com a entrega. Os contatos usam os pares configurados. O inventário de clipes inclui ANM adicionais nas pastas de animação declaradas. Uma variante exclusiva pode ser medida sem par original. As prévias de efeitos usam largura fixa de 650 unidades, até 24 amostras nos primeiros dois segundos. Confira visualmente efeitos longos e recortes. Uma emenda na melhor fase é uma estimativa.
-- Se uma regressão for intencional, explique o ganho e a perda com `./f investigar NOME --aceita "run:tronco.torcao" --porque "…"` e repita a validação. Só vale a medida exata daquela construção. A exceção não aprova critério reprovado.
+- Rode `./f empacotar NOME` e depois `./f validar NOME`. Execute um comando pesado por vez. O relatório em `trabalho/validacao.json` guarda cobertura, critérios, regressões e vínculo com a entrega. O inventário de clipes é o que o grafo toca, inclusive na pasta da skin base, mais os ANM adicionais nas pastas de animação declaradas. Uma variante exclusiva pode ser medida sem par original. As prévias de efeitos usam largura fixa de 650 unidades, até 24 amostras nos primeiros dois segundos. Confira visualmente efeitos longos e recortes. Uma emenda na melhor fase é uma estimativa.
+- Se uma regressão for intencional, explique o ganho e a perda com `./f investigar NOME --aceita "run:bracos.cotovelo_eixo_l" --porque "…"` e repita a validação. As que têm o mesmo motivo vão no mesmo comando, uma depois da outra. Só valem as medidas exatas daquela construção. A exceção não aprova critério reprovado.
 - Abra as comparações finais antes de registrar `./f estado prova NOME ID IMAGEM --vi "quadro 6 …"`. Conduza a [revisão em duas passagens](#revisão-cega-em-duas-passagens). A assinatura vincula perguntas, falas, rejeições, versão e imagens. Ela não autentica a pessoa nem demonstra que abriu a imagem.
 - Execute `./f estado pode NOME`. Se faltar evidência, declare a pendência. Uma contestação do autor ou três rodadas não resolvem uma reprovação central. Entregue as comparações, ressalvas e o que falta testar no cliente. O dono decide.
 
@@ -198,11 +270,7 @@ Fragmento a somar ao modelo do comando. `fala` é trecho literal do pedido em `i
 
 Se o dono estiver jogando e pedir trabalho leve, adie medições de projeto, construção, render, suíte completa e empacotamento. Não agende execução automática. Restrinja leituras ao escopo autorizado. O lembrete de `estado situacao` e o gancho opcional de parada ajudam na retomada. O portão explícito é a verificação de entrega.
 
-## Controles de edição revisados em 24/12/2026 sobre 0c65f55
-
-As regras abaixo só entram na investigação de edição. Consultas, comparação de referências e análise por fase continuam independentes. A assinatura da ferramenta mudou. Para uma investigação desatualizada use `--refaz` com a versão de partida correta, preservando a fala e as rejeições.
-
-### AUD-10 — o que deve permanecer igual
+## O que deve permanecer igual
 
 Trecho da conclusão para uma região que pode ser definida pelo esqueleto do modelo principal.
 
@@ -223,14 +291,14 @@ Use `submeshes` com nomes e/ou `ossos` com expressão regular, `modelo` e `ancor
 
 - `ok` exige evidência mensurável. `mudou` e `inconclusiva` bloqueiam. Lista vazia, seletor inválido, região sem correspondência ou sem área de cor mensurável não passam como preservação.
 - Para retirada planejada, inclua `ausente` na região com motivo de ao menos 30 caracteres. O seletor ainda deve resolver e retornar zero vértices na nova versão. Sem proteção intencional use `sem_protecao` com motivo de ao menos 40 caracteres, em vez de `protege`. Omissão gera ressalva e é recusada na conclusão se houver pedido aprovado.
-- Peso acumulado de seleção ≥ 0,5. Tolerâncias locais de 0,5 mm na forma, 0,002 em UV, 0,02 em pesos e 2 mm no movimento. A cor tolera até 0,5% dos texels com diferença superior a 16/255, ignora a borda de quatro pixels quando há interior e considera a repetição de UV. Marcas pequenas, triângulos de fronteira, submalhas novas que ocluam a região e materiais precisam de inspeção.
+- Peso acumulado de seleção ≥ 0,5. Tolerâncias locais de 0,5 mm na forma, 0,002 em UV, 0,02 em pesos e 2 mm no movimento. A cor tolera até 0,5% dos texels com diferença superior a 16/255, ignora a borda de quatro pixels quando há interior e considera a repetição de UV. Marcas pequenas, triângulos de fronteira, submalhas novas que ocluam a região e materiais precisam de inspeção. Textura de outro tamanho é comparada na medida da menor: a nova que encolheu passa se a cor média bate, e a nitidez perdida só se vê olhando.
 - Cada variante que toca o ANM usa o tique do grafo ou 30 fps se o campo falta. Inclusão, perda ou troca de ritmo é alteração. Sem grafo declarado vale a taxa do ANM. Com grafo sem variante para o arquivo, só as poses são comparáveis. O controle não simula a seleção de clipes pelo jogo.
 
-### Movimento, queda e leitura com efeito
+## Movimento, queda e leitura com efeito
 
-No foco do pedido, uma piora superior a uma unidade perceptível ou uma medida perdida pode barrar a entrega mesmo que outra melhore. Fora dele mantém-se também o limiar de distância de 1,5 unidade. Giro e abertura do joelho são eixos separados. Para esticar ou comprimir exija hipótese confirmada na família e no clipe. Ao mudar `tronco_encolhe`, inclua `CLIPE:tronco.encolhe_que_fica`. É o encurtamento residual positivo em relação ao repouso pela mediana do último oitavo, com ao menos dois quadros. Zero indica retorno nessa dimensão. Razões usam unidade de 0,05. Uma medida não finita não demonstra recuperação.
+No clipe e na região do pedido basta uma piora que se nota, e medida que some conta: perna reta não tem eixo, e a queixa sai do número sem sair do corpo. No resto, a piora precisa passar de uma vez e meia o que se nota. Ao mudar `tronco_encolhe`, inclua `CLIPE:tronco.encolhe_que_fica`, o encurtamento que sobra na mediana do último oitavo do clipe. Zero indica que o tronco voltou.
 
-Para AUD-08, 15, 18, 19 e 21, declare na conclusão um mapa `cenas` por clipe. Uma lista vazia pede os eventos do grafo. Exemplo de simulação quando não há evento no arquivo do clipe:
+Declare na conclusão um mapa `cenas` por clipe. Uma lista vazia pede os eventos do grafo. Exemplo de simulação quando não há evento no arquivo do clipe:
 
 ```json
 {"cenas": {"spell3_toidle": ["Zed_Skin13_E_cas@4:Buffbone_Glb_Ground_Loc"]}}
@@ -243,62 +311,3 @@ A validação compara o conjunto de eventos original e atual por variante, tique
 O diagnóstico registra estimativa de contato da pele do pé, fundo da bacia e recuperação no mesmo relógio dos efeitos. A câmera é fixa e a tira tem passo unitário. O limite usual de 144 quadros é ampliado até o fim do clipe quando falta recuperação. O corpo fica parado depois do último quadro. O envelope usa 10% do pico e separa trechos apagados. Os limites de toque de 3% da altura, retorno superior a 1%, parada de 3%/s, ruído de 0,1% por passo e aviso de pausa menor que 200 ms são heurísticas. Veja a estabilidade local e a tendência média em separado.
 
 A textura é lida sem luz. Materiais são inventariados, sem simulação. A composição compara contorno sem e com efeito e o efeito contra o que havia sob ele, em fundos de L* 16, 25 e 33. Contorno abaixo de 1 L* ou contraste não mensurável de um efeito aceso gera pendência. A queda do contorno através de 10 L* gera aviso. Um resultado `medido` indica que o diagnóstico fechou. A qualidade depende dos critérios e da inspeção. A validação assina as pranchas, inclusive páginas extras. O portão bloqueia imagem ausente ou alterada.
-
-Para repetir o controle local sem construir, modificar ou aprovar uma skin, use o projeto existente com exportação disponível.
-
-```sh
-FORJA_SEM_REDE=1 .venv/bin/python - <<'PY'
-from pathlib import Path
-from forja.cena_validacao import analisar
-from forja.investiga import ProjetoExportado
-p = ProjetoExportado("zed_simbiose", leitura=True)
-d = Path(".cache/referencias/revisao")
-d.mkdir(parents=True, exist_ok=True)
-for clipe in ("spell3_toidle", "spell3_torun", "spell3_torunfast"):
-    for manual in (False, True):
-        mais = ["Zed_Skin13_E_cas@4:Buffbone_Glb_Ground_Loc"] if manual else []
-        nome = clipe + ("-manual" if manual else "")
-        r = analisar(p, clipe, mais=mais, saida=d / (nome + ".png"))
-        print(nome, r["corpo"], r["efeitos"], r["pendencias"], r["imagens"])
-PY
-```
-
-Na exportação local de zed_simbiose, os três clipes a 30 fps têm contato q4 e fundo q6. Nenhum traz disparo de efeito mensurável no grafo. A inserção manual tem início q4, pico q7 e último quadro acima do limiar q20. As seis medições ficaram inconclusivas pela recuperação parcial até q35, q28 e q25, respectivamente. Em spell3_toidle o aro ainda é tênue em q21 na prancha, após o limiar numérico. No pico em Rift o contorno medido mudou de 12,6 para 33,6 L*. Conferimos visualmente as duas páginas dessa simulação. Os outros clipes têm medição local. Verificar no cliente o disparo efetivo, a transição seguinte, o terreno, o deslocamento, oclusão, iluminação, bloom, física e materiais.
-
-## Provas reais parciais
-
-Arquivos locais em `.cache/referencias/integral`, fora do versionamento. Mostram o que as ferramentas devolvem. Não são suíte, lote, teste no jogo nem aprovação.
-
-**Queda (`spell3_toidle`, `zed/13`).** As três simulações saíram `inconclusivo`. O relógio é 30 fps por padrão, porque o grafo não diz. Contato no quadro 4 e compressão no 6 são estimados pela malha e pela bacia. No quadro 35, o último, a bacia ainda se move.
-
-| Arquivo | Efeito | Leitura |
-|---|---|---|
-| `sem.json` | nenhum disparado | efeito e contraste do efeito não medidos |
-| `q4.json` | `Zed_Skin13_E_cas` posto à mão no quadro 4 | aceso de 4 a 20, responde ao contato |
-| `q16.json` | o mesmo, no quadro 16 | começa 400 ms depois do contato, sem impacto nele |
-
-Não se observou gatilho para esse efeito no clipe. Os dois disparos foram postos à mão, no contato e 400 ms depois, e não dizem quem o solta no jogo nem quando. A coordenação inspecionou as seis páginas, `sem`, `q4`, `q16` e as `p2`. Viu um halo fraco no quadro 21 com o disparo no contato e no quadro 33 com o atrasado, depois dos fins medidos em 20 e 32, e a recuperação parcial no quadro 35. O fim é 10% do pico da própria leitura, e por isso um resíduo fraco pode ficar fora do número. Partículas sem bloom, luz do mapa nem terreno.
-
-**Séries (`zed-original.json` e `zed-exportado.json`).** Seis clipes, com 1.353 séries e 57 lacunas no original e 1.986 séries e 45 lacunas no exportado. As lacunas incluem volume do tronco sem superfície fechada, arma sem contato suficiente para medir empunhadura, cadeias escondidas, rosto sem efeito e a emenda com `Spell2` sem arquivo extraído. Medir não é julgar.
-
-**Consultas do acervo.**
-
-- `braco3.json`, braço esquerdo mais longo na corrida. Só `Run_Base` foi medido, e `Run_Fast`, `Run_Haste` e `Run_Homeguard` ficaram de fora. A faixa do catálogo compara por tornozelo, sem sola. O fator de comprimento vem de um só corpo parecido, então é exemplo. Empunhadura, física e mistura do cliente não são observadas. Nenhum efeito preso à mão apareceu no trecho, o que não prova ausência no jogo.
-- `impacto3.json`, o que depende do alvo. Sete slots compartilham malha e esqueleto e só são atingidos se o arquivo compartilhado mudar. O toque entre superfícies não é medido, 47 sistemas são chamados pelo código do jogo e há ossos de arma e ossos abaixo do cotovelo fora do recorte.
-- `yi3.json` e `yasuo3.json`, `masteryi/116` e `yasuo/45`. O movimento está completo, a forma tem lacunas de material e, conforme o caso, de textura, visibilidade ou proporções, e o efeito responde `clipe_ausente` para `Spell1`. Sem relógio comum. Em `yasuo/45` falta um recurso citado e a base não amostra os eventos de efeito, o que não prova que não existam. As transições iguais às do grafo 0 não são distinguidas pela base.
-
-**Defeitos plantados (`bloqueios-final.json`).** Nove casos sintéticos, de tronco, joelho, mão, efeito e rosto. Nenhum passou na entrega defeituosa, os nove foram apontados, sem falso bloqueio registrado, e as nove versões corrigidas passaram. Vêm dos testes de `testes/teste_integral.py`. Não são uma skin real nem o jogo.
-
-**Portão num projeto Zed local (`pode-zed-final.log`).** `./f estado pode NOME` recusou. O pacote era anterior ao código, 14 pedidos tinham prova antiga e não tinham investigação, faltavam medidas e crítica. As séries finais do original e do exportado repetem as contagens acima.
-
-**Suíte.** `./f testar` sobre `main` em `e5dde95` com as alterações locais, em 24/12/2026 das 17:11:09 às 17:12:41, terminou com 308 ok, 0 reprovados e 1 pulado (`vfx guia sem as páginas do guia`, por faltar `guia_vfx_p13_valor.png`). O relatório é `regressao-final.log`. Os 67 arquivos de `entrada2.sha256` conferiam com o disco depois dela. O resultado vale para esse conteúdo, não para mudanças posteriores, e não é prova no jogo.
-
-**Suíte após o critério de promoção.** Em 24/12/2026, das 17:39:13 às 17:40:39, `./f testar` terminou com 309 ok, 1 pulado (o guia de VFX) e 0 falhas. Os 67 arquivos de `entrada3.sha256` ficaram estáveis durante a suíte. O relatório é `regressao-criterio.log`. A contagem de 308 acima é da rodada anterior.
-
-**Geração do pacote.** Depois de uma regressão anterior, o revisor reproduziu dois bloqueios, e o selo passou a incluir a geração. Na validação independente, gerações misturadas e ordem inversa foram recusadas, uma diferença de 1 ns mudou os selos e dois pares completos passaram. O caso está em `teste_pacote_refeito_igual_exige_par_cego_e_informado_novo`. `bloqueios-geracao.json` repete os 9 casos sintéticos com o mesmo resultado, e `pode-zed-geracao.log` mostra o portão ainda recusando o projeto Zed local.
-
-**Consulta com catálogo inconclusivo.** `./f decidir consultar` entrega só as medidas locais, sem diferenças nem leitura favorável ou contrária. O controle com catálogo válido mostra a diferença. O caso é `teste_catalogo_vem_antes_de_comparar_e_inconclusivo_nao_julga`, em `testes/teste_local.py`.
-
-## Exclusividade de arquivos
-
-Os manifestos `auditoria-arquivos-1.sha256` a `3` listam 56 arquivos cada e são idênticos. O quarto lista 59 e difere, e o código continuou mudando depois dele. Manifesto igual mostra conteúdo igual nos instantes lidos. Não prova quem escreveu nem que nada mudou e voltou entre eles.

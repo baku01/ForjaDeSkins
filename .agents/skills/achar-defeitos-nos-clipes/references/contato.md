@@ -8,7 +8,7 @@
 
 - **Ordem:** o que muda tamanho (guardar lâmina, devolver a mão) vem ANTES do contato. Mão ainda encolhida não conta e o defeito passa.
 - **Quem alisa vem antes; o acerto vem por último.** `fluir` e a média dos braços devolvem o membro para dentro do corpo. Repita `desviar` na pose final, só com os ossos em questão e `rampa` 9 a 10 (rampa curta vira tranco). Se o contato é da raiz encostada no ombro, girar só piora: aceite.
-- **Como a medida funciona:** `fundo` é a média dos 6 pontos mais fundos; um vértice solto não acusa. Pedaço de corpo é malha aberta, então só conta como dentro o que também está dentro do conjunto das partes.
+- **Como a medida funciona:** um ponto está dentro quando a pele da outra parte se fecha em volta dele, mesmo que ela seja uma malha aberta. O laudo dá os centímetros (média dos 2 pontos mais fundos) e quanto da pele do membro entrou: num corpo magro a mão inteira some no peito com só 7 cm. Braço contra tronco, cabeça, perna e o outro braço, e canela contra cabeça, tronco e a outra perna, saem da anatomia. `[colisao]` acrescenta os pares da skin.
 - **Volumes que se sobrepõem** (pescoço dentro do crânio): passe uma lista de partes; `Corpo` mede cada um sozinho e vale o mais fundo.
 - **Chapa sem volume** (olho, garganta, dente colado): ponha a faixa de UV em `[colisao] chapa_uv`. A normal dela inverte dentro e fora e cria contato que não existe.
 - `desviar(..., melhora=.93)` aceita ganho pequeno: use nas últimas voltas, com ângulos menores. A medida do original fica em cache por clipe.

@@ -27,6 +27,10 @@ def _abrir():
     return db
 
 
+def arquivo_idx(db):
+    return Path(next(r[2] for r in db.execute('pragma database_list') if r[1] == 'idx') or '.')
+
+
 def _indice(db):
     # Referências de linha, nunca cópia das medidas. Invalida inclusive após restauração.
     patch = db.execute("select valor from meta where chave='patch'").fetchone()[0]
@@ -34,6 +38,9 @@ def _indice(db):
     pasta = RAIZ / '.cache/referencias/catalogo'
     pasta.mkdir(exist_ok=True, parents=True)
     arq = pasta / (hashlib.sha256(str(carimbo).encode()).hexdigest()[:20] + '.sqlite')
+    if not arq.exists():                                              # a base mudou: os índices das anteriores não servem mais, e cada um passa de 60 MB
+        for velho in pasta.glob('*.sqlite*'):
+            velho.unlink(missing_ok=True)
     db.execute('attach database ? as idx', (str(arq),))
     with db:
         db.execute('begin')
@@ -1045,7 +1052,7 @@ def _versao():
     # Tudo o que entra numa medida guardada. Mudou um, a medida é refeita.
     p = Path(__file__).parent
     fontes = ['catalogo_partes','estrutura','funcional','estudo','grafo','nomes','anatomia','medidas','arcos','deforma',
-              'qualidade','esqueleto','malha','formatos','base/medir','base/cor','base/ver','referencias/animacoes']
+              'qualidade','esqueleto','transformacoes','malha','formatos','base/medir','base/cor','base/ver','referencias/animacoes']
     arquivos = [p/f'{x}.py' for x in fontes] + sorted(p.glob('forja_nucleo.*'))
     v = hashlib.sha256(b''.join(x.read_bytes() for x in arquivos)).hexdigest()
     return EQUIVALENTES.get(v,v)[:16] + ':'

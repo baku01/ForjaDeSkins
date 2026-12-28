@@ -183,6 +183,120 @@ def medir(alvo, W, fps, rumos=RUMOS, max_q=40):
     return d
 
 
+REGIOES = (*MEMBROS, 'apendice', 'arma')
+MINIMO_PX = 12              # região menor que isto na tela não tem forma que se meça: sem número, nunca zero
+VISAO = dict(area=('área à vista', 'pixels, com o corpo em pé em 64'), oculto=('escondido', 'fração da região'), mov_oculto=('movimento escondido', 'fração do movimento da região'),
+             livre=('contorno contra o fundo', 'fração do contorno à vista'), pedacos=('pedaços à vista', 'contagem'), grossura=('maior grossura à vista', 'alturas do corpo'),
+             vel=('rapidez do que se vê', 'alturas do corpo por segundo'), muda=('forma à vista que muda em 0,1 s', 'fração, 1 - interseção/união'), varre=('área varrida no clipe', 'vezes a área média da região'))
+VISAO_LIMITES = ('Pontos da malha em baixa resolução, sem textura, luz, efeito, transparência nem cenário. Uma região tapada só por outra parte do próprio personagem conta como escondida. '
+                 'Sem faixa da Riot no catálogo para estas medidas: contra a Riot o resultado é inconclusivo, e nenhuma delas aprova nem reprova.')
+
+
+def visao(alvo, W, fps, rumos=RUMOS, max_q=16):
+    """O que se vê de cada região (braço, perna, cabeça, tronco, apêndice, arma) em cada rumo, com OpenCV sobre as máscaras de `_desenha`. Complementa `medir`, que não olha o que o apêndice tapa em
+    cada membro. -> dict(rumos={rumo: {regiao: medidas}}, regioes={regiao: médias, pior rumo}, unidades, limites, avisos, lacuna) ou None em clipe curto. None numa medida: não há o que medir.
+    Sem OpenCV que sirva, `lacuna` diz o motivo e não há região nem rumo: nenhum número."""
+    from . import visao as olho
+    n = len(W)
+    if n < 6:
+        return None
+    comum = dict(unidades={m: u for m, (_, u) in VISAO.items()}, limites=VISAO_LIMITES)
+    if motivo := olho.falta():
+        return dict(rumos={}, regioes={}, **comum, avisos=[f'visão por região sem medida: {motivo}'], quadros=[], opencv=None, lacuna=motivo)
+    cv2 = olho.cv2
+    k = np.unique(np.linspace(0, n - 1, min(n, max_q)).round().astype(int))
+    P = alvo.pontos(W)
+    V = np.gradient(P, axis=0) * fps
+    P = P - P[:, alvo.tipo == CORPO].mean(1)[:1] * [1, 1, 0]
+    L, passo, nucleo = ALTURA_PX * 5, max(1, int(round(.1 * fps))), np.ones((3, 3), np.uint8)
+    reg = np.where(alvo.tipo == APENDICE, len(MEMBROS), np.where(alvo.tipo == ARMA, len(MEMBROS) + 1, alvo.membro))
+    tem = [i for i in range(len(REGIOES)) if (reg == i).any()]
+    fecha = lambda m: cv2.morphologyEx(m.reshape(L, L).astype(np.uint8), cv2.MORPH_CLOSE, nucleo)              # o vão entre dois pontos vizinhos não é buraco da peça
+    por_rumo, fora = {}, 0.
+    linhas = cv2.getNumThreads()
+    cv2.setNumThreads(1)                                                             # imagens de 320 px: mais linhas só disputam a máquina
+    try:
+        for g in rumos:
+            x, y, z = tela(P, alvo.alt, g)
+            vx, vy, _ = tela(V, alvo.alt, g)
+            v = np.hypot(vx, vy) / ALTURA_PX
+            fora = max(fora, float(((np.abs(x[k]) >= L / 2) | (y[k] < -L * .62) | (y[k] >= L * .38)).mean()))
+            r = {i: collections.defaultdict(list) for i in tem}
+            uniao = {i: np.zeros((L, L), np.uint8) for i in tem}
+            for f in k:
+                a = _desenha(x[f], y[f], z[f], L)
+                quem = np.where(a >= 0, reg[a], -1)
+                fundo = fecha(a >= 0) == 0
+                h = f + passo
+                depois = _desenha(x[h], y[h], z[h], L) if h < n else None
+                quem_depois = None if depois is None else np.where(depois >= 0, reg[depois], -1)
+                for i in tem:
+                    d, so = r[i], np.flatnonzero(reg == i)
+                    c = _desenha(x[f][so], y[f][so], z[f][so], L)                       # a região sozinha: o que se veria se nada a tapasse
+                    inteira = int((c >= 0).sum())
+                    if inteira < MINIMO_PX:
+                        continue
+                    ve = quem == i
+                    area = int(ve.sum())
+                    d['inteira'].append(inteira)
+                    d['area'].append(area)
+                    d['oculto'].append(max(0., 1 - area / inteira))
+                    e = v[f][so[c[c >= 0]]].sum()
+                    d['energia'].append(e)
+                    d['energia_vista'].append(min(e, v[f][a[ve]].sum()))
+                    cv2.bitwise_or(uniao[i], fecha(c >= 0), uniao[i])
+                    m = fecha(ve)
+                    if quem_depois is not None:
+                        m2 = fecha(quem_depois == i)
+                        u = cv2.countNonZero(m | m2)
+                        if u >= MINIMO_PX:
+                            d['muda'].append(1 - cv2.countNonZero(m & m2) / u)
+                    if area < MINIMO_PX:
+                        continue
+                    d['vel'].append(v[f][a[ve]].mean())
+                    anel = (cv2.dilate(m, nucleo) > 0) & (m == 0)
+                    d['livre'].append((anel & fundo).sum() / max(anel.sum(), 1))
+                    _, _, dados, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+                    d['pedacos'].append(int((dados[1:, cv2.CC_STAT_AREA] >= MINIMO_PX).sum()))
+                    d['grossura'].append(2 * float(cv2.distanceTransform(m, cv2.DIST_L2, 5).max()) / ALTURA_PX)
+            por_rumo[int(g)] = {}
+            for i, d in r.items():
+                q = {m: round(float(np.mean(d[m])), 4) if d[m] else None for m in VISAO}
+                e = sum(d['energia'])
+                q['mov_oculto'] = round(float(1 - sum(d['energia_vista']) / e), 4) if d['energia'] and e / sum(d['inteira']) > .02 else None    # parada: não há movimento para esconder
+                q['varre'] = round(cv2.countNonZero(uniao[i]) / float(np.mean(d['inteira'])), 4) if d['inteira'] else None
+                por_rumo[int(g)][REGIOES[i]] = q
+    finally:
+        cv2.setNumThreads(linhas)
+    regioes = {}
+    for i in tem:
+        nome = REGIOES[i]
+        q = {m: round(float(np.mean(x)), 4) if (x := [d[nome][m] for d in por_rumo.values() if d[nome][m] is not None]) else None for m in VISAO}
+        pior = max((g for g in por_rumo if por_rumo[g][nome]['oculto'] is not None), key=lambda g: por_rumo[g][nome]['oculto'], default=None)
+        q.update(pior_rumo=pior, oculto_pior=None if pior is None else por_rumo[pior][nome]['oculto'])
+        regioes[nome] = q
+    avisos = [f'{fora:.0%} dos pontos saem do quadro no pior rumo: as medidas valem só para o que ficou dentro'] if fora > .01 else []
+    return dict(rumos=por_rumo, regioes=regioes, **comum, avisos=avisos, quadros=[int(f) for f in k], opencv=cv2.__version__, lacuna=None)
+
+
+def _imprime_visao(rotulo, r):
+    """A parte de `visao` em `./f tela NOME CLIPE --medir`: uma linha por região."""
+    if r is None:
+        print(f'  visão por região, {rotulo}: clipe com menos de 6 quadros, sem medida')
+        return
+    if r['lacuna']:
+        print(f'  visão por região, {rotulo}: LACUNA, sem medida. {r["lacuna"]}. As medidas acima não dependem dele; para ter estas, rode ./preparar.sh')
+        return
+    n = lambda x, c=100, casas=0: f'{"-" if x is None else format(x * c, f".{casas}f"):>9}'
+    print(f'  visão por região, {rotulo} (OpenCV {r["opencv"]}; {len(r["rumos"])} rumos, {len(r["quadros"])} quadros)')
+    print(f'    {"":10}' + ''.join(f'{c:>9}' for c in ('área px', 'oculto %', 'pior %', 'no rumo', 'mov.oc %', 'livre %', 'pedaços', 'gross. %', 'alt/s', 'muda %', 'varre x')))
+    for nome, q in r['regioes'].items():
+        print(f'    {nome:10}' + n(q['area'], 1) + n(q['oculto']) + n(q['oculto_pior']) + n(q['pior_rumo'], 1) + n(q['mov_oculto']) + n(q['livre']) + n(q['pedacos'], 1, 1) + n(q['grossura'])
+              + n(q['vel'], 1, 2) + n(q['muda']) + n(q['varre'], 1, 1))
+    for x in r['avisos']:
+        print('    aviso: ' + x)
+
+
 def _chao(Lx, Ly, s, rumo, anda):
     """Placas de 1 m no chão, que correm com o personagem: pé que patina aparece."""
     X, Y = np.meshgrid((np.arange(2 * Lx) + .5 - Lx) / s, -(np.arange(2 * Ly) + .5 - Ly * 1.2) / (s * np.sin(np.radians(INCLINA))))
@@ -278,8 +392,8 @@ def _modelo(proj, versao):
 
 def _ritmo(m, clipe):
     """Quadros por segundo com que o jogo toca este clipe, nesta versão"""
-    from . import grafo, virada
-    return 30. if clipe == 'bind' else grafo.ritmo(m.proj, m.proj.anims(m.modelo)[m.proj.nome_anim(virada.separar(clipe)[0], m.modelo)], m.modelo, m.original)
+    from . import grafo
+    return 30. if clipe == 'bind' else grafo.ritmo(m.proj, m.arquivo(clipe), m.modelo, m.original)
 
 
 def _versao(proj, rotulo, versao, pedidos, emenda, rumos, px, largura=3.6, video=False):
@@ -406,10 +520,11 @@ def comando(proj, a):
             if not R:
                 print(f'sem régua para "{cat}": só corrida, parado, ataque e magia têm uma')
             print(f'== {c} ({cat}; régua: {len(R["vel_corpo"])} campeões)   Riot p10 p50 p90 | ' + ' | '.join(f'{r:>13.13}' for r, _ in versoes))
-            D, C, G, B = [], [], [], []
+            D, C, G, B, O = [], [], [], [], []
             for _, v in versoes:
                 al, W, fps = _alvo(proj, v, c, v == 'riot')
                 D.append(medir(al, W, fps, RUMOS[::2], 16))
+                O.append(visao(al, W, fps))
                 C.append(contraste(al.pontos(W), fps))                       # todos os pontos: foi assim que a régua da Riot foi medida
                 G.append(pose_do_golpe(W[:, al.E.ids('^[LR]_Hand$')][:, :, :3, 3], fps, al.alt) if cat == 'ataque' else None)
                 q, n = al.E.ids('^(C_)?(Pelvis|RootUpper)$'), al.E.ids('^(C_)?Neck1?$')
@@ -424,6 +539,10 @@ def comando(proj, a):
                 print(f'  {d:27}{DORSO[m][0]:6.0f}{DORSO[m][1]:6.0f}{DORSO[m][2]:6.0f}         | ' + ' | '.join(f'{x[m] if x else np.nan:13.0f}' for x in B))
             if any(G):
                 print(f'  {"pose do golpe, ms":27}{POSE_MS[0]:6.0f}{POSE_MS[1]:6.0f}{POSE_MS[2]:6.0f} (p25/75)| ' + ' | '.join(f'{x["pose"] if x else 0:13.0f}' for x in G))
+            for (rotulo, _), x in zip(versoes, O):
+                _imprime_visao(rotulo, x)
+            if any(x and not x['lacuna'] for x in O):
+                print('  ' + VISAO_LIMITES)
         return
     if not a.clipes:
         raise SystemExit(f'diga o clipe e os quadros: ./f tela {proj.nome} run:0,4,8')

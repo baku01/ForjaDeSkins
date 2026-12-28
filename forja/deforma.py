@@ -12,7 +12,7 @@ def comando(proj, a):
     """./f deforma: fator de distorção por clipe e membro, Riot e nosso lado a lado. Só mostra membro que passa de --minimo em um dos dois."""
     from .percepcao import _modelo
     N, R = _modelo(proj, a.versao), _modelo(proj, 'riot')
-    todos = [n.split('_', 2)[-1] for n in proj.anims('principal')]
+    todos = list(proj.curtos())
     cab = 'estica(q)  achata(q)  dura cm/q junto'
     print(f'{"clipe":26}{"membro":12}{"Riot: " + cab:48}{"nosso: " + cab}')
     for c in a.clipes or todos:

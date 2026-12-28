@@ -2,14 +2,14 @@
 import io
 import json
 import zipfile
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
-from forja import estado, estrutura, funcional, investiga as inv, portao
+from forja import estado, estrutura, funcional, investiga as inv, portao, varredura
 from forja.decisao import exemplo
 from forja.projeto import Projeto
 
@@ -20,6 +20,21 @@ def recusa(f):
     except SystemExit:
         return
     raise AssertionError('aceitou evidência inválida')
+
+
+def teste_mexer_no_visor_nao_derruba_medida_nem_investigacao():
+    """A assinatura da ferramenta juntava o Visor: cada ajuste na tela pedia para medir e investigar tudo de novo."""
+    with TemporaryDirectory() as t, patch.object(estado, 'RAIZ', Path(t)):
+        d = Path(t) / 'forja/base'
+        d.mkdir(parents=True)
+        for nome in 'visor.py', 'visor_http.py', 'conta.py':
+            (d.parent / nome).write_text('x = 1')
+        antes = portao.ferramenta()
+        (d.parent / 'visor.py').write_text('x = 22')
+        (d.parent / 'visor_http.py').write_text('x = 22')
+        assert portao.ferramenta() == antes
+        (d / 'mede.py').write_text('x = 1')
+        assert portao.ferramenta() != antes
 
 
 def teste_torcao_axial():
@@ -112,6 +127,16 @@ def teste_pacote_com_indice_numerico():
         assert not list(projeto.trabalho.glob('*.wad'))
 
 
+def teste_ressalva_igual_sai_uma_vez_e_a_recusa_nao_repete_a_tabela():
+    """Com 17 pedidos abertos, a validação escrevia 110 linhas de ressalva quase iguais e dizia cada falha quatro vezes."""
+    ids = dict.fromkeys('abcde')
+    assert portao.juntar(['a: olhe a mão', 'b: olhe a mão', 'nota: só isto', 'c: olhe a mão', 'd: outra coisa', 'e: olhe a mão'], ids) == ['a, b, c e mais 1: olhe a mão', 'nota: só isto', 'd: outra coisa']
+    falham = ['protecao clean', 'cena vivo attack1', 'criterios pe', 'regressoes']
+    dito = lambda *L: [portao.ja_dito(x, falham) for x in L]
+    assert all(dito('protecao clean: 3 de 4', 'regressao protecao clean: reprovado. x', 'pedido cena vivo: inconclusivo. y', 'pedido criterio pe: reprovado', 'regressao regressoes: reprovado', 'cena vivo attack1: inconclusiva'))
+    assert not any(dito('regressao protecao andar: reprovado', 'qualidade rosto: nao_executado. sombra:run', 'verificações ausentes: varredura', 'o .fantome mudou')), 'o que a tabela não mostrou continua dito'
+
+
 def teste_investigacao_ate_portao():
     from forja.base import banco
     from testes.catalogo_sintetico import cache_proprio, catalogo_pequeno, png
@@ -124,7 +149,7 @@ def teste_investigacao_ate_portao():
         projeto = Projeto(p)
         (p / 'original/anims').mkdir(parents=True)
         modelo = exemplo.criar(Path(t).resolve() / 'arquivos') / 'original'       # as séries integrais leem os arquivos
-        for origem, destino in (('corpo.skn', 'teste.skn'), ('corpo.skl', 'teste.skl'), ('anim/run.anm', 'anims/a_b_run.anm'), ('pele.tex', 'pele.tex')):
+        for origem, destino in (('corpo.skn', 'teste.skn'), ('corpo.skl', 'teste.skl'), ('anim/run.anm', 'anims/a_base_run.anm'), ('pele.tex', 'pele.tex')):
             (p / 'original' / destino).write_bytes((modelo / origem).read_bytes())
         catalogo_pequeno(banco.BANCO, projeto)
         estado.main(['iniciar', 'ensaio'])
@@ -159,15 +184,131 @@ def teste_investigacao_ate_portao():
             portao.entrega(p).write_bytes(b'pacote')
             recusa(lambda: inv.validar(projeto, arg))
             dados = foto()
+            marca, limpa = estado.marca(p), varredura.varrer(projeto)
+            ruim = dict(chave='malha estica', diz='a malha estica no ar', valor=240., un='cm² no ar', quadro=3, original=0., riot=23., defeito=True, aceito=None, clipe='run', clipes=['run'])
+            for estrago, motivo in ((dict(achados=[ruim]), 'malha estica'), (dict(lacunas=['run: não medido']), 'não medido')):
+                with patch.object(varredura, 'varrer', return_value=limpa | estrago):
+                    recusa(lambda: inv.validar(projeto, arg))
+                assert any(s.startswith('varredura') and motivo in s for s in portao.portao(p, e, marca)[0]), 'defeito demonstrado e lacuna travam a entrega'
+            with patch.object(varredura, 'varrer', return_value=limpa | dict(achados=[ruim | dict(defeito=False), ruim | dict(aceito='a capa foi feita para esticar')])):
+                inv.validar(projeto, arg)
+            assert any('feita para esticar' in s for s in portao.portao(p, e, marca)[1]), 'alerta não trava, e o que é de propósito vai como ressalva'
             inv.validar(projeto, arg)
-            marca = estado.marca(p)
+            laudo = projeto.trabalho / 'validacao.json'
+            inteiro = laudo.read_bytes()
+            laudo.write_text(json.dumps((v := json.loads(inteiro)) | dict(itens=[i for i in v['itens'] if i['nome'] != 'varredura'])))
+            assert any('ausentes: varredura' in s for s in portao.portao(p, e, marca)[0]), 'laudo sem a varredura não vale'
+            laudo.write_bytes(inteiro)
             assert not portao.portao(p, e, marca)[0], portao.portao(p, e, marca)[0]
             portao.entrega(p).write_bytes(b'outro')
             assert any('fantome' in s for s in portao.portao(p, e, marca)[0])
-            ref.write_bytes(b'trocada')
+            ref.unlink()                                                    # a prévia citada pode sumir: vale a cópia que a investigação guardou
+            assert any('fantome' in s for s in portao.portao(p, e, marca)[0]) and not any('referência' in s for s in portao.portao(p, e, marca)[0])
+            next((p / '.investigacao/imagens').iterdir()).write_bytes(b'trocada')
             assert any('referência' in s for s in portao.portao(p, e, marca)[0])
             e['pedidos'][0]['rejeicoes'] += 1
             assert any('voltou' in s for s in portao.portao(p, e, marca)[0])
+
+
+@contextmanager
+def _pedido(fala='pé aberto na corrida', clipes=('run',), tipo='movimento'):
+    """Projeto pequeno com um pedido já fotografado. -> (projeto, conclui(JSON, **opções) que devolve o que a ferramenta disse, chamada de investigar sem conclusão)"""
+    from forja.base import banco
+    from testes.catalogo_sintetico import cache_proprio, catalogo_pequeno, png
+    with cache_proprio(), TemporaryDirectory() as t, redirect_stdout(io.StringIO()) as tela, patch.object(estado, 'SKINS', Path(t).resolve()), \
+            patch.object(banco, 'BANCO', Path(t).resolve() / '.catalogo/lol.sqlite'), \
+            patch.object(portao, 'ferramenta', lambda f=portao.ferramenta(): f), patch.object(inv, 'ferramenta', lambda f=portao.ferramenta(): f), \
+            patch.object(inv, 'fotografia', lambda proj, orig=False: foto() if orig else foto(42)), \
+            patch.object(inv, '_estruturas', return_value=({'nova': {}, 'riot': {}}, {'riscos': []})):
+        p = exemplo.criar(estado.SKINS / 'ensaio')
+        (p / 'skin.toml').write_text((p / 'skin.toml').read_text().replace('campeao="arraia"', 'campeao="arraia"\nversao="1"').replace('[modelo.principal]', '[modelo.principal]\nbin="a.bin"', 1))
+        (p / 'original/anim/attack1.anm').write_bytes((p / 'original/anim/run.anm').read_bytes())
+        projeto = Projeto(p)
+        catalogo_pequeno(banco.BANCO, projeto)
+        estado.main(['iniciar', 'ensaio'])
+        estado.main(['pedido', 'ensaio', 'pe', fala, '--clipes', *clipes])
+        (projeto.trabalho / 'vista.png').write_bytes(png(1))
+        base = dict(id='pe', aceita=None, conclui=None, tipo=tipo, clipes=None, antes=None, refaz=False, regiao=None, mostrar=3)
+
+        def chama(**mais):
+            inicio = tela.tell()
+            try:
+                inv.investigar(projeto, SimpleNamespace(**base | mais))
+            except SystemExit as x:
+                print(x)
+            return tela.getvalue()[inicio:]
+
+        def conclui(c, **mais):
+            f = projeto.trabalho / 'causa.json'
+            f.write_text(c if isinstance(c, str) else json.dumps(c))
+            return chama(conclui=f, **mais)
+        yield projeto, conclui, chama
+
+
+CRIA = dict(tipo='criacao', direcao='arraia de pedra: massa escura e um foco quente no dorso', muda=['*.tex'], sem_protecao='cenário sintético: não há rosto nem região aprovada a guardar',
+            referencias=[dict(imagem='trabalho/vista.png', ensina='No quadro 2 o dorso é a parte mais clara do original.')],
+            sem_medida='só o olho julga: na câmera do jogo a pele se lê como pedra e o dorso continua sendo a parte mais clara')
+
+
+def teste_conclusao_diz_todos_os_erros_de_uma_vez():
+    """O novato consertava um campo por tentativa, e `sem_medida` dentro de `criterios` caía em KeyError. Agora sai tudo junto, com o lugar de cada campo e um exemplo; `--clipes` fora de hora era ignorado calado."""
+    with _pedido() as (projeto, conclui, chama):
+        chama()
+        ruim = dict(causa='curta', criterio=[1], medida='run:x.y', hipoteses=[dict(causa='pé', resultado='talvez', porque='sei lá', medida='run:nada.disso')], dependencias='tronco igual',
+                    referencias=[dict(imagem='trabalho/nao_ha.png', ensina='algo que se vê no quadro 3 desta imagem'), 'base/VFX.md', dict(fonte='livro', ensina='x')],
+                    criterios=[dict(sem_medida='só o olho julga'), dict(medida='run:pernas.pe_aponta_l', alvo='perto'), dict(alvo=[0, 1])], muda='*.tex')
+        dito = conclui(ruim, clipes=['run', 'attack1'])
+        for lugar in ('causa, no topo', 'criterio, no topo', 'medida, no topo', 'hipoteses[0].resultado', 'hipoteses[0].porque', 'hipoteses[0].medida', 'dependencias, no topo', 'referencias[0].imagem', 'referencias[1]',
+                      'referencias[2].fonte', 'sem_medida, dentro de criterios[0]', 'criterios[1].alvo', 'criterios[2].medida', 'muda, no topo', '--clipes attack1'):
+            linhas = [l for l in dito.splitlines() if l.startswith('- ' + lugar)]
+            assert len(linhas) == 1, (lugar, dito)
+        assert dito.count('Ex.: ') >= 10 and '"sem_medida": "' in dito and '"criterios": [{' in dito and '--refaz' in dito, dito
+        assert 'todos os critérios já passavam' not in dito, 'critério que não se pôde ler não passou nem falhou'
+        for x in ('{"causa": ', '[1, 2]'):
+            assert 'Traceback' not in (dito := conclui(x)) and ('JSON' in dito), dito
+        assert not json.loads((projeto.pasta / '.investigacao/pe.json').read_text())['conclusao']
+
+
+def teste_pedido_de_criacao_ate_o_portao():
+    """Skin nova não tem defeito a explicar: `causa` e `hipoteses` saíam inventadas. Direção, o que muda, proteção e referência continuam obrigatórias, e o conserto não mudou."""
+    with _pedido('quero uma arraia de pedra', tipo='cor') as (projeto, conclui, chama):
+        p, dito = projeto.pasta, chama()
+        assert '"tipo": "criacao"' in dito and '"causa"' in dito and dito.index('"tipo": "criacao"') < dito.index('"causa"'), 'sem nada construído, o modelo de criação vem primeiro'
+        for falta in ('direcao', 'muda', 'sem_protecao', 'referencias', 'sem_medida'):
+            dito = conclui({k: v for k, v in CRIA.items() if k != falta})
+            assert 'AINDA NÃO FECHA' in dito and any(l.startswith(f'- {x}') for l in dito.splitlines() for x in (falta, dict(sem_protecao='protege', sem_medida='criterios').get(falta, falta))), (falta, dito)
+        assert 'fala do dono' in conclui(CRIA | dict(direcao='quero uma arraia de pedra, bem pesada'))
+        assert '"criacao"' in conclui(CRIA | dict(tipo='nova'))
+        dito = conclui({k: v for k, v in CRIA.items() if k != 'tipo'})
+        assert '- causa, no topo' in dito and '- hipoteses, no topo' in dito, 'sem `tipo`, é conserto e pede causa'
+        assert 'investigação guardada' in conclui(CRIA), 'criação completa entra sem causa'
+        e, f = estado.ler(p), p / '.investigacao/pe.json'
+        x, guardada = e['pedidos'][0], json.loads(f.read_text())
+        assert portao.pendencias(p, x, guardada) == []
+        assert any('criação' in a and 'massa escura' in a for a in portao.portao(p, e, estado.marca(p))[1]), 'o dono ouve que não houve causa investigada'
+        assert 'direção da criação: arraia de pedra' in estado.retomada.escrever(estado.retomar(p)), 'quem retoma vê a direção, e não "causa desconhecida"'
+        for tira, palavra in (('direcao', 'direção'), ('muda', 'direção'), ('sem_protecao', 'proteção'), ('tipo', 'causa')):
+            c = {k: v for k, v in guardada['conclusao'].items() if k != tira}
+            assert any(palavra in z for z in portao.pendencias(p, x, guardada | dict(conclusao=c))), tira
+        estado.main(['veredito', 'ensaio', 'pe', 'rejeitado', 'não parece pedra'])
+        chama(refaz=True)
+        assert 'já rejeitou' in conclui(CRIA | dict(rejeicoes=[dict(fala='não parece pedra', verifica=['visual'])])), 'rejeitado, há um defeito a explicar'
+        antes = json.loads(f.read_text())['tipo']
+        chama(refaz=True, tipo=None)
+        assert json.loads(f.read_text())['tipo'] == antes, 'repetir a investigação não troca o tipo que alguém já corrigiu à mão'
+
+
+def teste_modelos_impressos_servem():
+    """O que a ferramenta manda copiar tem de passar pela própria conferência de forma."""
+    for modelo in (inv.MODELO, inv.CRIACAO):
+        c, fim = json.JSONDecoder().raw_decode(modelo)
+        assert inv._forma(c)[1] == [], (inv._forma(c)[1], modelo[:80])
+    for k, (forma, exemplo) in inv.CAMPOS.items():
+        c = json.loads('{' + exemplo + '}')
+        assert list(c) == [k] and isinstance(c[k], forma) and inv._forma(c)[1] == [], k
+    for k, n in dict(causa=30, direcao=30, sem_protecao=40, sem_medida=60).items():
+        assert len(json.loads('{' + inv.CAMPOS[k][1] + '}')[k]) >= n, f'o exemplo de {k} não passa pelo próprio mínimo'
+    assert set(json.JSONDecoder().raw_decode(inv.CRIACAO)[0]) >= {'tipo', 'direcao', 'muda', 'protege', 'referencias', 'sem_medida'}
 
 
 def teste_rodada_nao_reutiliza_prova():
@@ -190,7 +331,7 @@ def teste_variantes_exportadas():
         exportado = inv.ProjetoExportado(p)
         for m, d in [('principal', 'corpo'), ('sombra', 'sombra')]:
             (original.original / d).mkdir(parents=True)
-            (original.original / d / 'a_b_run.anm').touch()
+            (original.original / d / 'a_base_run.anm').touch()
             original.saida(d + '/variante_extra.anm').touch()
             assert set(funcional.curtos(original, modelo=m)) == {'run'}
             assert set(funcional.curtos(exportado, modelo=m)) == {'run', 'variante_extra'}

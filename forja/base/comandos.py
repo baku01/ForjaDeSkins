@@ -9,7 +9,7 @@ from . import BANCO, BASE
 ETAPAS = ('catalogo', 'extrair', 'trocas', 'direcao', 'estatistica', 'percepcao', 'dicionario')
 
 
-COMPLETA = ETAPAS + ('curvas', 'cor', 'vfx')
+COMPLETA = ETAPAS + ('curvas', 'cor', 'vfx', 'varredura')
 OUTRAS = ('restaurar', 'recursos', 'estado', 'tudo', 'relatorio', 'quadros', 'ver', 'medida', 'sql')
 
 
@@ -54,6 +54,11 @@ def _roda(etapa, a):
         from . import efeitos_censo, efeitos_resumo
         efeitos_censo.extrair(a.quem, n)
         return efeitos_resumo.resumir()
+    if etapa == 'varredura':
+        from . import varredura as m
+        if a.quem:
+            raise SystemExit('use ./f base varredura sem limitar campeões: a faixa é a de todos')
+        return m.rodar(n)
     from . import dicionario as m
     return m.gravar()
 
@@ -177,5 +182,5 @@ def registrar(cmd):
         ('acao', dict(nargs='?', default='estado')), ('quem', dict(nargs='*', help='relatorio: QUEM [clipes]; quadros: QUEM CLIPE ou HASH; ver: QUEM CLIPE:0,4,8 ou HASH; medida: nome; sql: consulta; extrair/trocas: campeões')),
         ('--slot', dict(help='relatorio: CAMPEAO/ID dentro de um .fantome')),
         ('--slot-contra', dict(help='relatorio: CAMPEAO/ID no pacote de comparação')),
-        ('--completa', dict(action='store_true', help='tudo: inclui curvas, cor e VFX (horas, requer o jogo)')),
+        ('--completa', dict(action='store_true', help='tudo: inclui curvas, cor, VFX e a régua da varredura (horas, requer o jogo)')),
         ('--contra', dict(help='relatorio: com quem comparar (riot:PROJETO, campeão/skin, .fantome)')), ('--saida', dict()), ('--vistas', dict(default='jogo,lado', help='ver: jogo, frente, lado, costas, diagonal')), ('--processos', dict(type=int, default=4)), ('--prioridade', dict(default='baixa', choices=('baixa', 'normal'))), projeto=False)

@@ -20,12 +20,16 @@ Tudo está em `base/`. Comece por `base/README.md`: ele diz qual documento respo
 
 O banco (`base/dados/lol.sqlite`) não vem no repositório: sem ele, só os resumos e documentos respondem. `./f base tudo` lê o jogo instalado e o cria; leva horas e pode ser interrompido.
 
+**Retomada obrigatória** ([guia](../../../docs/RETOMADA.md)). No início, ao retomar e antes de editar, validar ou entregar, rode `./f estado retomar NOME --pedido ID --acao E --regiao braco --json` com a ação e a região do pedido. Anote a referência escolhida em `referencia` e o resultado em `evidencias`, separado da hipótese, para a próxima sessão reusar. A/B não aprova.
+
 ## Antes de usar um número
 Saber que a Riot faz assim não torna o resultado aceitável.
 
 1. **Dentro da faixa da Riot não quer dizer bom.** Testamos numa skin: as queixas de quem a pediu caíram em medidas que estavam *mais* dentro da faixa que as outras (`base/PERCEPCAO.md`). Use a base para achar o que está estranho; julgue olhando a imagem (`./f tela`, `./f video`).
 2. **Compare com a categoria e com o corpo certos.** Quadrúpede, flutuante e serpente têm marcha diferente ou nenhuma. Os campeões se juntam pelo jeito de se deslocar (comum, saltador, deslizante), não pela classe do jogo: grupos em `base/dados/estatistica.json`, `natural`. No relatório, "Comparar com: quem se move do mesmo jeito" usa a faixa do grupo.
 3. **Leia a origem da medida** em `./f base medida NOME`: extraída, calculada, estimada ou inferida.
+
+Proporção de corpo: confira se o número vem do esqueleto ou da malha. Na base, `corpos.ombros` é a distância entre **cotovelos**. Faixa do banco é alerta, não veredito (`docs/VALIDACAO.md`, "Proporções por parte").
 
 ## Comandos
 | Quero | Rode |
@@ -37,6 +41,8 @@ Saber que a Riot faz assim não torna o resultado aceitável.
 | o que uma medida quer dizer | `./f base medida arco_corda` |
 | perguntar ao banco | `./f base sql "SELECT ch, skin, anm, esteira FROM medidas WHERE categoria='corre' ORDER BY esteira DESC LIMIT 10"` |
 | o que já foi medido | `./f base estado` |
+
+Para saber onde a pele da Riot deforma numa ação, `./f acervo deformacao ahri/0 --acao Q` ou, sem alvo, a biblioteca do que já foi indexado. Diga a cobertura. Frequência situa e não aprova. Ver [Deformação da pele](../../../docs/DEFORMACOES.md).
 
 ## Atualizar depois de um patch
 `./f base tudo` lê o jogo, mede só o conteúdo novo e refaz os resumos. Pode ser interrompido e chamado de novo: continua de onde parou. Nunca escreve na pasta do jogo.

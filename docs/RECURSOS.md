@@ -20,7 +20,9 @@ A verificação abre o catálogo e as curvas locais em leitura. Em cópia limpa 
 ./f base recursos
 ```
 
-Se as medidas já existem no patch do jogo, comece por curvas. A operação inclui os resumos temporais em tempos e as proporções em corpos de lol.sqlite. Os sinais por quadro ficam no arquivo curvas.sqlite já usado por sinais.py. A retomada verifica a presença dos resumos e corpos. Uma execução de `./f base tudo --completa` inclui curvas, cor e VFX e pode levar horas. Não distribua arquivos do cliente ou pacotes de skins.
+Se as medidas já existem no patch do jogo, comece por curvas. A operação inclui os resumos temporais em tempos e as proporções em corpos de lol.sqlite. Os sinais por quadro ficam no arquivo curvas.sqlite já usado por sinais.py. A retomada verifica a presença dos resumos e corpos. Uma execução de `./f base tudo --completa` inclui curvas, cor, VFX e a régua da varredura e pode levar horas. Não distribua arquivos do cliente ou pacotes de skins.
+
+`./f base varredura` refaz só essa régua, em uns 15 minutos. Ela mede a skin base e outra de malha diferente de cada campeão com o código de `forja/varredura.py` e grava em `base/dados/varredura.json` até onde vão 50, 75, 95 e 99% dos clipes da Riot, por categoria. É a faixa que a [varredura](VALIDACAO.md#varredura) põe ao lado de cada achado. Refaça depois de um patch ou de mudar uma conta da varredura, e sem nomes de campeão: a faixa sairia só deles.
 
 Se o esquema estiver antigo, guarde os arquivos antigos separadamente com o SQLite fechado e reconstrua localmente. Não misture patches nem reatribua um patch desconhecido. A consulta rejeita patches divergentes e avisa quando falta um deles. Por conteúdo, verifica versão dos canais, rig, campeão, skin, ação, FPS e ciclo. Sem catálogo ou série compatível, ainda é possível medir um projeto com os recursos locais necessários. Uma curva ausente não vira um zero. Ossos sem correspondência impedem medir aquele membro. Sem cinco campeões válidos, a consulta mantém exemplos individuais e omite percentis.
 

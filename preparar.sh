@@ -12,7 +12,7 @@ if [ ! -e .venv ] && ! "$PY" -m venv .venv 2>/dev/null; then
   uv venv --quiet --python "$PY" .venv
 fi
 V=.venv/bin/python; [ -x "$V" ] || V=.venv/Scripts/python.exe
-if ! "$V" -c 'import numpy, PIL' 2>/dev/null; then
+if ! "$V" -c 'import numpy, PIL, cv2; raise SystemExit(tuple(map(int, cv2.__version__.split(".")[:2])) < (4, 10))' 2>/dev/null; then
   if "$V" -m pip --version >/dev/null 2>&1; then "$V" -m pip install --quiet --disable-pip-version-check -r requirements.txt
   else uv pip install --quiet --python "$V" -r requirements.txt; fi
 fi

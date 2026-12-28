@@ -12,7 +12,6 @@ import os
 import re
 import shutil
 import sqlite3
-import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
@@ -23,10 +22,16 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from . import catalogo, estudo, formatos as fm, projeto
+from . import catalogo, catalogo_disponibilidade, catalogo_recursos, estudo, formatos as fm, projeto
+# Nomes históricos do acervo, inclusive as mesmas funções com cache.
+from .catalogo_disponibilidade import LEGENDA, PROPRIEDADES, _d, _em_blocos, _mapa, _prova_do_bloco, _provas_da_forma, _provas_do_grafo
+from .catalogo_recursos import (ALCANCE, SITUACAO, _ao_redor, _citacoes, _contem, _dicionario, _marca_dos_wads,
+                                _orfaos, _raiz, _recurso, _situacao, _universo, _wad, _wad_em_dia)
 
 ADAPTADORES = dict(movimento='acervo_movimento', forma='acervo_forma', vfx='acervo_vfx')
 DOMINIOS = ('recursos', *ADAPTADORES)
+SOB_PEDIDO = dict(deformacao='acervo_deformacao', linha_vfx='linha_vfx')      # só entram quando --dominios os cita. Sem domínio pedido, tudo segue em DOMINIOS
+DEPENDE = dict(linha_vfx='vfx')                        # sai do índice do outro: sem ele não há o que indexar
 OPCOES = ('clipe', 'osso', 'lado', 'inicio', 'fim', 'fase', 'componente')
 GB = 1 << 30
 MAX_RETORNO = 16384                                    # por slot e domínio: 15.329 retornos deste tamanho já seriam 240 MB
@@ -34,7 +39,6 @@ SEGUIDAS = 25                                          # falhas seguidas que sus
 NAO_FEITO = {'falha', 'indisponivel', 'indisponível', 'sem_wad', 'bin_ausente', 'bin_ilegivel'}      # o adaptador devolveu dados, mas não mediu: fica para --repetir-falhas
 # Estado que tira o slot do denominador, só quando a base confirma a ausência.
 NAO_SE_APLICA = dict(sem_malha=lambda s: not s['tem_malha'], sem_grafo=lambda s: not s['grafo'], sem_rig=lambda s: not s['skl'], sem_animacao=lambda s: not s['anms'])
-SITUACAO = ('no WAD do personagem', 'em outro WAD', 'só com a outra extensão (.dds/.tex)', 'ausente')
 
 TABELAS = '''
 create table if not exists idx.acervo_estado(ch text, skin integer, dominio text, versao text, situacao text, estado text,
@@ -63,11 +67,13 @@ def _sessao(dominios=()):
         modulos, faltas = {}, {}
         for d in dominios:
             try:
-                m = RECURSOS if d == 'recursos' else importlib.import_module(f'{__package__}.{ADAPTADORES[d]}')
+                m = RECURSOS if d == 'recursos' else importlib.import_module(f'{__package__}.{(ADAPTADORES | SOB_PEDIDO)[d]}')
                 if ausentes := [x for x in ('VERSAO', 'preparar', 'indexar', 'consultar') if not hasattr(m, x)]:
                     raise ValueError('contrato incompleto, falta ' + ', '.join(ausentes))
                 with db:
                     db.execute('begin')
+                    if d in DEPENDE:                             # as tabelas do outro, mesmo vazias: ausente é 'nao_indexado', não erro de SQL
+                        importlib.import_module(f'{__package__}.{ADAPTADORES[DEPENDE[d]]}').preparar(db)
                     m.preparar(db)
                 modulos[d] = m
             except (Exception, SystemExit) as e:                 # módulo de outro dono: a falta aparece e o resto continua
@@ -77,9 +83,9 @@ def _sessao(dominios=()):
 
 def _dominios(texto):
     ds = list(dict.fromkeys(x for x in re.split(r'[,\s]+', texto or '') if x)) or list(DOMINIOS)
-    if fora := [d for d in ds if d not in DOMINIOS]:
-        raise ValueError(f'domínio desconhecido: {", ".join(fora)}. Use {", ".join(DOMINIOS)}')
-    return ds
+    if fora := [d for d in ds if d not in DOMINIOS and d not in SOB_PEDIDO]:
+        raise ValueError(f'domínio desconhecido: {", ".join(fora)}. Use {", ".join((*DOMINIOS, *SOB_PEDIDO))}')
+    return sorted(ds, key=lambda d: d in SOB_PEDIDO)             # o vfx antes da linha_vfx, na ordem em que vierem
 
 
 def _q(db, sql, *a):
@@ -133,201 +139,19 @@ def _marca(p):
     return f'{RECURSOS.VERSAO}:{s.st_size}:{s.st_mtime_ns}'
 
 
-@lru_cache(1)
-def _wad(caminho, marca):
-    return fm.Wad(caminho)
-
-
-@lru_cache(2)
-def _marca_dos_wads(pasta, _meio_minuto):
-    r = [(p.name, (e := p.stat()).st_size, e.st_mtime_ns) for p in sorted((Path(pasta) / 'DATA/FINAL').rglob('*.wad.client'))]
-    return hashlib.sha256(repr(r).encode()).hexdigest()[:16]
-
-
-def _ao_redor():
-    """O que muda a leitura de um WAD sem mudar o próprio WAD: os outros WAD (recurso compartilhado) e o dicionário de nomes (órfãos)."""
-    d = projeto.hashes(baixar=False)
-    return dict(universo=_marca_dos_wads(str(projeto.pasta_do_jogo()), int(time.time() // 30)),
-                dicionario=f'{(e := d.stat()).st_size}:{e.st_mtime_ns}' if d.is_file() else 'ausente')
-
-
-def _wad_em_dia(linha, marca):
-    """linha: (assinatura, dados) de acervo_wads. Linha gravada antes de a vizinhança ser registrada vale pelo próprio WAD."""
-    if not linha or linha[0] != marca:
-        return False
-    dados = json.loads(linha[1])
-    return all(dados.get(k, v) == v for k, v in _ao_redor().items())
-
-
-@lru_cache(1)
-def _universo(pasta, _marca):
-    """Hashes de todos os WAD do cliente, só pelos cabeçalhos: distingue recurso compartilhado de recurso ausente."""
-    r = [np.fromiter(fm.Wad(p).blocos, np.uint64) for p in sorted((Path(pasta) / 'DATA/FINAL').rglob('*.wad.client'))]
-    return np.unique(np.concatenate(r)) if r else np.empty(0, np.uint64)
-
-
-@lru_cache(1)
-def _dicionario(_marca):
-    """-> (hashes com nome conhecido, {hash: caminho} dos .anm) ou None sem o arquivo local. Nunca baixa."""
-    p = projeto.hashes(baixar=False)
-    if not p.is_file():
-        return None
-    todos, anm = [], {}
-    with open(p, encoding='utf8') as f:
-        for l in f:
-            h, _, n = l.rstrip('\n').partition(' ')
-            if len(h) == 16:
-                todos.append(int(h, 16))
-                if n.endswith('.anm'):
-                    anm[todos[-1]] = n.lower()
-    return np.unique(np.array(todos, np.uint64)), anm
-
-
-def _contem(ordenados, h):
-    i = int(np.searchsorted(ordenados, np.uint64(h)))
-    return i < len(ordenados) and int(ordenados[i]) == h
-
-
-def _citacoes(b):
-    """{hash: (caminho ou None, é link)} de um BIN: links do cabeçalho, textos com caminho e referências diretas a arquivo do WAD."""
-    r = {}
-    for e in b.entradas:
-        for c in fm.percorrer(e):
-            tipos = {getattr(c, 'tipo', None)}
-            item = getattr(c, 'item', None)
-            tipos.update(item if isinstance(item, (tuple, list)) else (item,))
-            if not tipos & {16, 18}:
-                continue
-            for x in c.dado if isinstance(c.dado, list) else (c.dado,):
-                for y in x if isinstance(x, tuple) else (x,):
-                    if isinstance(y, str) and re.match(r'(?i)(assets|data)/.+\.\w+$', y):
-                        r[fm.hash_caminho(y.lower())] = (y.lower(), 0)
-                    elif isinstance(y, int) and 18 in tipos and y > 0xffffffff:
-                        r.setdefault(y, (None, 0))
-    r.update({fm.hash_caminho(l.lower()): (l.lower(), 1) for l in b.links})
-    return r
-
-
-def _situacao(w, todos, h, caminho):
-    if h in w.blocos:
-        return 0
-    if _contem(todos, h):
-        return 1
-    if caminho and caminho[-4:] in ('.dds', '.tex'):
-        o = fm.hash_caminho(caminho[:-4] + ('.tex' if caminho.endswith('.dds') else '.dds'))
-        if o in w.blocos or _contem(todos, o):
-            return 2
-    return 3
-
-
-def _recurso(db, h, caminho):
-    db.execute('insert into idx.acervo_recursos(hash,caminho) values(?,?) on conflict(hash) do update set caminho=coalesce(caminho,excluded.caminho)',
-               (f'{h:016x}', caminho))
-    return _um(db, 'select n from idx.acervo_recursos where hash=?', f'{h:016x}')
-
-
-def _orfaos(db, wad, w):
-    """ANM do WAD que nenhum grafo da base toca. Nome vem do dicionário; sem nome, só a assinatura do arquivo diz que é ANM."""
-    dic = _dicionario(_ao_redor()['dicionario'])
-    if dic is None:
-        return dict(estado='não medido', motivo='dicionário local hashes.game.txt ausente')
-    nomeados, anm = dic
-    sem_nome = [h for h in w.blocos if h not in anm and not _contem(nomeados, h)]
-    usados = {r[0] for r in db.execute('select anm from anms')}
-    linhas, ilegiveis = [], 0
-    for h in [h for h in w.blocos if h in anm] + sem_nome:
-        if f'{h:016x}' in usados:
-            continue
-        try:
-            d = w.ler(h)
-        except (ValueError, OSError):
-            ilegiveis += 1
-            continue
-        if h not in anm and d[:8] not in (b'r3d2anmd', b'r3d2canm'):
-            continue
-        n = anm.get(h)
-        m = re.match(r'assets/characters/([^/]+)/', n or '')
-        linhas.append((wad, f'{h:016x}', m[1] if m else None, n, len(d), hashlib.blake2b(d, digest_size=8).hexdigest()))
-    db.executemany('insert into idx.acervo_orfaos values(?,?,?,?,?,?)', linhas)
-    return dict(estado='medido', orfaos=len(linhas), entradas_sem_nome=len(sem_nome), ilegiveis=ilegiveis)
-
-
 def _r_wad(db, wad):
-    """Abre o WAD; se ele mudou desde a última leitura, descarta o que veio dele."""
     p = estudo.wad_catalogo(wad)
-    marca = _marca(p)
-    w = _wad(p, marca)
-    if not _wad_em_dia(db.execute('select assinatura,dados from idx.acervo_wads where wad=?', (wad,)).fetchone(), marca):
-        db.execute('delete from idx.acervo_refs where bin in (select n from idx.acervo_bins where wad=?)', (wad,))
-        db.execute('delete from idx.acervo_bins where wad=?', (wad,))
-        db.execute('delete from idx.acervo_orfaos where wad=?', (wad,))
-        db.execute("delete from idx.acervo_estado where dominio='recursos' and ch in (select ch from campeoes where wad=?)", (wad,))
-        dados = dict(entradas=len(w.blocos), anm=_orfaos(db, wad, w), **_ao_redor())
-        db.execute('insert or replace into idx.acervo_wads values(?,?,?)', (wad, marca, json.dumps(dados, ensure_ascii=False)))
-    return w
-
-
-def _raiz(slot):
-    return f"data/characters/{slot['ch']}/skins/skin{slot['skin']}.bin"
+    return catalogo_recursos.abrir_wad(db, wad, p, _marca(p))
 
 
 def _r_indexar(db, slot):
     wad = _um(db, 'select wad from campeoes where ch=?', slot['ch'])
-    w = _r_wad(db, wad)
-    todos = _universo(str(projeto.pasta_do_jogo()), _ao_redor()['universo'])
-    fila, vistos, citados, erros = [fm.hash_caminho(_raiz(slot))], set(), {}, 0
-    if fila[0] not in w.blocos:
-        raise ValueError('BIN do slot ausente do WAD: ' + _raiz(slot))
-    diretos = 0
-    while fila:
-        h = fila.pop()
-        if h in vistos:
-            continue
-        vistos.add(h)
-        r = _recurso(db, h, _raiz(slot) if len(vistos) == 1 else None)
-        b = db.execute('select n,erro from idx.acervo_bins where wad=? and recurso=?', (wad, r)).fetchone()
-        if b is None:
-            erro, refs = None, {}
-            try:
-                refs = _citacoes(fm.Bin(w.ler(h)))
-            except ValueError as e:
-                erro = str(e)[:200]
-            n = db.execute('insert into idx.acervo_bins(wad,recurso,erro) values(?,?,?)', (wad, r, erro)).lastrowid
-            db.executemany('insert or replace into idx.acervo_refs values(?,?,?,?)',
-                           [(n, _recurso(db, k, c), link, _situacao(w, todos, k, c)) for k, (c, link) in refs.items()])
-        else:
-            n, erro = b
-        erros += erro is not None
-        for q in db.execute('select r.recurso,r.link,r.situacao,q.hash from idx.acervo_refs r join idx.acervo_recursos q on q.n=r.recurso where r.bin=?', (n,)):
-            citados[q[0]] = q[2]
-            if q[1] and q[2] == 0:
-                fila.append(int(q[3], 16))
-        diretos = diretos or len(citados)
-    c = Counter(citados.values())
-    if len(vistos) == 1 and erros:
-        raise ValueError('BIN do slot ilegível')
-    return dict(estado='parcial' if erros else 'com_ausencias' if c[3] else 'completo', bins=len(vistos), bins_ilegiveis=erros,
-                citados=len(citados), diretos=diretos, no_wad=c[0], outro_wad=c[1], outra_extensao=c[2], ausentes=c[3])
-
-
-ALCANCE = '''with recursive alcance(bin,fundo) as (
-    select b.n,0 from idx.acervo_bins b join idx.acervo_recursos q on q.n=b.recurso where b.wad=:wad and q.hash=:raiz
-    union select b.n,1 from alcance a join idx.acervo_refs r on r.bin=a.bin and r.link=1 join idx.acervo_bins b on b.recurso=r.recurso and b.wad=:wad)
-'''
+    return catalogo_recursos.indexar(db, slot, wad, _r_wad(db, wad))
 
 
 def _r_consultar(db, slot, limite=40, **_):
-    chave = dict(wad=_um(db, 'select wad from campeoes where ch=?', slot['ch']), raiz=f'{fm.hash_caminho(_raiz(slot)):016x}')
-    linhas = [dict(r) for r in db.execute(ALCANCE + '''select q.hash,q.caminho,min(r.situacao) situacao,max(r.link) link,min(a.fundo) fundo
-        from alcance a join idx.acervo_refs r on r.bin=a.bin join idx.acervo_recursos q on q.n=r.recurso group by q.n order by situacao desc,fundo,q.caminho''', chave)]
-    if not linhas and not db.execute(ALCANCE + 'select 1 from alcance', chave).fetchone():
-        return dict(estado='não indexado')
-    for l in linhas:
-        l['situacao'], l['por'] = SITUACAO[l['situacao']], 'link' if l.pop('fundo') else 'BIN do slot'
-    ext = Counter((l['caminho'] or '.sem nome').rsplit('.', 1)[-1] for l in linhas)
-    return dict(estado='indexado', por_situacao=Counter(l['situacao'] for l in linhas), por_extensao=dict(ext.most_common()),
-                bins_ligados=_corta([l for l in linhas if l['link']], limite), recursos=_corta([l for l in linhas if not l['link']], limite),
-                limites='Um BIN ligado pode servir a várias skins: a citação por link não prova que este slot usa o recurso. Referência só por hash não permite testar a outra extensão.')
+    wad = _um(db, 'select wad from campeoes where ch=?', slot['ch'])
+    return catalogo_recursos.consultar(db, slot, wad, limite, _corta)
 
 
 # As tabelas deste domínio nascem com as do núcleo.
@@ -449,6 +273,8 @@ def _validade(db, modulos):
     curvas = catalogo.BANCO.with_name('curvas.sqlite')
     comum = [catalogo._versao(), f'{(e := curvas.stat()).st_size}:{e.st_mtime_ns}' if curvas.is_file() else None]
     codigo = {d: hashlib.sha256(Path(f).read_bytes()).hexdigest() for d, m in modulos.items() if (f := getattr(m, '__file__', None))}
+    for d in codigo.keys() & DEPENDE.keys():                     # mudou quem faz o índice de baixo, mudou este
+        codigo[d] += hashlib.sha256(Path(importlib.import_module(f'{__package__}.{ADAPTADORES[DEPENDE[d]]}').__file__).read_bytes()).hexdigest()
 
     @lru_cache(None)
     def marca(wad):
@@ -487,7 +313,7 @@ def _validade(db, modulos):
 
 
 # ------------------------------------------------------------------ cobertura
-def _celulas(db, slots, modulos, faltas):
+def _celulas(db, slots, modulos, faltas, dominios=DOMINIOS):
     """{(ch, skin): {domínio: célula}}. As de baixo custo vêm da base; as do lote, de `acervo_estado`."""
     v, (_, vale, _) = catalogo._versao(), _validade(db, modulos)
     geo = {r[0] for r in db.execute("select id from idx.detalhe where acao='' and chave>=? and chave<?", (v, v + '\x7f'))}
@@ -501,7 +327,7 @@ def _celulas(db, slots, modulos, faltas):
         tem = lambda sim, alvo=True: 'não se aplica' if not alvo else 'feito' if sim else 'falta'
         l = dict(inventario='feito', grafo=tem(True, s['grafo']), geometria=tem(_id(s) in geo, s['tem_malha']),
                  cinematica_base=tem(mov.get(s['grafo']), s['grafo'] and s['grafo'] in mov), cor_base=tem(k in cor, s['tem_malha']), vfx_base=tem(k in vfx))
-        for d in DOMINIOS:
+        for d in dominios:
             r = est.get((d, *k))
             v = vale(d, s, r['versao'], r['quando']) if r is not None and d in modulos else True
             l[d] = ('indisponível' if d in faltas else 'falta') if r is None else 'desatualizado' if v is False else 'falha' if r['situacao'] == 'falha' else r['estado']
@@ -513,307 +339,31 @@ def _celulas(db, slots, modulos, faltas):
     return saida
 
 
-def _em_blocos(db, sql, chaves, n=500):
-    chaves = list(chaves)
-    for i in range(0, len(chaves), n):
-        yield from db.execute(sql.format(','.join('?' * len(chaves[i:i + n]))), chaves[i:i + n])
-
-
 def _linhas_validas(db, slots, modulos, vale):
-    """-> ({domínio: {(ch, skin): contagens}} só das linhas que servem, {domínio: {(ch, skin): situação}} de todas)"""
-    est = {(r['dominio'], r['ch'], r['skin']): r for r in db.execute('select * from idx.acervo_estado')}
-    bons, situ = {d: {} for d in DOMINIOS}, {d: {} for d in DOMINIOS}
-    for s in slots:
-        k = s['ch'], s['skin']
-        for d in DOMINIOS:
-            e = est.get((d, *k))
-            v = vale(d, s, e['versao'], e['quando']) if e is not None and d in modulos else None
-            x = 'nao_indexado' if e is None else 'sem_adaptador' if d not in modulos else 'obsoleto' if v is False else 'falha' if e['situacao'] == 'falha' else 'sem_conferir' if v is None else 'atual'
-            situ[d][k] = x
-            if x in ('atual', 'sem_conferir'):
-                bons[d][k] = json.loads(e['contagens'] or '{}')
-    return bons, situ
+    return catalogo_disponibilidade.linhas_validas(db, slots, modulos, vale, DOMINIOS)
 
 
 def _cob_acervo(db, slots, modulos, bons, situ):
-    """O que os lotes já mediram, sem linha obsoleta nem em falha. `usos` soma por slot; `unicos` conta conteúdo distinto. None é desconhecido, nunca zero."""
-    por = {(s['ch'], s['skin']): s for s in slots}
-    linhas = {d: dict(conferidas=n['atual'], sem_conferir=n['sem_conferir'], obsoletas=n['obsoleto'], falhas=n['falha']) for d in DOMINIOS if (n := Counter(situ[d].values()))}
-
-    def soma(d, *caminho, so=None):
-        """Soma um campo das contagens. -> (total ou None, slots que não o informam)"""
-        v = []
-        for k, x in bons[d].items():
-            if so is None or k in so:
-                for c in caminho:
-                    x = x.get(c) if isinstance(x, dict) else None
-                v.append(sum(y for y in x.values() if isinstance(y, (int, float))) if isinstance(x, dict) else x)
-        sabidos = [y for y in v if y is not None]
-        return (sum(sabidos) if sabidos else None), len(v) - len(sabidos)
-
-    def tipos(d, *caminho, so=None):
-        c = Counter()
-        for k, x in bons[d].items():
-            if so is None or k in so:
-                for p in caminho:
-                    x = x.get(p) if isinstance(x, dict) else None
-                c.update({a: b for a, b in (x or {}).items() if isinstance(b, (int, float))})
-        return dict(c.most_common())
-    r = dict(linhas=linhas)
-
-    # movimento: a medida é por conteúdo, esqueleto e ritmo; o mesmo ANM em vários slots é uso, não medida nova
-    mov = {k: x for k, x in bons['movimento'].items() if x.get('rig') and por[k]['grafo']}
-    if bons['movimento']:
-        ligados, pecas = defaultdict(set), {}
-        for k, x in mov.items():
-            ligados[por[k]['grafo']].add(x['rig'])
-            pecas[x['rig']] = (x.get('pecas') or {}).get('total')
-        citados = {(c, g) for q, c in db.execute('select distinct c.grafo,a.conteudo from clipes c join anms a on a.anm=c.anm') for g in ligados.get(q, ())}
-        medidas = [(c, g) for c, g in db.execute('select conteudo,rig from idx.mov_medidas where versao=?', (getattr(modulos['movimento'], 'MEDIDA', modulos['movimento'].VERSAO),)) if (c, g) in citados]
-        usos = soma('movimento', 'animacoes', 'medidas')[0]
-        r['medidas'] = dict(usos=usos, unicas=len(medidas), por_equivalencia=None if usos is None else usos - len(medidas), conteudos=len({c for c, _ in medidas}), criterio='conteúdo × esqueleto × ritmo')
-        r['pares_peca_acao'] = dict(usos=soma('movimento', 'pares', 'total')[0], unicos=sum(pecas[g] or 0 for _, g in medidas), estados_dos_usos={k: v for k, v in tipos('movimento', 'pares').items() if k != 'total'})
-        um = set({por[k]['grafo']: k for k in bons['movimento'] if por[k]['grafo']}.values())     # um slot por grafo
-        r['transicoes'] = dict(usos=soma('movimento', 'transicoes')[0], unicas=soma('movimento', 'transicoes', so=um)[0], criterio='uma vez por grafo')
-        r['eventos'] = dict(usos=soma('movimento', 'eventos')[0], unicos=soma('movimento', 'eventos', so=um)[0], tipos_unicos=tipos('movimento', 'eventos', so=um), criterio='uma vez por grafo')
-
-    # forma: cada bloco é um conteúdo
-    tem_bloco = defaultdict(set)
-    if bons['forma']:
-        usos, unicos = Counter(), defaultdict(set)
-        for l in db.execute('select ch,skin,blocos from idx.forma_slots where versao=?', (modulos['forma'].VERSAO,)):
-            k = l['ch'], l['skin']
-            if k in bons['forma']:
-                for n, v in json.loads(l['blocos'] or '{}').items():
-                    v = [x for x in (v if isinstance(v, list) else [v]) if x is not None]
-                    usos[n] += len(v)
-                    unicos[n].update(v)
-                    if v:
-                        tem_bloco[n].add(k)
-        for nome, n in dict(rig='rig', geometria='malha', pesos='corpo', texturas='texturas', materiais='materiais').items():
-            r[nome] = dict(usos=usos[n], unicos=len(unicos[n]))
-
-    # efeitos: a entrada é única pelo conteúdo, mesmo em BIN diferentes
-    if bons['vfx']:
-        ids = [l[0] for l in db.execute('select id,ch,skin from idx.acvfx_slot where versao=?', (modulos['vfx'].VERSAO,)) if (l[1], l[2]) in bons['vfx']]
-        bins = {x[0] for x in _em_blocos(db, 'select distinct bin from idx.acvfx_slot_bin where slot in ({})', ids)}
-        itens = {x[0]: x[1] or 0 for x in _em_blocos(db, "select distinct i.id,i.emissores from idx.acvfx_bin_item b join idx.acvfx_item i on i.id=b.item where i.tipo='sistema' and b.bin in ({})", bins)}
-        r['sistemas'] = dict(usos=soma('vfx', 'contagens', 'sistemas', 'total')[0], unicos=len(itens), com_disparo=soma('vfx', 'contagens', 'sistemas', 'com_disparo')[0], disparo_desconhecido=soma('vfx', 'contagens', 'sistemas', 'sem_disparo_conhecido')[0])
-        r['emissores'] = dict(usos=soma('vfx', 'contagens', 'emissores', 'total')[0], unicos=sum(itens.values()))
-    r['interacoes'] = dict(encaixes_unicos=(r.get('eventos') or {}).get('tipos_unicos', {}).get('JointSnap', 0) if 'eventos' in r else None, vinculos_de_efeito=soma('vfx', 'contagens', 'vinculos', 'total')[0],
-                           vinculos_no_braco=tipos('vfx', 'contagens', 'vinculos', 'no_braco') if bons['vfx'] else None, contato_entre_superficies=None)
-    feitas, sem = soma('vfx', 'previas', 'sistemas_desenhados')
-    r['previas'] = dict(sistemas_desenhados=feitas, slots_desconhecidos=sem + len(slots) - len(bons['vfx']))
-    r['inspecoes'] = dict(feitas=None, motivo='nenhuma tabela registra que alguém olhou a imagem: prévia desenhada não é inspeção')
-
-    # pendências: cada propriedade no seu denominador
-    def dado(d, *caminho):
-        com = set()
-        for k, x in bons[d].items():
-            for c in caminho:
-                x = x.get(c) if isinstance(x, dict) else None
-            if x is not None:
-                com.add(k)
-        return com
-    malha, grafo = (lambda s: s['tem_malha']), (lambda s: s['grafo'])
-    pend = {}
-    for nome, d, cabe, com in (('pares_peca_acao', 'movimento', grafo, dado('movimento', 'pares')), ('transicoes', 'movimento', grafo, dado('movimento', 'transicoes')), ('eventos', 'movimento', grafo, dado('movimento', 'eventos')),
-                               ('rig', 'forma', malha, tem_bloco['rig']), ('geometria', 'forma', malha, tem_bloco['malha']), ('pesos', 'forma', malha, tem_bloco['corpo']), ('texturas', 'forma', malha, tem_bloco['texturas']),
-                               ('materiais', 'forma', malha, tem_bloco['materiais']), ('sistemas', 'vfx', lambda s: True, dado('vfx', 'contagens', 'sistemas')), ('previas', 'vfx', lambda s: True, dado('vfx', 'previas', 'sistemas_desenhados'))):
-        alvo = [k for k, s in por.items() if cabe(s)]
-        c = Counter('com_dado' if k in com else 'atual_sem_dado' if situ[d][k] in ('atual', 'sem_conferir') else situ[d][k] for k in alvo)
-        pend[nome] = dict(slots=len(alvo), com_dado=c.pop('com_dado', 0), sem_conferir=sum(k in com and situ[d][k] == 'sem_conferir' for k in alvo), pendentes=sum(c.values()), por_motivo=dict(c))
-    lac = Counter(f'{d}: {l}' for d in ('movimento', 'forma', 'vfx') for x in bons[d].values() for l in x.get('lacunas') or ())
-    return r | dict(pendencias=pend, lacunas_em_slots=dict(lac.most_common(8)), nota='Só linhas atuais; as de `sem_conferir` entram sem prova de que a fonte é a mesma. Usos somam por slot e repetem conteúdo; únicos são os observados até aqui, não o total do jogo.')
-
-
-LEGENDA = {'I': 'indexada: medida guardada e completa pelo critério da propriedade', 'i': 'indexada, incompleta: há medida guardada, mas falta parte dela',
-           'D': 'sob demanda: sem medida válida guardada; a consulta calcula na hora, com o cliente no patch da base', 'X': 'indisponível: a medição falhou ou a fonte não deu valor',
-           'S': 'sem suporte: nenhuma ferramenta do acervo mede ou registra isto', '?': 'desconhecida: sem linha válida e sem como calcular agora, ou linha sem este dado',
-           '-': 'não aplicável: o slot não tem a parte, ou a fonte lida confirma que não há nada a medir'}
-PROPRIEDADES = dict(
-    proporcoes='marcos e razões do esqueleto; completa sem nenhuma razão faltando', geometria='triângulos da malha toda, sem posição inválida, mais caixa e silhueta do que aparece',
-    pesos='pesos por região e por junta do que aparece', uv='densidade de UV em todas as submalhas', cores='paleta com cor em toda submalha visível e nenhuma textura faltando',
-    materiais='todos os materiais ligados às submalhas lidos', encaixes='JointSnap do grafo: osso preso a outro, declarado pelo clipe', contato_entre_superficies='pele contra pele, chão ou arma',
-    clipes='clipes do grafo na base; completa com todos os ANM legíveis', variantes='clipes numerados e seletores da base; incompleta se há clipe sem nome',
-    transicoes='pares do grafo com tempo na base, os próprios e os herdados do grafo 0', movimento='toda animação do slot medida neste esqueleto e neste ritmo',
-    efeitos='sistemas do slot; completa só com todo disparo conhecido e nenhum arquivo faltando', previa='sistemas de efeito desenhados pelo censo, entre os medidos por ele; sob demanda, ./f referencia render',
-    inspecao_no_cliente='alguém olhou no jogo')
-
-
-def _d(x, *caminho):
-    for c in caminho:
-        x = x.get(c) if isinstance(x, dict) else None
-    return x
-
-
-def _prova_do_bloco(tipo, x):
-    """Um bloco da forma -> {propriedade: (código, motivo)}. O bloco existir não prova que a propriedade foi medida."""
-    if tipo == 'rig':
-        prop = {k: v for k, v in (_d(x, 'proporcoes') or {}).items() if v is not None}
-        falta = any(k.startswith('proporcoes.') for k in _d(x, 'lacunas') or ())
-        return dict(proporcoes=('X', 'nenhuma proporção entre marcos') if not prop or not _d(x, 'marcos') else ('i', 'faltam marcos ou razões') if falta or not any('_por_' in k for k in prop) else ('I', None))
-    if tipo == 'malha':
-        subs = [_d(y, 'uv', 'uv_por_metro') for y in (_d(x, 'submalhas') or {}).values()]
-        com = sum(y is not None for y in subs)
-        return dict(geometria=('X', 'malha sem triângulo') if not _d(x, 'total', 'triangulos') else ('i', 'posições inválidas') if _d(x, 'integridade', 'nao_finitos') else ('I', None),
-                    uv=('X', 'nenhuma submalha com área de UV') if not com else ('i', 'submalha sem área de UV') if com < len(subs) else ('I', None))
-    if tipo == 'corpo':
-        r, j = _d(x, 'pesos', 'regioes'), _d(x, 'pesos', 'juntas')
-        return dict(pesos=('X', 'nenhum osso com peso') if not _d(x, 'pesos', 'ossos_com_peso') else ('I', None) if r and j else ('i', 'sem junta reconhecida'),
-                    silhueta=('I', None) if _d(x, 'caixa') and _d(x, 'silhueta') else ('i', 'sem caixa ou silhueta'))
-    por = _d(x, 'submalhas') or {}
-    return dict(cores=('X', 'sem cor amostrada') if not _d(x, 'cores') else ('I', None) if por and all(_d(y, 'hex') for y in por.values()) else ('i', 'submalha visível sem cor'))
-
-
-def _provas_da_forma(db, modulos, bons):
-    """{(ch, skin): {propriedade: (código, motivo)}} lido do conteúdo dos blocos, nas linhas que servem."""
-    if not bons['forma']:
-        return {}
-    linhas, ids = {}, set()
-    for l in db.execute('select ch,skin,blocos,lacunas from idx.forma_slots where versao=?', (modulos['forma'].VERSAO,)):
-        if (k := (l['ch'], l['skin'])) in bons['forma']:
-            linhas[k] = b, _ = json.loads(l['blocos'] or '{}'), json.loads(l['lacunas'] or '{}')
-            ids.update(b[t] for t in ('rig', 'malha', 'corpo', 'paleta') if b.get(t) is not None)
-    provas = {i: _prova_do_bloco(t, json.loads(d)) for i, t, d in _em_blocos(db, 'select id,tipo,dados from idx.forma_blocos where id in ({})', ids)}
-    saida = {}
-    for k, (b, falta) in linhas.items():
-        r = {}
-        for t, nomes in dict(rig=('proporcoes',), malha=('geometria', 'uv'), corpo=('pesos', 'silhueta'), paleta=('cores',)).items():
-            r.update({n: ('X', f'{t}: não medido') for n in nomes} if b.get(t) is None else provas.get(b[t]) or {n: ('?', 'bloco ausente do índice') for n in nomes})
-        silhueta = r.pop('silhueta')
-        if r['geometria'][0] == 'I' and silhueta[0] != 'I':
-            r['geometria'] = 'i', 'sem caixa ou silhueta do que aparece'
-        falhou = lambda nome: any(x == nome or x.startswith(nome + '.') for x in falta)
-        if r['cores'][0] == 'I' and falhou('textura'):
-            r['cores'] = 'i', 'textura ilegível ou ausente'
-        m = b.get('materiais')
-        lidos = [x for x in m or () if x is not None]
-        r['materiais'] = (('X', 'material não lido') if m is None or not lidos and (m or falhou('material')) else ('-', 'nenhum material ligado às submalhas') if not m
-                          else ('i', 'material ilegível ou shader sem nome') if len(lidos) < len(m) or falhou('material') else ('I', None))
-        saida[k] = r
-    return saida
-
-
-def _provas_do_grafo(db):
-    """{grafo: {propriedade: (código, motivo)}} do que a base já guarda por grafo."""
-    hexa = '[0-9a-f]' * 8
-    r = defaultdict(dict)
-    for g, atomicos, sem_anm, variantes, sem_nome in db.execute(f"""select c.grafo,sum(c.tipo='Atomic'),sum(c.tipo='Atomic' and coalesce(a.legivel,0)=0),
-            sum(coalesce(c.variacao,'')<>'' or c.tipo in ('Selector','ConditionBool','ConditionFloat','SwitchInt')),sum(c.clipe glob '{hexa}') from clipes c left join anms a on a.anm=c.anm group by 1"""):
-        r[g]['clipes'] = ('X', 'nenhum ANM legível') if sem_anm == atomicos else ('i', 'ANM ausente ou ilegível') if sem_anm else ('I', None)
-        r[g]['variantes'] = ('i' if variantes else '?', 'clipe sem nome conhecido') if sem_nome else ('I', None) if variantes else ('-', 'nenhuma variante no grafo')
-    guardadas = dict(tuple(x) for x in db.execute('select grafo,count(*) from misturas group by 1'))
-    for g, ch, n, total in db.execute('select grafo,ch,n,definicoes from grafos'):
-        # O grafo derivado só guarda o que difere do grafo 0: o resto dos pares está lá.
-        proprias = guardadas.get(g, 0)
-        ha = proprias + (guardadas.get(f'{ch}/0', 0) if n else 0)
-        r[g]['transicoes'] = ('?', 'total de definições desconhecido') if total is None else ('-', 'nenhuma transição definida') if not total else ('I', None) if ha >= total else ('i', 'par sem tempo na base') if ha else ('X', 'nenhum par na base')
-    return r
+    return catalogo_disponibilidade.contagens(db, slots, modulos, bons, situ, DOMINIOS)
 
 
 def _disponibilidade(db, slots, modulos, bons, situ, patch):
-    """Por slot, um código por propriedade: o que está medido de verdade, não o que tem linha ou bloco. -> ({(ch, skin): [(código, motivo, domínio)]}, por que o cliente não serve ou None)"""
     try:
-        _exigir_cliente(patch)
+        projeto.exigir_cliente(patch)
         cliente = None
     except (ValueError, OSError, SystemExit) as e:
         cliente = str(e)
-    dono = dict(tuple(r) for r in db.execute('select ch,wad from campeoes'))
-
-    @lru_cache(None)
-    def tem_wad(ch):
-        try:
-            return cliente is None and Path(estudo.wad_catalogo(dono[ch])).is_file()
-        except (KeyError, OSError, SystemExit):
-            return False
-    forma, grafos = _provas_da_forma(db, modulos, bons), _provas_do_grafo(db)
-
-    def do_lote(d, k, na_hora, prova):
-        """prova(contagens) só roda em linha que serve; sem ela, a situação da linha decide."""
-        x = situ[d][k]
-        if k in bons[d]:
-            return *(prova(bons[d][k]) or ('?', 'linha sem este dado')), d
-        if x in ('falha', 'sem_adaptador'):
-            return 'X', x, d
-        return ('D' if na_hora and tem_wad(k[0]) else '?'), x, d
-
-    def movimento(x):
-        a = _d(x, 'animacoes')
-        if not isinstance(a, dict) or None in (a.get('chaves_anm'), a.get('por_ritmo'), a.get('medidas')):
-            return None
-        if not a['chaves_anm']:
-            return '-', 'o grafo não toca animação'
-        if not a['medidas']:
-            return 'X', 'nenhuma animação medida'
-        return ('I', None) if a['medidas'] >= a['por_ritmo'] and a.get('acessiveis') == a['chaves_anm'] and not _d(x, 'pares', 'nao_finita') else ('i', 'animação fora do WAD ou sem medida')
-
-    def encaixes(x):
-        e = _d(x, 'eventos')
-        return None if not isinstance(e, dict) else ('I', None) if any('JointSnap' in n for n in e) else ('-', 'nenhum JointSnap no grafo')
-
-    def efeitos(x):
-        s = _d(x, 'contagens', 'sistemas')
-        if _d(s, 'total') is None:
-            return None
-        if s.get('ausentes') or _d(x, 'lacunas'):
-            return ('i' if s['total'] else 'X'), 'arquivo ou sistema citado ausente'
-        return ('-', 'nenhum sistema no slot') if not s['total'] else ('i', 'disparo feito pelo código do jogo') if s.get('sem_disparo_conhecido') is None or s['sem_disparo_conhecido'] else ('I', None)
-
-    def previa(s, k):
-        feitos, medidos = (_d(bons['vfx'].get(k), 'previas', c) for c in ('sistemas_desenhados', 'sistemas_medidos'))
-        if feitos:
-            return ('I', None, 'vfx') if medidos and feitos >= medidos else ('i', 'só parte dos sistemas desenhada', 'vfx')
-        return ('D' if s['tem_malha'] and tem_wad(k[0]) else '?'), 'nenhum desenho guardado', None
-    saida = {}
-    for s in slots:
-        k = s['ch'], s['skin']
-        g, malha, grafo = grafos.get(s['grafo'], {}), bool(s['tem_malha']), bool(s['grafo'])
-        r = {n: do_lote('forma', k, True, lambda _, n=n: forma.get(k, {}).get(n)) if (s['skl'] if n == 'proporcoes' else malha) else ('-', 'sem esqueleto' if n == 'proporcoes' else 'sem malha', None)
-             for n in ('proporcoes', 'geometria', 'pesos', 'uv', 'cores', 'materiais')}
-        for n in ('clipes', 'variantes', 'transicoes'):
-            r[n] = (*g.get(n, ('X', 'grafo ausente da base ou sem clipes')), None) if grafo else ('-', 'sem grafo', None)
-        r['encaixes'] = do_lote('movimento', k, True, encaixes) if grafo else ('-', 'sem grafo', None)
-        r['movimento'] = do_lote('movimento', k, True, movimento) if grafo and s['skl'] else ('-', 'sem grafo ou esqueleto', None)
-        for n in ('encaixes', 'movimento'):
-            if r[n][0] == 'D' and 'clipes' not in g:                                      # sem clipe na base não há o que calcular
-                r[n] = 'X', 'grafo ausente da base ou sem clipes', 'movimento'
-        r['contato_entre_superficies'] = ('S', 'não medido', None) if malha else ('-', 'sem malha', None)
-        r['efeitos'] = do_lote('vfx', k, False, efeitos)                                  # sem linha, o adaptador não responde: é preciso indexar
-        r['previa'], r['inspecao_no_cliente'] = previa(s, k), ('S', 'nenhum registro', None)
-        saida[k] = [r[n] for n in PROPRIEDADES]
-    return saida, cliente
+    return catalogo_disponibilidade.disponibilidade(db, slots, modulos, bons, situ, cliente), cliente
 
 
-def _mapa(mapa, situ, mostrar, cliente):
-    """O mapa compacto da matriz. As linhas seguem a página; as contas são de todos os slots pedidos."""
-    por, campeoes = {}, defaultdict(lambda: [[0, 0, 0] for _ in PROPRIEDADES])
-    for i, n in enumerate(PROPRIEDADES):
-        c, motivos, sem = Counter(), Counter(), 0
-        for k, l in mapa.items():
-            x, motivo, d = l[i]
-            c[x] += 1
-            if motivo and x != '-':
-                motivos[f'{x} {motivo}'] += 1
-            sem += x in 'Ii' and d is not None and situ[d][k] == 'sem_conferir'
-            conta = campeoes[k[0]][i]
-            conta[0] += x == 'I'
-            conta[1] += x == 'i'
-            conta[2] += x != '-'
-        alvo = len(mapa) - c['-']
-        por[n] = dict(denominador=alvo, **{x: c[x] for x in LEGENDA}, sem_conferir=sem, percentual=round(100 * c['I'] / alvo, 2) if alvo else None, motivos=dict(motivos.most_common(4)))
-    usados = dict.fromkeys(k[0] for k in mostrar)
-    return dict(legenda=LEGENDA, colunas=list(PROPRIEDADES), criterios=PROPRIEDADES, linhas={f'{k[0]}/{k[1]}': ''.join(x[0] for x in mapa[k]) for k in mostrar}, por_propriedade=por,
-                por_campeao=dict(total=len(campeoes), mostrados=len(usados), formato='por coluna: [I, i, denominador], em todos os slots pedidos do personagem', linhas={ch: campeoes[ch] for ch in usados}),
-                cliente=cliente or 'no patch da base',
-                nota='`percentual` conta só I. O denominador tira os não aplicáveis. `sem_conferir` são medidas guardadas sem WAD para provar que a fonte é a mesma. Sob demanda não foi testada slot a slot.')
+def cobertura(ids=(), matriz=False, limite=40, pular=0, dominios=None):
+    """Contagem por domínio, cada um com o seu denominador. `matriz` (ou ids) acrescenta uma linha por slot e, em `matriz.disponibilidade`, o que está medido de cada propriedade.
 
-
-def cobertura(ids=(), matriz=False, limite=40, pular=0):
-    """Contagem por domínio, cada um com o seu denominador. `matriz` (ou ids) acrescenta uma linha por slot e, em `matriz.disponibilidade`, o que está medido de cada propriedade."""
-    with _sessao(DOMINIOS) as (db, patch, modulos, faltas):
+    De `dominios` só importam os de SOB_PEDIDO, que somam uma coluna e a conta própria em `sob_pedido`: os outros entram sempre."""
+    a_mais = [d for d in (_dominios(dominios) if dominios else ()) if d in SOB_PEDIDO]
+    with _sessao((*DOMINIOS, *a_mais)) as (db, patch, modulos, faltas):
         slots = _slots(db, ids)
-        cel = _celulas(db, slots, modulos, faltas)
+        cel = _celulas(db, slots, modulos, faltas, (*DOMINIOS, *a_mais))
         dominios = {}
         for d in next(iter(cel.values())):
             c = Counter(l[d] for l in cel.values())
@@ -828,6 +378,8 @@ def cobertura(ids=(), matriz=False, limite=40, pular=0):
                                   vfx_base='amostra da base', recursos='caminhos citados pelo BIN do slot e pelos BIN ligados', lote='nas demais colunas, a célula é o estado que o adaptador devolveu'))
         bons, situ = _linhas_validas(db, slots, modulos, _validade(db, modulos)[1])
         r['acervo'] = _cob_acervo(db, slots, modulos, bons, situ)
+        if a_mais:
+            r['sob_pedido'] = {d: (_cob_linha_vfx if d == 'linha_vfx' else modulos[d].cobertura)(db, slots) if d in modulos else dict(estado='indisponível', motivo=faltas[d]) for d in a_mais}
         if not ids:
             r['denominadores'] = _denominadores(db)
         if matriz or ids:
@@ -836,6 +388,30 @@ def cobertura(ids=(), matriz=False, limite=40, pular=0):
             mapa, cliente = _disponibilidade(db, slots, modulos, bons, situ, patch)
             r['matriz']['disponibilidade'] = _mapa(mapa, situ, [k for k, _ in linhas], cliente)
         return r
+
+
+def _com_vfx(db):
+    from . import acervo_vfx
+    return {tuple(r) for r in db.execute('select ch,skin from idx.acvfx_slot where versao=?', (acervo_vfx.VERSAO,))}
+
+
+def _cob_linha_vfx(db, slots):
+    """Os usos de efeito já indexados nestes slots. `usos` soma por slot; `unicos` conta cada uso uma vez. Slot sem vfx atual não pode ser indexado: é falta, não zero."""
+    from . import linha_vfx
+    quais, com, classes, n, soma = {(s['ch'], s['skin']) for s in slots}, _com_vfx(db), Counter(), Counter(), 0
+    ids = []
+    for r in db.execute('select id,ch,skin,versao,estado,contagens from idx.lvfx_slots'):
+        if (r['ch'], r['skin']) in quais:
+            atual = r['versao'] == linha_vfx.VERSAO
+            n['atuais' if atual else 'desatualizados'] += 1
+            if atual:
+                x = json.loads(r['contagens'])
+                ids.append(r['id'])
+                soma += x['usos']
+                classes.update(x['por_classe'])
+    unicos = len({x[0] for x in _em_blocos(db, 'select distinct uso from idx.lvfx_tem where slot in ({})', ids)})
+    return dict(versao=linha_vfx.VERSAO, slots=len(quais), indexados=n['atuais'], desatualizados=n['desatualizados'], faltam=len(quais) - n['atuais'] - n['desatualizados'], sem_vfx_atual=len(quais - com),
+                usos=soma if ids else None, unicos=unicos if ids else None, por_classe=dict(classes) if ids else None)
 
 
 # ------------------------------------------------------------------ lote
@@ -864,52 +440,6 @@ def amostra(db, n):
     return r, dict(estratos=len(estratos), estratos_cobertos=min(len(r), len(estratos)), tracos=len({t for k in estratos for t in k}), tracos_cobertos=len(tracos))
 
 
-def _partida():
-    """-> (True, False ou None, prova). O sandbox do macOS pode negar `ps`; aí valem os logs da partida, e nunca o silêncio deles.
-
-    O r3dlog passa mais de 20 minutos sem escrever numa partida normal e termina com `Close() exit`. O lockfile só diz que o cliente está aberto.
-    """
-    try:
-        cmd = ['tasklist'] if os.name == 'nt' else ['ps', 'axo', 'pid=,command=']
-        saida = subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=True).stdout
-        if re.search(r'/Game/LeagueofLegends|League of Legends\.exe', saida):
-            return True, 'processo do jogo'
-        if os.name == 'nt' or re.search(r'(?m)^\s*1\s', saida):              # sem o processo 1, a lista veio cortada
-            return False, 'lista de processos'
-    except (OSError, subprocess.SubprocessError):
-        pass
-    try:
-        lol = projeto.pasta_do_jogo().parent
-        cliente = 'cliente aberto' if (lol / 'lockfile').exists() else 'cliente fechado'
-        pastas = sorted((p for p in (lol / 'Logs/GameLogs').iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime)
-        if not pastas:
-            return None, f'ps negado e nenhum log de partida, {cliente}'
-        logs = sorted(pastas[-1].glob('*r3dlog.txt'))
-        fonte = logs[-1] if logs else pastas[-1]
-        minutos = (time.time() - fonte.stat().st_mtime) / 60
-        fim = b''
-        if logs:
-            with open(fonte, 'rb') as f:
-                f.seek(max(0, fonte.stat().st_size - 4096))
-                fim = f.read()
-        if b'r3dRenderLayer::Close() exit' in fim:
-            return False, f'ps negado, a última partida registrou o fim, {cliente}'
-        return minutos < 45, f'ps negado, último log sem registro de fim há {minutos:.0f} min, {cliente}'
-    except (OSError, SystemExit) as e:
-        return None, f'ps negado e logs inacessíveis: {e}'
-
-
-def _exigir_cliente(patch):
-    meta = projeto.pasta_do_jogo() / 'content-metadata.json'
-    tem = json.loads(meta.read_text()).get('version') if meta.is_file() else None
-    if tem != patch:
-        raise ValueError(f'o cliente está em {tem or "patch desconhecido"} e a base em {patch}. O lote misturaria versões')
-
-
-def _arquivo_idx(db):
-    return Path(next(r[2] for r in db.execute('pragma database_list') if r[1] == 'idx') or '.')
-
-
 def _gravar_estado(db, s, d, versao, segundos, retorno=None, erro=None):
     db.execute('insert or replace into idx.acervo_estado values(?,?,?,?,?,?,?,?,?,?)',
                (s['ch'], s['skin'], d, versao, 'falha' if erro else 'feito', None if retorno is None else str(retorno.get('estado', 'sem estado')),
@@ -917,9 +447,9 @@ def _gravar_estado(db, s, d, versao, segundos, retorno=None, erro=None):
                 erro, round(segundos, 4), time.strftime('%Y-%m-%dT%H:%M:%S')))
 
 
-def _um_slot(db, d, m, s, versao):
-    """Um domínio de um slot dentro da transação do bloco. Falha desfaz só o que ele gravou. -> erro ou None"""
-    t = time.perf_counter()
+def _um_slot(db, d, m, s, versao, antes=0.):
+    """Um domínio de um slot dentro da transação do bloco. Falha desfaz só o que ele gravou. `antes`: segundos já gastos no cálculo fora dela. -> erro ou None"""
+    t = time.perf_counter() - antes
     db.execute('savepoint acervo')
     try:
         r = m.indexar(db, dict(s))
@@ -953,7 +483,11 @@ def indexar(ids=(), todos=False, limite=None, dominios=None, repetir_falhas=Fals
     if ids and todos:
         raise ValueError('use IDs ou --todos, não os dois')
     with _sessao(_dominios(dominios)) as (db, patch, modulos, faltas):
-        _exigir_cliente(patch)
+        projeto.exigir_cliente(patch)
+        for d in [d for d in modulos if hasattr(modulos[d], 'impedimento')]:                  # sem o medidor, é o domínio que falta, não cada slot que falha
+            if motivo := modulos[d].impedimento():
+                faltas[d] = motivo
+                modulos.pop(d)
         extra = {}
         if ids or todos:
             slots = _slots(db, ids)
@@ -964,10 +498,14 @@ def indexar(ids=(), todos=False, limite=None, dominios=None, repetir_falhas=Fals
             limite = None
         estado = {(r[0], r[1], r[2]): (r[3], r[4], r[5]) for r in db.execute('select dominio,ch,skin,versao,situacao,quando from idx.acervo_estado')}
         assina, vale, _ = _validade(db, modulos)
-        fila, prontos, puladas, sem_conferir = [], 0, 0, 0
+        fila, prontos, puladas, sem_conferir, esperam = [], 0, 0, 0, Counter()
+        com_vfx = _com_vfx(db) if 'linha_vfx' in modulos and 'vfx' not in modulos else None
         for s in slots:
             falta = []
             for d, m in modulos.items():
+                if d == 'linha_vfx' and com_vfx is not None and (s['ch'], s['skin']) not in com_vfx:      # não é falha do slot: marcada, ela sobreviveria ao vfx chegar
+                    esperam[d] += 1
+                    continue
                 versao, sit, quando = estado.get((d, s['ch'], s['skin']), (None, None, None))
                 v = vale(d, s, versao, quando)
                 if v is False or sit == 'falha' and repetir_falhas:
@@ -981,13 +519,13 @@ def indexar(ids=(), todos=False, limite=None, dominios=None, repetir_falhas=Fals
             if falta:
                 fila.append((s, falta))
         pendentes, fila = len(fila), fila[:limite]
-        arq = _arquivo_idx(db)
+        arq = catalogo.arquivo_idx(db)
         tamanho = lambda: arq.stat().st_size if arq.is_file() else 0
         antes, t0 = tamanho(), time.perf_counter()
         feitos, falhas, seguidas, suspensos, parada, i, dito = Counter(), {}, Counter(), {}, None, 0, t0
         jogo, prova = None, 'não verificado: nada a fazer'
         while i < len(fila) and len(suspensos) < len(modulos):
-            jogo, prova = _partida()
+            jogo, prova = projeto.partida_em_curso()
             livre = shutil.disk_usage(arq.parent).free
             if jogo is not False:
                 parada = f"{'partida aberta' if jogo else 'não deu para saber se há partida'}: {prova}"
@@ -997,17 +535,22 @@ def indexar(ids=(), todos=False, limite=None, dominios=None, repetir_falhas=Fals
                 parada = f'o índice cresceu mais de {teto_gb:g} GiB nesta rodada'
             if parada:
                 break
-            t, fim, parcial = time.perf_counter(), i, []
+            fim, parcial, custo = i, [], {}
             seg, sus = Counter(seguidas), dict(suspensos)
             try:
+                for d in [d for d in fila[i][1] if d not in sus and hasattr(modulos[d], 'calcular')]:      # minutos por slot: calcula antes, com o índice livre
+                    t = time.perf_counter()
+                    modulos[d].calcular(db, dict(fila[i][0]))
+                    custo[d] = time.perf_counter() - t
+                t = time.perf_counter()
                 db.execute('begin immediate')
                 # Bloco curto também no tempo: outra sessão do catálogo espera 5 s pela escrita.
-                while fim < len(fila) and fim - i < bloco and time.perf_counter() - t < 2:
+                while fim < len(fila) and fim - i < (1 if custo else bloco) and time.perf_counter() - t < 2:
                     s, ds = fila[fim]
                     for d in ds:
                         if d in sus:
                             continue
-                        erro = _um_slot(db, d, modulos[d], s, assina(d, s))
+                        erro = _um_slot(db, d, modulos[d], s, assina(d, s), custo.get(d, 0.))
                         parcial.append((d, _id(s), erro))
                         seg[d] = seg[d] + 1 if erro else 0
                         if seg[d] >= SEGUIDAS:
@@ -1029,7 +572,7 @@ def indexar(ids=(), todos=False, limite=None, dominios=None, repetir_falhas=Fals
                 aviso(f'{i}/{len(fila)} slots, {len(falhas)} falhas, {dito - t0:.0f} s, +{(tamanho() - antes) / 1e6:.1f} MB')
         s, cresceu = time.perf_counter() - t0, tamanho() - antes
         r = dict(selecionados=len(slots), pendentes_antes=pendentes, processados=i, restam=pendentes - i, feitos=dict(feitos), prontos_antes=prontos, sem_conferir=sem_conferir,
-                 falhas_puladas=puladas, total_de_falhas=len(falhas), falhas=dict(list(falhas.items())[:40]), indisponiveis=faltas, suspensos=suspensos, parada=parada,
+                 falhas_puladas=puladas, esperam={d: dict(slots=n, motivo=f'sem {DEPENDE[d]} atual no índice: ./f acervo indexar --dominios {DEPENDE[d]},{d}') for d, n in esperam.items()}, total_de_falhas=len(falhas), falhas=dict(list(falhas.items())[:40]), indisponiveis=faltas, suspensos=suspensos, parada=parada,
                  segundos=round(s, 2), bytes_acrescentados=cresceu, indice_bytes=tamanho(), livre_gib=round(shutil.disk_usage(arq.parent).free / GB, 2),
                  jogo=dict(estado={True: 'aberto', False: 'fechado', None: 'não verificado'}[jogo], prova=prova), versoes={d: m.VERSAO for d, m in modulos.items()}, patch=patch, **extra)
         if i:
@@ -1196,6 +739,14 @@ def _no_relogio(db, d, m, slot, rel, livres):
             r['aviso'] = f"o domínio supôs {fps:g} fps e o ANM tem {rel['fps']:g}: os quadros são os mesmos, mas o fim calculado de efeito sem fim escrito pode errar"
             fps = rel['fps']
         return r, _diverge(rel, fps, lidos, fs[0].get('quadros'))
+    if d == 'linha_vfx':
+        r = m.consultar(db, slot, clipe=rel['folha'], trechos=rel['trechos'], **livres)
+        c = next((c for c in r.get('clipes') or [] if c.get('anm') == rel['anm'] and c['estado'] == 'ok'), None)
+        return r, [f"a linha do tempo não foi lida: {r.get('motivo') or r.get('estado')}"] if c is None else _diverge(rel, c['relogio']['fps'], [[round(q) for q in t] for t in c['trechos']], c['relogio']['quadros'])
+    if d == 'deformacao':
+        r = m.consultar(db, slot, clipe=rel['folha'], trechos=rel['trechos'], **livres)
+        c = next((c for c in r.get('clipes') or [] if c.get('conteudo') == rel['conteudo'] and c['estado'] == 'medido'), None)
+        return r, [f"o ANM do relógio não foi medido (estado {r.get('estado')})"] if c is None else _diverge(rel, c['fps'], r['trechos'], c['quadros'])
     return m.consultar(db, slot, **livres), []
 
 
@@ -1219,7 +770,7 @@ def _consultas(db, slot, modulos, faltas, opcoes):
             elif rel is None:
                 x = dict(estado='sem relógio', motivo=motivo)
             else:
-                x, div = _no_relogio(db, d, m, slot, rel, {k: o[k] for k in ('osso', 'lado', 'componente') if k in o})
+                x, div = _no_relogio(db, d, m, slot, rel, {k: o[k] for k in ('osso', 'lado', 'componente', *(('regiao', 'parametro', 'detalhe', 'limite', 'pular') if d in SOB_PEDIDO else ())) if k in o})
                 extra['relogio'] = 'conferido'
                 if div:
                     x, extra['relogio'] = dict(estado='descartado', motivo=div), 'divergente'
@@ -2171,16 +1722,158 @@ def impacto(alvo, limite=40, **opcoes):
         return dict(alvo=alvo, tipo=tipo, **r, procedencia=_procedencia(patch))
 
 
+# ------------------------------------------------------------------ deformação da pele
+def deformacao(alvo=None, *, acao=None, clipe=None, regiao=None, lado=None, osso=None, fase=None, inicio=None, fim=None, morfologia=None, funcao=None, parametro=None, detalhe=False, mapa=False, prancha=None, comparar=None, pacote=None,
+               limite=None, pular=0):
+    """Onde e quando a pele deforma. Sem alvo, os padrões da biblioteca. `ahri/0`: um slot. `evento:ID`: uma ocorrência ou análise. Outro nome é um projeto de skins/, medido na hora por `deformacoes.projeto`.
+
+    parametro='lista' diz o que este domínio mede; outro nome troca as ocorrências pelos valores e pela estatística dele.
+    mapa: o panorama de `deformacoes.mapa` para o alvo (`ahri`, `ahri/0`) ou para todos os slots. Os parâmetros de lá são os históricos do acervo inteiro, com nomes próprios: vão sem conferir contra a lista daqui.
+    prancha: PNG do projeto ou do slot. No slot quem mede e desenha é `deformacoes.prancha_acervo`.
+    Opção que o alvo não usa é recusada: ignorada em silêncio, a resposta pareceria filtrada."""
+    dadas = {k: v for k, v in dict(acao=acao, clipe=clipe, regiao=regiao, lado=lado, osso=osso, fase=fase, inicio=inicio, fim=fim, morfologia=morfologia, funcao=funcao, parametro=parametro, detalhe=detalhe or None, prancha=prancha,
+                                   comparar=comparar, pacote=pacote, pular=pular or None).items() if v is not None}
+    lista = not mapa and str(parametro or '').strip().lower() in ('lista', 'listar')
+    tipo = 'mapa' if mapa else 'lista de parâmetros' if lista else 'biblioteca' if not alvo else 'evento' if alvo.startswith('evento:') else 'slot' if '/' in alvo else 'projeto'
+    usa = {'mapa': ('parametro', 'pular'), 'lista de parâmetros': ('parametro',), 'biblioteca': ('acao', 'regiao', 'lado', 'osso', 'inicio', 'fim', 'morfologia', 'funcao', 'parametro'), 'evento': ('detalhe', 'pular'),
+           'slot': ('acao', 'clipe', 'regiao', 'lado', 'osso', 'inicio', 'fim') + (('prancha',) if prancha is not None else ('fase', 'parametro', 'detalhe', 'pular')), 'projeto': ('acao', 'clipe', 'regiao', 'detalhe', 'prancha', 'comparar', 'pacote')}[tipo]
+    if fora := [k for k in dadas if k not in usa]:
+        raise ValueError(f"--{', --'.join(fora)} não vale para {tipo}. Aqui valem --{', --'.join(usa)}")
+    if tipo == 'projeto':
+        if ('acao' in dadas) == ('clipe' in dadas):
+            raise ValueError('diga a ação do projeto: --acao E, --acao Q ou --clipe NOME')
+        return _da_deformacao('projeto', 'diagnóstico de projeto').diagnosticar(alvo, acao or clipe, regiao=regiao, detalhe=detalhe, prancha=prancha, limite=limite or 5, comparar=comparar, pacote=pacote)
+    if tipo == 'slot' and 'acao' in dadas and dadas.keys() & {'clipe', 'fase'}:
+        raise ValueError('--acao não combina com --clipe, e --fase vale para um clipe: troque --acao por --clipe')
+    if tipo == 'slot' and prancha is not None:
+        if Path(prancha).suffix.lower() != '.png':
+            raise ValueError('a prancha é um PNG')
+    with _sessao(('deformacao',)) as (db, patch, modulos, faltas):
+        if faltas:
+            raise ValueError('deformação indisponível: ' + faltas['deformacao'])
+        m, tabelas = modulos['deformacao'], ('skins', 'clipes', 'medidas', 'idx.def_*')
+        if tipo == 'slot' and parametro is not None:
+            m._parametro(parametro)                                             # recusa antes: dentro de `_consultas` o erro viraria só um estado
+        if tipo == 'mapa':
+            r, tabelas = _da_deformacao('mapa', 'panorama').mapa(db, _slots(db, [alvo] if alvo else ()), parametro=parametro, limite=limite or 10, pular=pular), ()      # a procedência dos números é a que o panorama declarar
+        elif lista:
+            r = m.parametros()
+        elif tipo == 'biblioteca':
+            r = m.padroes(db, limite=limite or 5, **dadas)
+        elif tipo == 'evento':
+            r = m.evento(db, alvo.partition(':')[2], detalhe, limite or 12, pular)
+        elif prancha is not None:                                               # a rotina mede o recorte e desenha: aqui não se mede de novo
+            r = _da_deformacao('prancha_acervo', 'prancha do acervo').gerar(db, _slot(db, alvo), acao=acao, clipe=clipe, regiao=regiao, lado=lado, osso=osso, inicio=inicio, fim=fim, saida=prancha)
+        else:
+            slot = _slot(db, alvo)
+            if clipe is None and (inicio is not None or fim is not None):       # vários clipes não têm um relógio só: a janela é a fração de cada um
+                x, relogio = dict(consulta=m.consultar(db, slot, limite=limite or 5, **dadas)), 'fração de cada clipe'
+            else:
+                x, relogio = _consultas(db, slot, modulos, faltas, dadas | dict(limite=limite or 5))
+                x = x['deformacao']
+                if x['consulta'].get('estado') == 'falha':                      # é o único domínio pedido: falha não pode sair como resposta
+                    raise ValueError('consulta de deformação falhou: ' + x['consulta']['erro'])
+            r = x | dict(id=_id(slot), quadros_do_relogio=relogio)
+        return r | dict(alvo=alvo, tipo=tipo, procedencia=_procedencia(patch, *tabelas))
+
+
+def _da_deformacao(modulo, nome):
+    try:
+        return importlib.import_module(f'{__package__}.deformacoes.{modulo}')
+    except ImportError as e:
+        raise ValueError(f'{nome} indisponível: {e}') from None
+
+
+GUIA_VFX = projeto.RAIZ / 'docs/guia_vfx.json'
+CAMPOS_GUIA = ('id', 'eixo', 'paginas', 'principio', 'contexto', 'metricas', 'limites', 'fonte', 'url', 'revisao')
+
+
+def guia_vfx(termo=None, limite=None, pular=0):
+    """O guia de efeitos guardado em docs/guia_vfx.json, sem rede e sem banco. termo: id exato, eixo ou palavras, que têm de aparecer todas.
+
+    Cada verbete sai em duas partes que não se confundem: `recomendacao` é o princípio, com página e fonte; `proposta_quantitativa` é a conta sugerida para medi-lo, que orienta a investigação e não aprova nem reprova."""
+    onde = GUIA_VFX.relative_to(projeto.RAIZ)
+    try:
+        bruto = GUIA_VFX.read_bytes()
+        L = json.loads(bruto)
+    except FileNotFoundError:
+        raise ValueError(f'guia de VFX ausente: falta {onde}') from None
+    except ValueError as e:
+        raise ValueError(f'{onde} não é JSON válido: {e}') from None
+    if not isinstance(L, list) or not all(isinstance(x, dict) for x in L):
+        raise ValueError(f'{onde} precisa ser uma lista de objetos')
+    if ruins := [f"{x.get('id') or 'item ' + str(i)} sem {', '.join(f)}" for i, x in enumerate(L) if (f := [k for k in CAMPOS_GUIA if k not in x])]:
+        raise ValueError(f'{onde} fora do contrato: ' + '; '.join(ruins[:5]))
+    if dobro := [k for k, n in Counter(str(x['id']) for x in L).items() if n > 1]:
+        raise ValueError(f'{onde} repete o id ' + ', '.join(dobro[:5]))
+    alvo = _sem_acento(termo or '').strip()
+    achados = [x for x in L if _sem_acento(x['id']) == alvo]
+    if not achados:
+        textos = [(x, _sem_acento(f"{x['id']} {x['eixo']}"), _sem_acento(json.dumps([x[k] for k in ('principio', 'contexto', 'metricas', 'limites')], ensure_ascii=False))) for x in L]
+        palavras = alvo.split()
+        achados = [x for x, nome, texto in sorted(textos, key=lambda y: -sum(p in y[1] for p in palavras)) if all(p in nome or p in texto for p in palavras)]
+    itens = [dict(id=x['id'], eixo=x['eixo'], recomendacao=dict(principio=x['principio'], contexto=x['contexto'], paginas=x['paginas'], fonte=x['fonte'], url=x['url'], revisao=x['revisao']),
+                  proposta_quantitativa=dict(metricas=x['metricas']) if x['metricas'] else None, limites=x['limites']) for x in achados]
+    n = limite or 40
+    return dict(estado='ok' if itens else 'sem_resultado', tipo='guia de VFX', termo=termo or None, total=len(itens), pular=pular, itens=itens[pular:pular + n], eixos=dict(Counter(str(x['eixo']) for x in L)),
+                como_ler=dict(recomendacao='princípio da fonte citada, na página dada. É orientação artística, não regra do jogo', proposta_quantitativa='medida sugerida para investigar o princípio. Não é número da fonte, salvo se o próprio texto disser, e não aprova nem reprova; null é sem proposta'),
+                procedencia=dict(arquivo=str(onde), sha256=hashlib.sha256(bruto).hexdigest(), verbetes=len(L)))
+
+
+def _sem_acento(s):
+    from .catalogo_termos import normal
+    return normal(str(s))
+
+
+# ------------------------------------------------------------------ recorte de ação: uma receita, qualquer skin
+PADRAO_VFX = ('disparo', 'fim_do_evento', 'vida_ms', 'pico_ms', 'visivel_ms', 'papel')
+
+
+def recorte_acao(ids, receita, *, detalhe=False, limite=None):
+    """Aplica uma receita de `recorte_acao` a um ID ou a uma lista deles. receita: dict ou caminho do JSON. A mesma receita serve a qualquer slot: nada nela diz de que campeão é."""
+    from . import recorte_acao as ra
+    ids, arquivo = [ids] if isinstance(ids, str) else list(ids), None
+    if not isinstance(receita, dict):
+        arquivo = str(receita)
+        try:
+            receita = json.loads(Path(receita).read_text(encoding='utf-8'))
+        except ValueError as e:
+            raise ValueError(f'{arquivo} não é JSON válido: {e}') from None
+    receita = ra.conferir(receita | (dict(limite=limite) if limite and isinstance(receita, dict) else {}))
+    if not ids:
+        raise ValueError('diga em que skins aplicar a receita: ahri/0, ou vários IDs')
+    if soltos := [i for i in ids if '/' not in i]:
+        raise ValueError(f"{', '.join(soltos)}: a receita se aplica a slots, um a um, como ahri/0. Personagem inteiro ou projeto não entra aqui")
+    guia = {t: [dict(id=x['id'], principio=x['recomendacao']['principio'], paginas=x['recomendacao']['paginas'], proposta_quantitativa=x['proposta_quantitativa']) for x in guia_vfx(t)['itens']] for t in receita['guia']}
+    usa = dict.fromkeys(['movimento', *(ra.MODULO[d] for d in ra.BLOCOS if d in receita)])
+    with _sessao(tuple(usa)) as (db, patch, modulos, faltas):
+        slots = list({_id(s): s for s in (_slot(db, i) for i in ids)}.values())
+        r = ra.aplicar(db, slots, receita, modulos, _no_relogio, detalhe)
+        return r | dict(guia=guia or None, arquivo=arquivo, indisponiveis=faltas, procedencia=_procedencia(patch, 'skins', 'clipes', 'anms', 'idx.mov_*', *(['idx.def_*'] if 'deformacao' in usa else []), *(['idx.acvfx_*', 'vfx_sistemas'] if 'vfx' in usa else []), cliente=True))
+
+
+def vfx(ids, *, acao=None, clipe=None, parametro=None, fase=None, inicio=None, fim=None, lado=None, osso=None, componente=None, detalhe=False, limite=None):
+    """Os efeitos de uma ação, no relógio do clipe e no do próprio efeito: a receita que só tem o bloco vfx. parametro: nomes separados por vírgula, ou 'lista'."""
+    from . import recorte_acao as ra
+    nomes = [x for x in re.split(r'[,\s]+', parametro or '') if x]
+    if [x.lower() for x in nomes] in (['lista'], ['listar']):
+        return ra.parametros_vfx()
+    janela = {k: v for k, v in dict(fase=fase, inicio=inicio, fim=fim).items() if v is not None}
+    bloco = {k: v for k, v in dict(parametros=nomes or list(PADRAO_VFX), lado=lado, osso=osso, componente=componente).items() if v is not None}
+    return recorte_acao(ids, dict(versao=ra.VERSAO, selecao=dict(acao=acao, clipe=clipe), janela=janela, vfx=bloco), detalhe=detalhe, limite=limite)
+
+
 # ------------------------------------------------------------------ linha de comando
 def registrar(cmd):
     cmd('acervo', executar, 'inventário integral do jogo: todos os slots, vínculos, lacunas e lote retomável por domínio. inventariar (totais ou --lista), '
-        'indexar (amostra fixa, IDs ou --todos), cobertura (matriz por skin e domínio), ficha ID, comparar ID ID (sempre situa os dois no catálogo), impacto ALVO, consultar ID "pedido em português"',
-        ('operacao', dict(choices=['inventariar', 'indexar', 'cobertura', 'ficha', 'comparar', 'impacto', 'consultar'])),
-        ('alvos', dict(nargs='*', help='ahri (todos os slots) ou ahri/0. Em consultar: o ID e o pedido entre aspas. Em impacto: ' + ALVOS)),
+        'indexar (amostra fixa, IDs ou --todos), cobertura (matriz por skin e domínio), ficha ID, comparar ID ID (sempre situa os dois no catálogo), impacto ALVO, consultar ID "pedido em português", deformacao [PROJETO, ID ou evento:ID], '
+        'proporcoes avaliar PROJETO ou ID, proporcoes indexar [IDs] e proporcoes cobertura',
+        ('operacao', dict(choices=['inventariar', 'indexar', 'cobertura', 'ficha', 'comparar', 'impacto', 'consultar', 'deformacao', 'proporcoes'])),
+        ('alvos', dict(nargs='*', help='ahri (todos os slots) ou ahri/0. Em consultar: o ID e o pedido entre aspas. Em impacto: ' + ALVOS + '. Em deformacao: nome do projeto, ahri/0 (vários com --recorte ou --vfx), evento:ID ou nada, para os padrões da biblioteca')),
         ('--lista', dict(choices=list(LISTAS), help='inventariar: mostra as linhas deste tipo em vez dos totais')),
         ('--limite', dict(type=int, help='indexar: tamanho da amostra (24) ou máximo de slots pendentes nesta rodada; nas consultas: itens por lista (40)')),
-        ('--pular', dict(type=int, default=0, help='inventariar e cobertura: começa depois de N linhas')),
-        ('--dominios', dict(help='separados por vírgula: ' + ', '.join(DOMINIOS) + '. Sem isto, todos')),
+        ('--pular', dict(type=int, default=0, help='inventariar, cobertura e deformacao (mapa, slot, evento e guia): começa depois de N linhas')),
+        ('--dominios', dict(help='separados por vírgula: ' + ', '.join(DOMINIOS) + '. Sem isto, esses todos. Só quando citados: ' + ', '.join(SOB_PEDIDO) + ' (linha_vfx precisa do vfx indexado)')),
         ('--todos', dict(action='store_true', help='indexar: os 15.329 slots, inclusive sem malha; cobertura: matriz completa')),
         ('--matriz', dict(action='store_true', help='cobertura: uma linha por slot, paginada por --limite e --pular')),
         ('--repetir-falhas', dict(action='store_true', help='indexar: tenta de novo o que falhou; sem IDs nem --todos, só isso')),
@@ -2190,7 +1883,86 @@ def registrar(cmd):
         ('--clipe', dict(help='ficha, comparar e consultar: nome do clipe, do arquivo ou a categoria')), ('--osso', dict(help='osso exato')),
         ('--lado', dict(choices=['esquerdo', 'direito'])), ('--inicio', dict(type=float, help='começo da janela, de 0 a 1: fração da fase, ou do clipe sem --fase. Os domínios medem os mesmos quadros')),
         ('--fim', dict(type=float, help='fim da janela, na mesma unidade')), ('--fase', dict(choices=['clipe', 'apoio_direito', 'apoio_esquerdo'], help='a que se refere a janela')),
-        ('--componente', dict(help='peça: tentaculo, cauda, L_WhipA')), ('--json', dict(action='store_true', help='uma linha, para programas')), projeto=False)
+        ('--componente', dict(help='peça: tentaculo, cauda, L_WhipA')), ('--acao', dict(help='deformacao: Q, W, E, R, run, attack… ou nome do clipe')),
+        ('--regiao', dict(help='deformacao: peito, antebraco, coxa…')), ('--detalhe', dict(action='store_true', help='deformacao: refaz a conta e traz as curvas')),
+        ('--prancha', dict(help='deformacao de projeto ou de slot (ahri/0): caminho do PNG')), ('--comparar', dict(help='deformacao de projeto: outro projeto, além do original e da última aprovação')),
+        ('--pacote', dict(help='deformacao de projeto: .fantome a medir no lugar da construção')),
+        ('--parametro', dict(help='deformacao: "lista" mostra os parâmetros novos, com unidade, referência e tolerância; um nome (s1, area, braco.fracao_ativa) traz valores e estatística. Com --mapa, o parâmetro histórico do panorama')),
+        ('--mapa', dict(action='store_true', help='deformacao: panorama de todos os slots, ou de um personagem ou skin, com os parâmetros históricos do acervo e o que falta medir')),
+        ('--recorte', dict(metavar='ARQUIVO.json', help='deformacao de um ou mais slots: aplica uma receita de movimento, pele e efeito no mesmo relógio. Exemplo em docs/recorte_acao.json. Com --parametro lista, o que a receita aceita')),
+        ('--vfx', dict(action='store_true', help='deformacao de slot: os efeitos da ação, com --acao ou --clipe. --parametro lista mostra os parâmetros deles; vários vão separados por vírgula')),
+        ('--guia-vfx', dict(nargs='?', const='', metavar='TERMO', help='deformacao: guia de efeitos guardado no projeto, sem rede. Um id, um eixo ou palavras; sem termo, tudo. Separa a recomendação da fonte da proposta de medida')),
+        ('--versao', dict(choices=['nova', 'partida', 'original', 'previa'], help='proporcoes avaliar PROJETO: qual versão. Sem isto, a nova; previa é a que está ao vivo e não vale como prova')),
+        ('--morfologia', dict(help='deformacao sem alvo: bípede, quadrúpede…')), ('--funcao', dict(help='deformacao sem alvo: fighter, mage, campeao…')), ('--json', dict(action='store_true', help='uma linha, para programas')), projeto=False)
+
+
+DA_DEFORMACAO = ('acao', 'clipe', 'regiao', 'lado', 'osso', 'fase', 'inicio', 'fim', 'morfologia', 'funcao', 'parametro', 'detalhe', 'mapa', 'prancha', 'comparar', 'pacote', 'limite', 'pular')
+
+
+def _postas(a, menos=()):
+    """As opções de deformacao que vieram na linha e não estão em `menos`"""
+    return ['--' + k for k in DA_DEFORMACAO if k not in menos and (v := getattr(a, k)) is not None and v is not False and not (k == 'pular' and v == 0)]
+
+
+def _recorte_da_linha(a):
+    if a.recorte is not None and a.vfx or a.guia_vfx is not None:
+        raise ValueError('--recorte, --vfx e --guia-vfx são pedidos diferentes: use um por vez. A receita já tem os blocos vfx e guia')
+    lista = str(a.parametro or '').strip().lower() in ('lista', 'listar')
+    vale = ('parametro',) if lista else ('detalhe', 'limite') if a.recorte is not None else ('acao', 'clipe', 'lado', 'osso', 'fase', 'inicio', 'fim', 'parametro', 'detalhe', 'limite')
+    if fora := _postas(a, vale) + (['--componente'] if a.componente and (lista or a.recorte is not None) else []):
+        raise ValueError(f"{', '.join(fora)} não vale aqui" + ('. O que filtrar vai escrito na receita' if a.recorte is not None else ''))
+    if a.recorte is None:
+        return vfx(a.alvos, componente=a.componente, **{k: getattr(a, k) for k in ('acao', 'clipe', 'lado', 'osso', 'fase', 'inicio', 'fim', 'parametro', 'detalhe', 'limite')})
+    if lista:
+        from . import recorte_acao as ra
+        return ra.parametros()
+    return recorte_acao(a.alvos, a.recorte, detalhe=a.detalhe, limite=a.limite)
+
+
+def _do_projeto(alvo, versao):
+    """As proporções de uma versão de projeto contra a partida que a investigação mediu, o original e o acervo. Só lê."""
+    from . import estado, integral, validacao_proporcoes as vp
+    P = projeto.Projeto(alvo, leitura=True)
+    base = integral.consultar(P.pasta)
+    if base['estado'] != 'ok':
+        raise ValueError(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo: {base["motivo"]}')
+    mapa = integral.modelos(P.cfg)
+    partida = None
+    for x in reversed([x for x in estado.ler(P.pasta)['pedidos'] if x['situacao'] == 'aberto'] if (P.pasta / 'estado.json').is_file() else []):
+        inv = integral.ler(P.pasta / '.investigacao' / f"{x['id']}.json") or {}
+        L = integral.arquivos_do_plano(P.pasta, inv)
+        if len(L) == 2 and all(f.is_file() and integral.sha(f) == s for f, s in L) and (partida := integral.ler(L[1][0]).get('proporcoes')):
+            break
+    previa = P.arquivos_previa() if versao == 'previa' else {}
+    if versao == 'previa' and not previa:
+        raise ValueError('nenhuma prévia ao vivo agora. Sem --versao, avalia a versão construída')
+    if versao == 'partida' and not partida:
+        raise ValueError('nenhum pedido aberto tem a partida medida. Ela é medida ao concluir a investigação, antes da edição')
+    original = vp.medir(mapa, P.orig)
+    medidos = original if versao == 'original' else partida if versao == 'partida' else vp.medir(mapa, lambda rel: previa.get(rel) or P.novo(rel))
+    return vp.leitura(P.nome, versao, medidos, None if versao in ('partida', 'original') else partida, None if versao == 'original' else original,
+                      vp.situar(vp.origens(base['registros']), medidos), vp.campos(), versao == 'previa') | dict(catalogo={k: base[k] for k in ('versao', 'patch', 'assinatura')})
+
+
+def proporcoes(op=None, *alvos, versao=None, limite=None, repetir_falhas=False, piso_gb=None, aviso=None):
+    """indexar e cobertura são de `acervo_proporcoes`. avaliar recebe um projeto ou um slot do jogo, como zed/13."""
+    ap = importlib.import_module(f'{__package__}.acervo_proporcoes')
+    if op == 'indexar':
+        return ap.indexar(alvos, limite, repetir_falhas, aviso=aviso, **({} if piso_gb is None else dict(piso_gb=piso_gb)))
+    if op == 'cobertura' and not alvos:
+        return ap.cobertura()
+    if op != 'avaliar' or len(alvos) != 1:
+        raise ValueError('use proporcoes avaliar PROJETO ou ID, proporcoes indexar [IDs] ou proporcoes cobertura')
+    if not re.fullmatch(r'[a-z0-9_]+/\d+', alvos[0]) or (Path(alvos[0]) / 'skin.toml').is_file():
+        return _do_projeto(alvos[0], versao or 'nova')
+    if versao:
+        raise ValueError('--versao vale para projeto. Um slot do jogo só tem a versão da Riot')
+    from . import validacao_proporcoes as vp
+    x = ap.ler(alvos[0])
+    if x is None:
+        raise ValueError(f'{alvos[0]} não está no acervo de proporções. Rode ./f acervo proporcoes indexar {alvos[0]}')
+    medidos = dict(principal=dict(arquivos={}, visiveis=x['visiveis'], medidas=x['medidas'], lacunas=x['lacunas'], versao=x['versao'], erro=None))
+    return vp.leitura(alvos[0], 'original', medidos, None, None, vp.situar(dict(principal=alvos[0]), medidos), vp.campos())
 
 
 def executar(a):
@@ -2199,26 +1971,48 @@ def executar(a):
     try:
         if n < 1 or a.pular < 0:
             raise ValueError('--limite precisa ser positivo e --pular não pode ser negativo')
+        if op != 'proporcoes' and a.versao is not None:
+            raise ValueError('--versao vale em proporcoes avaliar')
+        if op != 'deformacao' and (a.guia_vfx is not None or a.recorte is not None or a.vfx):
+            raise ValueError('--guia-vfx, --recorte e --vfx valem em deformacao')
         if (q := dict(ficha=1, comparar=2, impacto=1, consultar=2).get(op)) and len(a.alvos) != q:
             raise ValueError('consultar pede um ID e o texto entre aspas' if op == 'consultar' else f'{op} pede {q} alvo{"s" if q > 1 else ""}')
-        if op == 'inventariar':
+        if op == 'proporcoes':
+            if hasattr(os, 'nice'):
+                projeto._baixar()
+            r = proporcoes(*a.alvos, versao=a.versao, limite=a.limite, repetir_falhas=a.repetir_falhas, piso_gb=a.piso_gb if a.piso_gb != 5. else None, aviso=lambda t: print(t, file=sys.stderr, flush=True))
+            if a.alvos[0] == 'avaliar' and not a.json:
+                from .validacao_proporcoes import escrever
+                return print(escrever(r, a.detalhe))
+        elif op == 'inventariar':
             r = inventariar(a.lista, a.alvos, n, a.pular)
         elif op == 'indexar':
             if hasattr(os, 'nice'):
                 projeto._baixar()
             r = indexar(a.alvos, a.todos, a.limite, a.dominios, a.repetir_falhas, a.bloco, a.piso_gb, a.teto_gb, aviso=lambda t: print(t, file=sys.stderr, flush=True))
         elif op == 'cobertura':
-            r = cobertura(a.alvos, a.matriz or a.todos, 1 << 30 if a.todos else n, a.pular)
+            r = cobertura(a.alvos, a.matriz or a.todos, 1 << 30 if a.todos else n, a.pular, a.dominios)
         elif op == 'ficha':
             r = ficha(a.alvos[0], a.dominios, n, **opcoes)
         elif op == 'comparar':
             r = comparar(*a.alvos, a.dominios, n, **opcoes)
         elif op == 'consultar':
             r = consultar(*a.alvos, a.dominios, a.limite or 12, **opcoes)
+        elif op == 'deformacao':
+            if a.recorte is not None or a.vfx:
+                r = _recorte_da_linha(a)
+            elif len(a.alvos) > 1 or a.componente:
+                raise ValueError('deformacao pede no máximo um alvo, e a peça vai em --regiao')
+            elif a.guia_vfx is None:
+                r = deformacao(*a.alvos, **{k: getattr(a, k) for k in DA_DEFORMACAO})
+            elif fora := [*a.alvos, *_postas(a, ('limite', 'pular'))]:
+                raise ValueError(f"{', '.join(fora)} não vale com --guia-vfx. O termo vai logo depois dele, entre aspas se tiver mais de uma palavra; aqui valem --limite e --pular")
+            else:
+                r = guia_vfx(a.guia_vfx, a.limite, a.pular)
         else:
             r = impacto(a.alvos[0], n, **opcoes)
         print(json.dumps(r, ensure_ascii=False, allow_nan=False, indent=None if a.json else 2))
     except (KeyError, ValueError, OSError, sqlite3.Error) as e:
         raise SystemExit(str(e)) from None
-    if op == 'indexar' and (r['total_de_falhas'] or r['parada'] or r['suspensos'] or r['indisponiveis']):
+    if op == 'indexar' and (r['total_de_falhas'] or r['parada'] or r['suspensos'] or r['indisponiveis'] or r['esperam']):
         raise SystemExit(1)

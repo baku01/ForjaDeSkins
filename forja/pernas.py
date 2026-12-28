@@ -73,7 +73,7 @@ def fora(o, n):
 
 def comando(proj, a):
     """./f pernas: cada clipe contra o original. Mostra Riot>nosso e marca o que destoa. --quadros: as curvas por quadro."""
-    todos = [n.split('_', 2)[-1] if a.prefixo is None else n.removeprefix(a.prefixo) for n in proj.anims('principal')]
+    todos = list(proj.curtos()) if a.prefixo is None else [n.removeprefix(a.prefixo) for n in proj.anims()]
     R = comparar(proj, a.clipes or todos, a.versao)
     col = ('passada', 'abre', 'corpo', 'joelho', 'reta', 'alcance', 'sobe', 'veloz', 'base', 'baixo', 'alto', 'escorrega', 'fura')
     print('\n'.join(f'{k:10}{DIZ[k]}' for k in col), '\n')
