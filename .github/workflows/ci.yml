@@ -1,0 +1,183 @@
+name: CI da Forja
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Cada execução de main tem grupo próprio, inclusive quando já há uma na fila.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  FORJA_SEM_REDE: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # O push já cobre os PRs de branches deste repositório.
+  python:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Python ${{ matrix.python }} no macOS
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          # O piloto visual lê as instruções do commit 1379dfd.
+          fetch-depth: 0
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Instalar, restaurar a base e rodar as provas rápidas
+        id: preparar
+        run: |
+          export PYTHON="$(command -v python)"
+          log="$RUNNER_TEMP/preparar.log"
+          codigo=0
+          ./preparar.sh > "$log" 2>&1 || codigo=$?
+          cat "$log"
+          # Se uma prova rápida falhar, a etapa falha e as outras provas ainda rodam.
+          if [[ -x .venv/bin/python && -s forja/forja_nucleo.abi3.so ]]; then
+            echo 'instalado=sim' >> "$GITHUB_OUTPUT"
+          fi
+          if (( codigo == 0 )); then exit 0; fi
+
+          # Só o diagnóstico final pode sair com 1 pela falta de LoL e Blender.
+          # Uma falha anterior interrompe preparar.sh antes desse diagnóstico.
+          [[ "$codigo" == 1 ]] || exit "$codigo"
+          awk '
+            /^REPROVADO / { exit 1 }
+            /^LoL +FALTA: Pasta "Game" do LoL não encontrada/ { jogo++ }
+            /^Blender +FALTA: Blender não encontrado/ { blender++ }
+            / FALTA: / { faltas++ }
+            END { if (jogo != 1 || blender != 1 || faltas != 2 || $0 !~ /^disco livre +[0-9.]+ GB/) exit 1 }
+          ' "$log"
+          echo "::warning::Diagnóstico sem LoL e Blender. Só há dados de teste e métricas versionadas."
+
+      - name: Rodar a suíte completa
+        id: suite
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: |
+          set -o pipefail
+          ./f testar | tee "$RUNNER_TEMP/suite.log"
+      - name: Publicar o resultado mesmo em caso de falha
+        if: ${{ !cancelled() }}
+        run: |
+          log="$RUNNER_TEMP/suite.log"
+          if [[ ! -f "$log" ]]; then
+            echo '**Suíte não iniciada.** 0 ok, 0 puladas, 0 reprovadas.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [[ "${{ steps.suite.outcome }}" != success ]]; then
+            echo '**A suíte falhou.** A contagem inclui apenas as linhas emitidas até a saída.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # teste_base.uma alinha o resultado em nove colunas e imprime módulo e prova.
+          awk '
+            /^ok +[^:]+: /        { ok++ }
+            /^pulado +[^:]+: /    { puladas[++p] = $0 }
+            /^REPROVADO +[^:]+: / { falhas[++r] = $0 }
+            END {
+              print "## Suíte completa · `./f testar`\n"
+              print "| ok | pulado | REPROVADO |\n|---:|---:|---:|"
+              printf "| %d | %d | %d |\n", ok, p, r
+              if (p) print "\n### Puladas e motivos\n"
+              for (i = 1; i <= p; i++) print "    " puladas[i]
+              if (r) print "\n### Reprovadas\n"
+              for (i = 1; i <= r; i++) print "    " falhas[i]
+              if (!ok && !r) print "\n**Nenhuma prova executada.**"
+              print "\nAs provas à parte aparecem em etapas próprias. A paridade com cenas reais fica de fora sem o jogo."
+              if (r || !ok) exit 1
+            }
+          ' "$log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Recursos e piloto visual simulado
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: .venv/bin/python -m unittest -v testes.teste_recursos testes.piloto_visual_teste
+      - name: Provas sem a extensão Rust
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: .venv/bin/python -m testes.puros
+      - name: Curvas da base restaurada
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: .venv/bin/python -m testes.curvas_offline
+      - name: Paridade sintética do render com o WASM via visor_paridade.cjs
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: .venv/bin/python -B -m testes.teste_visor_paridade
+      - name: Sequências sintéticas
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: ./f decidir sequencias --json
+      - name: Experimento de decisão
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: .venv/bin/python -m testes.experimento_decisao
+      - name: Fluxo local de consulta, edição e reversão
+        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
+        run: .venv/bin/python -m testes.fluxo_local
+
+  nucleo-e-visor:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Rust e Node no macOS
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Visor com dados sintéticos
+        run: |
+          # visor_web.cjs também chama visor_relogio.cjs.
+          falha=0
+          node testes/visor_web.cjs || falha=1
+          node testes/visor_modulos.cjs || falha=1
+          node testes/visor_enquadramento.cjs || falha=1
+          node testes/visor_ligacoes.cjs --sintetico || falha=1
+          node testes/visor_distorcao.cjs || falha=1
+          node testes/visor_wasm.cjs || falha=1
+          node testes/visor_vivo.cjs || falha=1
+          exit "$falha"
+      - name: Testar o núcleo Rust
+        if: ${{ !cancelled() }}
+        run: |
+          cargo fetch --locked --manifest-path nucleo/Cargo.toml
+          cargo test --offline --locked --manifest-path nucleo/Cargo.toml
+
+  estatica:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Sintaxe e nomes indefinidos
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install ruff==0.14.10
+      - name: Verificar nomes indefinidos
+        run: ruff check --isolated --no-cache --target-version py311 --select F821,F822,F823 forja modelos testes
+      - name: Compilar com a sintaxe do Python mínimo
+        if: ${{ !cancelled() }}
+        run: python -m compileall -q forja modelos testes
