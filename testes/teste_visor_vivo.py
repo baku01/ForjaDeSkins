@@ -319,17 +319,20 @@ def teste_malha_e_esqueleto_de_momentos_diferentes():
 
 
 def teste_espera_a_gravacao_acabar():
-    with projeto(espera=.25) as (grava, _, _p):
+    agora = 0.
+    relogio = types.SimpleNamespace(time=time.time, monotonic=lambda: agora)
+    with projeto(espera=.25) as (grava, _, _p), patch.object(v, 'time', relogio):
         a = pronto()                                                    # aberto pela primeira vez e parado há tempo: não espera
         grava(PELE, tex((255, 0, 0)))
         r = v.estado('prova')
         assert r['estado'] == 'gravando' and r['revisao'] == a['revisao'] and r['skin'] == a['skin']
-        time.sleep(.15)
+        agora = .125
         grava(PELE, tex((0, 255, 0)))
         assert v.estado('prova')['estado'] == 'gravando'
-        time.sleep(.15)
-        assert v.estado('prova')['estado'] == 'gravando', 'cada gravação recomeça a espera'
-        time.sleep(.15)
+        agora = .25                                                     # só a primeira gravação teria assentado
+        r = v.estado('prova')
+        assert r['estado'] == 'gravando' and r['revisao'] == a['revisao'], 'cada gravação recomeça a espera'
+        agora = .375                                                    # agora a segunda também completou a espera
         assert le(pronto()['skin']['id'], PELE) == tex((0, 255, 0))
 
 

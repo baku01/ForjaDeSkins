@@ -42,6 +42,11 @@ from types import SimpleNamespace
 
 from PIL import Image
 
+try:
+    from compression import zstd
+except ImportError:                                                     # antes do Python 3.14 a prévia guarda os blocos crus
+    zstd = None
+
 from . import estudo, formatos as fm, grafo, projeto as pj, visor_mudancas as vm, visor_pacote as vp
 from .base import cor
 from .base.catalogo import categoria
@@ -174,7 +179,7 @@ def _ler(x):
 
 def _guardar(d):
     """O bloco como `visor_pacote` os guarda, comprimido quando compensa."""
-    if vp.zstd is not None and len(z := vp.zstd.compress(d, 1)) < .9 * len(d):
+    if zstd is not None and len(z := zstd.compress(d, 1)) < .9 * len(d):
         return (0, 0, len(z), len(d), 3), z
     return (0, 0, len(d), len(d), 0), d
 
