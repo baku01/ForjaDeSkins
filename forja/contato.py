@@ -230,12 +230,13 @@ def afastar(pele, W, membros, corpo, vis=None, ciclo=False, folga=.006, voltas=1
         W0, giro = W.copy(), np.zeros((len(juntas), n, 3))
         Q = np.arange(n)                                               # só os quadros com contato (e os vizinhos) entram nas voltas
         perto = alvo
+        bom = np.inf, W                                                # custo e pose deste membro antes da primeira tentativa
         for v in range(voltas):
             P = pele.posar(W[Q], ids)
             nor, d, qual = perto.medir(P)
             d = np.where((d > 0) & ver[Q], d + folga, 0)
             custo = (d ** 2).sum()                                     # as voltas oscilam entre dois contatos: vale a melhor, não a última
-            if v == 0 or custo < bom[0]:
+            if custo < bom[0]:
                 bom = custo, W
             if d.max() < folga + .003:
                 break

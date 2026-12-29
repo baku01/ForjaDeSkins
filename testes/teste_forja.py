@@ -283,6 +283,19 @@ def _braco_e_bola():
     return P, np.arange(nb), np.arange(nb, nb + nc)
 
 
+def teste_afastar_com_e_sem_voltas():
+    from forja import contato
+    pele, braco, bola = _braco_e_bola()
+    W = np.tile(pele.E.bind, (8, 1, 1, 1))
+    W[:, 1, :3, :3] = rot((0, 0, 1), 12)
+    membros = [(braco, [(1, 1.)])]
+    assert np.array_equal(contato.afastar(pele, W, membros, bola, voltas=0), W)
+    corpo = contato.Corpo(pele, W, bola)
+    custo = lambda X: np.square(corpo.medir(pele.posar(X, braco))[1]).sum()
+    antes = custo(W)
+    assert 0 < antes and custo(contato.afastar(pele, W, membros, bola, voltas=3)) < antes
+
+
 def teste_desviar_tira_braco_que_atravessa():
     """O braço vara a bola de lado a lado por 5 quadros: o desvio limpa, não toca nos quadros longe e não estica o osso."""
     from forja import contato as ct
@@ -697,6 +710,28 @@ def teste_portao_antes_de_mostrar():
         assert not any(map(estado.SER_IGUAL.search, ('o rosto não está igual à foto', 'todo duro')))
     finally:
         estado.SKINS = antes
+
+
+def teste_rosto_imprime_nomes_curtos_e_emenda():
+    """O primeiro clipe tem prefixo de skin e os outros não. A transição conserva o nome e encontra o ciclo."""
+    from forja import rosto
+    from forja.decisao import exemplo
+    from forja.esqueleto import Esqueleto, base_jogo
+    with tempfile.TemporaryDirectory() as t:
+        p = pj.Projeto(exemplo.criar(Path(t) / 'teste'))
+        skl = p.orig('corpo.skl')
+        cabeca = Esqueleto(skl).id('Head')
+        sk = fm.acrescentar_ossos(skl, skl, [('Jaw', cabeca, base_jogo(mover([0, -.3, 1.])))])
+        T, R, S = (np.tile(x, (3, 1, 1)) for x in sk.locais())
+        for nome, fim in [('arraia_skin13_attack1_to_run', 15.), ('idle1_to_run', 0.), ('run', 0.)]:
+            R[:, -1] = quat(rot((1, 0, 0), np.linspace(0, fim, 3)))
+            fm.gravar_anm(p.orig(f'anim/{nome}.anm'), T, R, S, sk)
+        a = SimpleNamespace(modelo='principal', clipes=['attack1_to_run', 'idle1_to_run', 'run'], fotos=0, exigir=False)
+        with contextlib.redirect_stdout(io.StringIO()) as tela:
+            rosto.rosto(p, a)
+        linhas = tela.getvalue().splitlines()
+        assert [x[:34].strip() for x in linhas[1:-1]] == a.clipes, linhas
+        assert 'emenda a 15° do ciclo' in linhas[1] and linhas[-1] == '3 clipes, 1 com aviso', linhas
 
 
 def teste_ritmo_do_jogo():

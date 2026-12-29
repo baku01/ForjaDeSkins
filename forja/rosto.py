@@ -58,6 +58,7 @@ def rosto(proj, a):
     clipes = [proj.nome_anim(c, a.modelo) for c in a.clipes] or list(todos)
     inteiro = {r: k for k, r in proj.anims(a.modelo).items()}
     ciclos = {n: inteiro[r] for n, r in proj.curtos(a.modelo).items()}
+    curtos = {c: nome for nome, c in ciclos.items()}
     tr = cfg['partes'].get('tronco')
     queixo, peito = s.parte('^Jaw$', cfg.get('sempre')), s.parte(tr['ossos'], tr.get('submesh')) if tr else []
     print(f'{"clipe":34s}{"boca (graus)":>14s}{"maior passo":>13s}{"queixo no peito":>17s}  avisos      (a Riot: abre no original)')
@@ -83,7 +84,7 @@ def rosto(proj, a):
             if f > 3:
                 av.append('queixo afunda')
         ruins += bool(av)
-        print(f'{c[len(pre):]:34s}{b.min():6.0f} a{b.max():4.0f}{passo:12.0f}°{f:14.1f} cm  {", ".join(av):34s}{f"{np.ptp(r):.0f}°" if np.ptp(r) > 1 else ""}')
+        print(f'{curtos[c]:34s}{b.min():6.0f} a{b.max():4.0f}{passo:12.0f}°{f:14.1f} cm  {", ".join(av):34s}{f"{np.ptp(r):.0f}°" if np.ptp(r) > 1 else ""}')
         pedir.append(f'{c}:{int(b.argmin())},{int(b.argmax())}')
     print(f'{len(clipes)} clipes, {ruins} com aviso')
     if a.fotos:
