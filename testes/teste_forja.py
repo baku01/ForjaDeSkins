@@ -402,8 +402,8 @@ def teste_noutro_lugar():
     H, C = fm.H, fm.nu.Campo
     raiz = 'Characters/Teste/Skins/Skin3'
     ficha = fm.Entrada(H(raiz), H('SkinCharacterDataProperties'), [
-        C(H('championSkinId'), 7, 1003), C(H('mResourceResolver'), 132, H(raiz + '/Resources'))])
-    tabela = fm.Entrada(H(raiz + '/Resources'), H('ResourceResolver'), [])
+        C(H('objectPath'), 17, H(raiz)), C(H('championSkinId'), 7, 1003), C(H('mResourceResolver'), 132, H(raiz + '/Resources'))])
+    tabela = fm.Entrada(H(raiz + '/Resources'), H('ResourceResolver'), [C(H('objectPath'), 17, H(raiz + '/Resources'))])
     b = _bin([ficha, tabela, fm.Entrada(123, 456, [])])
     b.links = ['compartilhado.bin']
     assert noutro_lugar(b, 'data/characters/teste/skins/skin3.bin', 0) == 'data/characters/teste/skins/skin0.bin'
@@ -411,6 +411,8 @@ def teste_noutro_lugar():
     ficha, tabela, outra = b.entradas
     assert ficha.hash == H('Characters/Teste/Skins/Skin0') and fm.valor(ficha, 'championSkinId') == 1000
     assert fm.valor(ficha, 'mResourceResolver') == tabela.hash == H('Characters/Teste/Skins/Skin0/Resources')
+    assert fm.valor(ficha, 'objectPath') == ficha.hash, 'objectPath da ficha não acompanhou a troca de skin'
+    assert fm.valor(tabela, 'objectPath') == tabela.hash, 'objectPath da tabela não acompanhou a troca de skin'
     assert outra.hash == 123 and b.links == ['compartilhado.bin']
     for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)

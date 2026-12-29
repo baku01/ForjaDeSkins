@@ -195,17 +195,21 @@ def teste_mede_a_folha_que_o_servidor_mostra():
     """O servidor escolhe a folha de um clipe composto e pede por ela: aqui ela tem de ser medida, e nenhuma outra."""
     if not BASE:
         _pula('sem lol.sqlite')
-    from contextlib import closing
+    from contextlib import closing, ExitStack
     from forja import acervo_movimento as am
     difere, n = [], 0
-    with closing(catalogo._abrir()) as db:
-        for ident in ('zed/0', 'ahri/0', 'leesin/0', 'jinx/0', 'aatrox/0'):
-            slot = v._slot(db, ident)
+    with closing(catalogo._abrir()) as db, ExitStack() as pilha:
+        slots = {i: v._slot(db, i) for i in ('zed/0', 'ahri/0', 'leesin/0', 'jinx/0', 'aatrox/0')}
+        try:
+            projeto.pasta_do_jogo()
+        except SystemExit:
+            # Sem WAD, só a disponibilidade é simulada. A rota resolve a ficha e o grafo da base.
+            fichas = {i: dict(id=i, nome=i, grafo=s['grafo'], indisponivel=None) for i, s in slots.items()}
+            pilha.enter_context(patch.object(visor, '_skins', return_value=(fichas, 'teste', [])))
+        for ident, slot in slots.items():
             L = am._clipes(db, slot)
-            # A escolha da folha é do catálogo. A rota pública exige também poder tocar a skin.
-            clipes = list(visor._clipes(slot['grafo']).values())
-            if not visor._ficha(ident)['indisponivel']:
-                assert visor.clipes(ident)['clipes'] == clipes
+            clipes = visor.clipes(ident)['clipes']
+            assert clipes and clipes == list(visor._clipes(slot['grafo']).values()), ident
             for c in clipes:
                 n += 1
                 x, folhas, _ = v._escolher(db, L, c['toca'], None)

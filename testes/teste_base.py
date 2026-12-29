@@ -355,21 +355,48 @@ def _sem_cliente():
 
 def teste_viradas_dos_dois_lados():
     """O clipe central também gira. Os dois lados precisam descontar esse movimento."""
+    import tempfile
+    from unittest.mock import patch
+    from forja import estudo
     from forja.base import direcao
-    from forja.esqueleto import rot
+    from forja.base.trocas import Graf
+    from forja.decisao import exemplo
+    from forja.esqueleto import Esqueleto, quat, rot
+    from testes.teste_cena_validacao import _bin, _clipe
     pares = [(-90, 'esquerda'), (0, 'centro'), (90, 'direita')]
-    g = NS(g='teste/0', C={}, folha=lambda n: n)
-    cache = {}
-    for angulo, nome in pares:
-        W = np.tile(np.eye(4), (7, 1, 1, 1))
-        W[:, 0, :3, :3] = rot((0, 0, 1), -np.linspace(0, 10 + angulo, len(W)))
-        cache[nome] = W, 30., False
-        g.C[nome] = dict(anm=nome)
-    m = dict(E=None, C={'cabeca': 0}, cad=[], alt=1.)
-    clipe = dict(pares=json.dumps(pares), motor='LookAtSpellTargetAngle', categoria='magia')
-    r = direcao._clipe(m, None, g, 'olhar', clipe, cache)
+    with tempfile.TemporaryDirectory() as t:
+        p = exemplo.criar(Path(t) / 'arraia') / 'original'
+        E = Esqueleto(p / 'corpo.skl')
+        cabeca = E.id('Head')
+        T, R, S = (np.tile(x, (7, 1, 1)) for x in E.sk.locais())
+        arquivos, clipes, finais = {}, {}, {}
+        for angulo, nome in pares:
+            folha = nome + '_base'
+            caminho = f'anim/{folha}.anm'
+            R[:, cabeca] = quat(rot((0, 1, 0), np.linspace(0, 10 + angulo, len(R))))
+            fm.gravar_anm(p / caminho, T, R, S, E.sk)
+            arquivos[caminho] = (p / caminho).read_bytes()
+            finais[angulo] = fm.ler_anm(arquivos[caminho], E.sk)[1][-1, cabeca]
+            clipes[nome] = _clipe(filhos=[folha])
+            clipes[folha] = _clipe(caminho, tick=1/30)
+        mapa = fm.nu.Campo(fm.H('mClipDataMap'), 134, [(fm.H(n), c) for n, c in clipes.items()], chave=17, item=130)
+        arquivos['grafo.bin'] = _bin([fm.Entrada(1, fm.H('AnimationGraphData'), [mapa])]).bytes()
+        wad = p / 'arraia.wad.client'
+        wad.write_bytes(fm.montar_wad(arquivos))
+        w = fm.Wad(wad)
+        with patch.object(estudo, 'nomes_bin', return_value={fm.H(n): n for n in clipes}), patch.object(estudo, 'nomes_anm', return_value={}):
+            g = Graf.do_bin('arraia/0', fm.Bin(w.ler('grafo.bin')).entradas)
+        m = dict(E=E, C={'cabeca': cabeca}, cad=[], alt=1.)
+        clipe = dict(pares=json.dumps(pares), motor='LookAtSpellTargetAngle', categoria='magia')
+        cache = {}
+        r = direcao._clipe(m, w, g, 'olhar', clipe, cache)
+        assert set(cache) == {f'{fm.hash_caminho(c):016x}' for c in arquivos if c.endswith('.anm')}, list(cache)
     assert sorted(x['valor'] for x in r) == [-90, 90]
-    assert all(x['ref'] == 0 and perto(x['pico'], 90, .001) for x in r), r
+    # O ANM quantiza a rotação. A distância entre os quatérnios gravados independe do cálculo de giro de direcao.
+    for x in r:
+        a, b = finais[0], finais[x['valor']]
+        arco = 2 * np.degrees(np.arccos(abs(a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))))
+        assert x['ref'] == 0 and round(arco, 1) == 90 and perto(x['pico'], arco, .001), (x, arco)
 
 
 def teste_viradas_de_camille():
@@ -545,6 +572,39 @@ def teste_grupos_naturais():
 
 
 def teste_malha_por_submesh():
+    """SKN 4.1 com índices locais e duas paletas diferentes para os mesmos índices de osso."""
+    import struct
+    import tempfile
+    subs = [('a', 0, 3, 0, 3), ('b', 3, 3, 3, 3)]
+    cab = struct.pack('<IHHI', 0x112233, 4, 1, len(subs))
+    cab += b''.join(struct.pack('<64s4I', nome.encode(), *faixa) for nome, *faixa in subs)
+    indices = struct.pack('<6H', 0, 1, 2, 2, 0, 1)
+    v = np.zeros(6, fm.VERTICE[52])
+    v['p'] = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1)]
+    v['b'] = [[0, 1, 0, 1], [1, 0, 1, 0], [1, 1, 0, 0]] * 2
+    v['w'] = [.4, .3, .2, .1]
+    # O bit alto identifica a última paleta. A segunda precisa de mais de oito bits por influência.
+    paletas = struct.pack('<BBHHBBHH', 0, 2, 7, 42, 0x81, 2, 300, 517)
+    for flags in (2, 3):
+        extra = struct.pack('<H', len(paletas)) + paletas if flags == 3 else b''
+        dados = cab + struct.pack('<5I40x', flags, 6, 6, 52, 0) + extra + indices + v.tobytes() + bytes(12)
+        d = fm.ler_skn(dados)
+        assert d['flags'] == flags and d['subs'] == subs
+        assert d['idx'].tolist() == [0, 1, 2, 5, 3, 4], (flags, d['idx'])
+        assert np.array_equal(d['v']['w'], v['w']) and np.array_equal(d['v']['p'], v['p'])
+        if flags == 3:
+            esperado = [[7, 42, 7, 42], [42, 7, 42, 7], [42, 42, 7, 7],
+                        [300, 517, 300, 517], [517, 300, 517, 300], [517, 517, 300, 300]]
+            assert d['v']['b'].tolist() == esperado, d['v']['b']
+        else:
+            assert np.array_equal(d['v']['b'], v['b'])
+            with tempfile.TemporaryDirectory() as t:
+                arq = Path(t) / 'duas.skn'
+                fm.gravar_skn(arq, subs, d['idx'], d['v'], flags)
+                assert fm.nu.skn_ler(arq.read_bytes())[4] == indices
+
+
+def teste_malha_por_submesh_real():
     """SKN novo: triângulo contado a partir da submesh e paleta de ossos por submesh (56 malhas da Riot saíam embaralhadas); grava de volta igual"""
     import tempfile
     from forja import estudo as es, formatos as fm
@@ -560,7 +620,9 @@ def teste_malha_por_submesh():
         for nome, v0, nv, i0, ni in d['subs']:
             q = d['idx'][i0:i0 + ni].astype(int)
             assert ni == 0 or (q.min() >= v0 and q.max() < v0 + nv), (ch, nome)
-        if not flags & 1:
+        if flags & 1:
+            assert d['v']['b'].dtype == np.uint16, (ch, 'influências da paleta ainda em 8 bits')
+        else:
             with tempfile.TemporaryDirectory() as t:
                 p = Path(t) / 'a.skn'
                 fm.gravar_skn(p, d['subs'], d['idx'], d['v'], d['flags'], d['tipo'], d['cauda'])
