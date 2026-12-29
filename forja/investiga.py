@@ -428,8 +428,11 @@ def investigar(proj, a):
             print(f'  {s["medida"]:42} Riot {s["riot"]:<8g} agora {s["agora"]:<8g} {s["vezes"]:g}x o que se nota   {s["o_que"]}')
     vistos = [(x, [c for c in x['casos'] if not clipes or c in clipes]) for x in _ler(antes.trabalho / 'varredura.json', {}).get('achados', ())]      # a última varredura desta versão: não se mede de novo aqui
     if vistos := [(x, max(L, key=x['casos'].get), len(L) - 1) for x, L in vistos if L]:
-        print('\no que a varredura já acusa aqui. Se é a queixa, vira critério com alvo [0, 0]:',
-              *(f'  {f"varredura:{c}.{x["tipo"]}":46} {x["casos"][c]:g} {x["un"]}   {x["diz"]}' + (f'; e em mais {_conta(n, "clipe", "clipes")}' if n else '') for x, c, n in vistos[:12]), sep='\n')
+        print('\no que a varredura já acusa aqui. Se é a queixa, vira critério com alvo [0, 0]:')
+        for x, c, n in vistos[:12]:
+            medida = f'varredura:{c}.{x["tipo"]}'
+            outros = f'; e em mais {_conta(n, "clipe", "clipes")}' if n else ''
+            print(f'  {medida:46} {x["casos"][c]:g} {x["un"]}   {x["diz"]}{outros}')
     if inv['hipoteses_da_tabela']:
         print('\nhipóteses que costumam explicar esta fala:', *(f'{h["causa"]}  ({h["olhe"]})' for h in inv['hipoteses_da_tabela'][:10]), sep='\n- ')
     modelos = [f'CONSERTO, quando algo está errado e você explica por quê:\n{MODELO}', f'CRIAÇÃO, para skin nova ou peça nova, que não tem defeito a explicar:\n{CRIACAO}']

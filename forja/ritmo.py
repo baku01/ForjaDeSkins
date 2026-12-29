@@ -155,7 +155,8 @@ def ritmo(proj, a):
         y, x = r
         fora = [k for k, (i, j) in FAIXA.items() if not i <= round(x[k]) <= j and abs(x[k] - y[k]) > 1]
         ruins += bool(fora)
-        print(f'{re.sub('^.*?_skin[0-9]+_', '', c)[-26:]:26s}' + ''.join(f'{x[k]:7.0f}{"*" if k in fora else " "}/{y[k]:5.0f}  ' for k in FAIXA) + f'   {x["ponta"]}')
+        nome = re.sub('^.*?_skin[0-9]+_', '', c)[-26:]
+        print(f'{nome:26s}' + ''.join(f'{x[k]:7.0f}{"*" if k in fora else " "}/{y[k]:5.0f}  ' for k in FAIXA) + f'   {x["ponta"]}')
     print(f'{len(clipes) - ruins} de {len(clipes)} dentro; * = fora da faixa e longe do original (o tempo do original manda: é a hora do dano)')
     for k, t in LEIA.items():
         print(f'  {k}: {t}')
