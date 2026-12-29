@@ -89,5 +89,6 @@ Quando a causa for ambígua, confronte explicações alternativas com a imagem e
 - Não chame serviços pagos ou externos. Usam a rede só `extrair` (uma vez, o dicionário de nomes) e o estudo de vídeo `forja/base/video.py`, que baixa vídeo público e só roda a pedido.
 - Diga o que NÃO foi testado. A prévia de efeitos é aproximada (rastro em voo reto, sem bloom nem chão cortando a malha); nada mostra os materiais nem a física em tempo real do jogo.
 - A estratégia artística depende do pedido. Registre limites e preserve aprovações.
+- **Outras skins não limitam a edição.** Se o melhor caminho passa por textura, máscara, BIN, efeito ou clipe que outras skins também usam, edite. Não troque por solução pior, não peça licença e não conte isso como regressão. `empacotar` já dá nome próprio a animação e efeito partilhados, então elas quase nunca mudam, e se mudarem não importa. A instalação do jogo continua intocada.
 
 Para restaurar o catálogo e as curvas versionadas, use `./f base restaurar` e confira `./f base recursos`. Prefira os arquivos do cliente para inspecionar a animação. Sem eles, `./f decidir consultar --referencia ID --somente-base` aceita clipe, lado e fase para os braços. Veja [exemplo](docs/RECURSOS.md). Identifique a estimativa pelo tornozelo e mantenha variante, detector e janela iguais ao comparar versões.
