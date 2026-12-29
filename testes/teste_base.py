@@ -342,8 +342,40 @@ def teste_delta_theta():
     assert np.allclose(d.resposta(m, W, G)['cabeca'][2], [0, 5, 10, 15, 20])
 
 
+def _sem_cliente():
+    from forja import projeto
+    from forja.base import BANCO
+    if not BANCO.is_file():
+        return 'sem catálogo'
+    try:
+        projeto.pasta_do_jogo()
+    except SystemExit:
+        return 'sem os WAD do jogo instalado'
+
+
 def teste_viradas_dos_dois_lados():
+    """O clipe central também gira. Os dois lados precisam descontar esse movimento."""
+    from forja.base import direcao
+    from forja.esqueleto import rot
+    pares = [(-90, 'esquerda'), (0, 'centro'), (90, 'direita')]
+    g = NS(g='teste/0', C={}, folha=lambda n: n)
+    cache = {}
+    for angulo, nome in pares:
+        W = np.tile(np.eye(4), (7, 1, 1, 1))
+        W[:, 0, :3, :3] = rot((0, 0, 1), -np.linspace(0, 10 + angulo, len(W)))
+        cache[nome] = W, 30., False
+        g.C[nome] = dict(anm=nome)
+    m = dict(E=None, C={'cabeca': 0}, cad=[], alt=1.)
+    clipe = dict(pares=json.dumps(pares), motor='LookAtSpellTargetAngle', categoria='magia')
+    r = direcao._clipe(m, None, g, 'olhar', clipe, cache)
+    assert sorted(x['valor'] for x in r) == [-90, 90]
+    assert all(x['ref'] == 0 and perto(x['pico'], 90, .001) for x in r), r
+
+
+def teste_viradas_de_camille():
     """A Camille grava -90, 0 e 90: os dois lados têm de aparecer, cada um contra o clipe do zero"""
+    if motivo := _sem_cliente():
+        return motivo
     from forja.base import direcao
     g = banco.consultar("SELECT s.grafo g, s.skl, c.clipe FROM clipes c JOIN skins s ON s.grafo=c.grafo WHERE s.ch='camille' AND s.skin=0 AND c.motor LIKE 'LookAtSpellTargetAngle%' LIMIT 1")
     if not g:
@@ -390,18 +422,50 @@ def _banco_de_prova(ch, pasta):
     return pasta / 'p.sqlite'
 
 
+def _wad_de_prova(pasta):
+    """Doze ANMs distintos, com o SKL e a malha da arraia. A extração lê um WAD de verdade."""
+    from contextlib import closing
+    from forja.decisao import exemplo
+    p = exemplo.criar(pasta / 'arraia') / 'original'
+    arquivos = {nome: (p / nome).read_bytes() for nome in ('corpo.skl', 'corpo.skn')}
+    h = lambda nome: f'{fm.hash_caminho(nome):016x}'
+    sk = fm.ler_skl(p / 'corpo.skl')
+    T, R, S, fps, _ = fm.ler_anm(p / 'anim/run.anm', sk)
+    with closing(banco.abrir()) as c, c:
+        c.executescript("""
+            CREATE TABLE campeoes(ch, wad, papel, locomocao);
+            INSERT INTO campeoes VALUES ('arraia', 'arraia', 'campeao', 'voa');
+            CREATE TABLE skins(ch, skin, grafo, skl, skn, chroma);
+            CREATE TABLE trilhas(grafo, trilha, modo);
+            CREATE TABLE clipes(grafo, clipe, anm, categoria, tique, trilha);
+            CREATE TABLE anms(ch, anm, conteudo, pasta);
+        """)
+        c.execute("INSERT INTO skins VALUES ('arraia', 0, 'arraia/0', ?, ?, 0)", (h('corpo.skl'), h('corpo.skn')))
+        for i in range(12):
+            nome = f'anim/run{i}.anm'
+            n = 24 + i
+            fm.gravar_anm(p / nome, T[:n], R[:n], S[:n], sk, fps)
+            arquivos[nome] = (p / nome).read_bytes()
+            c.execute("INSERT INTO clipes VALUES ('arraia/0', ?, ?, 'corre', 1./30, 0)", (f'Run{i}', h(nome)))
+            c.execute("INSERT INTO anms VALUES ('arraia', ?, ?, 'base')", (h(nome), f'clipe{i}'))
+    wad = pasta / 'arraia.wad.client'
+    wad.write_bytes(fm.montar_wad(arquivos))
+    return wad
+
+
 def _com_banco_de_prova(f, ch='annie'):
     import tempfile
-    from forja.base import BANCO, banco, extrair as ex
-    if not BANCO.exists():
-        return 'sem catálogo'
-    antes = banco.BANCO, ex.PASTA
+    from unittest.mock import patch
+    from forja.base import extrair as ex
+    sem_cliente = _sem_cliente()
     with tempfile.TemporaryDirectory() as d:
-        try:
-            banco.BANCO, ex.PASTA = _banco_de_prova(ch, Path(d)), Path(d) / 'ossos'
+        raiz = Path(d)
+        db = raiz / 'p.sqlite' if sem_cliente else _banco_de_prova(ch, raiz)
+        with patch.object(banco, 'BANCO', db), patch.object(ex, 'PASTA', raiz / 'ossos'), patch.object(ex, '_REGUA', {}):
+            if sem_cliente:
+                with patch.object(ex.es, 'campeoes', return_value={'arraia': _wad_de_prova(raiz)}):
+                    return f(banco, ex)
             return f(banco, ex)
-        finally:
-            banco.BANCO, ex.PASTA = antes
 
 
 def teste_retoma():
@@ -484,10 +548,10 @@ def teste_malha_por_submesh():
     """SKN novo: triângulo contado a partir da submesh e paleta de ossos por submesh (56 malhas da Riot saíam embaralhadas); grava de volta igual"""
     import tempfile
     from forja import estudo as es, formatos as fm
-    from forja.base import BANCO, banco
+    from forja.base import banco
     from forja.esqueleto import Esqueleto
-    if not BANCO.exists():
-        return 'sem catálogo'
+    if motivo := _sem_cliente():
+        return motivo
     for ch, skin, flags in (('tristana', 79, 2), ('janna', 67, 3), ('ahri', 0, 0)):
         k = banco.consultar('SELECT s.skn, s.skl, k.wad FROM skins s JOIN campeoes k ON k.ch=s.ch WHERE s.ch=? AND s.skin=?', ch, skin)[0]
         w = fm.Wad(str(es.campeoes()[k['wad']]))
@@ -579,6 +643,29 @@ def teste_sem_a_base_o_erro_traz_o_comando():
             assert './f base restaurar' in str(e)
         else:
             raise AssertionError('abriu um banco que não existe')
+
+
+def teste_diagnostico_da_instalacao():
+    """Instalar antes do jogo é possível. O diagnóstico normal continua exigindo LoL e Blender."""
+    import contextlib, io
+    from unittest.mock import patch
+    from forja import cli
+
+    def roda(instalacao):
+        with contextlib.redirect_stdout(io.StringIO()) as tela:
+            try:
+                cli.diagnostico(NS(instalacao=instalacao))
+            except SystemExit as e:
+                return e.code, tela.getvalue()
+        raise AssertionError('diagnóstico sem código de saída')
+
+    with patch.object(cli.pj, 'pasta_do_jogo', side_effect=SystemExit('sem cliente')), \
+            patch.object(cli.pj, 'blender', side_effect=SystemExit('sem render')):
+        codigo, aviso = roda(True)
+        assert codigo == 0 and 'FALTA: sem cliente' in aviso and 'FALTA: sem render' in aviso
+        assert roda(False)[0] == 1
+        with patch.dict(sys.modules, {'forja.forja_nucleo': None}):
+            assert roda(True)[0] == 1
 
 
 def teste_testar_so_o_pedido():

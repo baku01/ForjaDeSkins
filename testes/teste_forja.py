@@ -385,6 +385,20 @@ def teste_calar_efeitos():
 def teste_noutro_lugar():
     """A ficha da skin N levada à padrão: nomes trocados, o resto do BIN idêntico, e o jogo acha a ficha e a tabela de efeitos."""
     from forja.empacotar import noutro_lugar
+    from testes.teste_cena_validacao import _bin
+    H, C = fm.H, fm.nu.Campo
+    raiz = 'Characters/Teste/Skins/Skin3'
+    ficha = fm.Entrada(H(raiz), H('SkinCharacterDataProperties'), [
+        C(H('championSkinId'), 7, 1003), C(H('mResourceResolver'), 132, H(raiz + '/Resources'))])
+    tabela = fm.Entrada(H(raiz + '/Resources'), H('ResourceResolver'), [])
+    b = _bin([ficha, tabela, fm.Entrada(123, 456, [])])
+    b.links = ['compartilhado.bin']
+    assert noutro_lugar(b, 'data/characters/teste/skins/skin3.bin', 0) == 'data/characters/teste/skins/skin0.bin'
+    b = fm.Bin(b.bytes())
+    ficha, tabela, outra = b.entradas
+    assert ficha.hash == H('Characters/Teste/Skins/Skin0') and fm.valor(ficha, 'championSkinId') == 1000
+    assert fm.valor(ficha, 'mResourceResolver') == tabela.hash == H('Characters/Teste/Skins/Skin0/Resources')
+    assert outra.hash == 123 and b.links == ['compartilhado.bin']
     for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)
         for m in P.modelos():
@@ -404,6 +418,12 @@ def teste_noutro_lugar():
 def teste_clipe_sem_arquivo():
     """Grafo que toca .anm ausente do pacote e do jogo tem de ser apontado antes de empacotar."""
     from forja.empacotar import sem_arquivo
+    from testes.teste_cena_validacao import _bin, _clipe
+    rel, anm = 'data/characters/teste/animations/skin0.bin', 'anim/run.anm'
+    mapa = fm.nu.Campo(fm.H('mClipDataMap'), 134, [(fm.H('Run'), _clipe(anm))], chave=17, item=130)
+    arqs = {rel: _bin([fm.Entrada(1, fm.H('AnimationGraphData'), [mapa])]).bytes()}
+    assert sem_arquivo(arqs, ()) == [(rel, fm.hash_caminho(anm))]
+    assert not sem_arquivo(arqs, {fm.hash_caminho(anm)}) and not sem_arquivo(arqs | {anm: b''}, ())
     for k in originais_do_jogo():
         P = pj.Projeto(k.parent.name)
         rel = P.rel('principal', 'bin_anim')

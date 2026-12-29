@@ -6,12 +6,14 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from forja.catalogo_comparacao import registrar_construcao
 from testes.teste_controle_local import criar
 
 
 def executar():
     with TemporaryDirectory() as raiz:
         p = criar(Path(raiz)/'teste')
+        registrar_construcao(p, 'Arraia sintética do controle do cotovelo')
         def chamar(op,*args):
             return json.loads(subprocess.check_output(['./f','decidir',op,p.name,'--json',*args],
                 env=dict(os.environ,FORJA_SKINS=raiz,FORJA_SEM_REDE='1')))

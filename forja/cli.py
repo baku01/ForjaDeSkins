@@ -22,7 +22,8 @@ def diagnostico(a):
         try:
             print(f'{nome:40s}', f())
         except (SystemExit, ImportError) as e:
-            ok = False
+            if not (a.instalacao and nome in ('LoL', 'Blender') and isinstance(e, SystemExit)):
+                ok = False
             print(f'{nome:40s} FALTA: {e}')
     h = pj.hashes(baixar=False)
     print(f'{"dicionário de hashes":40s}', h if h.exists() else 'será baixado no primeiro `extrair`')
@@ -259,7 +260,8 @@ def main():
                 return getattr(m, func)(p, a)
         return g
 
-    cmd('diagnostico', diagnostico, 'confere dependências, jogo, Blender e disco', projeto=False)
+    cmd('diagnostico', diagnostico, 'confere dependências, jogo, Blender e disco',
+        ('--instalacao', dict(action='store_true', help='avisa se faltar LoL ou Blender sem reprovar a instalação da Forja')), projeto=False)
     cmd('iniciar', iniciar, 'cria skins/<projeto> a partir do modelo',
         ('--campeao', dict(required=True)), ('--skin', dict(type=int, default=0)),
         ('--wad', dict(help='nome do WAD se diferente do campeão')))

@@ -19,4 +19,4 @@ fi
 ./construir_nucleo.sh
 ./f base restaurar
 ./f testar forja base construcao varredura visor   # o que depende desta máquina. Todas, uns 6 minutos: ./f testar
-./f diagnostico
+./f diagnostico --instalacao

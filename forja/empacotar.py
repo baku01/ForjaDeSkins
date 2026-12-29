@@ -2,7 +2,7 @@
 import json
 import re
 import zipfile
-from . import efeitos as ef, formatos as fm, grafo
+from . import formatos as fm, grafo
 from .conferir import conferir
 from .projeto import no_disco, pasta_do_jogo
 
@@ -77,6 +77,7 @@ def so_desta(proj, arqs, no_jogo):
     """O que mudou em efeito de várias skins vai só para esta: a entrada do BIN ligado entra no BIN da skin com nome próprio, e a textura ou malha ganha caminho próprio.
 
     A Riot guarda quase todo efeito em BIN de várias skins (um do Garen serve a 44): pintar nele o Q desta pintaria o das outras. A etapa edita o arquivo onde ele está. -> [separados]"""
+    from . import efeitos as ef
     skins = {m: (rel, *x.groups()) for m in proj.modelos() if (x := re.fullmatch(r'data/characters/(\w+)/skins/skin(\d+)\.bin', rel := proj.rel(m, 'bin')))}
     pasta = lambda ch, n: f'assets/characters/{ch}/skins/' + (f'skin{int(n):02d}' if int(n) else 'base')
     minhas = tuple(pasta(ch, n) + '/' for _, ch, n in skins.values())

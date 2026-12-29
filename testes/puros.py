@@ -4,6 +4,20 @@ import sys
 import unittest
 
 
+class PacoteSemNucleo(unittest.TestCase):
+    """Pode importar. Só a operação com BIN exige a extensão. Os BINs sintéticos rodam em teste_forja."""
+    def test_noutro_lugar(self):
+        from forja.empacotar import noutro_lugar
+        with self.assertRaisesRegex(SystemExit, 'núcleo Rust não compilado'):
+            noutro_lugar(None, 'data/characters/teste/skins/skin1.bin', 0)
+
+    def test_clipe_sem_arquivo(self):
+        from forja.empacotar import sem_arquivo
+        self.assertEqual(sem_arquivo({}, ()), [])
+        with self.assertRaisesRegex(SystemExit, 'núcleo Rust não compilado'):
+            sem_arquivo({'data/characters/teste/animations/skin0.bin': b''}, ())
+
+
 def main():
     os.environ['FORJA_SEM_REDE'] = '1'
     # Bloqueia a importação mesmo em uma máquina que já tem a extensão.
@@ -26,13 +40,14 @@ def main():
         teste_forja: """
             saia_nao_atravessa_a_perna_e_fecha_o_ciclo pesos_do_pano tentaculo_e_rotacao
             animacao_por_poses mistura_rigida_nao_achata chicote_enrola_e_volta
-            entre_quadros_e_novo_pai noutro_lugar clipe_sem_arquivo batida_e_pose_do_golpe
+            entre_quadros_e_novo_pai batida_e_pose_do_golpe
             separar_descruza_os_apendices coluna_de_duas_vertebras_gira_tudo
             serpentear_acerta_o_alvo_sem_esticar qualidade_do_movimento passagens_na_fase
             mando_do_corpo estudo dorso_de_lado esticar dorso_por_quadro arcos
         """,
     }
     provas = unittest.defaultTestLoader.loadTestsFromModule(teste_recursos)
+    provas.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(PacoteSemNucleo))
     for modulo, nomes in casos.items():
         for nome in nomes.split():
             prova = getattr(modulo, 'teste_' + nome)

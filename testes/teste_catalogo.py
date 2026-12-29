@@ -198,7 +198,10 @@ def _sem_cliente():
     from forja.projeto import pasta_do_jogo
     if not BANCO.is_file():
         return 'sem banco'
-    meta = pasta_do_jogo()/'content-metadata.json'
+    try:
+        meta = pasta_do_jogo()/'content-metadata.json'
+    except SystemExit:
+        return 'sem o cliente para abrir as peças reais'
     with closing(c._abrir()) as db:
         patch = db.execute("select valor from meta where chave='patch'").fetchone()[0]
     if not meta.is_file() or json.loads(meta.read_text()).get('version') != patch:

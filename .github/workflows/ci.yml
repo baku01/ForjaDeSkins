@@ -52,27 +52,13 @@ jobs:
         id: preparar
         run: |
           export PYTHON="$(command -v python)"
-          log="$RUNNER_TEMP/preparar.log"
           codigo=0
-          ./preparar.sh > "$log" 2>&1 || codigo=$?
-          cat "$log"
+          ./preparar.sh || codigo=$?
           # Se uma prova rápida falhar, a etapa falha e as outras provas ainda rodam.
           if [[ -x .venv/bin/python && -s forja/forja_nucleo.abi3.so ]]; then
             echo 'instalado=sim' >> "$GITHUB_OUTPUT"
           fi
-          if (( codigo == 0 )); then exit 0; fi
-
-          # Só o diagnóstico final pode sair com 1 pela falta de LoL e Blender.
-          # Uma falha anterior interrompe preparar.sh antes desse diagnóstico.
-          [[ "$codigo" == 1 ]] || exit "$codigo"
-          awk '
-            /^REPROVADO / { exit 1 }
-            /^LoL +FALTA: Pasta "Game" do LoL não encontrada/ { jogo++ }
-            /^Blender +FALTA: Blender não encontrado/ { blender++ }
-            / FALTA: / { faltas++ }
-            END { if (jogo != 1 || blender != 1 || faltas != 2 || $0 !~ /^disco livre +[0-9.]+ GB/) exit 1 }
-          ' "$log"
-          echo "::warning::Diagnóstico sem LoL e Blender. Só há dados de teste e métricas versionadas."
+          exit "$codigo"
 
       - name: Rodar a suíte completa
         id: suite

@@ -200,8 +200,13 @@ def teste_mede_a_folha_que_o_servidor_mostra():
     difere, n = [], 0
     with closing(catalogo._abrir()) as db:
         for ident in ('zed/0', 'ahri/0', 'leesin/0', 'jinx/0', 'aatrox/0'):
-            L = am._clipes(db, v._slot(db, ident))
-            for c in visor.clipes(ident)['clipes']:
+            slot = v._slot(db, ident)
+            L = am._clipes(db, slot)
+            # A escolha da folha é do catálogo. A rota pública exige também poder tocar a skin.
+            clipes = list(visor._clipes(slot['grafo']).values())
+            if not visor._ficha(ident)['indisponivel']:
+                assert visor.clipes(ident)['clipes'] == clipes
+            for c in clipes:
                 n += 1
                 x, folhas, _ = v._escolher(db, L, c['toca'], None)
                 if x['clipe'] != c['toca'] or len(folhas) != 1 or v._escolher(db, L, c['nome'], c['toca'])[0]['clipe'] != c['toca']:

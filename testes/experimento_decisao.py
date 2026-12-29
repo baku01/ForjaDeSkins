@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from forja import formatos as fm
+from forja.catalogo_comparacao import registrar_construcao
 from forja.decisao import avaliar, diagnosticar, orientar, testar
 from forja.decisao import exemplo, memoria, sequencias
 from forja.projeto import Projeto
@@ -22,6 +23,7 @@ PEDIDOS = {
 
 def caso(p,chave):
     pedido,meta,controle,h = PEDIDOS[chave]
+    registrar_construcao(p, 'Arraia sintética da calibração')
     d = diagnosticar(p,pedido=pedido)
     # Calibração em arquivo distinto, antes de alterar a versão de entrada.
     l = orientar(p,d['id'],meta,orcamento=2)
@@ -47,6 +49,7 @@ def caso(p,chave):
     etapa = '03_animacao.py' if chave=='cadeia' else '02_textura.py'
     with (p/etapa).open('a') as out:
         out.write(f"\nshutil.copyfile(P.pasta/'reserva{Path(rel).suffix}', P.saida('{rel}'))\n")
+    registrar_construcao(p, 'Arraia sintética com a etapa e a entrada da reserva')
     r = {}
     for nome in ['pedido','original','B','C','D']:
         inicio = monotonic()
