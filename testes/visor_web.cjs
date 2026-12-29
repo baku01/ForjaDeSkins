@@ -1,8 +1,10 @@
 // Comportamento do Visor no Node, sem navegador nem dependências: app.js (e comparar.js) sobre um DOM de mentira.
 // Uso: node testes/visor_web.cjs [pagina_exportada.html]. Não prova desenho, layout nem clique de verdade.
+// Para repetir só os casos comuns a duas versões: node testes/visor_web.cjs --controle [pasta_visor_web]
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const WEB = path.join(__dirname, '..', 'forja', 'visor_web');
+const controle = process.argv[2] === '--controle', nomeControle = 'controle de medidas e componentes brutos';
+const WEB = controle && process.argv[3] || path.join(__dirname, '..', 'forja', 'visor_web');
 const ler = n => fs.existsSync(path.join(WEB, n)) ? fs.readFileSync(path.join(WEB, n), 'utf8') : null;
 const APP = ler('app.js'), COMPARAR = ler('comparar.js'), INDEX = ler('index.html');
 const CAMERAS = 'lateral frente costas 3q jogo lado topo foto-frente foto-costas foto-lado foto-jogo reta verso direita cima'.split(' ');
@@ -14,8 +16,16 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function confere(ok, texto) { total++; console.log(ok ? 'ok    ' : 'FALHOU', texto); if (!ok) falhas++; return !!ok; }
 /* A página captura o próprio erro e segue. Aqui ele reprova: o que ela escreve em console.error ou console.warn, ou deixa sem tratar, é falha do teste em curso. */
 const erros = [], curto = x => String(x && x.stack || x).split('\n').slice(0, 3).join(' | '), anota = (...a) => { erros.push(a.map(curto).join(' ')); }, reprova = nome => { for (const x of erros.splice(0)) confere(false, `${nome}: erro inesperado: ${x}`); };
-for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, anota);
-async function teste(nome, f) { try { await f(); } catch (x) { confere(false, `${nome}: ${curto(x)}`); } await new Promise(r => setImmediate(r)); reprova(nome); }
+let terminou = false;
+process.on('exit', () => {
+  if (!terminou) console.error('FALHOU suíte encerrada sem resumo');
+  if (!terminou || falhas) process.exitCode = 1;
+});
+async function teste(nome, f) {
+  if (controle && nome !== nomeControle) return;
+  try { await f(); } catch (x) { confere(false, `${nome}: ${curto(x)}`); }
+  await new Promise(r => setImmediate(r)); reprova(nome);
+}
 const espera = async () => { for (let i = 0; i < 80; i++) await new Promise(r => setImmediate(r)); };
 
 /* ---------------------------------------------------------------- DOM de mentira */
@@ -83,7 +93,7 @@ function abrir(demo, { api, extra, janela } = {}) {
   if (ler('ligacoes.js')) vm.runInContext(ler('ligacoes.js'), m.c, { filename: 'ligacoes.js' });
   for (const n of MODULOS) vm.runInContext(ler(n), m.c, { filename: n });
   if (!APP.includes(ARRANQUE)) throw new Error('app.js mudou o arranque: ajuste ARRANQUE neste teste');
-  vm.runInContext(APP.replace(ARRANQUE, 'window.__v = { desenhar, tocar, set pos(x) { relogio.pos = x; }, E, paineis, quadroEm, mudarVista, larguras, medirDoca, trocarModo, lentes, montarMetricas, usarConjunto, filtradas, uniao, abrirEscolha: typeof abrirEscolha === "function" ? abrirEscolha : null, get pos() { return relogio.pos; }, get ativo() { return ativo; }, get catalogo() { return catalogo; }, get cameras() { return CAMERAS; } };' + ARRANQUE), m.c, { filename: 'app.js' });
+  vm.runInContext(APP.replace(ARRANQUE, 'window.__v = { desenhar, tocar, set pos(x) { relogio.pos = x; }, E, paineis, quadroEm, mudarVista, larguras, medirDoca, trocarModo, lentes, montarTabela, valoresTabela, montarMetricas, usarConjunto, filtradas, uniao, abrirEscolha: typeof abrirEscolha === "function" ? abrirEscolha : null, get pos() { return relogio.pos; }, get ativo() { return ativo; }, get catalogo() { return catalogo; }, get cameras() { return CAMERAS; } };' + ARRANQUE), m.c, { filename: 'app.js' });
   return { ...m, v: m.c.__v };
 }
 
@@ -183,7 +193,7 @@ const cenas = w => w.v.paineis.slice(0, w.v.E.n).map(p => p.cena);
   const cenaDe = L => ({ total: 8, fps: 30, extras: true, avisos: [], metricas: new Map(L.map(x => [x.id, x])) });
   const painel = m => m.doc.getElementById('painel-comparacao');
   async function janela(a, b) {
-    const m = mundo(undefined, JA); vm.runInContext(COMPARAR, m.c, { filename: 'comparar.js' });
+    const m = mundo(undefined, JA); vm.runInContext(ler('metricas.js'), m.c); vm.runInContext(COMPARAR, m.c, { filename: 'comparar.js' });
     m.c.Comparacao.ligar({ ler: () => ({ ativo: cenaDe(a), referencia: cenaDe(b), rotuloAtivo: 'A Run', rotuloReferencia: 'B Run', quadroAtivo: 0, quadroReferencia: 0, modo: 'fase', acaoAtiva: 'corrida', acaoReferencia: 'corrida' }), escolher() {}, ir() {} });
     painel(m).hidden = false; m.c.Comparacao.abrir(); await espera();
     return { m, rotulo: texto(acha(painel(m), 'button.cp-dist')[0]).replace(/\s+/g, ' ').trim() };
@@ -266,7 +276,7 @@ const cenas = w => w.v.paineis.slice(0, w.v.E.n).map(p => p.cena);
     const casos = [['mesma vista e resolução', {}, ''], ['outra vista', { vista: 'frente' }, 'Vistas diferentes ou desconhecidas'], ['vista ausente', { vista: undefined }, 'Vistas diferentes ou desconhecidas'],
       ['outra resolução', { px: 220 }, 'Resoluções diferentes ou desconhecidas'], ['resolução desconhecida', { px: undefined }, 'Resoluções diferentes ou desconhecidas']];
     for (const [nome, daRef, motivo] of casos) {
-      const m = mundo(undefined, JA); vm.runInContext(COMPARAR, m.c);
+      const m = mundo(undefined, JA); vm.runInContext(ler('metricas.js'), m.c); vm.runInContext(COMPARAR, m.c);
       m.c.Comparacao.ligar({ ler: () => ({ ativo: cena(), referencia: cena(daRef), rotuloAtivo: 'A', rotuloReferencia: 'B', quadroAtivo: 0, quadroReferencia: 0, modo: 'fase', acaoAtiva: 'corrida', acaoReferencia: 'corrida' }), escolher() {}, ir() {} });
       painel(m).hidden = false; m.c.Comparacao.abrir(); await espera();
       const L = linhas(m), veio = L.length === 1 ? motivoDe(L[0]) : `${L.length} linhas`;
@@ -463,7 +473,7 @@ const cenas = w => w.v.paineis.slice(0, w.v.E.n).map(p => p.cena);
 
   await teste('comparar.js', async () => {
     if (!COMPARAR) return confere(false, 'comparar.js ausente: janela não testada');
-    const m = mundo(); vm.runInContext(COMPARAR, m.c, { filename: 'comparar.js' });
+    const m = mundo(); vm.runInContext(ler('metricas.js'), m.c); vm.runInContext(COMPARAR, m.c, { filename: 'comparar.js' });
     if (!confere(m.c.Comparacao && typeof m.c.Comparacao.abrir === 'function' && typeof m.c.Comparacao.ligar === 'function', 'comparar.js define window.Comparacao.abrir e ligar')) return;
     const cena = d => ({ total: 8, fps: 30, metricas: new Map(JUNTAS.map(([id, , regiao, lado], j) => [id, { id, bruto: id, nome: id.split(':').pop(), grupo: 'Articulações', unidade: '°', regiao, lado, osso: '', origem: '', descricao: '', valores: [0, 1, 2, 3, 4, 5, 6, 7].map(q => q * (j + 1) + d), min: d, max: 7 * (j + 1) + d, media: 3.5 * (j + 1) + d, n: 8 }])) });
     const estado = { ativo: cena(5), referencia: cena(0), rotuloAtivo: 'Meu Simbionte Run', rotuloReferencia: 'Zed Run', quadroAtivo: 2, quadroReferencia: 2, modo: 'fase', acaoAtiva: 'corrida', acaoReferencia: 'corrida' };
@@ -656,6 +666,284 @@ const cenas = w => w.v.paineis.slice(0, w.v.E.n).map(p => p.cena);
   });
   /* Grava o que é desenhado num canvas: pontos do traço e bolas. */
   const gravador = () => { const G = { traco: [], bolas: [], textos: [] }; G.g = new Proxy({ canvas: { clientHeight: 200 } }, { get: (o, n) => n in o ? o[n] : n === 'measureText' ? x => ({ width: String(x).length * 6 }) : n === 'createRadialGradient' ? () => ({ addColorStop() {} }) : n === 'getImageData' ? (x, y, a, b) => ({ data: new Uint8Array(a * b * 4).fill(255) }) : n === 'moveTo' ? (x, y) => { G.traco.push([x, y, 'm']); } : n === 'lineTo' ? (x, y) => { G.traco.push([x, y, 'l']); } : n === 'arc' ? (x, y, r) => { G.bolas.push([x, y, r]); } : n === 'fillText' ? (x, a, b) => { G.textos.push([x, a, b]); } : () => {}, set: (o, n, v) => (o[n] = v, true) }); G.zera = () => { G.traco.length = G.bolas.length = G.textos.length = 0; }; return G; };
+  function filtrarComparacao(w, termo, filtro = '') {
+    acha(painel(w), 'input').find(x => x.type === 'search').value = termo;
+    const f = acha(painel(w), 'select[aria-label="Disponibilidade"]')[0];
+    f.value = filtro; f.dispara('change');
+    return linhas(w);
+  }
+  // Este controle também roda sobre os arquivos do visor do HEAD, sem depender da API de rotações.
+  await teste(nomeControle, async () => {
+    const k='braco:direito:juntas.J.pai.q.', id=q=>k+q;
+    for (const caso of ['inteiro','parcial','disjunto']) {
+      const D=amostra({skins:[ZED,MEU]});
+      for (const [i,s] of [ZED,MEU].entries()) {
+        const L=D[`/api/detalhe?id=${s.id}&clipe=Run`].metricas=[];
+        const canal=(id,nome,unidade,f)=>L.push({id,nome,unidade,origem:'FK',valores:Array.from({length:8},(_,q)=>f(q))});
+        canal('altura','Altura','m',q=>caso==='inteiro' || (i?q<(caso==='parcial'?5:4):q>=4) ? q+1+(caso==='disjunto'?0:i) : null);
+        for (const j of [0,1,2,3]) canal(id(j),'XYZW'[j],'quatérnio',q=>
+          [.1*(q+1),.2+.01*q,0,i && q===3 && caso!=='inteiro'?null:.6][j]);
+      }
+      const w=abrir(D,{janela:true}); await espera();
+      confere(cenas(w).every((c,i)=>{
+        const canais=D[`/api/detalhe?id=${w.v.paineis[i].id}&clipe=Run`].metricas;
+        return canais.every(m=>igual(c.metricas.get(m.id).valores,m.valores));
+      }), 'Altura e XYZW brutos em todos os quadros dos dois lados · '+caso);
+      w.v.pos=4/8; w.doc.getElementById('comparar').click(); await espera();
+      const l=filtrarComparacao(w,'altura')[0], sem=caso==='disjunto';
+      const d=acha(acha(l,'div.cp-delta')[0],'strong')[0]?.textContent;
+      confere(acha(l,'canvas.cp-graf').length===(sem?2:1) && (sem?!d && /Sem amostras em comum/.test(motivoDe(l)):d==='+1'),
+        'Altura preserva as curvas e só mostra Δ com par · '+caso);
+      confere(igual(['par','inc','falha'].map(f=>filtrarComparacao(w,'altura',f).length),[+!sem,+sem,+(caso!=='inteiro')]),
+        'filtros de Altura · '+caso);
+      await fechar(w);
+      const campo=n=>w.doc.getElementById(n), frente=gravador();
+      Object.assign(w.v.E,{aba:'fase',fx:id(0),fy:id(1)});
+      campo('lateral').hidden=false; campo('fase').getContext=()=>frente.g;
+      const pintar=q=>{ frente.zera(); w.v.pos=q/8; w.v.desenhar(); return frente.bolas.filter(b=>b[2]===5).at(-1); };
+      const ponto=pintar(3);
+      confere(ponto && /X 0,400 quatérnio, Y 0,230 quatérnio/.test(campo('fase-agora').textContent),
+        'fase lê X e Y do quadro 3 · '+caso);
+      if (caso!=='inteiro') await teste('interrupção do traço na lacuna de W', async () => {
+        w.v.tocar(true);
+        confere(ponto && igual(pintar(3.5),ponto) && igual(pintar(2),pintar(2.5)), 'marcador fica na amostra dos dois lados da lacuna de W · '+caso);
+        w.v.tocar(false);
+      });
+    }
+  });
+  await teste('constância angular e escala do gráfico', async () => {
+    const D=amostra({skins:[ZED,MEU]}), a=[.224,.168,0,.96], b=[.28,0,0,.96];
+    const casos={eixo:[a,b], escala:[[1,0,0,4],[-3,0,0,-12]], lacuna:[a,b], pico:[b,a]};
+    const chave=nome=>'braco:direito:juntas.'+nome+'.pai.q.';
+    for (const [i,s] of [ZED,MEU].entries()) {
+      const L=D[`/api/detalhe?id=${s.id}&clipe=Run`].metricas=[];
+      for (const [nome,par] of Object.entries(casos)) for (const j of [0,1,2,3]) {
+        const id=chave(nome)+j;
+        L.push({id,nome:id,origem:'ANM',unidade:'quatérnio',valores:Array.from({length:8},(_,q)=>{
+          if (i || nome==='pico' && q===0) return +(j===3);
+          if (nome==='lacuna' && q===3) return null;
+          return par[q%2][j];
+        })});
+      }
+    }
+    const w=abrir(D,{janela:true}); await espera(); w.doc.getElementById('comparar').click(); await espera();
+    const cria=w.doc.createElement, g=gravador();
+    w.doc.createElement=t=>{const e=cria(t); if(t==='canvas') e.getContext=()=>g.g; return e;};
+    for (const nome of ['eixo','escala','lacuna']) {
+      g.zera();
+      const l=filtrarComparacao(w,chave(nome),'dif')[0], titulo=acha(l,'button.cp-curvas')[0].title;
+      confere(!acha(l,'button.cp-pico').length && !/Pico/.test(titulo) && titulo.includes(nome==='escala'?'28,072':'32,52'), 'ângulo constante sem pico · '+nome);
+      confere(acha(l,'canvas.cp-graf').length===1 && new Set(g.traco.map(p=>p[1])).size<=1 && (nome!=='lacuna'||g.traco.length>0), 'o gráfico não amplia arredondamento · '+nome);
+    }
+    confere(/Pico q1/.test(texto(filtrarComparacao(w,chave('pico'))[0])), 'pico real preserva a primeira ocorrência entre ângulos equivalentes');
+  });
+  await teste('rotações na comparação, na curva e no CSV', async () => {
+    const D = amostra({ skins: [ZED, MEU] }), pai = 'braco:direito:juntas.J.pai.q.', peito = 'braco:direito:juntas.J.peito.q.';
+    const mundo = 'braco:direito:juntas.J.global_.q.', incompleto = 'braco:esquerdo:juntas.J.pai.q.';
+    const canal = (id, unidade, valores) => ({ id, nome: id, unidade, valores, origem: 'medição', grupo: 'Braços' });
+    const repete = v => Array(8).fill(v);
+    for (const [i, s] of [ZED, MEU].entries()) {
+      const L = D[`/api/detalhe?id=${s.id}&clipe=Run`].metricas = [];
+      const junta = (prefixo, poses) => poses[0].forEach((_, j) => L.push(canal(prefixo + j, 'quatérnio', poses.map(p => p[j]))));
+      junta(pai, repete(0).map((_, q) => (i + q) % 2 ? [-.8, .1, -.2, .4] : [.8, -.1, .2, -.4]));
+      // Mesmo X, sinal de Y trocado: 90° no início e 180° em q3. Normas diferentes.
+      const h = Math.SQRT2 - 1;
+      junta(peito, repete(0).map((_, q) => i ? [0, q === 3 ? -2 : -2*h, 0, 2] : [0, q === 3 ? 1 : h, 0, 1]));
+      junta(mundo, repete(i ? [-1, 0, 0, .01] : [1, 0, 0, .01]));
+      junta(incompleto, repete(i ? [-1, 0, 0] : [1, 0, 0, 0]));
+      for (const [j, eixo] of [...'xyzw'].entries()) {
+        const v = repete(j === 3 ? (i ? -1 : 1) : 0);
+        if (i && j === 2) v[2] = null;
+        if (i && j === 3) v[4] = 0;
+        L.push({ ...canal('osso:' + (i + 4) + ':r:' + eixo, 'componente', v), nome: 'J · Quatérnio ' + eixo, osso: 'J' });
+      }
+      L.push(canal('resumo:atraso_pe', 'ms', repete(i ? -.89979 : .91078)), canal('altura', 'm', repete(i ? 900 : 1000)));
+    }
+    let csv = '';
+    const w = abrir(D, { janela: true, extra: { IntersectionObserver: class { observe() {} disconnect() {} }, Blob: class { constructor(partes) { csv = partes.join(''); } }, URL: { createObjectURL: () => 'blob:teste' } } });
+    await espera(); w.doc.getElementById('comparar').click(); await espera();
+    const ordem = acha(painel(w), 'select[aria-label="Ordenação"]')[0];
+    ordem.value = 'dif'; ordem.dispara('change');
+    const lista = linhas(w), porId = k => lista.find(l => l.dataset.metrica === k);
+    const diferenca = l => acha(acha(l, 'div.cp-delta')[0], 'strong')[0]?.textContent;
+    const igualQ = porId(pai + 0), giro = porId(peito + 0), [a, b] = cenas(w), M = w.c.Metricas;
+    const local = [...a.metricas.values()].find(m => m.bruto === 'osso:4:r:x' || m.bruto === 'osso:5:r:x');
+    confere(diferenca(igualQ) === '0°' && !acha(igualQ, 'button.cp-pico').length && lista.indexOf(igualQ) > lista.indexOf(porId('altura')), 'q e −q dão zero, sem pico e atrás de uma diferença real');
+    confere(diferenca(giro) === '90°' && /Pico q3/.test(texto(giro)) && /180 ?°/.test(texto(giro)), 'ângulo pelo quarteto normalizado, com pico de 180° no quadro certo');
+    confere(diferenca(porId(mundo + 0)) === '2,2918°' && lista[0] === giro, 'quase opostos no referencial global dão um ângulo pequeno e o pico real vem primeiro');
+    confere(!diferenca(porId(incompleto + 0)) && /incompleto/.test(motivoDe(porId(incompleto + 0))), 'sem W no outro lado, não usa o W de outra junta nem compara X isolado');
+    confere(lista.filter(l => l.dataset.metrica.startsWith(peito)).length === 1, 'uma rotação ocupa só uma posição');
+    confere(diferenca(porId(local.id)) === '0°' && /6\/8 pares válidos/.test(texto(porId(local.id))), 'osso por nome com índices distintos, sem inventar giro em lacuna ou norma zero');
+    confere(/^[+-]1,8106$/.test(diferenca(porId('resumo:atraso_pe'))) && lista.indexOf(porId('resumo:atraso_pe')) < lista.indexOf(porId('altura')), 'Δ escalar em ms preservado e ordem relativa, mesmo contra 100 m');
+    const k = pai + 0, x = a.metricas.get(k), y = b.metricas.get(k);
+    const brutosNaTela = ['a', 'b'].map(c => acha(acha(igualQ, 'button.cp-' + c)[0], 'strong')[0].textContent.split('\n'));
+    const originais = w.v.paineis.slice(0,2).map(c => D[`/api/detalhe?id=${c.id}&clipe=Run`].metricas.slice(0,4).map(m => m.valores));
+    confere(igual(brutosNaTela, originais.map(v => v.map(e => String(e[0]).replace('.', ',')))) && x.valores[0] === -y.valores[0], 'as duas colunas mostram XYZW distintos com sinal bruto');
+    confere(M.delta(x, 0, y, 0) === '0,0°' && M.delta(local, 2, b.metricas.get(local.id), 2) === null, 'a tabela usa o mesmo ângulo e as mesmas lacunas');
+    const filtro = acha(painel(w), 'select[aria-label="Disponibilidade"]')[0];
+    filtro.value = 'dif'; filtro.dispara('change');
+    confere(!linhas(w).some(l => l.dataset.metrica.startsWith(pai)) && linhas(w).some(l => l.dataset.metrica.startsWith(peito)), 'Com diferença exclui a inversão e mantém o giro');
+    confere([pai+3, 'osso:4:r:w', 'osso:5:r:y', 'J · Quatérnio z'].every(t => filtrarComparacao(w, t).length === 1), 'busca pelos IDs e nomes de todos os eixos dos dois lados');
+    const parciais = filtrarComparacao(w, incompleto, 'falha');
+    const parcial = [a,b].find(c => !c.metricas.has(incompleto+3)).metricas.get(incompleto+0);
+    confere(parciais.length === 1 && filtrarComparacao(w, incompleto).length === 1 && igual(M.paraDesenho(parcial).valores, parcial.valores), 'W ausente dá uma linha com lacuna e preserva todo o traçado bruto de X');
+    await fechar(w);
+    w.v.E.filtros.busca=k; w.v.montarMetricas();
+    const lateral=w.doc.getElementById('m-lista');
+    acha(lateral,'button.nome')[0].click();
+    const alturas=acha(lateral,'polyline')[0].attrs.points.split(' ').map(p=>p.split(',')[1]);
+    confere(alturas.length===8 && alturas.every(h=>h==='11.0'), 'miniatura lateral contínua e centrada para q e −q');
+    const fora = gravador(), cria = w.doc.createElement;
+    w.doc.createElement = t => { const e = cria(t); if (t === 'canvas') e.getContext = () => fora.g; return e; };
+    w.v.E.sel = [k]; w.v.E.semCurva = []; w.v.E.doca = 'curvas'; w.v.medirDoca(); w.v.desenhar();
+    const { G, L } = w.v.larguras(), pontos = fora.traco.filter(([u]) => [1, 2, 3, 4, 5, 6, 7].some(q => Math.abs(u - (G + L*q/8)) < .01));
+    confere(pontos.length === 14 && pontos.every(p => p[1] === pontos[0][1]), 'as duas curvas coincidem sem saltar quando muda apenas o sinal');
+    w.v.E.sel = [0,1,2,3].map(j=>pai+j); w.doc.getElementById('csv').click();
+    const brutos = csv.split('\r\n').slice(1).map(l => l.split(','));
+    confere(brutos.length===64 && brutos.every((r,i)=>r[6]===pai+(Math.floor(i/8)%4) && +r[13]===i%8 && +r.at(-1)===originais[Math.floor(i/32)][Math.floor(i/8)%4][i%8]) &&
+      Math.abs(+brutos[0].at(-1))===.8 && +brutos[0].at(-1)===-brutos[1].at(-1) && +brutos[0].at(-1)===-brutos[32].at(-1), 'CSV conserva XYZW com os sinais originais de cada quadro dos dois lados');
+  });
+  await teste('quarteto na tabela desenhada, na curva e nos filtros', async () => {
+    const D = amostra({ skins:[ZED, MEU] }), chave = nome => 'braco:direito:juntas.'+nome+'.pai.q.';
+    for (const [i,s] of [ZED,MEU].entries()) {
+      const L=D[`/api/detalhe?id=${s.id}&clipe=Run`].metricas=[];
+      for (const nome of ['metodo','unidade','alternado','escala','desdeInicio','valido']) for (let j=0;j<4;j++) {
+        const id=chave(nome)+j, m={id, nome:id, origem:'ANM', metodo:'original', unidade:'quatérnio', grupo:'Braços'};
+        if (i && j===3 && ['metodo','unidade'].includes(nome)) m[nome]='outro';
+        m.valores=Array.from({length:8},(_,q)=>{
+          if (nome==='alternado' && j===1 && q%2===i) return null;
+          if (nome==='escala') return (j+1)*(i && q ? -3 : 1);
+          if (nome==='desdeInicio') return (j+1)*(i ? 1 : -3);
+          return j===(i ? 0 : 3) ? 1 : 0;
+        });
+        L.push(m);
+      }
+    }
+    const w=abrir(D,{janela:true}); await espera(); w.doc.getElementById('comparar').click(); await espera();
+    for (const [nome,motivo] of [['metodo',/Métodos diferentes/],['unidade',/Unidades incompatíveis/]]) {
+      const k=chave(nome)+0, [a,b]=cenas(w).map(c=>c.metricas.get(k)), L=filtrarComparacao(w,k);
+      confere(motivo.test(motivoDe(L[0])) && w.c.Metricas.delta(a,0,b,0)===null, nome+' divergente em W bloqueia o ângulo de X também na curva');
+      w.v.E.sel=[k,chave('valido')+0]; w.v.montarTabela(); w.v.valoresTabela();
+      const tabela=acha(w.doc.getElementById('tabela'),'tbody')[0].children;
+      confere(tabela.length===2 && !/contra/.test(texto(tabela[0])) && /180,0° contra/.test(texto(tabela[1])), nome+' de W bloqueia só o par incompatível na tabela desenhada');
+    }
+    const lacunas=filtrarComparacao(w,chave('alternado'),'falha');
+    confere(lacunas.length===1 && /Sem amostras em comum/.test(motivoDe(lacunas[0])), 'Y alternado sem par válido aparece em Com lacunas');
+    const escala=filtrarComparacao(w,chave('escala'))[0];
+    confere(!acha(escala,'button.cp-pico').length && !filtrarComparacao(w,chave('escala'),'dif').length, 'reescalar por −3 não cria pico numérico');
+    const k=chave('desdeInicio'), [a,b]=cenas(w).map(c=>c.metricas.get(k+0));
+    confere(w.c.Metricas.angulo(a,0,b,0)===0 && filtrarComparacao(w,k,'igual').length===1 &&
+      !filtrarComparacao(w,k,'dif').length, '[1,2,3,4] contra −3 vezes ele desde q0 dá zero exato');
+  });
+  await teste('segunda volta em Tempo real', async () => {
+    const D=amostra({skins:[ZED,MEU]}), k='braco:direito:juntas.J.pai.q.';
+    const chave=nome=>'braco:direito:juntas.'+nome+'.pai.q.';
+    for (const [i,s] of [ZED,MEU].entries()) {
+      const n=i?3:8;
+      for (const [id,c] of Object.entries(D)) if (id.startsWith('/api/cena?id='+s.id+'&')) {
+        c.total=n; c.quadros=c.quadros.slice(0,n); c.imagens=c.imagens.slice(0,n);
+      }
+      const canais=D[`/api/detalhe?id=${s.id}&clipe=Run`].metricas=[];
+      for (const nome of ['J','posterior','zero','limite','nan','semB','incompativel','distintos','semW']) {
+        if (!i && nome==='semB') continue;
+        for (const j of [0,1,2,3]) {
+          if (nome==='distintos' && (i ? j<2 : j>=2)) continue;
+          const id=chave(nome)+j, metodo=nome==='incompativel' && i?'outro':'original';
+          canais.push({id,nome:id,origem:'ANM',unidade:'quatérnio',metodo,valores:Array.from({length:n},(_,q)=>{
+            if (!i && nome==='semW' && j===3) return null;
+            if (!i && nome==='posterior' && q<3 && j===3) return null;
+            if (!i && q===5 && j===3 && ['zero','limite','nan'].includes(nome)) return {zero:0,limite:1e-6,nan:NaN}[nome];
+            if (i && q===1 && ['semB','incompativel'].includes(nome)) return 0;
+            return j===(q===3?0:3)?1:0;
+          })});
+        }
+      }
+    }
+    const w=abrir(D,{janela:true}); await espera(); w.v.E.modo='ms'; w.doc.getElementById('comparar').click(); await espera();
+    w.v.pos=3/8; w.c.Comparacao.abrir();
+    const l=filtrarComparacao(w,k,'igual')[0], trecho=/primeira passagem|1ª passagem/i;
+    confere(/180°/.test(texto(acha(l,'div.cp-delta')[0])) && trecho.test(acha(l,'button.cp-curvas')[0].title), 'Δ atual pode divergir do título limitado à primeira passagem');
+    const opcoes=acha(painel(w),'option').filter(o=>['dif','igual'].includes(o.value) && !/Maior/.test(texto(o)));
+    confere(opcoes.length===2 && opcoes.every(o=>trecho.test(texto(o))) && /filtros.*primeira passagem/i.test(texto(acha(painel(w),'details.cp-metodo')[0])), 'filtros e guia delimitam a primeira passagem');
+    const p=chave('posterior'), linha=filtrarComparacao(w,p)[0], dif=()=>texto(acha(linha,'div.cp-delta')[0]);
+    w.v.E.sel=[p+0]; w.v.montarTabela(); w.v.valoresTabela();
+    confere(/180°/.test(dif()) && /180,0° contra/.test(texto(w.doc.getElementById('tabela'))), 'A0/B3 mostra 180° no painel e na tabela mesmo sem pares na primeira passagem');
+    const ficha=linha.firstElementChild, fonte=acha(linha,'details.cp-fonte')[0];
+    ficha.open=fonte.open=true; ficha.ontoggle();
+    confere(/Δ 180 ?°/.test(texto(fonte)) && /0\/3 pares válidos/.test(texto(linha)) && !acha(linha,'button.cp-pico').length, 'a ficha distingue o Δ atual da falta de estatística');
+    w.v.pos=0; w.c.Comparacao.abrir();
+    confere(/—/.test(dif()) && !/Δ 180/.test(texto(fonte)), 'ao voltar para B0, a leitura incompleta volta a ficar indisponível');
+    confere(['inc','igual','dif'].every(f=>!filtrarComparacao(w,p,f).length) && filtrarComparacao(w,p,'falha').length===1, 'sem pares na primeira passagem não significa incompatível, igual ou diferente');
+    for (const nome of ['zero','limite','nan','semB','incompativel']) {
+      confere(filtrarComparacao(w,chave(nome),'falha').length===1,'Com lacunas verifica o clipe inteiro · '+nome);
+    }
+    const semW=filtrarComparacao(w,chave('semW'),'falha')[0];
+    confere(semW && /0\/3 pares válidos/.test(texto(semW)) && !filtrarComparacao(w,chave('semW'),'inc').length, 'W presente mas sempre nulo é lacuna de leitura, sem incompatibilidade');
+    confere(!filtrarComparacao(w,k,'falha').length && filtrarComparacao(w,chave('distintos')).length===2, 'clipe íntegro fica fora das lacunas e eixos disjuntos ficam em linhas separadas');
+  });
+  await teste('amostras brutas isoladas nas curvas de rotação', async () => {
+    const D=amostra({skins:[ZED,MEU]}), chave=nome=>'braco:direito:juntas.'+nome+'.pai.q.';
+    const casos={meio:[3], inicio:[0], fim:[7], alternada:[0,2,4,6], dupla:[2,3], troca:[3], nula:[3]};
+    for (const [i,s] of [ZED,MEU].entries()) {
+      const canais=D[`/api/detalhe?id=${s.id}&clipe=Run`].metricas=[];
+      for (const [nome,faltas] of Object.entries(casos)) for (const j of [0,1,2,3]) {
+        const id=chave(nome)+j;
+        canais.push({id,nome:id,origem:'ANM',unidade:'quatérnio',valores:Array.from({length:8},(_,q)=>{
+          if ((i || nome==='dupla') && faltas.includes(q)) {
+            if (nome==='nula') return 0;
+            if (j===3) return null;
+          }
+          return [-.8,0,0,-.6][j]*(nome==='troca' && q>3 ? -1 : 1);
+        })});
+      }
+    }
+    const w=abrir(D,{janela:true,extra:{IntersectionObserver:class {observe(){} disconnect(){}}}});
+    await espera(); w.doc.getElementById('comparar').click(); await espera();
+    for (const [nome,faltas] of Object.entries(casos)) {
+      const l=filtrarComparacao(w,chave(nome),'falha')[0];
+      confere(l && texto(l).includes((8-faltas.length)+'/8 pares válidos') && !acha(l,'button.cp-pico').length, 'cobertura sem pico falso · '+nome);
+    }
+    await fechar(w);
+    const fora=gravador(), cria=w.doc.createElement, lateral=w.doc.getElementById('m-lista');
+    w.doc.createElement=t=>{const e=cria(t); if(t==='canvas') e.getContext=()=>fora.g; return e;};
+    w.v.E.semCurva=[]; w.v.E.doca='curvas';
+    for (const [nome,faltas] of Object.entries(casos)) {
+      const k=chave(nome)+0;
+      w.v.E.filtros.busca=k; w.v.montarMetricas(); acha(lateral,'button.nome')[0].click();
+      const trechos=acha(lateral,'polyline').map(p=>p.attrs.points.split(' ').map(t=>t.split(',').map(Number)));
+      const isolado=q=>trechos.some(t=>t.length && t.every(([x])=>Math.abs(x-(1+62*q/7))<.06));
+      confere(faltas.every(isolado) && trechos.every(t=>t.every(([,y])=>y===t[0][1])), 'miniatura preserva o bruto sem ligar sinais · '+nome);
+      w.v.E.sel=[k]; w.v.medirDoca(); fora.zera(); w.v.desenhar();
+      const {G,L}=w.v.larguras(), em=q=>x=>Math.abs(x-(G+L*q/8))<.01;
+      const pontos=faltas.every(q=>fora.bolas.some(([x])=>em(q)(x)));
+      const ligados=fora.traco.filter(([x,,op])=>op==='l' && faltas.some(q=>em(q)(x) || (q<7 && em(q+1)(x))));
+      confere(pontos && ligados.length===(nome==='dupla'?0:new Set(faltas.flatMap(q=>[q,q+1]).filter(q=>q>0 && q<8)).size), 'canvas isola a amostra e retoma sem ponte · '+nome);
+    }
+  });
+  await teste('marcador de X em Curvas com um painel', async () => {
+    const D=amostra({skins:[ZED]}), canais=D['/api/detalhe?id='+ZED.id+'&clipe=Run'].metricas=[];
+    const chave=nome=>'braco:direito:juntas.'+nome+'.pai.q.', casos=['falhaW','semW','falhaX'];
+    for (const nome of casos) for (const j of [0,1,2,3]) {
+      if (nome==='semW' && j===3) continue;
+      const id=chave(nome)+j;
+      canais.push({id,nome:id,origem:'ANM',unidade:'quatérnio',valores:Array.from({length:8},(_,q)=>
+        q===3 && nome==='falha'+'XYZW'[j] ? null : [.1*(q+1),.2,0,.6][j])});
+    }
+    const w=abrir(D), frente=gravador(); await espera();
+    w.doc.getElementById('curvas').getContext=()=>frente.g;
+    const pintar=q=>{ frente.zera(); w.v.pos=q/8; w.v.desenhar(); return frente.bolas.find(b=>b[2]===4.5); };
+    for (const nome of casos) {
+      Object.assign(w.v.E,{n:1,ref:0,sel:[chave(nome)+0],semCurva:[],doca:'curvas'}); w.v.medirDoca();
+      const pontos=Array.from({length:8},(_,q)=>pintar(q)), {G,L}=w.v.larguras();
+      confere(pontos.every((p,q)=>nome==='falhaX' && q===3 ? !p : p && Math.abs(p[0]-G-L*q/8)<.01),
+        'marcador em cada quadro que tem X · '+nome);
+      if (nome==='falhaX') continue;
+      w.v.tocar(true);
+      confere(pontos[3] && Math.abs(2*pontos[3][1]-pontos[2][1]-pontos[4][1])<.01 &&
+        igual(pintar(2.5),pontos[2]) && igual(pintar(3.5),pontos[3]), 'marcador em X=0,400 sem interpolar pela lacuna · '+nome);
+      w.v.tocar(false);
+    }
+  });
   /* Um painel só, série conhecida com lacuna na amostra 4 e pontas bem diferentes. */
   async function linha(modo = 'fase') {
     const w = await vivo(), v = w.v, id = i => w.doc.getElementById(i), fora = gravador(), cria = w.doc.createElement; w.doc.createElement = x => { const e = cria(x); if (x === 'canvas') e.getContext = () => fora.g; return e; };
@@ -685,6 +973,23 @@ const cenas = w => w.v.paineis.slice(0, w.v.E.n).map(p => p.cena);
     v.pos = 5.5 / 8; const p = pinta(); confere(v.quadroEm(b, v.pos) === 0 && p.bolas.some(z => Math.abs(z[0] - X(5.5)) < .02), 'o clipe curto recomeça e a bola dele segue a linha'); v.pos = 4.7 / 8; confere(pinta().bolas.some(z => Math.abs(z[0] - X(4)) < .02), 'e no fim dele a bola espera na última amostra'); v.tocar(false); confere(a.total === 8, 'sem mexer no outro');
   });
   await require('./visor_relogio.cjs')({ teste, confere, linha, cenas, gravador });
+  if (require.main === module) await teste('saída da suíte interrompida', () => {
+    // O processo filho usa o controle curto e troca apenas a prova do relógio, em memória.
+    for (const [caso, prova, mensagem] of [
+      ['exceção depois de FALHOU', "confere(false,'x'); throw new Error('falha no relógio')", 'falha no relógio'],
+      ['promessa sem conclusão', 'await new Promise(()=>{})', 'sem resumo']
+    ]) {
+      const filho = require('node:child_process').spawnSync(process.execPath, ['-e', `
+        require.cache[require.resolve('./visor_relogio.cjs')] = { exports: async ({confere}) => {
+          ${prova}
+        }};
+        require('./visor_web.cjs');
+      `, 'visor_web.cjs', '--controle'], {cwd:__dirname, encoding:'utf8'});
+      confere(filho.status===1 && !filho.stdout.includes('passaram') && filho.stderr.includes(mensagem) &&
+        (mensagem==='sem resumo' || filho.stdout.includes('FALHOU x')),
+        'saída não zero · '+caso);
+    }
+  });
   await teste('nitidez', async () => {
     const w = await vivo(), v = w.v, s = w.doc.getElementById('nitidez'), p = v.paineis[0]; for (let k = 0; k < 3; k++) w.quadro(16); confere(v.E.nitidez === 'equilibrada', 'começa equilibrada'); const lados = []; for (const q of v.paineis) { const m = q.modelo, d = m.obj.desenhar; m.obj.desenhar = (...a) => { lados.push([a[1], a[4]]); for (let k = 0; k < 12; k++) d(...a); return d(...a); }; }
     v.desenhar(); v.pos = .3; v.desenhar(); await espera(); w.quadro(500); w.quadro(500); v.desenhar(); const pleno = Math.max(...lados.map(x => x[0])); lados.length = 0; v.E.vel = .5; v.tocar(true); for (let k = 0; k < 30; k++) w.quadro(16); const menor = Math.min(...lados.map(x => x[0]));
@@ -824,6 +1129,7 @@ const cenas = w => w.v.paineis.slice(0, w.v.E.n).map(p => p.cena);
   });
 
   await espera(); reprova('fim');
+  if (!total) throw new Error('Nenhuma verificação executada');
   console.log(`${total - falhas}/${total} passaram`);
-  process.exit(falhas ? 1 : 0);
-})();
+  terminou = true;
+})().catch(erro => { console.error(erro); process.exitCode = 1; });

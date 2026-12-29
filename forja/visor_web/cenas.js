@@ -15,6 +15,19 @@
     return JSON.stringify([k.replace(/:\d+(?=:|$)/g, ':#'), String(m.osso ?? ''), String(m.nome ?? '')]);
   }
   const ehVisao = m => /^cv:/.test(m.bruto) || m.grupo === 'Visão 2D';
+  // Na mesma cena, o ID bruto separa ossos, lados e referenciais. Entre cenas vale a chave de chaveDe.
+  function juntarRotacoes(metricas) {
+    const grupos = new Map();
+    for (const m of metricas.values()) {
+      if (!/^(braco:[^:]+:juntas\..+\.(pai|peito|global_)\.q\.[0-3]|osso:\d+:r:[xyzw])$/.test(m.bruto)) continue;
+      const grupo = m.bruto.slice(0, -1), eixo = m.bruto.at(-1);
+      if (!grupos.has(grupo)) grupos.set(grupo, Array(4).fill(null));
+      m.eixo = grupo.startsWith('osso:') ? 'xyzw'.indexOf(eixo) : Number(eixo);
+      const canais = grupos.get(grupo);
+      canais[m.eixo] = { ...m };
+      m.rotacao = canais;
+    }
+  }
   function lerMetricas(L, total, avisos, dono) {
     const r = new Map(), vezes = new Map(), ids = new Set(); L = (Array.isArray(L) ? L : []).filter(m => m && m.id != null && !ids.has(String(m.id)) && ids.add(String(m.id)));
     for (const m of L) { const k = chaveDe(m); vezes.set(k, (vezes.get(k) || 0) + 1); }
@@ -27,6 +40,7 @@
       r.set(chave, { id: chave, bruto: String(m.id), nome: (t('nome') || String(m.id)).replace(/^./u, x => x.toUpperCase()), grupo: t('grupo') || 'Sem grupo', unidade: t('unidade').replace(/^graus/, '°').replace('/s2', '/s²'), regiao: t('regiao'), lado: t('lado'), osso: t('osso'),
         origem: t('origem'), metodo: t('metodo'), descricao: t('descricao'), valores, posto: Number.isFinite(m.posto) && m.posto >= 0 && m.posto <= 100 ? m.posto : null, tema: t('tema'), categoria: t('categoria'), min: n ? min : 0, max: n ? max : 0, media: n ? soma / n : null, n });
     }
+    juntarRotacoes(r);
     return r;
   }
   const lerEventos = (L, total) => (Array.isArray(L) ? L : []).filter(x => x && Number.isFinite(x.inicio)).map(x => ({ nome: String(x.nome || 'Evento'), inicio: Math.max(0, Math.min(total - 1, x.inicio)),

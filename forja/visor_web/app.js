@@ -711,7 +711,7 @@ function dica(ev) {
   if (ev.pointerType !== 'touch' && sobre !== (k || '')) { sobre = k || ''; redesenhar(); }
   if (!k || x < 0 || x > 1 || ev.pointerType === 'touch') { d.hidden = true; return; }
   const S = series(vistaDasMedidas(), k); if (!S) { d.hidden = true; return; } const re = referencia(), sr = S.r.find(s => s.p === re), xx = Math.min(x, 1 - 1e-6);
-  d.replaceChildren(h('strong', null, S.base.nome), ...S.r.map(s => { const q = quadroEm(s.c, xx), dl = sr && s !== sr ? delta(s.m, q, sr.m, quadroEm(sr.c, xx)) : null; const li = h('p', null, `${letraDe(s.p)}  ${curtoDe(s.p)}, quadro ${q}`, h('b', null, (valor(s.m, q) ?? 'sem dado') + (dl ? `  (${dl})` : ''))); li.style.color = tintaDe(s.p); return li; }));
+  d.replaceChildren(h('strong', null, S.base.nome), ...S.r.map(s => { const q = quadroEm(s.c, xx), dl = sr && s !== sr ? delta(s.m, q, sr.m, quadroEm(sr.c, xx), s.p, sr.p) : null; const li = h('p', null, `${letraDe(s.p)}  ${curtoDe(s.p)}, quadro ${q}`, h('b', null, (valor(s.m, q) ?? 'sem dado') + (dl ? `  (${dl})` : ''))); li.style.color = tintaDe(s.p); return li; }));
   d.hidden = false; const D = $('doca').getBoundingClientRect(); d.style.left = Math.max(8, Math.min(D.width - d.offsetWidth - 8, ev.clientX - D.left + 14)) + 'px'; d.style.bottom = D.bottom - ev.clientY + 14 + 'px';
 }
 
@@ -727,7 +727,7 @@ function montarTabela() {
 }
 function valoresTabela() {
   const a = atual(), ref = referencia(), qr = ref && quadroEm(ref.cena, relogio.pos);
-  for (const [b, s, p, k, u] of celulas) { const c = p.cena, m = c && c.metricas.get(k), q = c ? quadroEm(c, relogio.pos) : 0, tem = m && m.valores[q] != null, d = tem && ref && p === a ? delta(m, q, ref.cena.metricas.get(k), qr) : null;
+  for (const [b, s, p, k, u] of celulas) { const c = p.cena, m = c && c.metricas.get(k), q = c ? quadroEm(c, relogio.pos) : 0, tem = m && m.valores[q] != null, d = tem && ref && p === a ? delta(m, q, ref.cena.metricas.get(k), qr, p, ref) : null;
     poe(b, valor(m, q) ?? (!c ? '…' : m ? semValor(m) : 'não tem')); b.className = tem ? '' : 'nada'; poe(s, m && m.unidade !== u ? 'outra unidade' : d ? `${d} contra ${letraDe(ref)}` : ''); }
 }
 
@@ -759,8 +759,25 @@ function montarFiltros(U) {
 function zerarFiltros(tudo) { E.filtros = { busca: tudo ? '' : E.filtros.busca, grupo: '', regiao: '', lado: '', osso: '', so: tudo ? false : E.filtros.so }; if (tudo) $('m-busca').value = ''; montarMetricas(); guardar(); atualizarLocal(valoresLista); }
 function fio(m) {
   const s = document.createElementNS(SVG, 'svg'); s.setAttribute('class', 'fio'); s.setAttribute('viewBox', '0 0 64 22'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true'); if (!m || !m.n) return s;
-  const N = m.valores.length, n = m.n < N ? N : Math.min(48, N), f = m.max - m.min || 1; let L = []; const fecha = () => { if (L.length === 1) L.push(L[0]); if (L.length) { const p = document.createElementNS(SVG, 'polyline'); p.setAttribute('points', L.join(' ')); s.append(p); } L = []; };
-  for (let i = 0; i < n; i++) { const v = m.valores[n > 1 ? Math.round(i * (N - 1) / (n - 1)) : 0]; if (v == null) { fecha(); continue; } L.push((i / Math.max(1, n - 1) * 62 + 1).toFixed(1) + ',' + (m.max === m.min ? 11 : 20 - (v - m.min) / f * 18).toFixed(1)); } fecha(); return s;
+  m = window.Metricas.paraDesenho(m);
+  const N = m.valores.length, n = m.n < N || (m.linha && m.linha !== m.valores) ? N : Math.min(48, N);
+  let L = [];
+  function fecha() {
+    if (!L.length) return;
+    if (L.length === 1) L.push(L[0]);
+    const p = document.createElementNS(SVG, 'polyline');
+    p.setAttribute('points', L.join(' ')); s.append(p); L = [];
+  }
+  for (let i = 0; i < n; i++) {
+    const t = i / Math.max(1, n - 1), q = Math.round(t * (N - 1)), v = m.valores[q];
+    const isolado = m.linha && m.linha[q] == null;
+    if (isolado || v == null) fecha();
+    if (v == null) continue;
+    const y = m.max === m.min ? 11 : 20 - (v - m.min) / (m.max - m.min) * 18;
+    L.push((t * 62 + 1).toFixed(1) + ',' + y.toFixed(1));
+    if (isolado) fecha();
+  }
+  fecha(); return s;
 }
 function montarMetricas() {
   const U = uniao(), sel = E.sel || []; montarFiltros(U);

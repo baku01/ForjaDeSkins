@@ -1,5 +1,5 @@
 /* As medidas na tela: o texto de um valor, as séries que se comparam e a pintura da régua, das curvas e do diagrama de fase. Só desenha no canvas que recebe: não lê painéis, preferências de seleção nem o DOM em volta.
-   window.Metricas = { numero, casasDe, valor, delta, apoios, series, criar }
+   window.Metricas = { numero, casasDe, valor, delta, angulo, toleranciaAngular, paraDesenho, temLacuna, motivo, escalar, tela, resolucao, apoios, series, criar }
    Uma `vista` diz quem está na tela: { lados, at, ref, letra }. Cada lado é { p, c, letra, cor }: `p` só identifica o painel entre um quadro e outro, `c` é a cena ou null. `at` e `ref` são lados da lista, e `letra` é a do painel ativo.
    criar({ ajustes, relogio, cores, fonte, ajustar, letra, semValor }): `ajustes` é { modo, apoio, camadas: { eventos } }, lido a cada uso; `relogio` é de relogio.js; `ajustar` e `letra`, de palco.js.
    O que não muda com o tempo fica pintado numa chapa, refeita quando a chave dela muda. */
@@ -18,8 +18,138 @@
     if (m.unidade === '0/1') return v >= .5 ? 'sim' : 'não';
     return numero(v, casasDe(m, curto), m.unidade.includes('/s') && m.min < 0) + (m.unidade ? (colado(m.unidade) ? '' : ' ') + m.unidade : '');
   }
-  function delta(m, q, r, qr) {
+  const presente = m => !!m && (Number.isFinite(m.n) ? m.n > 0 : m.valores.some(Number.isFinite));
+  const tela = m => /^cv:/.test(m?.bruto || m?.id) || m?.grupo==='Visão 2D';
+  // A classificação vem do produtor. Uma curva sem variação continua sendo uma curva.
+  function escalar(m) {
+    return !!m && (/^(arco|maximo|resumo:.+|base:.+|peca:\d+:resumo:.+)$/.test(m.bruto || m.id) ||
+      ['Clipe inteiro','Resumo do clipe','Resumo por peça','Proporções do corpo'].includes(m.grupo));
+  }
+  const temMetodo = m => typeof m.metodo === 'string' && !!m.metodo.trim();
+  function fonte(m) {
+    // _da_malha acrescenta ". NOME. Malha: …; esqueleto: …; animação: …".
+    // Só o nome livre fica fora da verificação. Preservar método e procedências.
+    if (temMetodo(m) && m.origem.startsWith(m.metodo+'. ')) {
+      const i=m.origem.lastIndexOf('. Malha: ');
+      if (i>m.metodo.length+2) return m.metodo+m.origem.slice(i);
+    }
+    return m.origem;
+  }
+  function resolucao(c) {
+    if (!c) return '';
+    const px=c.px ?? c.projecao?.px;
+    let tamanho=Number.isInteger(px) && px>0 ? px+'×'+px : '';
+    for (const im of c.imagens || []) {
+      const w=im.naturalWidth ?? im.width, h=im.naturalHeight ?? im.height;
+      if (!Number.isInteger(w) || !Number.isInteger(h) || w<=0 || h<=0) return '';
+      if (tamanho && tamanho!==w+'×'+h) return '';
+      tamanho=w+'×'+h;
+    }
+    return tamanho;
+  }
+  function motivoCanal(a,b,s) {
+    if (!a.unidade || a.unidade !== b.unidade || /não registrada/.test(a.unidade)) return 'Unidades incompatíveis ou ausentes';
+    if (escalar(a)!==escalar(b)) return 'Resumo e curva não são equivalentes';
+    if (!a.origem || !b.origem) return 'Origem desconhecida';
+    if (temMetodo(a) && temMetodo(b) && a.metodo!==b.metodo) return 'Métodos diferentes';
+    if (tela(a) || tela(b)) {
+      if (!tela(a) || !tela(b)) return 'Medidas diferentes';
+      const vista=s?.ativo?.vista, px=resolucao(s?.ativo);
+      if (typeof vista!=='string' || !vista.trim() || /^(desconhecid[ao]|unknown)$/i.test(vista) || vista!==s.referencia?.vista) return 'Vistas diferentes ou desconhecidas';
+      if (!px || px!==resolucao(s.referencia)) return 'Resoluções diferentes ou desconhecidas';
+    }
+    if (a.grupo !== b.grupo || a.lado !== b.lado || a.regiao !== b.regiao || a.osso !== b.osso) return 'Alvos diferentes';
+    if ((a.categoria || b.categoria) && a.categoria !== b.categoria) return 'Categorias diferentes ou ausentes';
+    const repouso = m => m.grupo === 'Proporções do corpo' && /^(proporcoes:|base:corpos:)/.test(m.bruto || m.id);
+    if (s && (!repouso(a) || !repouso(b))) {
+      if (s.acaoAtiva && s.acaoReferencia && s.acaoAtiva !== s.acaoReferencia) return 'Ações diferentes';
+      if ((!s.acaoAtiva || !s.acaoReferencia || s.acaoAtiva==='outro') && !(a.categoria && a.categoria!=='outro' && a.categoria === b.categoria)) return 'Ação não confirmada';
+      if (/medida a [\d.,]+ quadros\/s/.test((a.descricao || '') + (b.descricao || ''))) return 'Ritmo da base divergente';
+    }
+    const daBase = m => /^base:/.test(m.bruto || m.id) && /^(base: |medido agora nos arquivos .*pela conta)/i.test(m.origem);
+    if ([a,b].some(m=>/herdad|incert|outro rig/i.test(fonte(m)) || /herdad|incert|outro rig/i.test(m.metodo))) return 'Fonte incerta';
+    const mesmoMetodo = temMetodo(a) && a.metodo === b.metodo;
+    if (a.origem !== b.origem && !mesmoMetodo && !(daBase(a) && daBase(b))) return 'Fontes diferentes';
+    if ([a,b].some(m => /estimativa/i.test(fonte(m)) && !m.osso)) return 'Eixo incerto';
+    if (/^(osso|peca|torcao|vfx):/.test(a.bruto || a.id) && a.nome !== b.nome) return 'Alvos diferentes';
+    return '';
+  }
+  // A decisão é do par inteiro, mesmo ao consultar a diferença de um único eixo na tabela.
+  function motivo(a, b, s) {
+    if (!a || !b) return a ? 'Só no ativo' : 'Só na referência';
+    if (!a.rotacao && !b.rotacao) {
+      if (!presente(a) || !presente(b)) return 'Sem amostras válidas';
+      return motivoCanal(a, b, s);
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = a.rotacao?.[i], y = b.rotacao?.[i];
+      if (!x || !y || x.id !== y.id) return 'Quatérnio incompleto ou incompatível';
+      const erro = motivoCanal(x, y, s);
+      if (erro) return erro;
+    }
+    return '';
+  }
+  // Uma validade por quadro do quarteto, independente do relógio e da presença de outra cena.
+  const normasPorRotacao = new WeakMap();
+  function normasDe(m) {
+    if (!normasPorRotacao.has(m.rotacao)) {
+      normasPorRotacao.set(m.rotacao, m.rotacao.find(Boolean).valores.map((_, q) => {
+        const v = m.rotacao.map(c => c?.valores[q]);
+        const n = v.every(Number.isFinite) ? Math.hypot(...v) : 0;
+        return n > 1e-6 && Number.isFinite(n) ? n : 0;
+      }));
+    }
+    return normasPorRotacao.get(m.rotacao);
+  }
+  function temLacuna(m) {
+    return m.rotacao ? normasDe(m).includes(0) : (m.n ?? m.valores.filter(Number.isFinite).length) < m.valores.length;
+  }
+  function orientacao(m, q) {
+    const n = normasDe(m)[q];
+    return n ? m.rotacao.map(c => c.valores[q] / n) : null;
+  }
+  const produto = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+  // Oito epsilons na corda unitária cobrem o arredondamento da normalização (cerca de 2e−13 grau).
+  const toleranciaAngular = 8 * Number.EPSILON * 360 / Math.PI;
+  function angulo(m, q, r, qr) {
+    if (!m.rotacao || !r.rotacao || m.rotacao.some((c, i) => !c || c.id !== r.rotacao[i]?.id)) return null;
+    const a = orientacao(m, q), b = orientacao(r, qr);
+    if (!a || !b) return null;
+    // Menor arco entre q e ±r. As cordas dão zero exato para q e −q, mesmo após normalizar.
+    const d = Math.hypot(...a.map((x, i) => x - b[i])), s = Math.hypot(...a.map((x, i) => x + b[i]));
+    const graus = 4 * Math.atan2(Math.min(d, s), Math.max(d, s)) * 180 / Math.PI;
+    return graus <= toleranciaAngular ? 0 : graus;
+  }
+  const tracos = new WeakMap();
+  function paraDesenho(m) {
+    if (!m.rotacao) return m;
+    if (tracos.has(m)) return tracos.get(m);
+    // Escolhe o sinal uma vez por trecho e segue o vizinho mais próximo, inclusive ao cruzar w = 0.
+    let anterior = null;
+    const v = m.valores.map((x, q) => {
+      const a = orientacao(m, q);
+      if (!a) { anterior = null; return x; }
+      const sinal = (anterior && produto(anterior, a)) || a.reduce((u, z) => Math.abs(z) > Math.abs(u) ? z : u);
+      anterior = sinal < 0 ? a.map(z => -z) : a;
+      return sinal < 0 ? -x : x;
+    });
+    let min = Infinity, max = -Infinity;
+    for (const x of v) if (x != null) { min = Math.min(min, x); max = Math.max(max, x); }
+    // O ponto bruto continua visível quando falta a orientação. Só a linha e a interpolação param.
+    const normas = normasDe(m);
+    const linha = normas.includes(0) ? v.map((x, q) => normas[q] ? x : null) : v;
+    const serie = { valores: v, linha, n: m.n, min, max };
+    tracos.set(m, serie);
+    return serie;
+  }
+  function delta(m, q, r, qr, ativo, referencia) {
     if (!m || !r || m.unidade !== r.unidade || m.unidade === '0/1') return null;
+    if (m.rotacao || r.rotacao) {
+      const s = ativo && referencia && { acaoAtiva: ativo.acao, acaoReferencia: referencia.acao };
+      if (motivo(m, r, s)) return null;
+      const d = angulo(m, q, r, qr);
+      return d == null ? null : numero(d, 1) + '°';
+    }
     const a = m.valores[q], b = r.valores[qr];
     return a == null || b == null ? null : numero(a - b, Math.max(casasDe(m), casasDe(r)), true) + (colado(m.unidade) ? m.unidade : m.unidade ? ' ' + m.unidade : '');
   }
@@ -29,8 +159,13 @@
   function series({ lados, at }, k) {
     const dono = [at, ...lados].find(l => l && l.c && l.c.metricas.has(k)); if (!dono) return null;
     const u = dono.c.metricas.get(k).unidade, r = [];
-    for (const l of lados) { const m = l.c && l.c.metricas.get(k); if (m && m.n && m.unidade === u) r.push({ ...l, m }); }
-    let a = Math.min(...r.map(s => s.m.min)), b = Math.max(...r.map(s => s.m.max)); if (!r.length) { a = 0; b = 1; }
+    for (const l of lados) {
+      const m = l.c && l.c.metricas.get(k);
+      if (!m || !m.n || m.unidade !== u) continue;
+      const { valores: v, linha = v, min, max } = paraDesenho(m);
+      r.push({ ...l, m, v, linha, min, max });
+    }
+    let a = Math.min(...r.map(s => s.min)), b = Math.max(...r.map(s => s.max)); if (!r.length) { a = 0; b = 1; }
     const f = b - a < 1e-9 ? Math.max(1, Math.abs(b) * .1) : (b - a) * .1;
     return { base: dono.c.metricas.get(k), r, a: a - f, b: b + f, fora: lados.some(l => { const m = l.c && l.c.metricas.get(k); return m && m.unidade !== u; }) };
   }
@@ -92,10 +227,15 @@
     }
     /* Cada repetição do clipe é um traço à parte: o fim nunca se liga ao começo. O trecho que passa da borda da régua é cortado nela. */
     function curva(g, s, X, Y, cor, l) {
-      g.strokeStyle = cor; g.lineWidth = l; g.beginPath(); const V = s.m.valores, N = s.c.total, rep = lugares(s.c, 0), un = passoDe(s.c), cabe = x => x <= 1 + 1e-9;
+      g.strokeStyle = cor; g.lineWidth = l; g.beginPath(); const V = s.linha, N = s.c.total, rep = lugares(s.c, 0), un = passoDe(s.c), cabe = x => x <= 1 + 1e-9;
       for (const r of rep) { let antes = null; for (let q = 0; q < N; q++) { const v = V[q], x = r + q * un; if (v == null) { antes = null; continue; } if (!cabe(x)) { if (antes) g.lineTo(X(1), Y(antes[1] + (v - antes[1]) * (1 - antes[0]) / (x - antes[0]))); break; } if (antes) g.lineTo(X(x), Y(v)); else g.moveTo(X(x), Y(v)); antes = [x, v]; } }
-      g.stroke(); if (s.m.n === N) return;
-      g.fillStyle = cor; for (const r of rep) for (let q = 0; q < N; q++) { const x = r + q * un; if (V[q] == null || V[q - 1] != null || V[q + 1] != null || !cabe(x)) continue; g.beginPath(); g.arc(X(x), Y(V[q]), l * .9, 0, 7); g.fill(); }
+      g.stroke(); if (s.m.n === N && V === s.v) return;
+      g.fillStyle = cor;
+      for (const r of rep) for (let q = 0; q < N; q++) {
+        const x = r + q * un;
+        if (s.v[q] == null || !cabe(x) || (V[q] != null && (V[q - 1] != null || V[q + 1] != null))) continue;
+        g.beginPath(); g.arc(X(x), Y(s.v[q]), l * .9, 0, 7); g.fill();
+      }
     }
     let chapa = null;                                         // curvas, nomes e escalas já pintados. Por quadro só mudam a linha do tempo, as bolas e os valores
     function curvas(tela, vista, { w, H, G, L, alt, rola, chaves: Ks }) {
@@ -110,9 +250,9 @@
       const g = ajustar(tela, w, H); g.clearRect(0, 0, w, H); g.drawImage(chapa.tela, 0, 0, w, H); g.textBaseline = 'middle'; g.textAlign = 'left';
       for (const { y, S } of chapa.faixas) {
         const Y = Yde(S, y), eu = doLado(S, at), re = doLado(S, ref); cursor(g, x, Math.max(0, y), Math.min(H, y + alt));
-        for (const s of [re, eu]) if (s) { const o = pontoEm(s.c, s.m.valores); if (!o) continue; const bx = G + o.x * L, by = Y(o.v[0]); g.fillStyle = '#010a13'; g.beginPath(); g.arc(bx, by, 6, 0, 7); g.fill(); g.fillStyle = s.cor; g.beginPath(); g.arc(bx, by, 4.5, 0, 7); g.fill(); }
+        for (const s of [re, eu]) if (s) { const o = pontoEm(s.c, s); if (!o) continue; const bx = G + o.x * L, by = Y(o.v[0]); g.fillStyle = '#010a13'; g.beginPath(); g.arc(bx, by, 6, 0, 7); g.fill(); g.fillStyle = s.cor; g.beginPath(); g.arc(bx, by, 4.5, 0, 7); g.fill(); }
         let xx = 16; for (const [l, s] of [[at, eu], [ref, re]]) { if (!l) continue; const v = s ? valor(s.m, quadroEm(s.c, relogio.pos)) ?? semValor(s.m) : 'não tem'; g.font = `600 15px ${fonte}`; const tx = `${l.letra}  ${v}`, larg = g.measureText(tx).width; letra(g, tx, xx, y + 41, l.cor, 15, Math.max(30, G - xx - 8), 600); xx += larg + 20; }
-        if (alt >= 72) { const d = eu && re && delta(eu.m, quadroEm(eu.c, relogio.pos), re.m, quadroEm(re.c, relogio.pos)); letra(g, d ? `Diferença ${d}` : S.fora ? 'Há personagem com outra unidade' : '', 16, y + 61, cores.meio, 12, G - 28); }
+        if (alt >= 72) { const d = eu && re && delta(eu.m, quadroEm(eu.c, relogio.pos), re.m, quadroEm(re.c, relogio.pos), eu.p, re.p); letra(g, d ? `Diferença ${d}` : S.fora ? 'Há personagem com outra unidade' : '', 16, y + 61, cores.meio, 12, G - 28); }
       }
     }
     function pintarChapa(velha, chave, { Ks, H, alt, G, L, w, rola, vista, c, Yde }) {
@@ -139,7 +279,11 @@
     function fase(tela, vista, { w, H, fx, fy }) {
       const { lados, at, ref: re, letra: ativa } = vista, fixo = [w, H, fx, fy, ajustes.apoio, ativa, re ? re.letra : '', devicePixelRatio, ...lados.map(l => marcaDe(l.c))].join();
       const g = ajustar(tela, w, H); g.clearRect(0, 0, w, H); if (!chapaFase || chapaFase.chave !== fixo) chapaFase = pintarFase(chapaFase, fixo, vista, { w, H, fx, fy }); const { X, Y, px, py } = chapaFase; if (!X || !Y) return null; g.drawImage(chapaFase.tela, 0, 0, w, H);
-      const marca = l => { const a = doLado(X, l), b = doLado(Y, l), o = a && b && pontoEm(l.c, a.m.valores, b.m.valores); return o ? [px(o.v[0]), py(o.v[1]), l.cor, a.m, b.m, o.q] : null; }, r = re && marca(re), a = marca(at);
+      function marca(l) {
+        const a = doLado(X, l), b = doLado(Y, l), o = a && b && pontoEm(l.c, a, b);
+        return o ? [px(o.v[0]), py(o.v[1]), l.cor, a.m, b.m, o.q] : null;
+      }
+      const r = re && marca(re), a = marca(at);
       for (const z of [r, a]) if (z) { g.fillStyle = '#010a13'; g.beginPath(); g.arc(z[0], z[1], 7, 0, 7); g.fill(); g.fillStyle = z[2]; g.beginPath(); g.arc(z[0], z[1], 5, 0, 7); g.fill(); }
       return a ? `${a[3].nome} ${valor(a[3], a[5])}, ${a[4].nome} ${valor(a[4], a[5])}` : '';
     }
@@ -149,11 +293,24 @@
       g.strokeStyle = cores.linha; g.lineWidth = 1; g.strokeRect(m[0] + .5, m[3] + .5, w - m[0] - m[1], H - m[2] - m[3]); g.setLineDash([3, 4]); g.strokeStyle = '#3a4a5e'; g.beginPath(); if (X.a < 0 && X.b > 0) { g.moveTo(px(0), m[3]); g.lineTo(px(0), H - m[2]); } if (Y.a < 0 && Y.b > 0) { g.moveTo(m[0], py(0)); g.lineTo(w - m[1], py(0)); } g.stroke(); g.setLineDash([]);
       g.textBaseline = 'middle'; const n = (S, v) => numero(v, casasDe({ ...S.base, min: S.a, max: S.b })); g.textAlign = 'right'; letra(g, n(Y, Y.b), m[0] - 5, m[3] + 6, cores.fraco, 11); letra(g, n(Y, Y.a), m[0] - 5, H - m[2] - 6, cores.fraco, 11); letra(g, n(X, X.b), w - m[1], H - 18, cores.fraco, 11); g.textAlign = 'left'; letra(g, n(X, X.a), m[0], H - 18, cores.fraco, 11); g.textAlign = 'center'; letra(g, X.base.nome, (m[0] + w - m[1]) / 2, H - 9, cores.meio, 11, w - 150);
       const uma = (lado, cor, l) => { const a = doLado(X, lado), b = doLado(Y, lado); if (!a || !b) return; const c = lado.c, ap = l > 1 && lado === at && ajustes.apoio && apoios(c).find(s => s.lado === ajustes.apoio); g.lineWidth = l; g.lineJoin = 'round';
-        for (const pinta of ap ? [false, true] : [false]) { g.strokeStyle = pinta ? '#f0e6d2' : cor; g.beginPath(); let solto = true; for (let q = 0; q < c.total; q++) { const u = a.m.valores[q], v = b.m.valores[q]; if (u == null || v == null || pinta && !(ap.valores[q] >= .5)) { solto = true; continue; } solto ? g.moveTo(px(u), py(v)) : g.lineTo(px(u), py(v)); solto = false; if (!pinta && (a.m.n < c.total || b.m.n < c.total)) { g.moveTo(px(u) + l, py(v)); g.arc(px(u), py(v), l, 0, 7); g.moveTo(px(u), py(v)); } } g.stroke(); } };
+        const lacunas = a.m.n < c.total || b.m.n < c.total || a.linha !== a.v || b.linha !== b.v;
+        for (const pinta of ap ? [false, true] : [false]) {
+          g.strokeStyle = pinta ? '#f0e6d2' : cor; g.beginPath(); let solto = true;
+          for (let q = 0; q < c.total; q++) {
+            const u = a.v[q], v = b.v[q];
+            if (u == null || v == null || pinta && !(ap.valores[q] >= .5)) { solto = true; continue; }
+            const isolado = a.linha[q] == null || b.linha[q] == null;
+            if (solto || isolado) g.moveTo(px(u), py(v)); else g.lineTo(px(u), py(v));
+            solto = isolado;
+            if (!pinta && lacunas) { g.moveTo(px(u) + l, py(v)); g.arc(px(u), py(v), l, 0, 7); g.moveTo(px(u), py(v)); }
+          }
+          g.stroke();
+        }
+      };
       for (const l of lados) if (l !== at && l !== re && l.c) uma(l, l.cor + '66', 1); if (re) uma(re, re.cor, 2); uma(at, at.cor, 2);
       return { chave, tela, X, Y, px, py };
     }
     return { larguraDosNomes, regua, curvas, fase };
   }
-  window.Metricas = { numero, casasDe, valor, delta, apoios, series, criar };
+  window.Metricas = { numero, casasDe, valor, delta, angulo, toleranciaAngular, paraDesenho, temLacuna, motivo, escalar, tela, resolucao, apoios, series, criar };
 })();

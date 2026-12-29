@@ -39,10 +39,15 @@
       const fase = (q - Q[i] + Math.max(0, f - n)) / (Q[i + 1] - Q[i]);
       return { i, fr: Math.floor(Math.max(0, Math.min(.999, fase)) * 64) / 64 };
     }
-    /* O ponto do desenho sobre a curva: amostra q e fração até a seguinte. Entre duas amostras medidas anda pelo traço. Sem a seguinte, por lacuna ou fim do clipe, fica na amostra. O número escrito é sempre o de q. */
+    /* Cada série é um vetor ou { v, linha }. O marcador usa a amostra disponível em v.
+       Só anda até a seguinte se a linha ligar as duas em todos os eixos. */
     function pontoEm(c, ...series) {
-      const f = noInstante(c, linhaDoTempo()), n = inteiro(f), q = n % c.total; if (series.some(V => V[q] == null)) return null;
-      const fr = tocando && q + 1 < c.total && series.every(V => V[q + 1] != null) ? Math.max(0, f - n) : 0; return { q, x: (n + fr) * passoDe(c), v: series.map(V => fr ? V[q] + (V[q + 1] - V[q]) * fr : V[q]) };
+      const f = noInstante(c, linhaDoTempo()), n = inteiro(f), q = n % c.total;
+      const valores = series.map(s => s.v ?? s);
+      if (valores.some(V => V[q] == null)) return null;
+      const ligado = s => { const V = s.linha ?? s; return V[q] != null && V[q + 1] != null; };
+      const fr = tocando && q + 1 < c.total && series.every(ligado) ? Math.max(0, f - n) : 0;
+      return { q, x: (n + fr) * passoDe(c), v: valores.map(V => fr ? V[q] + (V[q + 1] - V[q]) * fr : V[q]) };
     }
     /* Onde o quadro q cai na régua. Em ms o clipe curto se repete, então pode haver mais de um lugar. */
     function lugares(c, q) {

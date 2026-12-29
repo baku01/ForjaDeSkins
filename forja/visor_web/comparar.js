@@ -73,8 +73,7 @@ function num(x) {
 const delta = x => (x > 0 ? '+' : '') + num(x);
 const base = m => /^base:medidas:[^:]+$/.test(m?.bruto || m?.id);
 const posto = m => base(m) && m.tema && m.categoria && fin(m.posto) && m.posto >= 0 && m.posto <= 100 ? m.posto : null;
-const presente = m => !!m && (fin(m.n) ? m.n > 0 : m.valores.some(fin));
-const tela = m => /^cv:/.test(m?.bruto || m?.id) || m?.grupo==='Visão 2D';
+const tela = m => window.Metricas.tela(m);
 const leitura2D='O OpenCV mede a projeção em tela com a pintura original da cena. Trocar o modo de renderização não refaz a análise. Câmera e oclusões afetam a leitura, que não comprova deformação da malha.';
 const fluxo = m => /^cv:fluxo:/.test(m?.bruto || m?.id);
 function intervalo(c,q) {
@@ -83,11 +82,7 @@ function intervalo(c,q) {
   const ant=c.quadros[i-1];
   return 'q'+ant+' → q'+q+' · '+num((q-ant)*1000/c.fps)+' ms';
 }
-// A classificação vem do produtor. Uma curva sem variação continua sendo uma curva.
-function escalar(m) {
-  return !!m && (/^(arco|maximo|resumo:.+|base:.+|peca:\d+:resumo:.+)$/.test(m.bruto || m.id) ||
-    ['Clipe inteiro','Resumo do clipe','Resumo por peça','Proporções do corpo'].includes(m.grupo));
-}
+const escalar = m => window.Metricas.escalar(m);
 function definicao(m) {
   const k=m.bruto || m.id;
   const dorso={
@@ -124,6 +119,7 @@ function instante(c,q) {
 }
 function evolucao(m,q) {
   if (!m) return 'Métrica ausente';
+  if (m.rotacao) return 'q'+q+' · XYZW brutos · '+componentes(m,q,num);
   const v=m.valores[q], ant=m.valores[q-1];
   if (escalar(m)) return comUnidade(v,m);
   const agora='q'+q+' '+comUnidade(v,m);
@@ -133,7 +129,7 @@ function evolucao(m,q) {
   return par+(v===ant?' · estável':binaria(m)?' · mudou de estado':' · '+comUnidade(v-ant,m,delta));
 }
 function maximo(m,c) {
-  if (!m || escalar(m) || binaria(m)) return '';
+  if (!m || m.rotacao || escalar(m) || binaria(m)) return '';
   let q=-1, varia=false;
   m.valores.forEach((v,i)=>{
     if (!fin(v)) return;
@@ -142,35 +138,25 @@ function maximo(m,c) {
   });
   return varia?comUnidade(m.valores[q],m)+' em '+instante(c,q):'';
 }
+const graus = {unidade:'°'};
+const componentes = (m,q,formatar,sep=' · ') => m.rotacao.map(c=>formatar(c?.valores[q])).join(sep);
+function diferencaEm(a,qa,b,qb) {
+  if (a.rotacao || b.rotacao) return window.Metricas.angulo(a,qa,b,qb);
+  const x=a.valores[qa], y=b.valores[qb];
+  return fin(x) && fin(y) ? x-y : null;
+}
 function sentido(l) {
   if (l.erro) return 'Sem comparação · '+l.erro;
+  if (l.giro) {
+    const d=window.Metricas.angulo(l.a,s.quadroAtivo,l.b,s.quadroReferencia);
+    if (d==null) return 'Δ indisponível neste instante. Falta uma leitura do par.';
+    return d===0?'Mesma orientação neste instante.':'Ângulo entre as orientações · '+comUnidade(d,graus)+'.';
+  }
   const a=l.a.valores[s.quadroAtivo], b=l.b.valores[s.quadroReferencia];
   if (!fin(a) || !fin(b)) return 'Δ indisponível neste instante. Falta uma leitura do par.';
   if (a===b) return 'A e B têm o mesmo valor'+(escalar(l.a)?'.':' neste instante.');
   if (binaria(l.a)) return 'Estados diferentes · A = '+num(a)+' e B = '+num(b)+'.';
   return 'A está '+comUnidade(Math.abs(a-b),l.a)+(a>b?' acima':' abaixo')+' de B.';
-}
-const temMetodo = m => typeof m.metodo === 'string' && !!m.metodo.trim();
-function fonte(m) {
-  // _da_malha acrescenta ". NOME. Malha: …; esqueleto: …; animação: …".
-  // Só o nome livre fica fora da verificação. Preservar método e procedências.
-  if (temMetodo(m) && m.origem.startsWith(m.metodo+'. ')) {
-    const i=m.origem.lastIndexOf('. Malha: ');
-    if (i>m.metodo.length+2) return m.metodo+m.origem.slice(i);
-  }
-  return m.origem;
-}
-function resolucao(c) {
-  if (!c) return '';
-  const px=c.px ?? c.projecao?.px;
-  let tamanho=Number.isInteger(px) && px>0 ? px+'×'+px : '';
-  for (const im of c.imagens || []) {
-    const w=im.naturalWidth ?? im.width, h=im.naturalHeight ?? im.height;
-    if (!Number.isInteger(w) || !Number.isInteger(h) || w<=0 || h<=0) return '';
-    if (tamanho && tamanho!==w+'×'+h) return '';
-    tamanho=w+'×'+h;
-  }
-  return tamanho;
 }
 function amostras(m,c) {
   if (!tela(m) || !Array.isArray(c?.quadros)) return m;
@@ -185,35 +171,6 @@ function amostras(m,c) {
   }
   return {...m,valores,n};
 }
-function motivo(a,b,s) {
-  if (!a || !b) return a ? 'Só no ativo' : 'Só na referência';
-  if (!presente(a) || !presente(b)) return 'Sem amostras válidas';
-  if (!a.unidade || a.unidade !== b.unidade || /não registrada/.test(a.unidade)) return 'Unidades incompatíveis ou ausentes';
-  if (escalar(a)!==escalar(b)) return 'Resumo e curva não são equivalentes';
-  if (!a.origem || !b.origem) return 'Origem desconhecida';
-  if (temMetodo(a) && temMetodo(b) && a.metodo!==b.metodo) return 'Métodos diferentes';
-  if (tela(a) || tela(b)) {
-    if (!tela(a) || !tela(b)) return 'Medidas diferentes';
-    const vista=s.ativo?.vista, px=resolucao(s.ativo);
-    if (typeof vista!=='string' || !vista.trim() || /^(desconhecid[ao]|unknown)$/i.test(vista) || vista!==s.referencia?.vista) return 'Vistas diferentes ou desconhecidas';
-    if (!px || px!==resolucao(s.referencia)) return 'Resoluções diferentes ou desconhecidas';
-  }
-  if (a.grupo !== b.grupo || a.lado !== b.lado || a.regiao !== b.regiao || a.osso !== b.osso) return 'Alvos diferentes';
-  if ((a.categoria || b.categoria) && a.categoria !== b.categoria) return 'Categorias diferentes ou ausentes';
-  const repouso = m => m.grupo === 'Proporções do corpo' && /^(proporcoes:|base:corpos:)/.test(m.bruto || m.id);
-  if (!repouso(a) || !repouso(b)) {
-    if (s.acaoAtiva && s.acaoReferencia && s.acaoAtiva !== s.acaoReferencia) return 'Ações diferentes';
-    if ((!s.acaoAtiva || !s.acaoReferencia || s.acaoAtiva==='outro') && !(a.categoria && a.categoria!=='outro' && a.categoria === b.categoria)) return 'Ação não confirmada';
-    if (/medida a [\d.,]+ quadros\/s/.test((a.descricao || '') + (b.descricao || ''))) return 'Ritmo da base divergente';
-  }
-  const daBase = m => /^base:/.test(m.bruto || m.id) && /^(base: |medido agora nos arquivos .*pela conta)/i.test(m.origem);
-  if ([a,b].some(m=>/herdad|incert|outro rig/i.test(fonte(m)) || /herdad|incert|outro rig/i.test(m.metodo))) return 'Fonte incerta';
-  const mesmoMetodo = temMetodo(a) && a.metodo === b.metodo;
-  if (a.origem !== b.origem && !mesmoMetodo && !(daBase(a) && daBase(b))) return 'Fontes diferentes';
-  if ([a,b].some(m => /estimativa/i.test(fonte(m)) && !m.osso)) return 'Eixo incerto';
-  if (/^(osso|peca|torcao|vfx):/.test(a.bruto || a.id) && a.nome !== b.nome) return 'Alvos diferentes';
-  return '';
-}
 function relogio(s) {
   const a = s.ativo, b = s.referencia;
   if (!a || !b) return [];
@@ -223,28 +180,49 @@ function relogio(s) {
 }
 function linha(id,s,qs) {
   const a = amostras(s.ativo?.metricas.get(id),s.ativo), b = amostras(s.referencia?.metricas.get(id),s.referencia), m = a || b;
+  const giro = !!m.rotacao;
+  if (giro) {
+    // O primeiro eixo comum representa o grupo, mesmo incompleto. Sem par, use o primeiro disponível.
+    const comum = m.rotacao.find(c=>c && s.ativo?.metricas.has(c.id) && s.referencia?.metricas.has(c.id));
+    if (id!==(comum || m.rotacao.find(Boolean)).id) return null;
+  }
+  let erro = window.Metricas.motivo(a,b,s);
+  const canais = giro ? [a,b].flatMap(x=>x?.rotacao || []) : [a,b];
+  const lacuna = [a,b].some(x=>x && window.Metricas.temLacuna(x));
   const chave = m.bruto || id, item = chave.replace(/^(base:medidas:|resumo:)/,'');
   const tema = base(m) ? a?.tema || b?.tema || '' : '';
   const titulo = (/^(base:medidas:|resumo:)/.test(chave) && Object.hasOwn(nomes,item) && nomes[item]) || m.nome || chave;
-  const nome = titulo.replace(/_/g,' ').replace(/^./u, c => c.toUpperCase());
+  const nome = (giro ? titulo.replace(/ (\([xyzw]\)|[xyzw])$/i,'') : titulo).replace(/_/g,' ').replace(/^./u, c => c.toUpperCase());
   const cv=tela(m), grupo = cv ? 'Visão 2D' : m.grupo || 'Sem grupo';
-  let erro = motivo(a,b,s), pico = -1, q = -1, escala = 0, n = 0, fixo = true;
+  let pico = -1, q = -1, escala = 0, n = 0, fixo = true;
+  const angulos = giro && !erro ? Array(qs.length).fill(null) : null;
   if (!erro) {
     const x = a.valores, y = b.valores;
     for (let i=0; i<qs.length; i++) {
-      const u = x[i], v = y[qs[i]];
-      if (!fin(u) || !fin(v)) continue;
-      const d = Math.abs(u-v);
+      const valor = diferencaEm(a,i,b,qs[i]);
+      if (!fin(valor)) continue;
+      let d = Math.abs(valor);
+      if (giro) {
+        // O gráfico usa os mesmos empates do pico, inclusive entre trechos com lacunas.
+        if (Math.abs(d-pico)<=window.Metricas.toleranciaAngular) d = pico;
+        else if (n) fixo = false;
+        angulos[i] = d;
+      } else {
+        const u = x[i], v = y[qs[i]];
+        if (u !== x[0] || v !== y[qs[0]]) fixo = false;
+        escala = Math.max(escala, Math.abs(u), Math.abs(v));
+      }
       if (d > pico) { pico = d; q = i; }
-      if (u !== x[0] || v !== y[qs[0]]) fixo = false;
-      escala = Math.max(escala, Math.abs(u), Math.abs(v)); n++;
+      n++;
     }
-    if (!n) erro = 'Sem amostras em comum';
+    if (!giro && !n) erro = 'Sem amostras em comum';
   }
   const pa = posto(a), pb = posto(b);
   const dp = !erro && fin(pa) && fin(pb) && a.tema === b.tema && a.categoria === b.categoria ? pa-pb : null;
-  const busca = normal([nome,grupo,tema,cv?'OpenCV tela projeção':'',...[a,b].flatMap(x => x ? [x.nome,x.bruto || x.id,x.lado,x.regiao,x.osso,x.origem,x.metodo,x.unidade] : [])].join(' '));
-  return {id,a,b,nome,grupo,cv,tema,pa,pb,dp,erro,pico,q,n,fixo:fixo && n===qs.length,busca,ordem:erro ? -1 : escala ? pico/escala : 0};
+  const busca = normal([nome,grupo,tema,cv?'OpenCV tela projeção':'',...canais.flatMap(x => x ? [x.nome,x.bruto || x.id,x.lado,x.regiao,x.osso,x.origem,x.metodo,x.unidade] : []),...(giro?canais.map(x=>x?.id):[])].join(' '));
+  // Ambos os índices vão de 0 a 1. O maior |A−B| possível é duas vezes o maior módulo.
+  const ordem = !n ? -1 : giro ? pico/180 : escala ? pico/escala/2 : 0;
+  return {id,a,b,nome,grupo,cv,tema,pa,pb,dp,erro,pico,q,n,fixo:fixo && (giro || n===qs.length),busca,ordem,giro,angulos,lacuna};
 }
 function distancia(lista) {
   let total=0, usados=0, soma=0;
@@ -302,7 +280,7 @@ function criar(aside) {
     clearTimeout(atraso);
     atraso=setTimeout(()=>{ atraso=null; listar(0); },100);
   };
-  ui.filtro=seletor('Disponibilidade',[['','Todas as métricas'],['cv','Visão 2D · OpenCV'],['postos','Base · Parecidos'],['par','Comparáveis'],['dif','Com diferença'],['igual','Sem diferença'],['a','Só ativo'],['b','Só referência'],['inc','Incompatíveis'],['falha','Com lacunas']]);
+  ui.filtro=seletor('Disponibilidade',[['','Todas as métricas'],['cv','Visão 2D · OpenCV'],['postos','Base · Parecidos'],['par','Comparáveis'],['dif','Com diferença na 1ª passagem de A'],['igual','Sem diferença na 1ª passagem de A'],['a','Só ativo'],['b','Só referência'],['inc','Incompatíveis'],['falha','Com lacunas']]);
   ui.filtro.onchange=()=>{grupo=''; listar(0);};
   ui.ordem=seletor('Ordenação',[['dif','Maior diferença'],['posto','Maior Δ de posto'],['nome','Nome A–Z'],['grupo','Família']]);
   filtros.append(ui.busca,ui.filtro,ui.ordem,botao('Limpar',()=>{limpar(); listar(0);}));
@@ -313,7 +291,7 @@ function criar(aside) {
   opcoes.append(familias,ui.metodo);
   const colunas=el('div','cp-colunas');
   colunas.append(el('span','','Métrica'),el('span','cp-a','Ativo'),el('span','cp-b','Referência'),el('span','','Δ atual'));
-  colunas.title='Δ = ativo menos referência no quadro atual';
+  colunas.title='Δ atual · ativo menos referência ou menor ângulo entre rotações';
   const pe=el('footer');
   ui.conta=el('span'); ui.conta.setAttribute('aria-live','polite');
   ui.ant=botao('‹ Anterior',()=>listar(pagina-1)); ui.prox=botao('Próxima ›',()=>listar(pagina+1));
@@ -364,7 +342,8 @@ function atualizar() {
     if (versao!==geracao || !aberto) return;
     const t=performance.now();
     while (i<ids.length) {
-      lote.push(linha(ids[i++],v,mapa));
+      const item=linha(ids[i++],v,mapa);
+      if (item) lote.push(item);
       if (i%64===0 && performance.now()-t>9) { continuacao=setTimeout(parte,0); return; }
     }
     s={...v}; qs=mapa; linhas=lote; carregando=false;
@@ -374,12 +353,14 @@ function atualizar() {
     ui.dist.title='Base · Parecidos · Distância média dos postos e cobertura da referência';
     ui.dist.replaceChildren(el('small','','Base · Parecidos'),el('strong','',pendente?'Carregando…':fin(d.media)?num(d.media)+' postos':'Cobertura insuficiente'),
       el('span','',d.usados+'/'+d.total+'  ›'));
-    ui.tempo.textContent=(s.modo==='ms'?'ms':'Fase')+'  ·  '+linhas.length+' métricas'+(pendente?'  ·  Lendo…':'');
+    ui.tempo.textContent=(s.modo==='ms'?'ms':'Fase')+'  ·  '+ids.length+' métricas'+(pendente?'  ·  Lendo…':'');
     const avisos=[...new Set([...(s.ativo?.avisos || []),...(s.referencia?.avisos || [])])];
     ui.metodo.replaceChildren(el('summary','','Guia · '+avisos.length+(avisos.length===1?' aviso':' avisos')),
-      el('p','','Δ = ativo menos referência. Abra o nome para ver a origem, a unidade e as lacunas. Curva abre o sinal no visor. Pico leva ao maior desvio.'),
-      el('p','','Valores nos cursores atuais. Curvas e picos usam o centro de cada quadro da primeira passagem do ativo. Em fase, usamos (q + 0,5) ÷ total. Em ms, a referência repete se acabar antes. Sem interpolar lacunas. A marca coral indica o maior desvio.'),
-      el('p','','Maior diferença ordena pelo pico de |Δ| dividido pelo maior módulo dos dois sinais nos pares válidos. Zero se ambos forem sempre zero. Compare apenas eixos equivalentes. Sem par compatível, gráficos separados têm escalas próprias.'),
+      el('p','','Δ = ativo menos referência. Para rotações, Δ e o gráfico mostram o menor ângulo entre os dois quatérnios. Abra o nome para ver a origem, a unidade e as lacunas.'),
+      el('p','','Os filtros de diferença, a ordenação, o gráfico e o pico usam os pares válidos no início de cada quadro da primeira passagem do ativo. Em Tempo real, os clipes se repetem. O Δ atual segue os cursores e pode mudar nas voltas seguintes.'),
+      el('p','','Sem pares na primeira passagem, não há pico. Para rotações, ainda é possível medir o ângulo em outra volta. Para as demais métricas, veja os gráficos separados, cada um com sua escala.'),
+      el('p','','Com lacunas verifica cada clipe inteiro. Sem um componente ou com norma até 1e-6, falta o ângulo. A curva mostra cada componente disponível como ponto isolado.'),
+      el('p','','Maior diferença usa o pico da primeira passagem dividido por 180° nas rotações ou por duas vezes o maior módulo dos sinais nos pares válidos. Se ambos forem sempre zero, o índice é zero. Perto de zero, diferenças pequenas podem ficar no topo.'),
       el('p','',leitura2D+' Exigimos a mesma vista e resolução. Quadros sem imagem não herdam a leitura anterior.'),
       el('p','','Base · Parecidos usa a média de |Δ de posto| na mesma categoria, com mais de 70% dos postos disponíveis da referência. Menor distância indica maior proximidade. Sem nota global. Resumos locais ficam fora. A segunda barra mostra o percentil de 0 a 100.'),
       ...[s.ativo,s.referencia].map((c,i)=>el('p','',(i?'Referência · ':'Ativo · ')+(c?.fonte || 'Fonte da cena não informada'))),
@@ -389,11 +370,11 @@ function atualizar() {
   parte();
 }
 
-function grafico(x,y,cursor,pico,percentil=false) {
+function grafico(x,y,cursor,pico,percentil=false,linha=null) {
   const c=el('canvas','cp-graf'); c.width=560; c.height=92;
   const ctx=c.getContext?.('2d'); if (!ctx) return c;
   const n=Math.max(x.length,y.length);
-  let min=Infinity,max=-Infinity,barras=true;
+  let min=Infinity,max=-Infinity,barras=!linha;
   for (const v of [x,y]) for (const z of v) {
     if (!fin(z)) { barras=false; continue; }
     if (z!==v[0]) barras=false;
@@ -416,18 +397,20 @@ function grafico(x,y,cursor,pico,percentil=false) {
       ctx.strokeStyle=cor; ctx.lineWidth=3; ctx.beginPath();
       ctx.fillStyle=cor;
       ctx.setLineDash(cor===B?[10,5]:[]);
+      const traco=linha || v;
       for (let i=0;i<v.length;i++) if (fin(v[i])) {
-        if (!fin(v[i-1]) && !fin(v[i+1])) {
+        if (!fin(traco[i]) || (!fin(traco[i-1]) && !fin(traco[i+1]))) {
           ctx.fillRect(px(i)-3,py(v[i])-3,6,6);
           continue;
         }
-        if (!fin(v[i-1])) ctx.moveTo(px(i)-2,py(v[i]));
+        if (!fin(traco[i-1])) ctx.moveTo(px(i)-2,py(v[i]));
         ctx.lineTo(px(i),py(v[i]));
       }
       ctx.stroke();
     }
     if (pico>=0) {
-      ctx.fillStyle='#ff9978'; ctx.fillRect(px(pico)-3,Math.min(py(x[pico]),py(y[pico]))-4,6,Math.abs(py(x[pico])-py(y[pico]))+8);
+      const a=py(x[pico]), b=y.length?py(y[pico]):a;
+      ctx.fillStyle='#ff9978'; ctx.fillRect(px(pico)-3,Math.min(a,b)-4,6,Math.abs(a-b)+8);
     }
     // Guarda só a faixa sob o cursor. O traçado do clipe não muda a cada quadro.
     const faixa=el('canvas'); faixa.width=6; faixa.height=c.height;
@@ -450,7 +433,7 @@ function grafico(x,y,cursor,pico,percentil=false) {
 }
 function ficha(l) {
   const {a,b,id,erro}=l, x=a?.valores || [], y=b?.valores || [];
-  const m=a||b;
+  const m=a||b, unidadeDelta=l.giro?graus:m;
   function escolher() { sair(); api.escolher(id); }
   const div=el('div','cp-linha'), item=el('details');
   div.dataset.metrica=id;
@@ -459,14 +442,14 @@ function ficha(l) {
   const contexto=[m.lado,m.osso].filter(t=>t && t!=='centro' && !normal(l.nome).includes(normal(t)));
   const familia=l.tema || l.grupo;
   const tipo=/^base:/.test(m.bruto || id)?'Base':/^resumo:/.test(m.bruto || id)?'Resumo':'';
-  const rotulo=[tipo,...contexto,unidadeComum].filter(Boolean).join(' · ');
+  const rotulo=[tipo,...contexto,l.giro?'XYZW brutos · Δ em graus':unidadeComum].filter(Boolean).join(' · ');
   if (rotulo) nome.append(el('small','',rotulo));
   nome.title=[familia,m.regiao,'Entender a medida e a diferença'].filter(Boolean).join(' · ');
   item.append(nome);
   const resumo=escalar(m), bloco=el('div','cp-leitura');
   const natureza=l.cv?'Projeção 2D':!resumo?'Curva por quadro':
     m.grupo==='Proporções do corpo'?'Modelo em repouso':/^vfx:/.test(m.bruto || id)?'Valor do efeito':'Resumo do clipe';
-  const titulo=el('p'), conceito=definicao(m);
+  const titulo=el('p'), conceito=!l.giro?definicao(m):erro?'Sem ângulo comparável. Cada gráfico mostra o componente '+ 'XYZW'[m.eixo]+' disponível.':'O gráfico mostra o ângulo entre as orientações. As curvas usam a representação mais próxima do quadro anterior. Os números e o CSV mantêm o sinal original.';
   titulo.append(el('b','',natureza+' · '),el('span','',conceito));
   bloco.append(titulo);
   if (l.cv) bloco.append(el('p','cp-cv-texto',leitura2D));
@@ -479,19 +462,22 @@ function ficha(l) {
   for (const [z,t,c] of [[a,'A',s.ativo],[b,'B',s.referencia]]) if (z) {
     const pico=maximo(z,c);
     if (pico) picos.push(t+' '+pico);
-    fonte.append(el('p','',[t,z.bruto || z.id,z.grupo,z.regiao,z.lado,z.osso,z.origem || 'Origem ausente',z.categoria,z.metodo!==z.origem && z.metodo].filter(Boolean).join(' · ')));
+    const canais=l.giro?z.rotacao.map(v=>v?.bruto || '—').join(', '):z.bruto || z.id;
+    fonte.append(el('p','',[t,canais,z.grupo,z.regiao,z.lado,z.osso,z.origem || 'Origem ausente',z.categoria,z.metodo!==z.origem && z.metodo].filter(Boolean).join(' · ')));
     if (z.descricao && z.descricao!==conceito) fonte.append(el('p','',z.descricao));
     if (l.cv) fonte.append(el('p','',camera(c)+' · '+(z.n ?? z.valores.filter(fin).length)+' de '+c.total+' quadros medidos'));
   }
   if (picos.length) bloco.append(el('p','','Máximos observados · '+picos.join(' · ')));
   const salto=!erro && !resumo && l.pico>0 && !l.fixo && !!api.ir;
   if (!erro && !resumo) {
-    const pico=l.pico===0?'Sem diferença nos pares medidos.':l.fixo?'Diferença constante nos pares medidos.':
-      'Maior diferença observada (primeira ocorrência) · '+comUnidade(l.pico,m)+' em A '+instante(s.ativo,l.q)+' e B '+instante(s.referencia,qs[l.q])+'.';
-    bloco.append(el('p','',pico+' '+l.n+'/'+qs.length+' pares válidos.'));
+    const pico=!l.n?'Sem amostras em comum.':l.pico===0?'Sem diferença nos pares medidos.':l.fixo?'Diferença constante nos pares medidos.':
+      'Maior diferença observada (primeira ocorrência) · '+comUnidade(l.pico,unidadeDelta)+' em A '+instante(s.ativo,l.q)+' e B '+instante(s.referencia,qs[l.q])+'.';
+    bloco.append(el('p','',(l.giro?'1ª passagem de A · ':'')+pico+' '+l.n+'/'+qs.length+' pares válidos.'));
     if (fluxo(m) && l.pico>0) bloco.append(el('p','','Intervalos no pico · A '+intervalo(s.ativo,l.q)+' · B '+intervalo(s.referencia,qs[l.q])));
   }
-  if (a && api.escolher) bloco.append(el('p','cp-ajuda',(salto?'Use Pico para ir à maior diferença. ':'')+'Use Curva para acompanhar a métrica no visor.'));
+  if (l.giro && a && api.escolher) {
+    a.rotacao.forEach((c,i)=>{ if (c) bloco.append(botao('Curva '+'XYZW'[i],()=>{ sair(); api.escolher(c.id); })); });
+  } else if (a && api.escolher) bloco.append(el('p','cp-ajuda',(salto?'Use Pico para ir à maior diferença. ':'')+'Use Curva para acompanhar a métrica no visor.'));
   bloco.append(fonte); item.append(bloco);
   function lerQuadro() {
     if (!item.open) return;
@@ -499,30 +485,40 @@ function ficha(l) {
     ativo.textContent='A · Ativo · '+evolucao(a,qa)+(fluxo(a)?' · '+intervalo(s.ativo,qa):'');
     ref.textContent='B · Referência · '+evolucao(b,qb)+(fluxo(b)?' · '+intervalo(s.referencia,qb):'');
     diferenca.textContent=sentido(l);
-    if (fonte.open) precisao.textContent=[a && 'A '+comUnidade(x[qa],a,exato),b && 'B '+comUnidade(y[qb],b,exato),
-      !erro && fin(x[qa]) && fin(y[qb]) && 'Δ '+comUnidade(x[qa]-y[qb],a,exato)].filter(Boolean).join(' · ');
+    if (fonte.open) {
+      const bruto=(z,q)=>z.rotacao?componentes(z,q,exato):comUnidade(z.valores[q],z,exato);
+      const d=erro?null:diferencaEm(a,qa,b,qb);
+      precisao.textContent=[a && 'A '+bruto(a,qa),b && 'B '+bruto(b,qb),fin(d) && 'Δ '+comUnidade(d,unidadeDelta,exato)].filter(Boolean).join(' · ');
+    }
   }
   item.ontoggle=fonte.ontoggle=lerQuadro;
   movimentos.push(lerQuadro);
   const curvas=botao('',escolher,'cp-curvas');
   curvas.disabled=!a || !api.escolher;
   curvas.setAttribute('aria-label','Mostrar curva de '+l.nome);
-  if (!erro) {
-    curvas.append(grafico(x,qs.map(q=>y[q]),()=>s.quadroAtivo,l.pico>0?l.q:-1));
-    curvas.title=l.fixo?'Diferença de '+comUnidade(l.pico,m):'Pico |Δ| '+num(l.pico)+' '+m.unidade+' · ativo q'+l.q+' · referência q'+qs[l.q];
+  if (!erro && !l.n) {
+    curvas.title='Sem amostras em comum na 1ª passagem de A';
+    curvas.append(el('small','cp-nota',curvas.title));
+  } else if (!erro) {
+    curvas.append(grafico(l.angulos || x,l.giro?[]:qs.map(q=>y[q]),()=>s.quadroAtivo,l.pico>0 && !l.fixo?l.q:-1));
+    curvas.title=l.fixo?'Diferença de '+comUnidade(l.pico,unidadeDelta):'Pico |Δ| '+num(l.pico)+' '+unidadeDelta.unidade+' · ativo q'+l.q+' · referência q'+qs[l.q];
+    if (l.giro) curvas.title='1ª passagem de A · '+curvas.title;
   } else {
-    if (a) curvas.append(grafico(x,[],()=>s.quadroAtivo,-1));
-    if (b) curvas.append(grafico([],y,()=>s.quadroReferencia,-1));
+    for (const z of [a,b]) if (z) {
+      const {valores,linha}=window.Metricas.paraDesenho(z);
+      curvas.append(grafico(z===a?valores:[],z===b?valores:[],()=>z===a?s.quadroAtivo:s.quadroReferencia,-1,false,linha===valores?null:linha));
+    }
   }
   const valor=(z,cor,p,rotulo)=>{
     const d=botao('',escolher,cor), numero=el('strong'), unidade=el('small');
     d.disabled=!a || !api.escolher;
     d.title=rotulo+' · '+l.nome+(a?' · Mostrar curva':'');
     d.append(el('small','cp-rotulo',rotulo),numero,unidade);
+    if (l.giro) numero.style.whiteSpace='pre';
     const mover=()=>{
-      const v=z?.valores[cor==='cp-a'?s.quadroAtivo:s.quadroReferencia];
-      numero.title=comUnidade(v,z,exato);
-      const texto=num(v), u=!z?'Ausente':l.cv && !fin(v)?'Sem leitura':unidadeComum?'':z.unidade || 'Sem unidade';
+      const q=cor==='cp-a'?s.quadroAtivo:s.quadroReferencia, v=z?.valores[q];
+      numero.title=z && l.giro?componentes(z,q,exato):comUnidade(v,z,exato);
+      const texto=z && l.giro?componentes(z,q,num,'\n'):num(v), u=!z?'Ausente':l.cv && !fin(v)?'Sem leitura':unidadeComum?'':z.unidade || 'Sem unidade';
       if (numero.textContent!==texto) numero.textContent=texto;
       if (unidade.textContent!==u) unidade.textContent=u;
     };
@@ -536,14 +532,14 @@ function ficha(l) {
     const numero=el('strong');
     dif.append(el('small','cp-rotulo','Δ atual'),numero);
     const mover=()=>{
-      const va=x[s.quadroAtivo], vb=y[s.quadroReferencia];
-      numero.title=fin(va) && fin(vb)?comUnidade(va-vb,m,exato):'Sem par neste quadro';
-      const texto=fin(va) && fin(vb)?delta(va-vb):'—';
+      const d=diferencaEm(a,s.quadroAtivo,b,s.quadroReferencia);
+      numero.title=fin(d)?comUnidade(d,unidadeDelta,exato):'Sem par neste quadro';
+      const texto=!fin(d)?'—':l.giro?num(d)+'°':delta(d);
       if (numero.textContent!==texto) numero.textContent=texto;
     };
     mover(); movimentos.push(mover);
     const cobertura=l.n+' / '+qs.length+' pares';
-    dif.title=l.fixo?'Valor fixo · '+cobertura:cobertura;
+    dif.title=l.giro?'1ª passagem de A · '+cobertura:l.fixo?'Valor fixo · '+cobertura:cobertura;
     dif.append(el('small','',l.n<qs.length?l.n+'/'+qs.length:''));
     if (salto) dif.append(botao('Pico q'+l.q+' ↗',()=>{ api.ir(l.q); atualizar(); },'cp-pico'));
   }
@@ -551,13 +547,13 @@ function ficha(l) {
     curvas.append(grafico(fin(l.pa)?[l.pa]:[],fin(l.pb)?[l.pb]:[],-1,-1,true));
     dif.append(el('span','cp-posto',fin(l.dp)?delta(l.dp)+' postos':'Sem par de postos'));
   }
-  const ver=botao('Curva ↗',escolher,'cp-ver');
+  const ver=botao(l.giro?'Curva '+'XYZW'[m.eixo]+' ↗':'Curva ↗',escolher,'cp-ver');
   ver.disabled=!a || !api.escolher; ver.title=a?'Mostrar '+l.nome+' no visor':'Ausente no ativo';
   div.append(item,ver,curvas,valor(a,'cp-a',l.pa,'Ativo'),valor(b,'cp-b',l.pb,'Referência'),dif);
   return div;
 }
 function camera(c) {
-  return (c?.vista || 'Vista desconhecida')+' · '+(resolucao(c) || 'resolução desconhecida');
+  return (c?.vista || 'Vista desconhecida')+' · '+(window.Metricas.resolucao(c) || 'resolução desconhecida');
 }
 function listar(p,manter=false) {
   if (!s) return;
@@ -565,7 +561,7 @@ function listar(p,manter=false) {
   const aceita={
     cv:l=>l.cv, postos:l=>!!l.tema, par:l=>!l.erro, dif:l=>l.pico>0, igual:l=>l.pico===0,
     a:l=>!l.b,b:l=>!l.a,inc:l=>l.a && l.b && l.erro,
-    falha:l=>[l.a,l.b].some(m=>m && (m.n ?? m.valores.filter(fin).length)<m.valores.length) || (!l.erro && l.n<qs.length)
+    falha:l=>l.lacuna || (!l.erro && l.n<qs.length)
   }[filtro];
   const grupos=new Map(), lista=[];
   let total=0;
@@ -574,7 +570,7 @@ function listar(p,manter=false) {
     total++;
     const g=filtro==='postos'?l.tema:l.grupo;
     if (!grupos.has(g)) grupos.set(g,[0,0,0]);
-    const cont=grupos.get(g); cont[l.erro?2:l.pico?0:1]++;
+    const cont=grupos.get(g); cont[!l.n?2:l.pico?0:1]++;
     if (!grupo || grupo===g) lista.push(l);
   }
   const comparar={nome:(a,b)=>a.nome.localeCompare(b.nome,'pt'),grupo:(a,b)=>a.grupo.localeCompare(b.grupo,'pt'),
@@ -589,7 +585,7 @@ function listar(p,manter=false) {
     if (cont) {
       const barra=el('div','cp-barra');
       cont.forEach(v=>{const bloco=el('i'); bloco.style.flexGrow=v; barra.append(bloco);});
-      b.title=cont[0]+' com diferença · '+cont[1]+' iguais · '+cont[2]+' sem comparação';
+      b.title='1ª passagem de A · '+cont[0]+' com diferença · '+cont[1]+' iguais · '+cont[2]+' sem comparação';
       b.append(barra);
     }
     ui.nav.append(b);
@@ -601,7 +597,7 @@ function listar(p,manter=false) {
   for (const [g,c] of grupos) if (g!=='Visão 2D') atalho(g,c[0]+c[1]+c[2],c);
   if (grupo && !grupos.has(grupo)) atalho(grupo,0);
   const legenda=el('small','cp-legenda');
-  legenda.append(el('span','cp-a','Δ diferente'),el('span','cp-b','igual'),el('span','','sem par'));
+  legenda.append(el('span','','1ª passagem de A'),el('span','cp-a','Δ diferente'),el('span','cp-b','igual'),el('span','','sem par'));
   ui.nav.append(legenda);
   ui.nav.scrollTop=antigo;
   ui.familia.textContent=grupo || (filtro==='postos'?'Todos os temas':'Todas as famílias');
