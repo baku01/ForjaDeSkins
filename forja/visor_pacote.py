@@ -21,11 +21,6 @@ import zipfile
 import zlib
 from types import SimpleNamespace
 
-try:
-    from compression import zstd
-except ImportError:                                                 # antes do Python 3.14: o resto do visor funciona, a importação diz o que falta
-    zstd = None
-
 from . import estudo, formatos as fm
 from .base import banco, cor
 from .referencias.busca import _locais
@@ -64,33 +59,12 @@ def _nucleo(f, *a):
 
 
 def _descomprimir(tipo, d, tamanho):
-    """O conteúdo de um bloco, parando assim que passa do tamanho declarado: o leitor nativo não tem esse freio."""
-    if tipo == 0:
-        r = bytes(d)
-    elif tipo == 1:
-        r = zlib.decompressobj(31).decompress(d, tamanho + 1)
-    elif tipo in (3, 4):
-        if zstd is None:
-            raise ImportError('abrir pacotes pede Python 3.14 ou mais novo na .venv')
-        d = bytes(d)
-        i = d.find(b'\x28\xb5\x2f\xfd')
-        if i < 0 or i and len(d) == tamanho:
-            r = d
-        else:                                                      # quadros Zstd em fila, às vezes depois de dados crus
-            partes, n, d = [d[:i]], i, d[i:]
-            while d and n <= tamanho:
-                z = zstd.ZstdDecompressor()
-                partes.append(z.decompress(d, tamanho + 1 - n))
-                n += len(partes[-1])
-                if not z.eof and n <= tamanho:
-                    raise ValueError('quadro Zstd cortado')
-                d = z.unused_data if z.eof else b''
-            r = b''.join(partes)
-    else:
-        raise ValueError(f'compressão {tipo} não suportada')
-    if len(r) != tamanho:
-        raise ValueError('tamanho diferente do declarado')
-    return r
+    """O núcleo interrompe a leitura no primeiro byte além do tamanho declarado."""
+    try:
+        abrir = fm._nucleo().wad_descomprimir
+    except AttributeError:
+        raise ImportError('núcleo antigo para abrir pacotes. Rode ./construir_nucleo.sh') from None
+    return _nucleo(abrir, tipo, bytes(d), tamanho)
 
 
 def _do_wad(d, nome, soma):
@@ -110,12 +84,13 @@ def _do_wad(d, nome, soma):
         try:
             if pos + n > len(d) or tamanho > MAX_BLOCO:
                 raise ValueError('fora dos limites do arquivo')
-            conteudo = _descomprimir(tipo, v[pos:pos + n], tamanho)
+            bloco = bytes(v[pos:pos + n])
+            conteudo = _descomprimir(tipo, bloco, tamanho)
         except ImportError as e:
             raise ValueError(str(e)) from None
-        except (ValueError, zlib.error, *([zstd.ZstdError] if zstd else [])) as e:
+        except ValueError as e:
             raise ValueError(f'{nome}: arquivo {h:016x} corrompido ({e})') from None
-        r[h] = (b, bytes(v[pos:pos + n])), hashlib.blake2b(conteudo, digest_size=12).digest()
+        r[h] = (b, bloco), hashlib.blake2b(conteudo, digest_size=12).digest()
     return r
 
 

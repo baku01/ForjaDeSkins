@@ -231,35 +231,50 @@ def teste_corrompido_nao_entra():
 
 
 def teste_bomba_para_no_tamanho_declarado():
-    zstd = v.zstd
-    bomba = zstd.compress(bytes(64 << 20))
+    # O teste do leitor em Rust conta os bytes. Aqui a bomba entra pelo WAD dentro do zip.
+    w = fm.montar_wad({PELE: bytes(1 << 20)})
+    (_, pos, n, tamanho, tipo), = fm.nu.wad_indice(w)
+    assert tipo == 3 and tamanho == 1 << 20
+    bomba = w[pos:pos + n] * 64
     assert len(bomba) < 10_000
-    lidos, abre = [], zstd.ZstdDecompressor
-
-    class Conta:
-        def __init__(self):
-            self.z = abre()
-
-        def decompress(self, d, teto):
-            r = self.z.decompress(d, teto)
-            lidos.append(len(r))
-            return r
-
-        eof, unused_data = property(lambda s: s.z.eof), property(lambda s: s.z.unused_data)
-
-    with patch.object(v.zstd, 'ZstdDecompressor', Conta):
-        try:
-            v._descomprimir(3, bomba, 1000)
-        except ValueError as e:
-            assert 'declarado' in str(e)
-        else:
-            raise AssertionError('a bomba passou')
-    assert sum(lidos) <= 1001, lidos
+    cab = bytearray(w[:pos])
+    struct.pack_into('<II', cab, 272 + 12, len(bomba), 1000)
+    with mundo():
+        recusa('declarado', zipado(**{'WAD/Zed.wad.client': cab + bomba}), base='zed/0')
 
 
-def teste_python_antigo_diz_o_que_falta():
-    with mundo(), patch.object(v, 'zstd', None):
-        recusa('Python 3.14', fantome(NOVA))
+def teste_blocos_com_e_sem_compressao():
+    import gzip
+    w = fm.montar_wad({PELE: b'pele'})
+    (_, pos, n, _, _), = fm.nu.wad_indice(w)
+    z = w[pos:pos + n]
+    for tipo, bloco in ((0, b'pele'), (1, gzip.compress(b'pele')), (3, z), (4, b'pe' + z + z)):
+        esperado = b'pepelepele' if tipo == 4 else b'pele'
+        tamanho = len(esperado)
+        assert v._descomprimir(tipo, bloco, tamanho) == esperado
+        for d, t in ((bloco, tamanho - 1), (bloco, tamanho + 1), (bloco[:-1], tamanho)):
+            try:
+                v._descomprimir(tipo, d, t)
+            except ValueError:
+                continue
+            raise AssertionError((tipo, len(d), t))
+
+
+def teste_tamanho_declarado_so_e_obrigatorio_na_importacao():
+    import gzip
+    w = fm.montar_wad({PELE: b'pele'})
+    (_, pos, n, _, _), = fm.nu.wad_indice(w)
+    z = w[pos:pos + n]
+    with mundo(), tempfile.TemporaryDirectory() as t:
+        p = Path(t) / 'pele.wad.client'
+        for tipo, bloco in ((0, b'pele'), (1, gzip.compress(b'pele')), (3, z), (4, z)):
+            for tamanho in (3, 5):
+                cab = bytearray(w[:pos])
+                struct.pack_into('<IIB', cab, 272 + 12, len(bloco), tamanho, tipo)
+                dados = bytes(cab) + bloco
+                p.write_bytes(dados)
+                assert fm.Wad(p).ler(PELE) == b'pele', (tipo, tamanho)
+                recusa('tamanho diferente do declarado', dados, base='zed/0')
 
 
 def teste_nome_de_fora_sai_limpo():

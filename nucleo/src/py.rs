@@ -110,6 +110,10 @@ fn wad_abrir<'p>(py: Python<'p>, b: (u64, usize, usize, usize, u8), raw: &[u8]) 
     Ok(PyBytes::new(py, &wad::abrir(&b, raw).map_err(er)?))
 }
 #[pyfunction]
+fn wad_descomprimir<'p>(py: Python<'p>, tipo: u8, raw: &[u8], tamanho: u32) -> PyResult<Bound<'p, PyBytes>> {
+    Ok(PyBytes::new(py, &wad::descomprimir(tipo, raw, tamanho as usize).map_err(er)?))
+}
+#[pyfunction]
 fn wad_montar<'p>(py: Python<'p>, itens: Vec<(u64, Vec<u8>)>) -> PyResult<Bound<'p, PyBytes>> { Ok(PyBytes::new(py, &wad::montar(itens).map_err(er)?)) }
 
 type SubPy = (String, u32, u32, u32, u32);
@@ -228,7 +232,7 @@ fn forja_nucleo(m: &Bound<PyModule>) -> PyResult<()> {
     m.add_class::<Campo>()?;
     m.add_class::<Grade>()?;
     macro_rules! f { ($($x:ident),*) => { $(m.add_function(wrap_pyfunction!($x, m)?)?;)* } }
-    f!(bin_ler, bin_gravar, wad_indice, wad_abrir, wad_montar, skn_ler, skn_gravar, skl_ler, skl_acrescentar, anm_ler, anm_chaves, anm_gravar,
+    f!(bin_ler, bin_gravar, wad_indice, wad_abrir, wad_descomprimir, wad_montar, skn_ler, skn_gravar, skl_ler, skl_acrescentar, anm_ler, anm_chaves, anm_gravar,
        tex_ler, tex_gravar, ruido, rasterizar, desfocar, deformar, simular, penetrar, simplificar, fnv1a, elf, hash_caminho);
     Ok(())
 }
