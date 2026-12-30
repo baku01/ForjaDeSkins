@@ -22,8 +22,8 @@ CAMADAS = {
     'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar blender.colisao blender.ponte '
                    'blender.render referencias.prancha',
     'casos': 'arcos base.catalogo base.consulta base.cor base.direcao base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo '
-             'base.estatistica base.extrair base.percepcao base.relatorio base.trocas base.ver catalogo catalogo_investigacao '
-             'catalogo_partes catalogo_visual chao conferir contato decisao.cores decisao.corrida '
+             'base.estatistica base.extrair base.percepcao base.relatorio base.trocas base.ver catalogo '
+             'catalogo_partes chao conferir contato decisao.cores decisao.corrida '
              'decisao.exemplo decisao.fase_visual decisao.local '
              'decisao.recortes decisao.referencias deforma '
              'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario movimento percepcao pernas '

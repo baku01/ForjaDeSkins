@@ -190,7 +190,7 @@ GRUPOS = {                                                                      
     'Ver': 'visualizar tela video cena vfx',
     'O movimento, contra o original e a Riot': 'funcional qualidade ritmo movimento arcos pernas dorso trajeto deforma chao colisao rosto',
     'Malha, textura, cor e efeitos': 'estrutura conferir esticamento estilo cor inventario',
-    'Como a Riot faz': 'catalogo referencia base estudo',
+    'Como a Riot faz': 'referencia base estudo',
     'A ferramenta': 'diagnostico testar blender'}
 
 
@@ -333,8 +333,6 @@ def main():
         ('--contra', dict(default='todas', help='todas, raridade:base, raridade:legendary, classe:mage...')), ('--tudo', dict(action='store_true', help='mostra também o que está dentro da faixa')))
     from .referencias.comandos import registrar as registrar_referencia
     registrar_referencia(cmd)
-    from .catalogo import registrar as registrar_catalogo
-    registrar_catalogo(cmd)
     from .visor import registrar as registrar_visor
     registrar_visor(cmd)
     from .base.comandos import registrar

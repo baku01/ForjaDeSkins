@@ -64,30 +64,6 @@ def teste_selecao_catalogo():
     assert c._selecionar([a,b]) == b
 
 
-def teste_catalogo_tempo():
-    from forja.catalogo_investigacao import _tempo
-    a = dict(curva=[0,0,1,2,1,0,0,0],metricas=dict(duracao_s=1))
-    b = dict(curva=[0,0,0,1,2,1,0,0],metricas=dict(duracao_s=1.5))
-    r = _tempo(a,b)
-    assert r['dtw']==0 and r['rms']>0 and r['diferenca_ms']==500 and r['atraso_fase']>0
-    assert _tempo(a,dict(curva=[0]*8)) is None
-    a['metricas']['ciclo'] = True
-    assert not _tempo(a,b)['alinhamento_ciclico'] and _tempo(a,b)['rms']>0
-    b['metricas']['ciclo'] = True
-    r = _tempo(a,b)
-    assert r['deslocamento_fase']==.125 and r['rms']==r['dtw']==0
-    import numpy as np
-    from forja.catalogo_partes import _curva_ciclo
-    t = 2*np.pi*np.arange(31)/31
-    xyz = np.stack([np.cos(t),np.sin(t),np.sin(2*t)],1)
-    r = _tempo(a | _curva_ciclo(xyz,1), b | _curva_ciclo(np.roll(xyz,-7,0),1))
-    assert r['dtw']==0 and abs(r['deslocamento_fase']+7/31)<1e-5
-    xyz = np.c_[[4,1,0,0,-1,4,0,-1,-1,-2,-2,-2],np.zeros((12,2))]
-    for i in range(12):
-        r = _tempo(a | _curva_ciclo(xyz,1), b | _curva_ciclo(np.roll(xyz,-i,0),1))
-        assert r['dtw']==r['rms']==0 and abs(r['deslocamento_fase']-((-i/12+.5)%1-.5))<1e-5
-
-
 def teste_fases_pelo_tornozelo():
     import numpy as np
     from types import SimpleNamespace
@@ -104,48 +80,6 @@ def teste_fases_pelo_tornozelo():
     assert fases['origem']=='estimativa pelo tornozelo'
     assert [(a['pe'],a['frames'],a['duracao_ms']) for a in fases['apoios']]==[
         ('esquerdo',list(range(2,14)),400),('direito',list(range(17,29)),400)]
-
-
-def teste_catalogo_comprimentos():
-    import numpy as np
-    from types import SimpleNamespace
-    from forja import catalogo_partes as cp
-    from forja.catalogo_investigacao import _estrutura
-    w = np.tile(np.eye(4),(8,4,1,1))
-    w[:,1:4,0,3] = np.array([1,.05,2,3,4,.01,5,6])[:,None]*[0,.5,1]
-    e = SimpleNamespace(bind=w[0],infl=[1,2,3],nomes=['base','a','b','c'],sk=None,fk=lambda *args:w)
-    q = np.tile([0.,0.,0.,1.],(8,4,1))
-    with patch.object(cp.fm,'ler_anm',return_value=(w,q,w)),patch.object(cp.medir,'corpo',return_value={}):
-        m,_ = cp._movimento(e,(None,30),[([1,2,3],0,'serie')],2)['a']
-    # Gomos somados, mediana de 2 e 3 m, altura de 2 m. Dois quadros abaixo de 10 cm.
-    assert m['comp_cena']==1.25 and m['fracao_retraida']==.25
-    p = dict(metricas=dict(gomos=3,comp=1))
-    clips = lambda **v:{k:dict(metricas=dict(comp_cena=x)) for k,x in v.items()}
-    d = _estrutura(p,clips(run=1,idle=9),p,clips(run=1,attack=5))
-    assert d['distancia']==0 and d['acoes_em_cena']==['run']
-    d = _estrutura(p,clips(run=1),p,clips(attack=5))
-    assert d['distancia']==0 and not d['acoes_em_cena'] and 'repouso' in d['aviso']
-
-
-def teste_catalogo_persistencia():
-    import numpy as np
-    from types import SimpleNamespace
-    from forja.medidas import _cadeias
-    from forja.catalogo_investigacao import _movimento
-    w = np.tile(np.eye(4),(11,4,1,1))
-    w[:,1:4,0,3] = [0,.5,1]
-    w[1:,1:4,1,3] = .1
-    w[2:,1:4,1,3] = .2
-    w[1:,3,2,3] = .1
-    w[8:,3,2,3] = .2
-    e = SimpleNamespace(bind=w[0],nomes=['base','a','b','c'])
-    blocos = {}
-    linhas,_,_ = _cadeias(e,w,10,[([1,2,3],0)],1,False,None,blocos)
-    assert linhas[0]['persiste']==600
-    assert blocos['a']==dict(base=dict(inicio=0,fim=1,isolado=False),ponta=dict(inicio=7,fim=7,isolado=True))
-    a = dict(ossos=['a'],fps=10,ultimos_blocos=blocos['a'],metricas=dict(persiste_ms=600,onda=1,propria=.5))
-    d = _movimento(a,dict(a,fps=20,ultimos_blocos={}), 'run')
-    assert any('isolado 7' in x for x in d['avisos']) and any('relógios' in x for x in d['avisos'])
 
 
 def teste_catalogo_estabilidade():
@@ -192,41 +126,6 @@ def _sem_cliente():
         patch = db.execute("select valor from meta where chave='patch'").fetchone()[0]
     if not meta.is_file() or json.loads(meta.read_text()).get('version') != patch:
         return 'cliente ausente ou de outro patch'
-
-
-def teste_catalogo_investigar_pecas_reais():
-    """Casos reais que enganaram a busca: homônima oculta, peça imóvel e nome que sugere só recall."""
-    from forja.catalogo_investigacao import investigar, _tempo
-    if motivo := _sem_cliente():
-        return motivo
-    from forja.projeto import hashes
-    nomes = [f'hashes.{x}.txt' for x in ('game', 'binfields', 'binhashes', 'bintypes')]
-    if faltam := [n for n in nomes if not hashes(n, baixar=False).is_file()]:
-        return 'sem dicionários ' + ', '.join(faltam)
-    refs = ['nami/51','illaoi/0','zed/31','yasuo/45','illaoiminion/0']
-    r = investigar('sylas/46','tentaculo',referencias=refs,acoes='run,attack',excluir='recall,invocações')
-    ev = {k.split('#')[0]:v for k,v in r['evidencias'].items()}
-    # Sylas e Nami têm malhas de efeito ocultas com nome igual. Vale a peça que está no corpo.
-    assert r['alvo']['raiz'][1:6]=='_Whip' and r['alvo']['ancora'].endswith('Elbow')
-    assert ev['nami/51']['ancora']=='Tail1' and set(ev['nami/51']['clipes'])=={'run','attack1'}
-    assert ev['nami/51']['ocultas']['aparece_em']['Tentacle_Prop']['total']>0
-    assert ev['illaoi/0']['lacunas']['run']['motivo'].endswith('(mínimo 0 m)')
-    cabelo = c.detalhar('sylas/46','M_HairB1','idle1')['partes'][0]
-    assert cabelo['sem_curva'].startswith('gomo abaixo')
-    tentaculo = c.detalhar('nami/51','M_Tentacle1','run')['partes'][0]
-    assert tentaculo['portador']=='Pelvis' and tentaculo['ancora']=='Tail1'
-    assert tentaculo['metricas']['propria']==.281 and tentaculo['metricas']['amp_ponta']==46.7
-    assert {x['id'].split('#')[0] for x in r['rankings']['movimento']}=={'nami/51'}
-    # A submalha RecallTorso também aparece no R. A do Yasuo só aparece no recall.
-    onde = {x['clipe'] for x in ev['zed/31']['ocultas']['aparece_em']['RecallTorso']['clipes']}
-    assert 'Spell4' in onde and ev['zed/31']['lacunas']['run']['motivo']=='oculta'
-    assert 'yasuo/45' not in ev and any(x['id']=='yasuo/45' and 'recall' in x['motivo'] for x in r['descartes'])
-    assert any(x['id']=='illaoiminion/0' for x in r['descartes'])
-    # O comprimento soma gomos no mesmo quadro, nunca passos ao longo do clipe.
-    p = next(x for x in c.detalhar('sylas/46','L_WhipA','run',True)['partes'])
-    assert .99 < p['metricas']['extensao_min'] < 1.01 and max(p['curva'])<2
-    assert round(p['metricas']['comp_cena'],5)==.64138
-    assert _tempo(p,p)['dtw']==0 and _tempo(p,p)['atraso_fase']==0
 
 
 def teste_versoes_das_medidas():

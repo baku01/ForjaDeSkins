@@ -43,7 +43,7 @@ def _indice(db):
             mb = velho.stat().st_size // 10**6 if velho.exists() else 0
             velho.unlink(missing_ok=True)
             if mb > 200:                                              # tinha o acervo medido, não só o que se refaz em segundos
-                print(f'a base mudou: o acervo medido com a anterior não vale mais e saiu ({mb} MB). Refaça quando puder: ./f acervo indexar --todos', file=sys.stderr)
+                print(f'a base mudou: o acervo medido com a anterior não vale mais e saiu ({mb} MB).', file=sys.stderr)
     db.execute('attach database ? as idx', (str(arq),))
     with db:
         db.execute('begin')
@@ -1153,58 +1153,6 @@ def distancia(a,b,dimensao,acao='run'):
                 cobertura=round(cobertura,5), ausentes=[sorted(escala.keys()-p) for p in presentes])
 
 
-def semelhantes(origem, componente, acao='run', top=5):
-    from .catalogo_partes import projeto
-    if not componente:
-        raise ValueError('use --componente NOME')
-    ref = re.fullmatch(r'[\w]+/\d+', origem)
-    partes = (detalhar(origem,componente,acao,True)['partes'] if ref else
-              [p for p in projeto(origem,acao,True) if _combina(p,componente)])
-    if not partes:
-        raise ValueError('nenhum grupo correspondente. Confira o nome do osso')
-    alvo = _selecionar(partes)
-    grupos = {k:{} for k in ESCALAS}
-    with closing(_abrir()) as db:
-        patch = _indice(db)
-        def incluir(id,nome,m,dimensoes):
-            if id == origem:
-                return
-            for dim in dimensoes:
-                d = distancia(alvo['metricas'],m,dim,acao)
-                if d and d['distancia'] < grupos[dim].get(id,{}).get('distancia', math.inf):
-                    grupos[dim][id] = dict(id=id,parte=nome,**d)
-        for ch,slot,nome,_,m,_ in _itens(db,acao):
-            incluir(f'{ch}/{slot}',nome,m,ESCALAS)
-        for ch,slot,subs in db.execute('select ch,skin,submeshes from cores'):
-            for s in json.loads(subs or '[]'):
-                h = s.get('hex') or ''
-                if re.fullmatch('#[a-fA-F0-9]{6}',h):
-                    incluir(f'{ch}/{slot}',s['nome'],dict(zip('rgb',[x/255 for x in bytes.fromhex(h[1:])])),['visual'])
-    return dict(patch=patch, origem=origem, alvo=alvo, acao=acao, grupos={k:sorted(v.values(),key=lambda x:(x['distancia'],x['id']))[:top] for k,v in grupos.items()},
-                limites='Visual usa RGB difuso. Movimento compara uma ocorrência da categoria. Distância menor indica maior proximidade nos campos comuns.')
-
-
-def comparar(ids, componente, acao):
-    partes = []
-    for ref in ids:
-        itens = detalhar(ref,componente,acao,True)['partes']
-        if not itens:
-            raise ValueError(f'{ref}: componente ausente')
-        p = _selecionar(itens)
-        partes.append(dict(id=ref,osso=p['ossos'][0],metricas=p['metricas'],curva=p.get('curva'),arquivos=p['arquivos'],
-                           **{k:p[k] for k in ('origem_fase','curva_linear') if k in p}))
-    for p in partes[1:]:
-        p['contra_primeira'] = {k:distancia(partes[0]['metricas'],p['metricas'],k,acao) for k in ESCALAS}
-        a,b = (item.get('curva_linear',item['curva']) for item in (partes[0],p))
-        if 'origem_fase' in partes[0] and 'origem_fase' in p:
-            from .catalogo_investigacao import _tempo
-            if tempo := _tempo(partes[0],p):
-                p.update(erro_rms_curva=tempo['rms'], deslocamento_fase=tempo['deslocamento_fase'])
-        elif a and b and max(a)>0 and max(b)>0:
-            p['erro_rms_curva'] = round(math.sqrt(sum((x-y)**2 for x,y in zip(a,b))/len(a)),5)
-    return partes
-
-
 def cobertura(enriquecido=True):
     with closing(_abrir()) as db:
         patch = _indice(db)
@@ -1222,73 +1170,3 @@ def cobertura(enriquecido=True):
             union select ch||'/'||skin from cores_formas union select ch||'/'||skin from vfx_sistemas
             union select id from idx.detalhe where chave like ?)""",(filtro,)).fetchone()[0]
         return dict(patch=patch,registros=total,com_fonte=uniao,fontes=fontes,**(dict(ampliacao=amp.dominios) if amp.dominios else {}))
-
-
-def registrar(cmd):
-    cmd('catalogo', executar, 'descobrir componentes, comparar medidas e abrir referências',
-        ('operacao',dict(choices=['buscar','detalhar','indexar','semelhantes','investigar','render','comparar','cobertura'])),
-        ('--acoes',dict()), ('--incluir-equivalentes',dict(action='store_true')),
-        ('--pecas',dict(action='store_true',help='incluir peças por ID, recusas e posições antes e depois da diversidade')),
-        ('--ranking',dict(choices=['atual','novo'],default='atual',help='ordem da busca. novo separa confirmados, aproximações, incertos e só VFX')),
-        ('--objetivo',dict(choices=list(dict.fromkeys(['geral',*cr.OBJETIVOS,*cr.APELIDOS])),
-                           help='o que pontua na busca nova e o que guia a investigação. Sem ele, a busca infere dos filtros e a investigação usa movimento')),
-        ('--sem-ampliacao',dict(action='store_true',help='ignorar os acervos integrais na busca, para comparar com o índice anterior')),
-        ('--quadros',dict(help='quadros exatos do clipe em render, separados por vírgula')),
-        ('termos',dict(nargs='*')), ('--top',dict(type=int,default=8)),
-        ('--modo',dict(choices=['exata','associada','parcial'],default='associada')),
-        *[('--'+x,dict(default='')) for x in ('localizacao','implementacao','comportamento','excluir')],
-        *[('--'+x,dict()) for x in ('acao','componente','foco','id')],
-        *[('--'+x,dict(action='store_true')) for x in ('json','isolar','esqueleto','miniaturas','cor','sem-imagem','todos')],
-        ('--vistas',dict(default='3q,jogo')), ('--amostras',dict(type=int,default=3)),projeto=False)
-
-
-def executar(a):
-    ids = a.termos
-    op = a.operacao
-    try:
-        if op == 'cobertura':
-            r = cobertura()
-        elif op == 'buscar':
-            r = buscar(' '.join(ids), pecas=a.pecas, ampliacao=not a.sem_ampliacao, **{k:getattr(a,k) for k in ('ranking','objetivo','id','localizacao','implementacao','comportamento','excluir','modo','top','acao')})
-            # A busca nova leva a peça e o quadro. Sem confirmado, mostra as aproximações, já marcadas como tal.
-            if a.miniaturas and a.ranking == 'novo':
-                if itens := (r['candidatos'] or r['aproximacoes'])[:8]:
-                    from .catalogo_visual import miniaturas
-                    r['miniaturas'] = miniaturas(itens)
-            elif a.miniaturas and r['candidatos']:
-                from .referencias.render import renderizar
-                r['miniaturas'] = renderizar(*(x['id'] for x in r['candidatos'][:8]),vistas='3q',tamanho=200)
-        elif op == 'indexar':
-            if a.todos:
-                with closing(_abrir()) as db:
-                    ids = [f'{x[0]}/{x[1]}' for x in db.execute('select ch,skin from skins where tem_malha=1 order by ch,skin')]
-            if not ids:
-                raise ValueError('informe IDs ou --todos')
-            r = dict(analisadas=0, falhas={})
-            for ref in ids:
-                try:
-                    detalhar(ref,acao=a.acao,cor=a.cor)
-                    r['analisadas'] += 1
-                except (KeyError, ValueError, OSError, RuntimeError, SystemExit) as exc:
-                    r['falhas'][ref]=str(exc)
-        elif not ids:
-            raise ValueError('informe um ID ou projeto')
-        elif op == 'investigar':
-            from .catalogo_investigacao import investigar
-            r = investigar(ids[0],a.componente,referencias=ids[1:],localizacao=a.localizacao,
-                           objetivo=a.objetivo or 'movimento',acoes=a.acoes or a.acao or 'idle,run,attack,spell',
-                           incluir_equivalentes=a.incluir_equivalentes,excluir=a.excluir,top=a.top)
-        elif op == 'semelhantes':
-            r = semelhantes(ids[0],a.componente,a.acao or 'run',a.top)
-        elif op == 'detalhar':
-            r = detalhar(ids[0],a.componente,a.acao,a.cor)
-        else:
-            from .catalogo_visual import renderizar
-            r = {} if a.sem_imagem else renderizar(ids,a.vistas,a.acao,a.foco,a.amostras,a.isolar,a.esqueleto,a.quadros)
-            if op == 'comparar' and a.componente:
-                r['comparacao'] = comparar(ids,a.componente,a.acao)
-        print(json.dumps(r,ensure_ascii=False,allow_nan=False,indent=None if a.json else 2))
-        if r.get('estado')=='indisponível' or r.get('falhas'):
-            raise SystemExit(1)
-    except (KeyError,ValueError,OSError,sqlite3.Error) as exc:
-        raise SystemExit(str(exc)) from None
