@@ -19,7 +19,7 @@ CAMADAS = {
     'nucleo': 'formatos transformacoes',
     'dominio': '__init__ esqueleto anatomia medidas animacao atuacao malha escultura formas pintura tecido vfx efeitos catalogo_termos base base.medir base.regua_cor '
                'base.dicionario decisao decisao.sinais decisao.intencao',
-    'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar blender.colisao blender.ponte '
+    'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar '
                    'blender.render referencias.prancha',
     'casos': 'arcos base.catalogo base.consulta base.cor base.direcao base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo '
              'base.estatistica base.extrair base.percepcao base.relatorio base.trocas base.ver catalogo '

@@ -608,14 +608,16 @@ def teste_instrucoes_apontam_para_o_que_existe():
     for f in pastas:
         c = re.match(r'---\nname: ([a-z-]+)\ndescription: "([^"\n]+)"\n---\n', f.read_text())
         assert c and c[1] == f.parent.name and len(c[2]) <= 1024, f'cabeçalho inválido: {f}'
-    cli = set(re.findall(r"cmd\('([a-z_]+)'", (raiz / 'forja/cli.py').read_text()))
-    # base, estudo etc. entram na lista por outro caminho: pergunta ao próprio f
     ajuda = subprocess.run([str(raiz / 'f'), '--help'], capture_output=True, text=True).stdout
     assert 'iniciar' in ajuda and 'Outros' not in ajuda, 'comando novo entra num grupo de `cli.GRUPOS`'
+    comandos = set(re.findall(r'^  ([a-z_]+)', ajuda, re.M))                      # só o que o `f` lista: palavra solta na ajuda não vale
+    citam = [raiz / 'AGENTS.md', raiz / 'README.md', raiz / 'preparar.sh', *(raiz / 'base').glob('*.md'), raiz / 'base/dados/intencoes.json']
+    citam += [f for d in ('forja', 'modelos', '.agents', 'docs', '.claude', '.codex') for f in (raiz / d).rglob('*')
+              if f.suffix in ('.py', '.md', '.json', '.toml', '.js', '.html') and f.name != 'catalogo_observacoes.json']
+    sumidos = sorted(f'{f.relative_to(raiz)}: ./f {x}' for f in citam for x in set(re.findall(r'\./f ([a-z_]+)', f.read_text(encoding='utf8'))) - comandos)
+    assert not sumidos, 'citam comando que não existe:\n' + '\n'.join(sumidos)
     for f in [raiz / 'AGENTS.md', raiz / 'docs/COMANDOS.md', *(raiz / '.agents/skills').rglob('*.md')]:
         t = f.read_text()
-        for x in set(re.findall(r'\./f ([a-z_]+)', t)):
-            assert x in cli or re.search(rf'\b{x}\b', ajuda), f'{f.name} cita ./f {x}, que não existe'
         for x in set(re.findall(r'`((?:base|docs|forja|modelos|references|\.agents|\.claude)/[\w./-]+\.(?:md|py|json|toml))`', t)):
             assert (raiz / x).exists() or (f.parent / x).exists() or (f.parents[1] / x).exists(), f'{f} cita {x}, que não existe'
     critico = tomllib.loads((raiz / '.codex/agents/critico_de_skin.toml').read_text())['developer_instructions'].strip()

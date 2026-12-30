@@ -443,7 +443,7 @@ def no_ciclo(ciclo, fase):
 def entrar_no_ciclo(T, R, S, ciclo, q0, q1, pernas=(), passo=5, quando=None):
     """O ciclo de destino entra por cima do clipe entre q0 e q1 e manda até o fim, JÁ na passada certa: o último quadro é o quadro 0 dele, que é de onde o motor o toca.
 
-    Medido (`./f estudo transicoes`): as passagens da Riot para a corrida acabam a 0-17 graus do quadro 0 dela. pernas: ossos que trocam num passo curto
+    Medido nos arquivos: as passagens da Riot para a corrida acabam a 0-17 graus do quadro 0 dela. pernas: ossos que trocam num passo curto
     (`passo` quadros em volta de `quando`; sem ele, no meio do trecho): meio plantado e meio correndo, o pé patina."""
     n, t = len(T), np.arange(len(T))
     w = np.repeat(_macio((t - q0) / max(1, q1 - q0))[:, None], T.shape[1], 1)

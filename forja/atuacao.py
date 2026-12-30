@@ -321,19 +321,19 @@ class Cena:
         return self
 
     def dosar(self, k, ate=1e9):
-        """Encolhe só a inclinação do tronco (giro[0] e coluna[0]) em volta da média do clipe: k = .8 tira 20% do vaivém. É o remédio quando `./f arcos` diz que o tronco varre ou corre demais.
+        """Encolhe só a inclinação do tronco (giro[0] e coluna[0]) em volta da média do clipe: k = .8 tira 20% do vaivém. É o remédio quando o tronco varre ou corre demais.
         ate: poses depois desse quadro ficam como estão (a que casa com o clipe seguinte)."""
         m = {c: np.mean([p[c][0] for _, _, p in self.poses]) for c in ('giro', 'coluna')}
         self.poses = [(q, s, {**p, **{c: (m[c] + k * (p[c][0] - m[c]), *p[c][1:]) for c in m}} if q <= ate else p) for q, s, p in self.poses]
         return self
 
     def guiar(self, *chaves):
-        """O caminho do quadril em quadros FINAIS (não passa por `ritmar`): (quadro, x, y, z)... Manda sobre o `quadril` das poses. É o remédio quando `./f trajeto` diz que ele parte ou acaba longe do original."""
+        """O caminho do quadril em quadros FINAIS (não passa por `ritmar`): (quadro, x, y, z)... Manda sobre o `quadril` das poses. É o remédio quando ele parte ou acaba longe do original."""
         self.guia = np.array(chaves, float)
         return self
 
     def dorsar(self, *chaves, solta=None, rosto=.85, bracos=0.):
-        """A curva das costas em quadros FINAIS: (quadro, bacia, peito) em graus, + = para a frente, medidos como em `./f dorso`. A coluna reparte a diferença e o pescoço devolve `rosto` dela, para o olhar
+        """A curva das costas em quadros FINAIS: (quadro, bacia, peito) em graus, + = para a frente, medidos como em `dorso.curvas`. A coluna reparte a diferença e o pescoço devolve `rosto` dela, para o olhar
         continuar no alvo. solta=(a, b): do quadro a ao b volta ao que as poses dizem (é ali que o clipe casa com o seguinte). Manda sobre `giro[0]` e `coluna[0]`, inclusive depois de `dosar` e `exagerar`.
         bracos: quanto os ombros devolvem; 1 = a mão fica onde as poses a puseram no mundo. Use quando o peito vira mais de 90 graus num quadro: presa a ele, a mão era arremessada 1,8 m."""
         self.dorso = np.array(chaves, float), solta, rosto, bracos
@@ -364,7 +364,7 @@ class Cena:
 
     def balancar(self, k, rola=60., ate=1e9):
         """O peso de um lado a outro: k vezes o vaivém lateral do quadril já escrito, a bacia inclina `rola` graus por metro para o lado do apoio e a coluna compensa. É o remédio de cena em que o tronco
-        atua em cima de pernas mortas (`./f arcos`: quadril 'vai de lado' e 'bamboleia' abaixo da faixa). ate: poses depois desse quadro ficam como estão."""
+        atua em cima de pernas mortas (quadril 'vai de lado' e 'bamboleia' abaixo da faixa). ate: poses depois desse quadro ficam como estão."""
         m = float(np.mean([p['quadril'][0] for _, _, p in self.poses]))
 
         def f(p):

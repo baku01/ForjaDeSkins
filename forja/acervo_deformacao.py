@@ -743,7 +743,7 @@ def parametros():
                                 valores='AHRI/0 --clipe ou --acao, com --parametro', curva='o mesmo pedido com --detalhe', biblioteca='sem alvo: estatística por família'),
                 filtros=dict(biblioteca=['acao', 'regiao', 'lado', 'osso', 'inicio', 'fim', 'morfologia', 'funcao'], slot=['acao ou clipe', 'regiao', 'lado', 'osso', 'inicio', 'fim', 'fase (com clipe)', 'limite', 'pular']),
                 estatistica=dict(numeros='mínimo, percentis 5, 10, 25, 50, 75, 90 e 95, máximo, histograma e modas', nomes='parte de cada valor', peso='na biblioteca cada família vale 1; no slot cada valor vale 1', circulares=list(CIRCULAR)),
-                historicos='são outra família de números, com outros nomes e versões: ./f acervo deformacao [ID] --mapa --parametro NOME')
+                historicos='são outra família de números, com outros nomes e versões: ficam no mapa do índice')
 
 
 def _parametro(pedido):
@@ -1293,7 +1293,7 @@ def padroes(db, *, acao=None, regiao=None, lado=None, osso=None, inicio=None, fi
     else:
         x = _tipos(B, F, limite)
     if x is None:
-        return r | dict(estado='inconclusivo', motivo='nenhum slot indexado neste filtro' if not B.cobertura['indexados'] else 'nada do pedido foi lido nos clipes medidos dessa ação', indexar='./f acervo indexar PERSONAGEM --dominios deformacao')
+        return r | dict(estado='inconclusivo', motivo='nenhum slot indexado neste filtro' if not B.cobertura['indexados'] else 'nada do pedido foi lido nos clipes medidos dessa ação')
     r |= x | dict(como_ler=dict(peso='cada família vale 1, dividida entre as animações e os valores dela', faixas='[de, até, % do peso, famílias]. Vazio na ponta é sem limite', modas='cada pico separado por um vale. Duas modas são dois jeitos de fazer: não tire a média',
                                 forma='onde o pico cai dentro da própria ocorrência: 0 ataca de uma vez, 1 cresce até o fim', atraso_ms='pico da pele contra o pico de giro mais próximo dos ossos dela, + = pele depois. Coincidência no tempo, não causa',
                                 denominador='só o que foi lido no pedido. Ocorrência fraca entra', precisao='números do índice, com 1% de resolução'), limites=LIMITES)

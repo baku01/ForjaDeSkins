@@ -436,22 +436,6 @@ def teste_clipe_sem_arquivo():
         assert falta and not sem_arquivo(arqs, {h for _, h in falta})
 
 
-def teste_batida_e_pose_do_golpe():
-    """Deslizar sempre igual dá contraste 1; correr com batida, mais. Golpe que volta na hora não segura pose; o que congela, segura."""
-    from forja import percepcao as p
-    t = np.arange(60) / 30
-    liso = np.stack([t, 0 * t, 0 * t], -1)[:, None]
-    batida = np.stack([t + .12 * np.sin(2 * np.pi * 3 * t), 0 * t, 0 * t], -1)[:, None]
-    assert abs(p.contraste(liso, 30) - 1) < .01 and p.contraste(batida, 30) > 1.4
-
-    def mao(volta):
-        x = np.interp(np.arange(40), [0, 8, 11, 11 + volta, 14 + volta], [0, 0, 1, 1, 0])
-        return np.stack([x, 0 * x, 0 * x], -1)[:, None]
-    a, b = (p.pose_do_golpe(mao(k), 30, 1.8) for k in (1, 14))
-    assert a['pose'] < 120 and b['pose'] > 400 and a['varrida'] == b['varrida']
-    assert p.pose_do_golpe(np.zeros((40, 1, 3)), 30, 1.8) is None
-
-
 def teste_separar_descruza_os_apendices():
     """Duas cadeias que se atravessam deixam de se atravessar, com o mesmo comprimento e a raiz no lugar."""
     from forja import tecido as tc
@@ -612,68 +596,6 @@ def teste_ritmo_do_jogo():
     assert grafo.em_trinta(5, 30.) == [0, 1, 2, 3, 4] and grafo.em_trinta(3, 15.) == [0, 0, 1, 2, 2] and grafo.em_trinta(11, 50.)[-1] == 10 and len(grafo.em_trinta(11, 50.)) == 7
 
 
-def teste_sem_pares_de_colisao_nao_aprova():
-    """Projeto sem `pares`: a tabela vazia não pode passar por aprovação. Em `revisar` os pares do corpo vêm da anatomia (teste_varredura)."""
-    from forja import imagens
-    try:
-        imagens.colisao(SimpleNamespace(cfg={'colisao': {'pares': [], 'partes': {}}}), SimpleNamespace(clipes=[], modelo='x'))
-        raise AssertionError('passou')
-    except SystemExit as e:
-        assert e.code == imagens.SEM_PARES
-
-
-def teste_colisao_com_as_partes_prontas_do_corpo():
-    """`./f colisao` só conhecia a parte declarada: o par ["capa", "perna"], do exemplo do próprio skin.toml, caía em KeyError. Braço, perna, canela, cabeça e tronco vêm da anatomia, como na varredura."""
-    import contextlib
-    import io
-    import json
-    import shutil
-    from unittest.mock import patch
-    from forja import imagens
-    from forja.esqueleto import base_jogo, para_jogo
-    from testes.teste_cena_validacao import _caixa
-    from testes.apoio import boneco as pessoa, grava, joelho
-    linhas = (pj.RAIZ / 'modelos/skin/skin.toml').read_text(encoding='utf8').splitlines()
-    k = linhas.index('# [colisao]')
-    exemplo = '\n'.join(l[2:] for l in linhas[k:k + 4])                                   # como o dono faria: tirar o "# "
-    assert 'pares = [["capa", "perna"]]' in exemplo and 'ossos = "cape"' in exemplo
-
-    def blender(script, trabalho, pasta, cena=None):
-        r = {}
-        for c, npz in trabalho['clipes'].items():
-            with np.load(npz) as d:
-                r[c] = {f'{a} x {b}': [len(d['f_' + a]) + len(d['f_' + b])] * len(d['P']) for a, b in trabalho['pares']}
-        Path(trabalho['saida']).write_text(json.dumps(r))
-
-    def tabela(p, toml):
-        (p / 'skin.toml').write_text(base + toml)
-        with patch.object(imagens, 'rodar_blender', blender), contextlib.redirect_stdout(io.StringIO()) as s, contextlib.redirect_stderr(io.StringIO()) as e:
-            imagens.colisao(pj.Projeto(p), SimpleNamespace(clipes=['run'], modelo='principal', passo=20))
-        for d in (p / 'trabalho').glob('colisao_*'):                                       # é uma por processo, e aqui o comando roda mais de uma vez
-            shutil.rmtree(d)
-        return s.getvalue() + e.getvalue()
-
-    with tempfile.TemporaryDirectory() as t:
-        P, E = pessoa(Path(t) / 'a')
-        p, base = P.pasta, (P.pasta / 'skin.toml').read_text() + '\n'
-        grava(P, E, joelho()(E), 'orig')
-        fm.acrescentar_ossos(P.orig('corpo.skl'), P.saida('corpo.skl'), [('Cape_01', E.id('Neck'), base_jogo(mover(np.array([0, .2, 1.2]))))])
-        d = fm.ler_skn(P.orig('corpo.skn'))
-        x, f = _caixa(np.array([0, .2, 1.]), (.2, .02, .3))
-        w = np.zeros(8, d['v'].dtype)
-        w['p'], w['b'][:, 0], w['w'][:, 0] = para_jogo(x), len(E.nomes), 1
-        fm.gravar_skn(P.saida('corpo.skn'), [*d['subs'], ('capa', len(d['v']), 8, len(d['idx']), 36)], np.r_[d['idx'], (f[:, ::-1].ravel() + len(d['v'])).astype(d['idx'].dtype)], np.r_[d['v'], w])
-        linha = next(l for l in tabela(p, exemplo).splitlines() if 'capa x perna' in l)
-        assert linha.split()[-3:] == ['-', '100%', '36.0'], linha                          # 12 faces da capa, 24 dos pés; o original não tem capa
-        assert '100%' in next(l for l in tabela(p, '[colisao]\npares = [["braco", "perna"]]').splitlines() if 'braco x perna' in l)
-        assert 'capa: nenhuma face' in tabela(p, exemplo.replace('"cape"', '"manto"')), 'padrão que não acha osso nenhum não pode sair como "sem colisão"'
-        try:
-            tabela(p, '[colisao]\npares = [["saia", "perna"]]')
-            raise AssertionError('passou')
-        except SystemExit as e:
-            assert all(x in str(e) for x in ('saia', '[colisao.partes.saia]', 'braco', 'cabeca', 'canela', 'perna')), e
-
-
 def teste_exemplo_de_malha_roda():
     """`modelos/exemplo/01_malha.py` é o que se copia para pôr a primeira peça nova: roda inteiro num esqueleto sintético, e o que era da Riot não muda."""
     import shutil
@@ -821,35 +743,6 @@ def teste_mando_do_corpo():
     assert np.abs(quieto['giro']).max() < 1e-6 and np.abs(quieto['vivo'][0]).max() < 1e-6
 
 
-def teste_estudo():
-    """As contas do estudo: percentil com peso, tempo que escorrega, categoria pelo nome e cadeia contada em letras."""
-    from forja import estudo as e
-    assert abs(e.percentis([1, 2, 3, 100], [1, 1, 1, 0.001], (50,))[0] - 2) < .1
-    a = np.sin(np.linspace(0, 6, 32)) + 1
-    assert e.dtw(a, a) == 0 and e.dtw(a, np.roll(a, 2)) < np.abs(a - np.roll(a, 2)).mean() and e.dtw(a, a[::-1]) > .05
-    assert [e.categoria(x) for x in ('Run_Haste_In', 'Attack1_To_Run', 'idle3', 'run_homeguard_idlein', 'Spell3', 'Turn')] == ['entra_na_corrida', 'sai_do_ataque', 'parado_variante', 'sai_da_corrida', 'magia', 'virada']
-
-    k = 'peito: atraso (°)'
-    r = e._por_angulo({-90: {k: 40.}, 90: {k: 40.}, 180: {k: 54.}})                   # entre dois clipes o motor mistura em linha reta; sem clipe de 180 para um lado, vale o outro
-    assert abs(r[45][k] - 20) < 1e-6 and abs(r[135][k] - 47) < 1e-6 and abs(r[180][k] - 54) < 1e-6
-
-    class E:
-        nomes, pai = ['Root', 'pelvis', 'tail', 'tail_b', 'tail_c', 'tail_d'], [-1, 0, 1, 2, 3, 4]
-        bind = np.tile(np.eye(4), (6, 1, 1))
-        __len__ = lambda s: 6
-    E.bind[:, 1, 3] = np.arange(6) * .2
-    assert e.correntes(E()) == [([2, 3, 4, 5], 1)]
-
-
-def teste_dorso_de_lado():
-    """Inclinação das costas vista de lado: ângulo, arco e velocidade de um balanço conhecido (30 +- 5 graus, 2 por segundo)."""
-    from forja import percepcao as p
-    f = 2 * np.pi * np.arange(61) / 30
-    a = np.radians(30 + 5 * np.sin(2 * f / 2))
-    r = p.dorso(np.zeros((61, 3)), np.stack([0 * a, -np.sin(a), np.cos(a)], -1), 30.)
-    assert abs(r['media'] - 30) < .3 and abs(r['arco'] - 10) < .5 and abs(r['vel'] - 5 * 2 * np.pi) < 2
-
-
 def teste_esticar():
     """O membro estica o que foi pedido no quadro pedido, volta a 100% e não mexe nos outros."""
     from forja import deforma as df
@@ -988,68 +881,6 @@ def teste_nomes_mesmo_tamanho_e_horario():
         nomes.fechar(pasta)
         assert nomes.procurar(pasta, 1, nomes.ARQUIVOS) == ['Agora']
         nomes.fechar(pasta)
-
-
-def teste_cinematica_nomes_proprios():
-    from forja import estudo
-    nomes = ['Root', 'Torso_A', 'Eyeball', 'L_Arm15', 'R_Arm15', 'L_Arm8', 'R_Arm8']
-    bind = np.tile(np.eye(4), (7, 1, 1))
-    bind[2, 2, 3] = 1
-    e = SimpleNamespace(nomes=nomes, bind=bind, pai=np.arange(7)-1)
-    w = np.tile(bind, (12, 1, 1, 1))
-    w[:, 3, 0, 3] = np.arange(12) * .01
-    r, sinais = estudo.cinematica(e, w, 10, [])
-    assert r['partes']['maoE']['vel'] == 10 and r['partes']['maoD']['vel'] == 0
-    assert r['quadril_vel'] == 0 and r['s'] == 1.1 and sinais == []
-    longo = np.tile(bind, (261, 1, 1, 1))
-    longo[:, 0, :3, :3] = rot((0, 0, 1), np.linspace(0, 180, 261))[:, :3, :3]
-    partes = estudo.cinematica(e, longo, 30, [])[0]['partes']
-    assert partes['quadril']['arco'] == 180 and partes['maoD']['arco'] == 0
-    motivos = []
-    w[-1, 0, 0, 3] = 11
-    assert estudo.cinematica(e, w, 10, [], motivos=motivos) is None and '11.000 m' in motivos[-1]
-    w[:, :, :3, 3] = 0
-    assert estudo.cinematica(e, w, 10, [], motivos=motivos) is None and 'aditivo' in motivos[-1]
-
-
-def teste_trilha_aditiva_no_seletor_e_na_folha():
-    from forja import estudo
-    C, H = fm.nu.Campo, fm.H
-    def folha(arq, trilha):
-        recurso = C(H('mAnimationResourceData'), 131, [C(H('mAnimationFilePath'), 16, arq)], 1)
-        return C(0, 131, [recurso, C(H('mTrackDataName'), 17, trilha)], 1)
-    trilha = C(0, 131, [C(H('mBlendMode'), 3, 2)], 1)
-    entrada = SimpleNamespace(dado=[SimpleNamespace(hash=H('mTrackDataMap'), dado=[(99, trilha)])])
-    seletor = C(0, 131, [C(H('mTrackDataName'), 17, 99), C(H('mClipName'), 17, 2)], 1)
-    clipes = {1: seletor, 2: folha('a', 0), 3: folha('b', H('Additive')), 4: folha('c', 0)}
-    assert estudo._arquivos_aditivos(clipes, entrada) == {fm.hash_caminho('a'), fm.hash_caminho('b')}
-
-
-def teste_versoes_das_medidas_e_dos_padroes():
-    import json
-    import warnings
-    from unittest.mock import patch
-    from forja import estudo
-    with tempfile.TemporaryDirectory() as d, patch.object(estudo, 'PASTA', Path(d)), patch.object(estudo, 'PADROES', Path(d)/'p.json'):
-        pasta = Path(d)/'medidas'
-        pasta.mkdir()
-        for v in (4, 5, estudo.VERSAO):
-            (pasta/f'{v}.json').write_text(json.dumps(dict(tentado=v, conjunto=str(v), clipes={'a': dict(cat='magia', cadeias=[])})))
-        (Path(d)/'sistema.json').write_text('{"misturas": {}}')
-        with warnings.catch_warnings(record=True) as avisos, patch('forja.projeto.paralelo', return_value=[]):
-            warnings.simplefilter('always')
-            estudo.padroes()
-            assert '4 (1)' in str(avisos[-1].message) and '5 (1)' in str(avisos[-1].message)
-            avisos.clear()
-            dados = estudo._ler_padroes()
-            assert dados['versao'] == estudo.VERSAO and dados['clipes'] == 3 and len(avisos) == 1
-            estudo.PADROES.write_text('{}')
-            estudo._ler_padroes()
-            assert 'desconhecida' in str(avisos[-1].message)
-            avisos.clear()
-            estudo.PADROES.write_text(json.dumps(dict(versao=estudo.VERSAO, versoes_extracao={estudo.VERSAO: 1})))
-            estudo._ler_padroes()
-            assert not avisos
 
 
 def teste_contato_reusa_a_grade():

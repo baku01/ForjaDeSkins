@@ -188,7 +188,7 @@ def cores(quem=None, contra='todas'):
         for k, n in (('jogo_paleta', 'na câmera do jogo'), ('tex_paleta', 'na textura'), ('vfx_paleta', 'dos efeitos')):
             print(f'paleta {n}: {co.paleta(r[k])}')
         co.tabela(r, Z, contra)
-        return print(f'próximo: ./f cor NOME   (a sua skin nesta mesma tabela) | ./f base cores "{r["jogo_hex1"]}"   (quem usa esta cor)')
+        return print(f'próximo: ./f estilo NOME   (a sua skin na câmera do jogo) | ./f base cores "{r["jogo_hex1"]}"   (quem usa esta cor)')
     g = quem or 'todas'
     c = Z['chao']['rift']
     print(f"faixa de {Z['medidas']['jogo_L50'][g]['n']} skins ({g}). Unidades: {Z['unidades']}\nmedida | p10 | p25 | meio | p75 | p90 | o que é")
@@ -199,7 +199,7 @@ def cores(quem=None, contra='todas'):
                 print(' | '.join([k, *(str(z[q]) for q in ('p10', 'p25', 'p50', 'p75', 'p90')), oque]))
     print(f"chão do Rift: L50 {c['L50']}, matiz {c['h']}, paleta {co.paleta(c['paleta'])}")
     print('grupos: ' + ', '.join(k for k in Z['medidas']['jogo_L50'] if not k.startswith('linha')) + '   (./f base cores raridade:legendary)')
-    print('próximo: ./f base cores annie | ./f base cores zed/11 raridade:legendary | ./f cor NOME   (a sua)')
+    print('próximo: ./f base cores annie | ./f base cores zed/11 raridade:legendary | ./f estilo NOME   (a sua)')
 
 
 def _quem_usa(h):

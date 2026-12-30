@@ -34,7 +34,7 @@ def construir(a):
         _varrer(p)
         _medidas(p)
         _recusa(p)
-    print(f'próximo: ./f tela {p.nome} CLIPE:0,4,8   mostra o tamanho que ele tem no jogo, e ./f folha {p.nome} CLIPE:0,4,8 --contra, de perto e ao lado do original. Abra as imagens')
+    print(f'próximo: ./f ver {p.nome} CLIPE   gera, mede e desenha um clipe, e ./f folha {p.nome} CLIPE:0,4,8 --contra, de perto e ao lado do original. Abra as imagens')
 
 
 def _etapas(a, p, E):
@@ -72,7 +72,7 @@ def _pintura(p):
     if lisa := [f'{o_que} ({x["valor"]:.1f}; na Riot, de {x["faixa"][0]:.1f} a {x["faixa"][1]:.1f})' for k, o_que, x in fora if k.startswith('desenho_') and x['desvio'] < 0]:
         print(f'pintura quase sem desenho: {", ".join(lisa)}. Marque músculo, dobra e brilho com borda: skill pintar-textura-e-uv')
     if fora:
-        print(f'cor: {len(fora)} medidas fora da faixa das skins da Riot. Quais, e o que fazer: ./f cor {p.nome}')
+        print(f'cor: {len(fora)} medidas fora da faixa das skins da Riot: ' + ', '.join(o for _, o, _ in fora[:4]) + ('…' if len(fora) > 4 else '') + '. O que fazer: skill escolher-cores-estilo-lol')
 
 
 def _trazer(p):

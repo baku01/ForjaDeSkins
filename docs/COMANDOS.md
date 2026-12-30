@@ -34,7 +34,6 @@ Comandos que comparam com a Riot [conferem o registro](VARREDURA.md#registro-de-
 | `./f esticamento NOME` | textura esticada: separa o que é UV do que é junta dobrando |
 | `./f testar [módulo]` | as provas da ferramenta |
 | `./f base [estado\|tudo\|medida\|ver\|sql]` | base de conhecimento: 28 mil animações da Riot medidas; `ver garen Run:0,4,8` mostra os quadros; índice em `base/README.md` |
-| `./f blender --script x.py --foto y.png` | Blender sem interface e sem MCP |
 | `./f empacotar NOME` | `.fantome` conferido byte a byte. Animação e efeito que outras skins também usam vão com nome próprio, para não mudá-las. Consulta o catálogo antes |
 
 ## Dependências, provas e base

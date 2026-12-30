@@ -320,7 +320,7 @@ def escrever(clipe, V, regs, tudo=False):
 
 
 def comando(proj, a):
-    """./f funcional NOME CLIPE... --regiao pernas: grava trabalho/estrutura/funcional_<clipe>.md e mostra a tabela."""
+    """Grava trabalho/estrutura/funcional_<clipe>.md e mostra a tabela."""
     clipes = curtos(proj, a.clipes or None, a.modelo)
     D = {v: ler(proj, abre, clipes, a.modelo) for v, abre in versoes(proj, a.modelo).items()}
     regs = regioes(a.regiao)

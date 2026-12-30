@@ -9,7 +9,7 @@ from .arcos import achar
 from .medidas import MEMBROS, PONTA, esticamento as medir, fator
 
 def comando(proj, a):
-    """./f deforma: fator de distorção por clipe e membro, Riot e nosso lado a lado. Só mostra membro que passa de --minimo em um dos dois."""
+    """Fator de distorção por clipe e membro, Riot e nosso lado a lado. Só mostra membro que passa de --minimo em um dos dois."""
     from .percepcao import _modelo
     N, R = _modelo(proj, a.versao), _modelo(proj, 'riot')
     todos = list(proj.curtos())

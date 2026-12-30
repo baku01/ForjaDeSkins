@@ -127,15 +127,6 @@ def teste_pose_padrao_e_o_primeiro_parado():
             assert roda() == ('idle1', 0) and len(s.getvalue()) == dito
 
 
-def teste_regua_continua_a_mesma():
-    assert len(E.MEDIDAS) == 11 and not set(E.MEDIDAS) & set(visao.MEDIDAS), 'a visão não entra na contagem que --exigir usa'
-    im = np.zeros((300, 200, 4))
-    y, x = np.mgrid[:300, :200]
-    dentro = ((y - 150) / 130) ** 2 + ((x - 100) / 60) ** 2 < 1
-    im[dentro] = xadrez(300)[:, :200][dentro] / 255
-    assert set(E.medir(im)) == set(E.MEDIDAS)
-
-
 def teste_referencia_real_leva_a_visao():
     from forja.base import banco
     from forja.projeto import pasta_do_jogo

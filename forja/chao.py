@@ -20,7 +20,7 @@ def medir(m, clipe):
 
 
 def comando(proj, a):
-    """./f chao: clipes em que alguma parte passa do chão mais que `--limite` cm."""
+    """Clipes em que alguma parte passa do chão mais que `--limite` cm."""
     from .percepcao import _modelo
     M = [(r, _modelo(proj, v)) for r, v in (('Riot', 'riot'), ('nosso', a.versao))]
     todos = list(proj.curtos()) if a.prefixo is None else [n.removeprefix(a.prefixo) for n in proj.anims()]

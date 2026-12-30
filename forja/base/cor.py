@@ -9,7 +9,6 @@ Nada da Riot fica guardado: lê do WAD, mede e joga fora. Não há luz, material
 """
 import collections
 import json
-import struct
 import math
 import os
 import re
@@ -25,8 +24,8 @@ from PIL import Image
 from . import BASE, banco
 from .regua_cor import CORTES, _faixa, _na_regua, _p_sinal             # a conta da régua mora lá; os nomes continuam valendo aqui
 from .. import formatos as fm
-from ..esqueleto import Esqueleto, deformar, dir_interno, para_interno, rot
-from ..formatos import H, campo, percorrer, valor
+from ..esqueleto import Esqueleto, deformar, dir_interno, para_interno
+from ..formatos import H, campo, valor
 
 VERSAO = 2                                        # sobe quando a medida muda: refaz tudo
 FOCO, PADROES = BASE / 'dados/skins_foco.json', BASE / 'dados/cor_padroes.json'
@@ -35,7 +34,6 @@ DISTANCIAS = (150, 75, 40)                        # altura do desenho na tela, e
 SUPER = 600                                       # o desenho é feito aqui e reduzido por média
 LADO = 170                                        # px de cada quadrinho das folhas de conferência
 INCLINA = np.radians(56)
-OLHO = np.array([0, -np.cos(INCLINA), np.sin(INCLINA)])
 REGIOES = ('cabeca', 'tronco', 'braco', 'perna', 'arma', 'solta')
 # outro personagem do WAD que É o campeão transformado (o resto do WAD é invocação, armadilha, projétil)
 TRANSFORMA = re.compile(r'gnarbig|elisespider|nidaleecougar|shyvanadragon|swaindemonform|quinnvalor|nasusult|rammuspb|rammusdbc|kledrider|kledmount|sonadjgenre0\d')
@@ -198,7 +196,6 @@ def distancia(P, Q):
 
 # moldes de Matsuda (Cohen-Or et al. 2006): setores (centro, largura) em graus, do mais fechado ao mais aberto
 MOLDES = {'i': [(0, 18)], 'I': [(0, 18), (180, 18)], 'V': [(0, 93.6)], 'L': [(0, 18), (90, 79.2)], 'Y': [(0, 93.6), (180, 18)], 'T': [(0, 180)], 'X': [(0, 93.6), (180, 93.6)]}
-NOME_MOLDE = dict(i='uma cor', I='uma cor e a oposta', V='vizinhas', L='uma cor e outra a 90 graus', Y='vizinhas e a oposta', T='meio círculo', X='duas famílias opostas', N='sem cor', livre='sem molde')
 
 
 @lru_cache
@@ -1493,37 +1490,6 @@ def comparar(proj, contra='todas'):
             d = l[k] - b[k]
             r[k]['contra_base'] = dict(valor=round(d, 4), faixa=(q['p10'], q['p90']), fora=bool(d < q['p10'] or d > q['p90']))
     return r | dict(catalogo=catalogo)
-
-
-def mostrar(r):
-    if 'catalogo' in r:
-        from ..catalogo_comparacao import resumo as registro
-        print(registro(r['catalogo']))
-        r = {k: x for k, x in r.items() if k != 'catalogo'}
-    fora = sorted((k for k in r if r[k]['desvio']), key=lambda k: -abs(r[k]['desvio']))
-    print(f'{len(r)} medidas, {len(fora)} fora da faixa p10–p90 da Riot')
-    print(f'{"medida":28}{"nosso":>9}{"p10":>9}{"p90":>9}{"percentil":>11}{"desvio":>8}')
-    for k in fora:
-        x = r[k]
-        print(f'{k:28}{x["valor"]:9.3g}{x["faixa"][0]:9.3g}{x["faixa"][1]:9.3g}{x["percentil"]:11.0f}{x["desvio"]:+8.2f}')
-
-
-def comando(proj, a):
-    """./f cor NOME"""
-    from . import colorimetria as co
-    Z = co.padroes()
-    if a.contra not in Z['medidas']['jogo_L50']:
-        raise SystemExit(f'grupo {a.contra!r} não existe. Há: ' + ', '.join(k for k in Z['medidas']['jogo_L50']))
-    from ..catalogo_comparacao import resumo as registro
-    print(registro(_no_catalogo(proj)))
-    l = medir_projeto(proj)
-    b = (banco.consultar('SELECT * FROM cores WHERE ch = ? AND skin = 0', l['ch']) or [{}])[0]
-    print(f"{proj.nome} contra {Z['medidas']['jogo_L50'][a.contra]['n']} skins ({a.contra}) e contra a padrão do campeão")
-    for k, n in (('jogo_paleta', 'na câmera do jogo'), ('vfx_paleta', 'dos efeitos')):
-        print(f'paleta {n}: {co.paleta(l.get(k))}\n   padrão da Riot: {co.paleta(b.get(k))}')
-    fora = co.tabela(l, Z, a.contra, ('padrão', b), so_fora=not a.tudo)
-    print(f'{fora} parâmetros fora da faixa' + ('' if a.tudo else '; os de dentro: --tudo') + '. Fora da faixa é convite a olhar, não erro. A prévia não tem o shader nem a luz do jogo')
-    print(f'próximo: ./f estilo {proj.nome} --pose idle1:0   (prancha ao lado dos campeões mais parecidos em cor)')
 
 
 if __name__ == '__main__':

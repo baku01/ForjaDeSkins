@@ -1,5 +1,4 @@
 """Prévias sem abrir o jogo: calcula a pose em numpy e manda o Blender só desenhar."""
-import json
 import os
 import shutil
 import subprocess
@@ -7,13 +6,12 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from . import anatomia, folhas, formatos as fm, grafo, projeto as pj, virada
+from . import folhas, formatos as fm, grafo, projeto as pj, virada
 from .esqueleto import Esqueleto, deformar, para_interno, rot
 from .projeto import rodar_blender
 
 VISTAS = {'frente': (-1.2, -5, .9), 'costas': (1.6, 5, 1.2), 'lado': (5, -.6, .8), 'jogo': (-1.2, -4, 4.4),
           'reta': (0, -5, 0), 'verso': (0, 5, .2), 'direita': (-5, -.6, .8), 'cima': (0, -.6, 6)}
-SEM_PARES = 'AVISO: nenhuma colisão foi conferida: o skin.toml não tem `pares` em [colisao] (modelo em modelos/exemplo/colisao.toml)'
 TODAS = ('frente', 'costas', 'lado', 'direita', 'cima', 'jogo')
 
 
@@ -201,17 +199,6 @@ def folha(proj, a):
     return folhas.gravar(a.saida or proj.trabalho / 'folha.png', L)
 
 
-def retrato(proj, clipe, quadro=0, vista=(-1.2, -5, .2), px=(924, 1680), escala=2., foco='Head', desloca=(0, 0, 0), modelo='principal'):
-    """Uma pose em alta, fundo transparente, para tela de carregamento e capa. -> imagem RGBA (0..255, float)."""
-    m = Modelo(proj, modelo)
-    d = _pasta(proj, f'retrato{abs(hash((clipe, quadro, tuple(px), tuple(vista)))) % 9999}')
-    P = m.poses(clipe, [quadro])
-    alvo = (m.centro(foco, clipe, [quadro], P)[0] + desloca).tolist()
-    o = m.salvar(d / 'a.npz', P, m.mostra(clipe, [quadro]))
-    rodar_blender('render.py', dict(objetos=[o], vistas={'v': vista}, px=list(px), escala=escala, alvos=[alvo], saida=str(d), transparente=True, aa='16'), d)
-    return np.asarray(Image.open(d / '0000.png').convert('RGBA'), float)
-
-
 def tempo_da_mistura(proj, modelo, original, de, para):
     """Segundos que o jogo leva de um clipe a outro (arquivos), lidos do grafo. 0 = troca seca. Par sem entrada na tabela leva 0,2 s (padrão do motor, segundo a lol-meta-wiki)."""
     from . import estudo as es
@@ -314,55 +301,3 @@ def video(proj, a):
                     '+faststart', str(saida)], check=True)
     print(f'vídeo, para o dono: {saida.resolve()}\no mesmo em quadros, para você:')
     folhas.gravar(saida.with_suffix('.quadros.png'), [folhas.tira(x) for x in folhas.fatias(olhar, 2)])
-
-
-def colisao(proj, a):
-    """Tabela: % de quadros com cruzamento e média de pares, original x nova."""
-    cfg = proj.cfg['colisao']
-    if not cfg['pares']:
-        sys.exit(SEM_PARES)
-    M = {lado: Modelo(proj, a.modelo, lado == 'original') for lado in ('original', 'nova')}
-    prontas = {lado: anatomia.volumes(m.E) for lado, m in M.items()}       # braço, perna, canela, cabeça e tronco, como na varredura
-    usadas = sorted({x for p in cfg['pares'] for x in p})
-    if falta := [x for x in usadas if x not in cfg['partes'] and x not in prontas['nova']]:
-        sys.exit(f'[colisao] do skin.toml: não sei o que é {", ".join(falta)}. Partes prontas neste esqueleto: {", ".join(sorted(prontas["nova"])) or "nenhuma"}. '
-                 f'Outra peça se declara em [colisao.partes.{falta[0]}], com ossos = "padrão do osso que mais puxa a pele dela"')
-    clipes = [c for c in a.clipes] or list(proj.anims(a.modelo))
-    d = _pasta(proj, 'colisao')
-    tudo = {}
-    for lado, m in M.items():
-        partes = {}
-        for n in usadas:
-            p = cfg['partes'].get(n, {})
-            alvo = np.isin(m.dom, m.E.ids(p['ossos']) if p else [m.E.id(x) for x in prontas[lado].get(n, ())])
-            f = alvo[m.F].all(1) & m.visivel
-            if 'submesh' in p:
-                f &= np.isin(m.M, [i for i, x in enumerate(m.nomes) if x in p['submesh']])
-            idx = np.unique(m.F[f])
-            partes['v_' + n], partes['f_' + n] = idx, np.searchsorted(idx, m.F[f])
-            if lado == 'nova' and not len(idx):
-                print(f'AVISO: {n}: nenhuma face visível desta malha tem osso dominante {p.get("ossos", "do corpo")!r}. Os pares com ela não foram medidos', file=sys.stderr)
-        pares = [p for p in cfg['pares'] if all(len(partes['f_' + x]) for x in p)]
-        arq = {}
-        for c in clipes:
-            n = len(m.matrizes(c))
-            arq[c] = str(d / f'{c}.npz')
-            np.savez(arq[c], P=m.poses(c, np.arange(0, n, a.passo)), **partes)
-        rodar_blender('colisao.py', dict(clipes=arq, pares=pares, saida=str(d / f'{lado}.json')), d)
-        tudo[lado] = json.loads((d / f'{lado}.json').read_text())
-        for p in arq.values():
-            Path(p).unlink()
-    print(f"{'clipe':34s}{'par':26s}{'original':>16s}{'nova':>16s}   (% quadros / média de pares)")
-    for c in clipes:
-        for p in sorted({*tudo['original'][c], *tudo['nova'][c]}):
-            t = [f'{np.mean(np.array(q) > 0) * 100:4.0f}% {np.mean(q):7.1f}' if (q := tudo[l][c].get(p)) else '-' for l in ('original', 'nova')]
-            print(f'{c[-33:]:34s}{p:26s}{t[0]:>16s}{t[1]:>16s}')
-
-
-def ponte(cena=None, codigo='', nome='<codigo>', args=(), salvar=None, foto=None, vista=None):
-    """Equivalente local do Blender MCP. Devolve dict(ok, saida, erro, cena)."""
-    import tempfile
-    with tempfile.TemporaryDirectory() as t:
-        rodar_blender('ponte.py', dict(codigo=codigo, nome=nome, args=list(args), salvar=salvar and str(Path(salvar).resolve()),
-                                       foto=foto and str(Path(foto).resolve()), vista=vista, saida=f'{t}/r.json'), t, cena)
-        return json.loads(Path(f'{t}/r.json').read_text())

@@ -74,24 +74,6 @@ def ficha(a):
     return comando(pj.Projeto(a.projeto), a)
 
 
-def estudo(a):
-    from .estudo import estudo as faz
-    return faz(a)
-
-
-def blender(a):
-    """Sem MCP: código no Blender em segundo plano, com foto e resumo da cena."""
-    from .imagens import ponte
-    cod = a.codigo or (Path(a.script).read_text(encoding='utf8') if a.script else '')
-    r = ponte(a.cena, cod, a.script or '<codigo>', a.args, a.salvar, a.foto, a.vista)
-    print(r['saida'], end='')
-    if a.resumo or not cod:
-        import json
-        print(json.dumps(r['cena'], ensure_ascii=False, indent=1))
-    if not r['ok']:
-        raise SystemExit(r['erro'])
-
-
 def testar(a):
     """Todos os `testes/teste_*.py`, ou só os pedidos. Lista escrita à mão deixava módulo novo de fora e quebrava no meio quando um nome não existia."""
     os.environ['FORJA_SEM_REDE'] = '1'                                                  # prova não baixa nada
@@ -187,11 +169,11 @@ def quebrou(e):
 GRUPOS = {                                                                           # `./f --help`: pelo que se quer fazer
     'O caminho de uma skin, nesta ordem': 'iniciar extrair inspecionar ficha ver construir revisar folha empacotar video',
     'Um pedido do dono': 'estado',
-    'Ver': 'visualizar tela video cena vfx',
-    'O movimento, contra o original e a Riot': 'colisao rosto',
-    'Malha, textura, cor e efeitos': 'conferir esticamento estilo cor inventario',
-    'Como a Riot faz': 'referencia base estudo',
-    'A ferramenta': 'diagnostico testar blender'}
+    'Ver': 'visualizar video cena vfx',
+    'O movimento, contra o original e a Riot': 'rosto',
+    'Malha, textura, e efeitos': 'esticamento estilo inventario',
+    'Como a Riot faz': 'referencia base',
+    'A ferramenta': 'diagnostico testar'}
 
 
 def guia(ajudas):
@@ -236,10 +218,6 @@ def main():
     cmd('iniciar', iniciar, 'cria skins/<projeto> a partir do modelo',
         ('--campeao', dict(required=True)), ('--skin', dict(type=int, default=0)),
         ('--wad', dict(help='nome do WAD se diferente do campeão')))
-    cmd('blender', blender, 'executa código no Blender, descreve a cena e tira foto (substitui o MCP)',
-        ('--cena', dict(help='.blend para abrir')), ('--script', dict()), ('--codigo', dict()), ('--args', dict(nargs='*', default=[])),
-        ('--salvar', dict(help='grava o .blend depois')), ('--foto', dict(help='PNG de saída')),
-        ('--vista', dict(help='frente, costas, lado, cima, jogo')), ('--resumo', dict(action='store_true')), projeto=False)
     cmd('extrair', extrair, 'copia do jogo os arquivos usados e gera prévias PNG')
     cmd('inspecionar', lambda a: tarde(*(('impacto', 'comando') if a.impacto else ('inspecao', 'inspecionar')))(a), 'malha, materiais, ossos, animações e eventos',
         ('--modelo', dict(default='principal')), ('--ossos', dict(action='store_true')),
@@ -265,23 +243,12 @@ def main():
     cmd('video', tarde('imagens', 'video'), 'original x novo lado a lado: .mp4 para o dono e a folha .quadros.png para você', *ver_, ('--ate', dict(type=int, help='limite de quadros (120; na emenda, sem limite)')),
         ('--lento', dict(type=float, default=1, help='câmera lenta: 3 = um terço da velocidade')),
         ('--emenda', dict(action='store_true', help='um clipe depois do outro, com o tempo de mistura do grafo: idle1:0-20 run_in run:0-30 run@90:0-27 idle_enter')))
-    cmd('tela', tarde('percepcao', 'comando'), 'o que se VÊ na câmera do jogo (56 graus, todos os rumos, tamanho real): folha, vídeo sincronizado de várias versões, ou --medir contra a Riot',
-        ('clipes', dict(nargs='*', help='run:0,4,8 attack1 (com --emenda, a sequência)')), ('--versoes', dict(nargs='*', default=['riot', 'nova'], help='riot, nova ou rótulo=pasta de um pacote ou .fantome')),
-        ('--rumos', dict(default='0,90,180,315', help='graus: 0 = de frente para a câmera')), ('--px', dict(type=int, default=75, help='altura do corpo; 75 = tamanho em 1080p')), ('--largura', dict(type=float, default=2.6, help='quadro em alturas do corpo')),
-        ('--video', dict(action='store_true')), ('--emenda', dict(action='store_true')), ('--lento', dict(type=float, default=1)), ('--zoom', dict(type=int, default=1)), ('--voltas', dict(type=int, default=3)),
-        ('--medir', dict(action='store_true', help='tabela contra a régua de todos os campeões')), ('--saida', dict()))
-    cmd('conferir', tarde('conferir', 'conferir'), 'valida malha, pesos, ossos, animações, texturas e referências',
-        ('--clipes', dict(nargs='*')))
     cmd('esticamento', tarde('conferir', 'esticamento'), 'mede textura esticada: pela UV e pela pose',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--original', dict(action='store_true')),
         ('--passo', dict(type=int, default=4)))
-    cmd('colisao', tarde('imagens', 'colisao'), 'mede interseção entre partes (skin.toml [colisao])',
-        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--passo', dict(type=int, default=3)))
     cmd('revisar', tarde('varredura', 'comando'), 'todo quadro de todo clipe que o jogo toca, contra o original: malha esticada, corpo que se abre, membro dentro do corpo, giro, salto, chão; com fotos',
         ('clipes', dict(nargs='*', help='só o que aparece nestes')), ('--fotos', dict(type=int, default=0, help='fotografa os N piores e, sem clipe, cada estado das peças')),
         ('--exigir', dict(action='store_true', help='falha se sobrar defeito ou clipe não visto')))
-    cmd('estudo', estudo, 'mede as animações da Riot no jogo instalado e compara um projeto com os padrões', ('parte', dict(help='sistema, extrair, viradas, transicoes, padroes, medir, comparar, fora')),
-        ('alvo', dict(nargs='*', help='conjuntos (evelynn, zed/skin13) ou o projeto')), ('--md', dict(help='grava a tabela neste arquivo')), ('--saida', dict(help='nome do retrato (medir) ou qual retrato julgar')), ('--original', dict(action='store_true', help='mede a animação da Riot em vez da nossa')), ('--limite', dict(type=int, default=0, help='quantos conjuntos nesta rodada')), projeto=False)
     cmd('rosto', tarde('rosto', 'rosto'), 'a boca atua? parada, estalo, emenda, queixo no peito; com fotos do rosto',
         ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--fotos', dict(type=int, default=0, help='fotografa a boca fechada e aberta dos N primeiros')),
         ('--exigir', dict(action='store_true')))
@@ -301,8 +268,6 @@ def main():
     cmd('estilo', tarde('estilo', 'estilo'), 'a skin parece do jogo? mede valor, cor, ruído e contorno na câmera do jogo contra todos os campeões da Riot',
         ('--contra', dict(nargs='*', help='skins para pôr ao lado na prancha, ex.: khazix/0 zed/11; sem isto, os 9 campeões mais parecidos')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões (minutos)')), ('--pose', dict(help='CLIPE:QUADRO, ou bind (repouso). Sem isto, idle1:0')),
         ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algo ficar fora da faixa')))
-    cmd('cor', tarde('base.cor', 'comando'), 'colorimetria da sua skin contra 413 da Riot: paleta, claridade, croma, contraste, três tons, foco, distância do chão e leitura de longe',
-        ('--contra', dict(default='todas', help='todas, raridade:base, raridade:legendary, classe:mage...')), ('--tudo', dict(action='store_true', help='mostra também o que está dentro da faixa')))
     from .referencias.comandos import registrar as registrar_referencia
     registrar_referencia(cmd)
     from .visor import registrar as registrar_visor

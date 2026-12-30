@@ -16,7 +16,7 @@ from . import formatos as fm
 from .esqueleto import orto, rot
 
 NOMES = {-180: 'esq_180', -90: 'esq_90', 0: 'reto', 90: 'dir_90', 180: 'dir_180'}
-# Medido em 104 clipes de curva de 33 campeões (`./f estudo viradas`): quanto cada parte fica para trás numa curva de 90°, mediana entre campeões, e a forma
+# Medido em 104 clipes de curva de 33 campeões (estudo das viradas): quanto cada parte fica para trás numa curva de 90°, mediana entre campeões, e a forma
 # no tempo (um valor a cada 33 ms, fração do pico). Quem reage é o apêndice: 24 dos 33 não giram bacia nem peito, e nenhum gira os pés.
 # Já no quadro 0 a parte está atrasada: o motor vira o modelo de uma vez e a contra-rotação segura no lugar o que tem inércia.
 MEDIDO = dict(peito=41., raiz=29., meio=60., ponta=96., lado=24.)

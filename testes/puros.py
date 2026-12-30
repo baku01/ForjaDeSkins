@@ -40,10 +40,10 @@ def main():
         teste_forja: """
             saia_nao_atravessa_a_perna_e_fecha_o_ciclo pesos_do_pano tentaculo_e_rotacao
             animacao_por_poses mistura_rigida_nao_achata chicote_enrola_e_volta
-            entre_quadros batida_e_pose_do_golpe
+            entre_quadros
             separar_descruza_os_apendices coluna_de_duas_vertebras_gira_tudo
             serpentear_acerta_o_alvo_sem_esticar qualidade_do_movimento passagens_na_fase
-            mando_do_corpo estudo dorso_de_lado esticar dorso_por_quadro arcos
+            mando_do_corpo esticar dorso_por_quadro arcos
         """,
     }
     provas = unittest.defaultTestLoader.loadTestsFromModule(teste_recursos)

@@ -45,7 +45,7 @@
       "amplitude.coluna",
       "amplitude.quadril"
      ],
-     "olhe": "./f dorso NOME CLIPE --quadros e ./f tela NOME CLIPE --rumos 90",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "em golpe e magia a bacia e o peito giram juntos: contra-rotação (coluna_contra) só vale para marcha"
     },
     {
@@ -78,7 +78,7 @@
       "tempo.preparo",
       "tempo.segura"
      ],
-     "olhe": "./f movimento NOME CLIPE --quadros"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "excesso",
@@ -94,7 +94,7 @@
       "suave.corpo",
       "amplitude.coluna"
      ],
-     "olhe": "./f tela NOME CLIPE --rumos 90",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "é o contrário das outras hipóteses: não aplique as duas"
     }
    ]
@@ -118,7 +118,7 @@
       "tempo.preparo",
       "tempo.segura"
      ],
-     "olhe": "./f movimento NOME CLIPE --quadros"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "simultaneo",
@@ -159,7 +159,7 @@
       "atraso.bracos",
       "amplitude.bracos"
      ],
-     "olhe": "./f trajeto NOME CLIPE"
+     "olhe": "./f ver NOME CLIPE"
     }
    ]
   },
@@ -180,7 +180,7 @@
      "ajustes": [
       "passo.sobe"
      ],
-     "olhe": "./f pernas NOME CLIPE --quadros"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "peso_no_meio",
@@ -193,7 +193,7 @@
      "ajustes": [
       "amplitude.quadril"
      ],
-     "olhe": "./f tela NOME CLIPE --rumos 0",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "ampliar serve se já há vaivém; se não há, Cena.balancar"
     },
     {
@@ -206,7 +206,7 @@
      "ajustes": [
       "passada.comprimento"
      ],
-     "olhe": "./f arcos NOME CLIPE --pes trabalho/pes.png"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "sem_recuperacao",
@@ -245,7 +245,7 @@
       "passada.comprimento",
       "passada.altura"
      ],
-     "olhe": "./f pernas NOME CLIPE"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "sem_apoio",
@@ -260,7 +260,7 @@
       "passada.altura",
       "passada.comprimento"
      ],
-     "olhe": "./f arcos NOME CLIPE --pes trabalho/pes.png"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "joelho",
@@ -314,7 +314,7 @@
       "atraso.coluna",
       "atraso.cabeca"
      ],
-     "olhe": "./f dorso NOME CLIPE --quadros",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "a bacia puxa com o pé cravado: Cena.fincar"
     },
     {
@@ -325,7 +325,7 @@
       "pe_desliza": "desce"
      },
      "ajustes": [],
-     "olhe": "./f arcos NOME CLIPE --pes trabalho/pes.png",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "Cena.virar e Cena.fincar"
     }
    ]
@@ -364,7 +364,7 @@
       "tempo.preparo",
       "amplitude.bracos"
      ],
-     "olhe": "./f movimento NOME CLIPE --quadros"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "nao_segura",
@@ -394,7 +394,7 @@
       "amplitude.coluna",
       "amplitude.quadril"
      ],
-     "olhe": "./f dorso NOME CLIPE --quadros"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "sem_exagero",
@@ -407,7 +407,7 @@
      "ajustes": [
       "amplitude.bracos"
      ],
-     "olhe": "./f deforma NOME CLIPE --quadros",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "esticar é deforma.esticar, por 1 a 3 quadros no pico"
     }
    ]
@@ -445,7 +445,7 @@
       "amplitude.bracos",
       "suave.bracos"
      ],
-     "olhe": "./f trajeto NOME CLIPE"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "silhueta",
@@ -458,7 +458,7 @@
      "ajustes": [
       "amplitude.bracos"
      ],
-     "olhe": "./f tela NOME CLIPE",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "a medida vê de frente; confira na câmera do jogo"
     }
    ]
@@ -520,7 +520,7 @@
       "suave.corpo",
       "suave.bracos"
      ],
-     "olhe": "./f movimento NOME CLIPE --quadros",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "alisar o corpo inteiro mata o estalo do golpe"
     },
     {
@@ -536,7 +536,7 @@
       "amplitude.bracos",
       "amplitude.coluna"
      ],
-     "olhe": "./f arcos NOME CLIPE"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "emenda",
@@ -576,7 +576,7 @@
       "amplitude.quadril",
       "amplitude.cabeca"
      ],
-     "olhe": "./f movimento NOME CLIPE",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "quantidade não é qualidade: mais do mesmo gesto não cria variedade"
     },
     {
@@ -612,7 +612,7 @@
      "ajustes": [
       "amplitude.cabeca"
      ],
-     "olhe": "./f tela NOME CLIPE --rumos 0"
+     "olhe": "./f ver NOME CLIPE"
     },
     {
      "id": "nao_antecipa",
@@ -640,7 +640,7 @@
       "amplitude.cabeca",
       "suave.corpo"
      ],
-     "olhe": "./f tela NOME CLIPE"
+     "olhe": "./f ver NOME CLIPE"
     }
    ]
   },
@@ -663,7 +663,7 @@
       "soltas.segue",
       "soltas.propria"
      ],
-     "olhe": "./f tela NOME CLIPE --rumos 180,100",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "corpo parado não tem o que propagar: veja o tronco antes"
     },
     {
@@ -679,7 +679,7 @@
       "soltas.segue",
       "soltas.propria"
      ],
-     "olhe": "./f tela NOME CLIPE --rumos 180,100",
+     "olhe": "./f ver NOME CLIPE",
      "cuidado": "a base sai de pé do corpo: tecido.serpentear(nasce=...)"
     },
     {
@@ -709,7 +709,7 @@
      "ajustes": [
       "soltas.propria"
      ],
-     "olhe": "./f qualidade NOME CLIPE (linha mando)"
+     "olhe": "./f ver NOME CLIPE"
     }
    ]
   },
@@ -850,7 +850,7 @@
      "ajustes": [
       "croma_acento"
      ],
-     "olhe": "./f cor NOME",
+     "olhe": "./f estilo NOME",
      "cuidado": "acento é escolha de lugar: arma, símbolo ou olho"
     }
    ]
@@ -886,7 +886,7 @@
      "ajustes": [
       "croma"
      ],
-     "olhe": "./f cor NOME",
+     "olhe": "./f estilo NOME",
      "cuidado": "tirar uma cor é repintar uma região"
     }
    ]
@@ -926,7 +926,7 @@
       "luz_alta",
       "contraste"
      ],
-     "olhe": "./f tela NOME idle1"
+     "olhe": "./f ver NOME idle1"
     },
     {
      "id": "preto_puro",
@@ -1075,7 +1075,7 @@
      "ajustes": [
       "contraste"
      ],
-     "olhe": "./f cor NOME"
+     "olhe": "./f estilo NOME"
     }
    ]
   }

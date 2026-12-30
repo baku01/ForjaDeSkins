@@ -470,7 +470,7 @@ def serpentear(E, W, cadeias, alvos=(), golpes=(), capsulas=(), ciclo=False, for
     frente: metros que a peça solta pode passar à frente da própria raiz (None = sem limite): sem isto a onda cobre o
     corpo e a cara na câmera do jogo. Com alvo (peso > 0) o limite se abre.
     corpo: o que `mando_do_corpo` devolve. Troca a onda própria (seno) pela história recente do corpo escrita ao longo da cadeia: cada junta leva
-    `carrega` do giro do peito `chega` quadros depois, e dobra no ritmo do corpo. É assim que caudas, asas e cabelos da Riot se comportam (`./f estudo`).
+    `carrega` do giro do peito `chega` quadros depois, e dobra no ritmo do corpo. É assim que caudas, asas e cabelos da Riot se comportam.
     abre: quanto o arco do repouso abre e fecha com a onda (é o que mais muda a forma no meio da cadeia; na Riot quem muda é a ponta).
     nasce: por cadeia, (n,3) no mundo: para onde a BASE sai do corpo (força = comprimento). Manda na raiz e some até o meio. Só o vento, que puxa para trás, deitava a peça nas costas: lia como colada.
     dobra_max, passo_max: graus que uma junta pode dobrar e mudar por quadro (raiz, demais juntas). O jogo interpola cada junta: perto de 180°

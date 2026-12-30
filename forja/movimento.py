@@ -1,4 +1,4 @@
-"""Quanto cada clipe se mexe e quantas poses diferentes ele tem, contra o da Riot (`./f movimento`).
+"""Quanto cada clipe se mexe e quantas poses diferentes ele tem, contra o da Riot.
 
 Mede só os ossos que os dois esqueletos têm no corpo, sem o giro do modelo (cada quadro é alinhado pela frente do quadril):
   caminho    graus que as juntas percorrem por segundo, em média
@@ -108,7 +108,7 @@ def _barras(v, topo):
 
 
 def quadros(proj, a):
-    """`./f movimento NOME --quadros`: cm por quadro, nosso contra a Riot, com o desenho da curva. Lista os clipes mais agitados primeiro."""
+    """Cm por quadro, nosso contra a Riot, com o desenho da curva. Lista os clipes mais agitados primeiro."""
     from .imagens import Modelo
     O, N, linhas = Modelo(proj, a.modelo, True), Modelo(proj, a.modelo), []
     corpo = np.isin(N.dom, [i for i, x in enumerate(N.E.nomes) if x in O.E.nomes])

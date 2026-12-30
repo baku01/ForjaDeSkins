@@ -64,7 +64,7 @@ def carimbos(p):
     return {k: x['vez'] for k, x in json.loads(f.read_text())['etapas'].items()} if f.exists() else {}
 
 
-FIM = 'próximo: ./f tela um CLIPE:0,4,8   mostra o tamanho que ele tem no jogo, e ./f folha um CLIPE:0,4,8 --contra, de perto e ao lado do original. Abra as imagens\n'
+FIM = 'próximo: ./f ver um CLIPE   gera, mede e desenha um clipe, e ./f folha um CLIPE:0,4,8 --contra, de perto e ao lado do original. Abra as imagens\n'
 
 
 # ------------------------------------------------------------------

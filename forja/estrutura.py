@@ -285,7 +285,7 @@ def escrever(r):
 
 
 def comando(proj, a):
-    """./f estrutura NOME: grava trabalho/estrutura/<modelo>.{json,md} e imprime a tabela."""
+    """Grava trabalho/estrutura/<modelo>.{json,md} e imprime a tabela."""
     r = medir(proj, a.modelo, a.clipes or None)
     d = proj.trabalho / 'estrutura'; d.mkdir(parents=True, exist_ok=True)
     (d / f'{a.modelo}.json').write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding='utf8')

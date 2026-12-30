@@ -139,7 +139,7 @@ def faixa(R, cat):
 
 
 def comando(proj, a):
-    """./f arcos: cada clipe contra a faixa da Riot na mesma categoria. Só mostra o que está fora, do pior para o melhor (--tudo: tudo)."""
+    """Cada clipe contra a faixa da Riot na mesma categoria. Só mostra o que está fora, do pior para o melhor (--tudo: tudo)."""
     from . import estudo as e
     from .percepcao import _modelo
     if a.pes:
@@ -192,7 +192,7 @@ def pes(E, W):
 
 
 def folha_dos_pes(proj, clipes, versoes, saida):
-    """./f arcos --pes: tabela por quadro e o desenho: em cima o caminho visto de cima, embaixo altura e ângulo da sola. Uma coluna por pé; cada versão com uma cor."""
+    """Tabela por quadro e o desenho: em cima o caminho visto de cima, embaixo altura e ângulo da sola. Uma coluna por pé; cada versão com uma cor."""
     from PIL import Image, ImageDraw, ImageFont
     from .percepcao import _modelo
     COR, L, H, FT = ((255, 196, 70), (90, 190, 255), (255, 120, 200)), 620, (560, 230, 230), lambda k: ImageFont.load_default(size=k)

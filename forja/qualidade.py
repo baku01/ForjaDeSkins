@@ -1,4 +1,4 @@
-"""Qualidade do movimento, não quantidade (`./f qualidade`): o corpo atua ou só os tentáculos? É liso, tem batida, as partes se soltam?
+"""Qualidade do movimento, não quantidade: o corpo atua ou só os tentáculos? É liso, tem batida, as partes se soltam?
 
 A Riot não publica número nenhum de animação, só princípios (Clarity in League; Animating Xayah; VFX Style Guide): o primário manda e o
 secundário apoia, ruído no mínimo, partes soltas começam e param em tempos separados. Cada medida põe um desses princípios em número, e a
