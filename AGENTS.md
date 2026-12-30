@@ -2,7 +2,7 @@
 
 Cria skins de League of Legends por código. Responda no idioma do usuário. **O dono** pediu a skin e a julga, no jogo. Chegue logo a uma versão testável.
 
-Só pergunta ou pesquisa? Não crie projeto nem registre pedido: abra `comparar-com-a-riot`.
+Só pergunta? Não crie projeto nem pedido: abra `comparar-com-a-riot`.
 
 ## O ciclo
 0. **Pedido.** `./f estado situacao NOME` e `./f estado pedido NOME ID "fala literal"`. No arquivo do clipe (em malha, textura e efeito, no topo da etapa) escreva `INTENCAO`, 1 frase, e `CRITERIOS`, até 3 que se veem ou se medem; ao menos um diz o que será DIFERENTE do original. A primeira volta congela os dois.
@@ -10,10 +10,10 @@ Só pergunta ou pesquisa? Não crie projeto nem registre pedido: abra `comparar-
 2. **Rascunho.** Movimento novo: até 3, por parâmetro, numa folha só. Conserto localizado: 1.
 3. **`./f ver NOME CLIPE`** gera só o clipe, mede e conta a volta. Abra a imagem. Sem `ver` não há volta. Malha, textura e efeito: `./f ver NOME idle1 --etapa 01`, `02` ou `04`.
 4. **Escolha.** Sai o que bloqueia. Em parado, corrida, ataques e magias, o subagente `critico-de-skin` compara em duas consultas (`criticar-antes-de-mostrar`). Nos outros, você abre a imagem e segue.
-5. **Até 2 correções**, partindo da escolhida, só no trecho que falhou. Piorou? `./f ver NOME CLIPE --fica N`. Passou nos critérios e nada bloqueia: pare. Se o ver disser que não sabe medir, confira isso na imagem antes de parar.
+5. **Até 2 correções**, partindo da escolhida, só no trecho que falhou. Piorou? `./f ver NOME CLIPE --fica N`. Critério que não passou e volta sobrando: corrija. Antes do teto, só pare quando TODOS passaram e nada bloqueia. Se o ver não sabe medir, confira na imagem.
 6. **Fim.** `./f construir NOME` uma vez, uma rodada de conserto só do que bloqueia, `./f empacotar NOME` e `./f video` em velocidade real. Diga o que mudou, até 5 sobras e o que NÃO foi testado no jogo.
 
-Só fala nova do dono abre outras voltas. Defeito fora do pedido é sobra, não volta. Se ele impede o pacote, conserte só o que impede e diga ao dono.
+Só fala nova do dono abre outras voltas. Defeito fora do pedido é sobra. Se ele impede o pacote, conserte só o que impede e diga ao dono.
 
 **O pedido decide a origem do movimento.** Movimento novo segue a ficha e é criado aqui. `encarnar` só para manter a ação da Riot.
 
@@ -39,7 +39,7 @@ Só fala nova do dono abre outras voltas. Defeito fora do pedido é sobra, não 
 ## Convenções
 - Metros, Z para cima, **frente em −Y**, esquerda do personagem em +X. Só `esqueleto.py` converte.
 - Um arquivo por clipe em `skins/NOME/clipes/`. O que as etapas partilham fica em `comum.py`. Leia com `P.orig`/`P.novo` e grave com `P.saida`.
-- Osso novo no FIM do SKL. Código e textos em português, diretos.
+- Osso novo no FIM do SKL. Código e textos em português.
 
 ## Cuidados
 - Nunca altere a instalação do jogo. Nunca versione arquivo da Riot, `.fantome`, foto pessoal ou chave.

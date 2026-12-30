@@ -129,7 +129,7 @@ velocidade dá 1,0 a 250) e entrega: `mOutputType` 0 = valor do paramétrico, 1 
 
 Os valores **atuais** ficam nos BIN de mapa (`MapCameraTemplate`: braço mínimo e máximo, pitch, yaw, roll, FOV, cortes; e
 `DynamicCameraConfig`), e qual deles manda "ainda não foi identificado" [comunidade]. A ferramenta usa 56°
-(`forja/percepcao.py`, `forja/ritmo.py`), coerente, mas não verificado no cliente instalado.
+(`forja/percepcao.py`), coerente, mas não verificado no cliente instalado.
 
 ## 7. Interpolação de chaves
 

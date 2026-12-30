@@ -13,7 +13,7 @@ O ciclo está no `AGENTS.md`. Aqui está como decidir dentro dele.
 
 **Entenda o pedido.** "Skin da criatura X" quer dizer *só* a criatura, com o esqueleto do campeão por dentro. Não é fusão nem repintura. Teste: cobrindo as armas, alguém reconhece o tema pela silhueta preta? Se não, falta malha, não cor.
 
-**Pergunte uma coisa só no começo:** qual skin a pessoa tem na conta. Se não tiver a do slot, use `tambem_em` (skill `conferir-e-empacotar`).
+**Skin nova: pergunte uma coisa só no começo,** qual skin a pessoa tem na conta. Em projeto que já existe, não pergunte. Se não tiver a do slot, use `tambem_em` (skill `conferir-e-empacotar`).
 
 **Critério bom se vê ou se mede.** "Mais fluido" não serve. "O peito chega 2 quadros depois do quadril" serve. De um corpo de referência, meça larguras em 5 alturas (ombro, peito, cintura, quadril, coxa); olho engana.
 
