@@ -834,9 +834,12 @@ def _linha(x):
     return f'{x["clipe"]}:{x["quadro"]}  {x["diz"]}: {n(x["valor"])} {x["un"]}{ref}{resto}  [{x["chave"]}]'
 
 
-def dizer(r, nome, tudo=False):
-    """As linhas do laudo. Depois de construir: todo defeito, o que mudou e quantos sobram. Em `revisar`, tudo."""
+def dizer(r, nome, tudo=False, mexidos=None):
+    """As linhas do laudo. Depois de construir: todo defeito, o que mudou e quantos sobram. Em `revisar`, tudo.
+    `mexidos`: só narra o achado desses clipes, ou o que piorou; o resto vira contagem."""
     vivos = [x for x in r['achados'] if not x['aceito']]
+    fora = [] if tudo or mexidos is None else [x for x in vivos if x['mudou'] != 'piorou' and not mexidos.intersection(x['clipes'])]
+    vivos = [x for x in vivos if x not in fora]
     D, C = [x for x in vivos if x['defeito']], [x for x in vivos if not x['defeito']]
     mostra = C if tudo else [x for x in C if x['mudou'] in ('novo', 'piorou')][:5]
     L = [f'varredura: {r["clipes"]} clipes e {r["quadros"]} quadros contra o original: {len(D)} {"defeito" if len(D) == 1 else "defeitos"}, {len(C)} a conferir ({r["segundos"]:.0f} s, {r["medidos"]} clipes medidos agora)']
@@ -849,13 +852,15 @@ def dizer(r, nome, tudo=False):
     L += [f'  de propósito, segundo o skin.toml: {_linha(x)}. {x["aceito"]}' for x in r['achados'] if x['aceito'] and (tudo or x['mudou'])]
     if tudo:
         L += [f'  nota: {x}' for x in r['notas']]
+    if fora:
+        L.append(f'  mais {len(fora)} achados em clipes que você não mexeu: ./f revisar {nome}')
     if D:
         x = D[0]
         modelo, _, clipe = x['clipe'].rpartition(':')
         L.append(f'  ver: ./f folha {nome} {clipe}:{x["quadro"]} --contra --vistas {x.get("vista", "frente,lado")}{f" --modelo {modelo}" if modelo else ""}   todos com foto: ./f revisar {nome} --fotos 12')
         if tudo:
             L.append(f'  se este é de propósito, no skin.toml, em [varredura.intencional]: "{x["chave"]}" = {{ ate = {math.ceil(max(x["casos"].values()))}, clipes = {json.dumps(x["clipes"], ensure_ascii=False)}, motivo = "..." }}')
-    elif len(C) > len(mostra):
+    elif len(C) > len(mostra) and not fora:
         L.append(f'  a lista toda, com foto: ./f revisar {nome} --fotos 12')
     return L
 

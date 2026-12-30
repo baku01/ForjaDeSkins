@@ -32,6 +32,7 @@ def construir(a):
         if pele:
             _pintura(p)
         _varrer(p)
+        _medidas(p)
     print(f'próximo: ./f tela {p.nome} CLIPE:0,4,8   mostra o tamanho que ele tem no jogo, e ./f folha {p.nome} CLIPE:0,4,8 --contra, de perto e ao lado do original. Abra as imagens')
 
 
@@ -85,11 +86,29 @@ def _trazer(p):
         print(f'trouxe do jogo {len(L)} animações que esta skin toca e o projeto não tinha: {", ".join(x.rsplit("/", 1)[-1] for x in L[:6])}{"..." if len(L) > 6 else ""}', flush=True)
 
 
+def _medidas(p):
+    """Uma linha com o que as medidas de clipe têm a dizer do conjunto, e outra se há golpes que são o mesmo."""
+    from . import medida_clipe
+    try:
+        print(medida_clipe.resumo(p))
+        if pares := medida_clipe.gemeos(p, p.anims()):
+            print('; '.join(x['texto'] for x in pares[:2]) + (f' e mais {len(pares) - 2}' if pares[2:] else ''))
+    except (Exception, SystemExit) as e:                               # noqa: BLE001  é nota: a construção segue
+        print(f'resumo dos clipes não saiu: {type(e).__name__}: {str(e)[:200]}')
+
+
+def _mexidos(p):
+    """Os rótulos, como a varredura os escreve, dos clipes cujo .anm já não é o da Riot. Osso novo não conta todos como mexidos."""
+    mexido = lambda rel: (f := p.no_pacote(rel)).is_file() and f.read_bytes() != p.orig(rel).read_bytes()
+    return {('' if m == 'principal' else m + ':') + p.nome_curto(n, m)
+            for m, cfg in p.modelos().items() if 'animacoes' in cfg for n, rel in p.anims(m).items() if mexido(rel)}
+
+
 def _varrer(p):
     """Depois das etapas: o que o jogo vai mostrar de errado, por causa. Não derruba a construção, que está feita. O que não foi visto fica dito, e a entrega cobra."""
     from . import integral, varredura
     try:
         r = integral.consultar(p.pasta)
-        print(*(varredura.dizer(varredura.varrer(p), p.nome) if r['estado'] == 'ok' else [f'varredura inconclusiva, catálogo: {r["motivo"]}']), sep='\n')
+        print(*(varredura.dizer(varredura.varrer(p), p.nome, mexidos=_mexidos(p)) if r['estado'] == 'ok' else [f'varredura inconclusiva, catálogo: {r["motivo"]}']), sep='\n')
     except (Exception, SystemExit) as e:                               # noqa: BLE001  defeito da varredura não pode passar por skin sem defeito
         print(f'varredura NÃO RODOU, e esta versão ficou sem conferência: {type(e).__name__}: {str(e)[:200]}')

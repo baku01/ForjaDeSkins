@@ -68,6 +68,13 @@ def _importacoes(f, fonte):
     return nomes
 
 
+def clipes_de(p, f, fonte):
+    """Os arquivos de `clipes/`, quando `f` é código da skin que percorre essa pasta: são carregados rodando, e nenhum `import` os mostra."""
+    if not f.is_relative_to(p) or b'clipes' not in fonte or not any(isinstance(n, ast.Constant) and n.value == 'clipes' for n in ast.walk(ast.parse(fonte))):
+        return []
+    return sorted((p / 'clipes').rglob('*.py'))
+
+
 def _dependencias(p, etapa):
     # A etapa roda com o diretório dela e o repositório no caminho de busca.
     # Inclui também módulos locais disponibilizados no caminho do interpretador.
@@ -80,12 +87,17 @@ def _dependencias(p, etapa):
         if f in vistos or not f.is_file():
             continue
         vistos.add(f)
-        for nivel, nome in _importacoes(f, f.read_bytes()):
+        fonte = f.read_bytes()
+        importa = _importacoes(f, fonte)                                   # primeiro: é quem diz o erro de sintaxe
+        fila.extend(clipes_de(p, f, fonte))
+        for nivel, nome in importa:
             if not nivel and nome.split('.')[0] in sys.stdlib_module_names:
                 continue
             for raiz in (f.parents[nivel - 1],) if nivel else raizes:
                 caminho = raiz.joinpath(*nome.split('.'))
-                modulo = caminho / '__init__.py' if caminho.is_dir() else caminho.with_suffix('.py')
+                modulo = caminho / '__init__.py'                       # a ordem do Python: pacote, módulo, e só então a pasta sem __init__
+                if not modulo.is_file():
+                    modulo = caminho.with_suffix('.py')
                 if modulo.is_file():
                     fila.append(modulo)
                     fila.extend(d / '__init__.py' for d in caminho.parents if d != raiz and d.is_relative_to(raiz))
@@ -153,6 +165,17 @@ def construiu(p, etapa, antes, inteira=True):
         d['etapas'][etapa] = {'marca': antes, 'vez': 1 + max((x['vez'] for x in d['etapas'].values()), default=0)}
     d['pacote'] = _pacote(p)
     d['arquivos'] = sorted(f.relative_to(p).as_posix() for f in (p / 'trabalho/pacote').rglob('*') if f.is_file() and not f.name.startswith('.'))
+    (p / 'trabalho/construido.json').write_text(json.dumps(d, indent=1))
+
+
+def parcial(p, etapa, pacote_antes):
+    """Um pedaço de `etapa` regravou o pacote (`./f ver`): só o carimbo dela cai, e as outras continuam valendo."""
+    d = _construido(p)
+    if d.get('pacote') != pacote_antes:
+        return                                                         # já não era o pacote construído: não há o que preservar
+    d['etapas'].pop(etapa, None)
+    d['pacote'] = _pacote(p)
+    d['arquivos'] = sorted(f.relative_to(p).as_posix() for f in _arquivos(p / 'trabalho/pacote') if not f.name.startswith('.'))
     (p / 'trabalho/construido.json').write_text(json.dumps(d, indent=1))
 
 
@@ -688,7 +711,7 @@ def situacao(a):
             continue
         print(f"## {p.name}")
         if any(x['situacao'] == 'aberto' for x in e['pedidos']):
-            print('Antes de editar, ./f investigar. Depois, ./f validar, prova, cega, rodada, crítica e estado pode. Veja docs/VALIDACAO.md.')
+            print(f'Ciclo: ./f ficha {p.name} CLIPE, ./f ver {p.name} CLIPE (até 3 voltas), ./f construir {p.name} e ./f empacotar {p.name}. Veja AGENTS.md.')
         for x in e['pedidos']:
             r = f" (rejeitado {x['rejeicoes']}x)" if x['rejeicoes'] else ''
             print(f"- {'NÃO MEXER, aprovado' if x['situacao'] == 'aprovado' else 'ABERTO'}{r} {x['id']}: \"{x['fala']}\"")

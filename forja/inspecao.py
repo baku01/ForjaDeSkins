@@ -45,6 +45,9 @@ def materiais(proj, modelo):
 
 
 def inspecionar(proj, a):
+    if getattr(a, 'proporcoes', False):
+        from . import tamanhos
+        return tamanhos.mostrar(proj, a.modelo)
     skn = fm.ler_skn(proj.orig(proj.rel(a.modelo, 'skn')))
     E = Esqueleto(proj.orig(proj.rel(a.modelo, 'skl')))
     v = skn['v']

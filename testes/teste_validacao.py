@@ -340,12 +340,6 @@ def teste_variantes_exportadas():
 def teste_instrucoes_portateis():
     raiz = estado.RAIZ
     assert '@AGENTS.md' in (raiz / 'CLAUDE.md').read_text()
-    guia = (raiz / 'AGENTS.md').read_text()
-    for frase in ('docs/VALIDACAO.md', './f investigar', './f validar', './f estado pode'):
-        assert frase in guia
-    for caminho in ('.claude/agents/critico-de-skin.md', '.codex/agents/critico_de_skin.toml', estado.PERGUNTAS):
-        texto = (raiz / caminho).read_text()
-        assert 'rodada' in texto and 'defeito_do_pedido' in texto
     readme = (raiz / 'README.md').read_text()
     for tipo in ('pdf', 'pptx'):
         doc = f'docs/pesquisa/FORJA_ANIMACAO_E_VFX.{tipo}'

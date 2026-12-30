@@ -72,6 +72,7 @@ def _imports(arquivo, marca):
 
 def _fontes(p, etapas):
     """Segue apenas imports locais de Python, inclusive de pacotes auxiliares."""
+    from .estado import clipes_de
     disponiveis = _listar(p.pasta, codigo=True)
     vistos, fila = {Path('skin.toml')}, list(map(Path, etapas))
     while fila:
@@ -81,7 +82,9 @@ def _fontes(p, etapas):
         if f not in disponiveis:
             raise ValueError(f'etapa ausente ou fora das fontes do projeto: {f}')
         vistos.add(f)
-        for nivel, nome in _imports(p.pasta / f, disponiveis[f]):
+        importa = _imports(p.pasta / f, disponiveis[f])
+        fila.extend(x for x in (c.relative_to(p.pasta) for c in clipes_de(p.pasta, p.pasta / f, (p.pasta / f).read_bytes())) if x in disponiveis)
+        for nivel, nome in importa:
             raizes = [f.parents[nivel - 1]] if nivel else {Path(), *(Path(e).parent for e in etapas)}
             for raiz in raizes:
                 mod = raiz.joinpath(*nome.split('.'))

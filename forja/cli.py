@@ -65,6 +65,18 @@ def construir(a):
     return faz(a)
 
 
+def ver(a):
+    """Uma volta do ciclo: gera só o clipe, desenha, mede e conta."""
+    from .ver import comando
+    return comando(pj.Projeto(a.projeto), a)
+
+
+def ficha(a):
+    """Os números que o movimento novo respeita."""
+    from .ficha import comando
+    return comando(pj.Projeto(a.projeto), a)
+
+
 def estudo(a):
     """As partes de ESTUDOS com um projeto resolvem pelo catálogo, como as outras comparações."""
     from .estudo import estudo as faz
@@ -209,7 +221,7 @@ def quebrou(e):
 
 
 GRUPOS = {                                                                           # `./f --help`: pelo que se quer fazer
-    'O caminho de uma skin, nesta ordem': 'iniciar extrair inspecionar construir revisar folha empacotar',
+    'O caminho de uma skin, nesta ordem': 'iniciar extrair inspecionar ficha ver construir revisar folha empacotar video',
     'Um pedido do dono, do registro à entrega': 'estado investigar validar',
     'Ver': 'visualizar tela video cena vfx',
     'O movimento, contra o original e a Riot': 'funcional qualidade ritmo movimento arcos pernas dorso trajeto deforma chao colisao rosto',
@@ -273,6 +285,7 @@ def main():
     cmd('inspecionar', lambda a: tarde(*(('impacto', 'comando') if a.impacto else ('inspecao', 'inspecionar')))(a), 'malha, materiais, ossos, animações e eventos',
         ('--modelo', dict(default='principal')), ('--ossos', dict(action='store_true')),
         ('--eventos', dict(action='store_true')), ('--uv', dict(action='store_true', help='desenha a UV sobre a textura')),
+        ('--proporcoes', dict(action='store_true', help='tamanho de cada parte do corpo, nova contra original')),
         ('--impacto', dict(nargs='+', metavar='ALVO', help='antes de editar um osso, uma submalha ou um clipe: o que ele alcança')))
     cmd('estrutura', tarde('estrutura', 'comando'), 'raio-X comparado com a Riot: ossos, cadeias, malha, topologia, proporções, pesos, graus de liberdade e mecanismos do jogo',
         ('clipes', dict(nargs='*', help='só estes na conta dos graus de liberdade')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se houver diferença grave')))
@@ -292,13 +305,19 @@ def main():
         ('--acompanhar', dict(action='store_true', help='só em projeto confiável: executa --etapa em cópia local ao iniciar e ao salvar, para prévia no Visor. Ctrl+C retira a prévia')),
         ('--rascunho', dict(action='store_true', help='etapas pesadas em meia resolução, para olhar rápido')),
         ('--extra', dict(nargs='*', default=[])))
-    ver = [('clipes', dict(nargs='*', help='run:0,10,20, run:3-12, run (amostra) ou bind')), ('--modelo', dict(default='principal')),
+    cmd('ficha', ficha, 'os números que o movimento novo de um clipe respeita: tempo, dano, apoios e alcance', ('clipes', dict(nargs='+')), ('--modelo', dict(default='principal')))
+    cmd('ver', ver, 'uma volta do ciclo: gera só o clipe, põe ao lado do original na câmera do jogo, mede e conta (3 por fala do dono)', ('clipe', dict(nargs='?')),
+        ('--etapa', dict(choices=('01', '02', '04'), help='volta de malha, textura ou efeito: roda a etapa inteira e desenha no CLIPE (o parado, se omitido)')),
+        ('--rascunhos', dict(action='store_true', help='até 3 versões, de RASCUNHOS no arquivo do clipe, numa folha só')), ('--fica', dict(metavar='N', help='repõe o clipe da volta N (1B: rascunho B)')),
+        ('--juiz', dict(action='store_true', help='intenção, critérios e a folha nas duas ordens, sem dizer qual é qual')),
+        ('--modelo', dict(default='principal')), ('--px', dict(type=int, default=130, help='altura do corpo na imagem')))
+    ver_ = [('clipes', dict(nargs='*', help='run:0,10,20, run:3-12, run (amostra) ou bind')), ('--modelo', dict(default='principal')),
            ('--original', dict(action='store_true')), ('--vistas', dict(default='frente,costas', help='frente, costas, lado, cima, jogo... ou todas')),
            ('--px', dict(type=int, default=420)), ('--escala', dict(type=float)), ('--saida', dict()),
            ('--foco', dict(help='osso no centro da imagem (ex.: Head, L_Hand); use com --escala pequena'))]
-    cmd('folha', tarde('imagens', 'folha'), 'folha de contato com quadros escolhidos', *ver,
+    cmd('folha', tarde('imagens', 'folha'), 'folha de contato com quadros escolhidos', *ver_,
         ('--contra', dict(action='store_true', help='por vista: Riot em cima, a nossa embaixo, mesmos quadros')))
-    cmd('video', tarde('imagens', 'video'), 'original x novo lado a lado: .mp4 para o dono e a folha .quadros.png para você', *ver, ('--ate', dict(type=int, help='limite de quadros (120; na emenda, sem limite)')),
+    cmd('video', tarde('imagens', 'video'), 'original x novo lado a lado: .mp4 para o dono e a folha .quadros.png para você', *ver_, ('--ate', dict(type=int, help='limite de quadros (120; na emenda, sem limite)')),
         ('--lento', dict(type=float, default=1, help='câmera lenta: 3 = um terço da velocidade')),
         ('--emenda', dict(action='store_true', help='um clipe depois do outro, com o tempo de mistura do grafo: idle1:0-20 run_in run:0-30 run@90:0-27 idle_enter')))
     cmd('tela', tarde('percepcao', 'comando'), 'o que se VÊ na câmera do jogo (56 graus, todos os rumos, tamanho real): folha, vídeo sincronizado de várias versões, ou --medir contra a Riot',

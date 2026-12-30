@@ -58,6 +58,10 @@ CAMADAS['interface'] += ' visor visor_exportacao visor_http'
 CAMADAS['casos'] += ' visor_acervo visor_render visor_metricas visor_pacote visor_modelo visor_vivo visor_efeito catalogo_recursos catalogo_disponibilidade construcao decisao.procedencia visor_mudancas visor_projecao visor_catalogo acompanhamento'
 
 
+# O ciclo: uma volta por clipe.
+CAMADAS['casos'] += ' ver ver_folha medida_clipe'
+CAMADAS['casos'] += ' ficha tamanhos'
+
 def modulos():
     r = {}
     for p in RAIZ.rglob('*.py'):
