@@ -222,6 +222,24 @@ def teste_aviso_da_etapa_aparece_e_nao_passa_para_o_clipe_seguinte():
         assert 'aviso: run:' in etapa.stdout and 'aviso: zz:' not in etapa.stdout, etapa.stdout + etapa.stderr
 
 
+def teste_o_que_o_empacotar_acusa_aparece_no_ver_e_no_construir():
+    from forja import conferir, construcao, formatos as fm
+    from forja.esqueleto import Esqueleto
+    with projeto() as p:
+        E = Esqueleto(p.orig(p.rel('principal', 'skl')))
+        T, R, S, fps, _ = fm.ler_anm(p.orig('anim/run.anm'), E.sk)
+        R[-1] = R[0]                                                           # o original fecha o ciclo
+        fm.gravar_anm(p.orig('anim/run.anm'), T, R, S, E.sk, fps)
+        editar(p, '    return T, R, S', '    R = R.copy()\n    R[len(R) // 2, 0] = [1., 0., 0., 0.]\n    R[-1, 0] = [1., 0., 0., 0.]\n    return T, R, S')
+        s = rodar(p)
+        assert 'BLOQUEIA run: o ciclo original fechava e o novo não (' in s and 'ENTRE os quadros' in s, s
+        erros, avisos = conferir.achar(p)
+        assert all(x in s for x in [*erros, *avisos[:1]]), (s, erros, avisos)        # a mesma frase, da mesma função
+        with contextlib.redirect_stdout(io.StringIO()) as saida:
+            construcao._recusa(p)
+        assert saida.getvalue().startswith('o empacotar recusaria: run: o ciclo') and saida.getvalue().count('\n') == 1
+
+
 def teste_nada_bloqueia_so_quando_mediu():
     cego = [dict(nome='alcance', estado='nao_sei', texto='alcance: não sei')]
     with projeto() as p, patch.object(ver.medida_clipe, 'medir', lambda *a: cego):
@@ -323,6 +341,8 @@ def teste_etapa_de_textura_conta_pelo_que_gravou():
 
 def teste_folha_recorta_nas_figuras_e_mostra_o_que_vem_depois_do_dano():
     assert ver_folha.quadros(66, dict(dano=10)) == [0, 5, 10, 15, 37, 65]
+    assert ver_folha.quadros(66, dict(dano=10.5))[2] == 11                                  # nunca antes da batida
+    assert ver_folha.quadros(66, dict(dano=10.5, bate=dict(quadro=12)))[2] == 12
     assert ver_folha.quadros(30, dict(dano=20)) == [0, 10, 20, 22, 24, 29]                      # um quarto do que resta vem antes
     with projeto() as p:
         rodar(p, px=130)

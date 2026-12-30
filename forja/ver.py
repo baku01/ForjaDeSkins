@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import assinaturas, estado, ficha, medida_clipe, projeto as pj
+from . import assinaturas, conferir, estado, ficha, medida_clipe, projeto as pj
 from .estudo import categoria
 from .ver_folha import copia, folha, gravar
 
@@ -207,7 +207,9 @@ def comando(p, a):
     for letra, arquivos in saidas.items():
         if rel:                                                         # a medida é do movimento: malha, textura e efeito não têm
             with copia(p, arquivos) as v:
-                medidas[letra] = medida_clipe.medir(v, clipe, dados, a.modelo)
+                erros, avisos = conferir.do_clipe(v, a.modelo, completo)       # o que o empacotar diria deste clipe
+                empacotar = [dict(nome='pacote', estado=e, texto=x) for e, de in (('bloqueia', erros), ('nota', avisos)) for x in de]
+                medidas[letra] = empacotar + medida_clipe.medir(v, clipe, dados, a.modelo)
     c, b = L[n - 1]['contra'] if em_uso == [n, qual] else em_uso
     linhas = [('Riot', None)] + ([(f'volta {c}{b}', _ler(versao(c, b)))] if c and [c, b] != [n, qual] else [])
     linhas += [(x or (f'volta {n}{qual}' if igual else f'nova (volta {n})'), arquivos) for x, arquivos in saidas.items()]

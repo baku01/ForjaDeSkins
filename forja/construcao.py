@@ -33,6 +33,7 @@ def construir(a):
             _pintura(p)
         _varrer(p)
         _medidas(p)
+        _recusa(p)
     print(f'próximo: ./f tela {p.nome} CLIPE:0,4,8   mostra o tamanho que ele tem no jogo, e ./f folha {p.nome} CLIPE:0,4,8 --contra, de perto e ao lado do original. Abra as imagens')
 
 
@@ -95,6 +96,16 @@ def _medidas(p):
             print('; '.join(x['texto'] for x in pares[:2]) + (f' e mais {len(pares) - 2}' if pares[2:] else ''))
     except (Exception, SystemExit) as e:                               # noqa: BLE001  é nota: a construção segue
         print(f'resumo dos clipes não saiu: {type(e).__name__}: {str(e)[:200]}')
+
+
+def _recusa(p):
+    """Numa linha, o que o `empacotar` recusaria, com o clipe e o osso."""
+    from .conferir import achar
+    try:
+        if erros := achar(p)[0]:
+            print('o empacotar recusaria: ' + '; '.join(erros[:3]) + (f' e mais {len(erros) - 3}' if erros[3:] else ''))
+    except (Exception, SystemExit) as e:                               # noqa: BLE001  é aviso: quem recusa é o empacotar
+        print(f'não deu para ver o que o empacotar recusaria: {type(e).__name__}: {str(e)[:200]}')
 
 
 def _mexidos(p):

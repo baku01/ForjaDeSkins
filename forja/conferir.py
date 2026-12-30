@@ -15,7 +15,60 @@ def entre_quadros(E, T, R, S):
     return np.maximum(np.linalg.norm(x - (p[1:] + p[:-1]) / 2, axis=-1) - .3 * np.linalg.norm(p[1:] - p[:-1], axis=-1), 0)
 
 
-def conferir(proj, a=None):
+def _ossos(proj, m):
+    """(esqueleto original, novo, ossos que a pele usa, ossos que movem pele)"""
+    E = Esqueleto(proj.novo(proj.rel(m, 'skl')))
+    v = fm.ler_skn(proj.novo(proj.rel(m, 'skn')))['v']
+    usa = np.zeros(len(E), bool)
+    usa[E.infl[np.minimum(v['b'], len(E.infl) - 1)[v['w'] > .05]]] = True
+    move = usa.copy()                                                  # move pele: a dele ou a de quem pende dele. O osso do tentáculo que saiu da malha gira e ninguém vê
+    for i in reversed(E.ordem):
+        if move[i] and E.pai[i] >= 0:
+            move[E.pai[i]] = True
+    return Esqueleto(proj.orig(proj.rel(m, 'skl'))), E, usa, move
+
+
+def _clipe(proj, nome, rel, so, E, usa, move):
+    """As provas de um clipe. -> (erros, avisos)"""
+    erros, avisos = [], []
+
+    def exige(ok, msg):
+        if not ok:
+            erros.append(msg)
+    T0, R0, S0, f0, t0 = fm.ler_anm(proj.orig(rel), so.sk)
+    T, R, S, f, t = fm.ler_anm(proj.novo(rel), E.sk)
+    exige(len(T) == len(T0), f'{nome}: {len(T0)} -> {len(T)} quadros (quebra eventos e ritmo do golpe)')
+    if len(T) != len(T0):
+        return erros, avisos
+    exige(abs(f - f0) < .01, f'{nome}: fps {f0} -> {f}')
+    perdeu = np.flatnonzero(t0 & ~t[:len(so)])
+    exige(not len(perdeu), f'{nome}: perdeu trilhas da Riot ({so.nomes[perdeu[0]] if len(perdeu) else ""})')
+    if len(T) > 2:
+        g = np.degrees(2 * np.arccos(np.clip(np.abs((R[1:] * R[:-1]).sum(-1)), 0, 1)))
+        esc = np.linalg.norm(E.fk(T, R, S)[:, :, :3, :3], axis=2).min(2) > .3          # osso encolhido não aparece
+        g = g * esc[1:] * esc[:-1] * move
+        g0 = np.degrees(2 * np.arccos(np.clip(np.abs((R0[1:] * R0[:-1]).sum(-1)), 0, 1)))
+        lim = max(75., g0.max() * 1.15)
+        if g.max() > lim:
+            q, j = np.unravel_index(g.argmax(), g.shape)
+            avisos.append(f'{nome}: {E.nomes[j]} gira {g.max():.0f}° no quadro {q} (original máx {g0.max():.0f}°)')
+        d, d0 = entre_quadros(E, T, R, S) * usa, entre_quadros(so, T0, R0, S0)[:, usa[:len(so)]]
+        d = d * esc[1:] * esc[:-1]
+        if d.max() > max(.04, d0.max() * 1.15):
+            q, j = np.unravel_index(d.argmax(), d.shape)
+            avisos.append(f'{nome}: {E.nomes[j]} sai {d.max() * 100:.0f} cm do caminho ENTRE os quadros {q} e {q + 1} (original máx {d0.max() * 100:.0f}): confira o pai do osso')
+        fo, fn = (np.abs((x[0] * x[-1]).sum(-1)) for x in (R0, R))
+        exige(not (fo.min() > .9995 and fn.min() < .999), f'{nome}: o ciclo original fechava e o novo não ({E.nomes[fn.argmin()]})')
+    return erros, avisos
+
+
+def do_clipe(proj, m, nome):
+    """As provas do `empacotar` num clipe só, para o `ver`. -> (erros, avisos)"""
+    return _clipe(proj, nome, proj.anims(m)[nome], *_ossos(proj, m))
+
+
+def achar(proj):
+    """Tudo o que o `empacotar` confere. -> (erros, que ele recusa, e avisos)"""
     erros, avisos = [], []
 
     def exige(ok, msg):
@@ -24,18 +77,13 @@ def conferir(proj, a=None):
     for m in proj.modelos():
         rs, rk = proj.rel(m, 'skn'), proj.rel(m, 'skl')
         o, n = fm.ler_skn(proj.orig(rs)), fm.ler_skn(proj.novo(rs))
-        so, E = Esqueleto(proj.orig(rk)), Esqueleto(proj.novo(rk))
+        so, E, usa, move = _ossos(proj, m)
         v = n['v']
         exige([s[0] for s in o['subs']] == [s[0] for s in n['subs']], f'{m}: submeshes mudaram de nome/ordem (eventos dependem deles)')
         exige(E.nomes[:len(so)] == so.nomes, f'{m}: ossos da Riot mudaram de posição')
         exige(len(E) <= 255 and len(E.infl) <= 255, f'{m}: {len(E)} ossos / {len(E.infl)} influências (limite 255)')
         exige(v['b'].max() < len(E.infl), f'{m}: influência inexistente')
-        soma, usa = v['w'].sum(1), np.zeros(len(E), bool)
-        usa[E.infl[v['b'][v['w'] > .05]]] = True
-        move = usa.copy()                                                  # move pele: a dele ou a de quem pende dele. O osso do tentáculo que saiu da malha gira e ninguém vê
-        for i in reversed(E.ordem):
-            if move[i] and E.pai[i] >= 0:
-                move[E.pai[i]] = True
+        soma = v['w'].sum(1)
         exige(np.isfinite(v['p']).all() and np.isfinite(v['n']).all() and np.isfinite(v['uv']).all(), f'{m}: número inválido na malha')
         exige(np.abs(soma - 1).max() < 5e-3, f'{m}: pesos não somam 1 (pior {soma[np.abs(soma - 1).argmax()]:.4f})')
         exige(sum(s[4] for s in n['subs']) == len(n['idx']), f'{m}: faixas de índice não cobrem a malha')
@@ -53,31 +101,17 @@ def conferir(proj, a=None):
         if m != 'principal' and proj.rel(m, 'animacoes') == proj.rel('principal', 'animacoes'):
             continue
         for nome, rel in proj.anims(m).items():
-            if not proj.no_pacote(rel).exists():
-                continue
-            T0, R0, S0, f0, t0 = fm.ler_anm(proj.orig(rel), so.sk)
-            T, R, S, f, t = fm.ler_anm(proj.novo(rel), E.sk)
-            exige(len(T) == len(T0), f'{nome}: {len(T0)} -> {len(T)} quadros (quebra eventos e ritmo do golpe)')
-            exige(abs(f - f0) < .01, f'{nome}: fps {f0} -> {f}')
-            exige(t[:len(so)][t0].all(), f'{nome}: perdeu trilhas da Riot')
-            if len(T) > 2:
-                g = np.degrees(2 * np.arccos(np.clip(np.abs((R[1:] * R[:-1]).sum(-1)), 0, 1)))
-                esc = np.linalg.norm(E.fk(T, R, S)[:, :, :3, :3], axis=2).min(2) > .3          # osso encolhido não aparece
-                g = g * esc[1:] * esc[:-1] * move
-                g0 = np.degrees(2 * np.arccos(np.clip(np.abs((R0[1:] * R0[:-1]).sum(-1)), 0, 1)))
-                lim = max(75., g0.max() * 1.15)
-                if g.max() > lim:
-                    q, j = np.unravel_index(g.argmax(), g.shape)
-                    avisos.append(f'{nome}: {E.nomes[j]} gira {g.max():.0f}° no quadro {q} (original máx {g0.max():.0f}°)')
-                d, d0 = entre_quadros(E, T, R, S) * usa, entre_quadros(so, T0, R0, S0)[:, usa[:len(so)]]
-                d = d * esc[1:] * esc[:-1]
-                if d.max() > max(.04, d0.max() * 1.15):
-                    q, j = np.unravel_index(d.argmax(), d.shape)
-                    avisos.append(f'{nome}: {E.nomes[j]} sai {d.max() * 100:.0f} cm do caminho ENTRE os quadros {q} e {q + 1} (original máx {d0.max() * 100:.0f}): confira o pai do osso')
-                fo, fn = (np.abs((x[0] * x[-1]).sum(-1)).min() for x in (R0, R))
-                exige(not (fo > .9995 and fn < .999), f'{nome}: o ciclo original fechava e o novo não')
+            if proj.no_pacote(rel).exists():
+                e, x = _clipe(proj, nome, rel, so, E, usa, move)
+                erros += e
+                avisos += x
     for p in proj.pacote.rglob('*.bin'):
         fm.ler_bin(p)
+    return erros, avisos
+
+
+def conferir(proj, a=None):
+    erros, avisos = achar(proj)
     for x in avisos:
         print('aviso:', x)
     for x in erros:

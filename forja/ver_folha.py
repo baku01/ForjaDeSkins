@@ -38,7 +38,8 @@ def quadros(n, dados):
     d = (dados or {}).get('dano')
     if d is None:
         return folhas.espalhados(n, 5)
-    d = min(max(int(round(d)), 0), n - 1)
+    b = (dados.get('bate') or {}).get('quadro')                             # sem ele, o quadro inteiro depois do dano
+    d = min(max(int(np.ceil(d)) if b is None else b, 0), n - 1)
     depois = min(round(1.5 * d), d + round((n - 1 - d) / 4))
     return sorted({0, d // 2, d, min(max(depois, d + 1), n - 1), (d + n - 1) // 2, n - 1})
 
