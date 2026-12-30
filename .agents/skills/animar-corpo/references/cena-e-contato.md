@@ -3,7 +3,7 @@
 Abra ao escrever poses (`forja/atuacao.py`) ou tirar um membro de dentro do corpo.
 
 ## Golpe novo: o caminho padrão
-Rodado sem mudar uma letra com arma presa à mão e com arma solta; a ponta chega e o pano balança. Troque só as poses.
+Rodou igual com arma presa à mão e com arma solta. Troque as poses.
 ```python
 from comum import P
 from forja.atuacao import Cena
@@ -42,12 +42,11 @@ def fazer(base, ficha, armar):
         c.acertar(bate['osso'], bate['ponta'], (bate['lado'], -bate['alcance'], bate['altura']), q, ate=q + 15)   # `ate`: enquanto a pose fica
     return balancar(E, c.fazer().saida(), base, soltas(E))  # pano, cabelo, cauda: a forma da Riot, o balanço do SEU corpo
 ```
+- Arma com tempo próprio (sanfona que abre, corrente, arco) não usa `relogio`. Se a ponta já sai do gesto, dispensa `acertar`. O que vale é a ponta no alcance da ficha.
 - `acertar` serve ao que sai do braço. Disparo, chute e cabeçada: só poses e `relogio`. Quem bate é a mão esquerda? Espelhe as poses. O erro de osso que falta diz o `corpo=` a passar.
 - Pano que atravessa a perna: `capsulas`, em `pano.md`. Corrente de 1 ou 2 ossos fica de fora.
 - Cada `pose` herda a anterior. Mãos partem do ombro, no referencial do PEITO (x fora, -y frente, z cima), então giram com o corpo.
 - `Cena(..., atraso={'cabeca': 1, 'bracoD': 2, 'bracoE': 0, 'coluna': 0})`: quadros a mais por parte, contra o "tudo mexe e para junto". Cabeça com mais de ~1,5 num golpe rápido some da câmera do jogo.
-
-A `Cena` dá arco (interpola rotação), arrasto (quadril, coluna, ombro, cotovelo, punho, dedos), calcanhar que sobe sozinho, impacto e vida.
 
 ## Comparar com a Riot
 `./f folha NOME attack1:0,4,8,12,20 --contra --vistas todas`: por vista, a Riot em cima e a nossa embaixo, nos mesmos quadros (frente, costas, lado, direita, cima, jogo).

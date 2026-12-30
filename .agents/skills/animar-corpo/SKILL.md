@@ -34,18 +34,18 @@ O corpo atua; tentáculo, língua e efeito apoiam. Animação é feita à mão. 
 | pele que rasga ao mover | `malha estica` nos achados | skill `modelar-malha-e-pesos` |
 | peça que some | `./f folha NOME clipe --contra`, `./f inspecionar NOME --eventos` | `references/cena-e-contato.md` |
 
-Escolha as referências pertinentes. Clipe novo do zero: `poses-e-principios.md` e `cena-e-contato.md`.
+Clipe novo do zero: `poses-e-principios.md` e `cena-e-contato.md`.
 
 ## Escrever um clipe
-**O pedido decide a origem do movimento.** Movimento novo segue a ficha e é criado aqui. `Animador.encarnar` guarda a pose da Riot e troca a postura: só para manter a ação da Riot.
+**O pedido decide a origem do movimento.** `Animador.encarnar` guarda a pose da Riot e troca a postura: só para manter a ação da Riot.
 
 1. `./f ficha NOME CLIPE`: quadros, dano, fases, apoios, alcance e altura do que bate, torção, percurso do quadril. São números a respeitar, não pose a seguir. "Não sei": olhe o original no `ver`.
-2. Em `clipes/CLIPE.py`, escreva `INTENCAO` (o que o jogador precisa entender), `CRITERIOS`, `PARAMS`, até 3 `RASCUNHOS` que difiram em ideia e não em 5°, e `fazer(base, ficha, **params)`. Modelo: `modelos/exemplo/README.md`.
-   **Projeto antigo, sem `clipes/`:** passe só o clipe em que vai mexer, senão cada volta roda a etapa 03 inteira. Ponha o código de `modelos/skin/03_animacao.py` no topo da `03` e, logo abaixo, `if so: raise SystemExit`. Mude o código do clipe para `fazer` e tire-o da parte antiga, que o regravaria no `construir`.
+2. Em `clipes/CLIPE.py`, escreva `INTENCAO`, `CRITERIOS`, `PARAMS`, até 3 `RASCUNHOS` que difiram em ideia e não em 5°, e `fazer(base, ficha, **params)`. Modelo: `modelos/exemplo/README.md`.
+   **Projeto antigo, sem `clipes/`:** passe só o clipe em que vai mexer, senão cada volta roda a etapa 03 inteira. Ponha o código de `modelos/skin/03_animacao.py` no topo da `03` e, logo abaixo, `if so: raise SystemExit`. Mude o código do clipe para `fazer` e tire-o da parte antiga, que o regravaria no `construir`. Variantes e emendas dele (`attack_1_fast`, `attack_1_to_idle`) que ela ainda gera da função velha passam a chamar a nova.
 3. Escreva as poses principais e `./f ver NOME CLIPE --rascunhos`. Quem escolhe são os juízes (`criticar-antes-de-mostrar`); em clipe que pouco se vê, você.
 4. Reponha o escolhido com `--fica 1B`, ponha os valores dele em `PARAMS` e corrija só o trecho que falhou, com `./f ver NOME CLIPE`. Impacto entra aqui.
 
-**Golpe novo, sempre nesta ordem:** ficha → poses suas, com bacia e tronco → `c.relogio` no dano da ficha → `c.prender`, se a arma é solta → `c.acertar` no alcance dela → pano, cabelo e cauda seguindo o corpo. O exemplo que roda está em `references/cena-e-contato.md`: copie e troque só as poses. Dois ataques em sequência não são o mesmo gesto espelhado.
+**Golpe novo, sempre nesta ordem:** ficha → poses suas, com bacia e tronco → `c.relogio` no dano → `c.prender`, se a arma é solta → `c.acertar` no alcance → pano, cabelo e cauda seguindo o corpo. Copie o exemplo de `references/cena-e-contato.md`, que diz as exceções, e troque as poses. Dois ataques em sequência não são o mesmo gesto espelhado.
 **Notas do `ver`** (cópia, estalo, corpo, gêmeos) apontam onde olhar e não bloqueiam.
 
 ## Sempre
