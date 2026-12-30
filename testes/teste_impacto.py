@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from forja import construcao, formatos as fm, impacto, integral, projeto as pj, varredura as va
+from forja import construcao, formatos as fm, impacto, projeto as pj, varredura as va
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, mover, rot
 from testes.teste_varredura import _args, skin
 
@@ -154,31 +154,6 @@ def teste_furo_e_face_do_avesso_sao_ditos():
         assert '  malha: mais 3 arestas abertas (furo, ou borda de peça nova): L_Hand (3)' in L and not [x for x in L if 'avesso' in x], L
         L = _mudou(P, lambda: corta(0, 4))
         assert '  malha: mais 4 triângulos do avesso, que o jogo não desenha: L_Hand (4)' in L and not [x for x in L if 'abertas' in x], L
-
-
-def teste_construir_diz_o_que_mudou_e_nao_cai_por_isso():
-    with skin(('Run', 'anim/run.anm'), ('Dance', 'anim/dance.anm')) as (P, E):
-        etapa = P.pasta / '03_animacao.py'
-        etapa.write_text('import os, shutil\nfrom forja.projeto import Projeto\nP = Projeto(os.environ["FORJA_PROJETO"])\nshutil.copy(P.pasta / "novo.anm", P.saida("anim/run.anm"))\n')
-        t = P.pasta / 'skin.toml'
-        t.write_text(t.read_text().replace('etapas=[]', 'etapas=["03_animacao.py"]'))
-        shutil.copy(P.orig('anim/run.anm'), P.pasta / 'novo.anm')
-
-        def roda(**k):
-            s = io.StringIO()
-            with contextlib.redirect_stdout(s), patch.object(integral, 'consultar', lambda p: dict(estado='ok')), patch.object(va, 'varrer', lambda p: 1 / 0):
-                construcao.construir(_args(P.pasta, **k))
-            return s.getvalue()
-        assert 'mudou' not in roda(), 'a primeira construção não tem com o que comparar'
-        assert 'nada mudou' in roda(), 'a edição que não entrou é dita'
-        _gira(P, E, 'anim/run.anm', 'L_Elbow', 40)
-        shutil.move(P.saida('anim/run.anm'), P.pasta / 'novo.anm')
-        shutil.copy(P.orig('anim/run.anm'), P.saida('anim/run.anm'))
-        s = roda()
-        assert 'esta construção mudou' in s and '1 clipe em Elbow: run' in s and [x.name for x in P.trabalho.iterdir() if 'antes' in x.name] == [], s
-        assert 'mudou' not in roda(rascunho=True)
-        with patch.object(impacto, 'mudou', lambda *a: 1 / 0):
-            assert 'próximo:' in roda(), 'o que mudou é ajuda: não derruba a construção'
 
 
 if __name__ == '__main__':

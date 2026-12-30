@@ -16,8 +16,8 @@ import re
 import sys
 import time
 import numpy as np
-from . import anatomia, contato, estudo, formatos as fm, grafo, integral, portao
-from .assinaturas import chave as _sha
+from . import anatomia, contato, estudo, formatos as fm, grafo
+from .assinaturas import chave as _sha, ferramenta, trocar
 from .base.medir import pe_a_cabeca
 from .deformacoes.superficie import _componentes
 from .esqueleto import Esqueleto, deformar, orto, rot
@@ -515,7 +515,7 @@ def _trilhas_velhas(proj, modelo, m, S, f, W):
 
 def varrer(proj):
     """Mede o que o jogo toca na versão de agora e no original, e julga. Clipe que não mudou não é medido de novo. -> o laudo, também em trabalho/varredura.json"""
-    guarda, novo, juiz = proj.trabalho / 'varredura.json', ProjetoExportado(proj.pasta, leitura=True), _sha(portao.ferramenta(), REGUA)
+    guarda, novo, juiz = proj.trabalho / 'varredura.json', ProjetoExportado(proj.pasta, leitura=True), _sha(ferramenta(), REGUA)
     velho = json.loads(guarda.read_text(encoding='utf8')) if guarda.is_file() else {}
     tenho, usa, tarefas, pares, trocas, lacunas, notas = velho.get('medidas', {}), {}, {}, [], [], [], []
     for modelo in proj.modelos():
@@ -530,7 +530,7 @@ def varrer(proj):
             pecas = {}
             for anm, _, ev in grafo.trocas_de_peca(P, modelo, original) if com_grafo else ():
                 pecas.setdefault(anm, []).append(ev)
-            base = _sha(portao.ferramenta(), *(x(P.rel(modelo, k)) for x in (abre, P.orig) for k in ('skn', 'skl')), json.dumps([P.cfg['colisao'], P.modelos()[modelo]], sort_keys=True, default=str))
+            base = _sha(ferramenta(), *(x(P.rel(modelo, k)) for x in (abre, P.orig) for k in ('skn', 'skl')), json.dumps([P.cfg['colisao'], P.modelos()[modelo]], sort_keys=True, default=str))
             for nome, rel in P.anims(modelo).items():
                 if com_grafo and rel.lower() not in toca:
                     continue                                              # o jogo não toca: não há o que ver nele
@@ -591,7 +591,7 @@ def varrer(proj):
     r = dict(clipes=len(vistos), quadros=sum(x['quadros'] for *_, x in vistos), medidos=len(tarefas), segundos=round(time.time() - t, 1), lacunas=lacunas, notas=notas, achados=agrupar(achados, dito))
     igual = velho.get('juiz') == juiz                                   # regra nova acha outras coisas: a diferença não seria da skin
     r['corrigidos'] = _comparar(r['achados'], velho['achados'] if igual else None, {x for _, x, _ in vistos})
-    integral.trocar(guarda, json.dumps(r | dict(medidas=usa, juiz=juiz), ensure_ascii=False, default=float))
+    trocar(guarda, json.dumps(r | dict(medidas=usa, juiz=juiz), ensure_ascii=False, default=float))
     return r
 
 

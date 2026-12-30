@@ -19,7 +19,9 @@ from .assinaturas import digest
 from .deformacoes import superficie
 from .esqueleto import orto, quat
 from .imagens import Modelo
-from .integral import LADOS, PINTURA
+
+PINTURA = dict(estica='razao', comprime='razao', anisotropia='razao', eixo_u='razao', eixo_v='razao', cisalha='graus', texel='razao')
+LADOS = dict(esquerdo='l', direito='r', centro='c')
 
 VERSAO = 1
 UNIDADES = {                                                            # propriedade -> unidade. `<junta>`: as chaves de JUNTAS

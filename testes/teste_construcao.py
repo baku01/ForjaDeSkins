@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from forja import cli, construcao, estado, operacao, projeto as pj                          # noqa: E402
+from forja import cli, construcao, estado, projeto as pj                          # noqa: E402
 from forja.decisao import intervencao                                           # noqa: E402
 
 ETAPAS = '01_malha.py', '02_textura.py', '03_animacao.py'
@@ -105,24 +105,11 @@ def teste_rascunho_e_extra_nao_carimbam():
         assert vistas[0]['args'] == ['--so', 'run'] and vistas[0]['rascunho'] == '' and carimbos(p) == {}
 
 
-def teste_operacao_fica_no_diario():
-    for falha, situacao in ((None, 'concluida'), (ETAPAS[2], 'falhou')):
-        with projeto(falha=falha, memoria=True) as p:
-            _, vistas, _, erro = construir(p, desde='02', rascunho=True, extra=['x'])
-            assert all(x['parametros'] for x in vistas) and (erro is None) == (falha is None)
-            d = p / operacao.PASTA
-            assert not list(d.glob('aberta_*.json')), 'nenhuma operação fica aberta'
-            r, = [json.loads(f.read_text(encoding='utf8')) for f in (p / '.decisoes').glob('*.registro')]
-            assert r['pedido'] == 'p1' and r['intervencao'] == f'./f construir 02_textura.py 03_animacao.py --rascunho x: {situacao}', r
-            assert (r['operacao']['nome'], r['operacao']['situacao'], r['operacao']['motivo']) == ('construir', situacao, falha and 'etapa 03_animacao.py falhou (3)'), r
-            assert r['operacao']['mudaram'] == ['trabalho/pacote/02_textura.txt', 'trabalho/pacote/03_animacao.txt'], r
-
-
 def teste_revisar_avisa_quando_o_pacote_nao_e_o_do_codigo():
     """Depois de uma construção que parou na etapa 03, `./f revisar` media o pacote pela metade e respondia "0 defeitos" sem uma palavra."""
     from forja import varredura
     def revisa(p):
-        with patch.object(sys, 'argv', ['f', 'revisar', 'um']), patch.object(cli, 'conferir_pedido'), patch.object(cli, 'exigir_catalogo'), \
+        with patch.object(sys, 'argv', ['f', 'revisar', 'um']), patch.object(cli, 'conferir_pedido'), \
                 patch.object(varredura, 'comando', lambda proj, a: print('0 defeitos')), contextlib.redirect_stdout(io.StringIO()) as s:
             cli.main()
         return s.getvalue()
@@ -164,21 +151,6 @@ def teste_diz_a_parte_quase_sem_pintura():
     with contextlib.redirect_stdout(s), patch.object(cor, 'medir_projeto', lambda p: 1 / 0):
         construcao._pintura(SimpleNamespace(nome='um'))
     assert s.getvalue() == '', 'sem o jogo ou sem a base a construção segue calada'
-
-
-def teste_erro_da_ferramenta_nao_manda_consertar_no_meio_da_skin():
-    """A última linha dizia "conserte em forja/ e siga": o agente largava a skin para mexer na ferramenta, sem o dono saber."""
-    with tempfile.TemporaryDirectory() as t, patch.object(pj, 'CACHE', Path(t)), patch.object(sys, 'argv', ['f', 'estilo', 'um']):
-        try:
-            cli.compara(None)                                           # qualquer exceção que nasça dentro de forja/
-        except AttributeError as e:
-            try:
-                cli.quebrou(e)
-            except SystemExit as x:
-                dito = str(x)
-        assert './f estilo um' in (Path(t) / 'erro.txt').read_text()
-    assert dito.startswith('ERRO AttributeError') and 'em forja/cli.py:' in dito and 'defeito da ferramenta, e não da skin' in dito, dito
-    assert 'relate ao dono' in dito and 'aval dele' in dito and 'conserte em forja/' not in dito, dito
 
 
 def teste_pela_linha_de_comando():

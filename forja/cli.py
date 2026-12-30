@@ -50,10 +50,7 @@ def iniciar(a):
 
 
 def extrair(a):
-    from . import estado, operacao
-    p = pj.Projeto(a.projeto)
-    with operacao.operar(estado, p.pasta, 'extrair'):
-        return pj.extrair(p)
+    return pj.extrair(pj.Projeto(a.projeto))
 
 
 def construir(a):
@@ -78,10 +75,7 @@ def ficha(a):
 
 
 def estudo(a):
-    """As partes de ESTUDOS com um projeto resolvem pelo catálogo, como as outras comparações."""
     from .estudo import estudo as faz
-    if a.parte in ESTUDOS and a.alvo:
-        exigir_catalogo(pj.Projeto(a.alvo[0]), argparse.Namespace(comando='estudo', contra=True))
     return faz(a)
 
 
@@ -146,7 +140,7 @@ def conferir_pedido(p, a):
 
 
 def so_mexidos(p, a):
-    """Sem clipe pedido, deixa de fora o que é igual ao da Riot. Dizer que é igual já é comparar: roda depois de `exigir_catalogo`."""
+    """Sem clipe pedido, deixa de fora o que é igual ao da Riot."""
     modelo, pre = getattr(a, 'modelo', 'principal'), getattr(a, 'prefixo', None) or ''
     if a.comando in SO_MEXIDOS and not a.clipes and not pre and getattr(a, 'versao', 'nova') == 'nova' and not any(getattr(a, x, False) for x in ('regua', 'provar', 'refazer', 'original')):
         M, todos = p.mudados(modelo), len(p.anims(modelo))
@@ -159,36 +153,6 @@ def so_mexidos(p, a):
 
 
 MOSTRAM = {'folha', 'video', 'tela', 'cena', 'revisar'}                               # abrem também o clipe que a skin criou ou trocou de arquivo (`Modelo.arquivo`)
-COMPARAM = set('estrutura funcional video arcos deforma pernas trajeto chao dorso colisao revisar ritmo movimento qualidade rosto inventario vfx estilo cor conferir empacotar'.split())      # sempre põem a skin contra a Riot
-OPERAM = {'investigar', 'validar', 'empacotar'}                                        # leem a memória do pedido antes e registram a operação; `construir` e `extrair` fazem o mesmo por conta própria
-ESTUDOS = ('viradas', 'transicoes', 'comparar', 'fora')                             # partes de `estudo` que põem um projeto contra a Riot
-
-
-def compara(a):
-    """Este pedido compara versões? `folha` e `cena` sem `--contra` e `tela` de uma versão só são prévia."""
-    contra = getattr(a, 'contra', None)
-    return a.comando in COMPARAM or contra not in (None, False) or a.comando == 'tela' and (a.medir or len(a.versoes) != 1)
-
-
-def exigir_catalogo(p, a):
-    """Toda comparação resolve pelo catálogo local. Sem registro que a sustente, para aqui com o motivo: nada é comparado às escuras."""
-    if not compara(a):
-        return
-    from . import integral
-    previa = f'\nPrévia sem comparar: ./f folha {p.nome} CLIPE, ./f cena {p.nome} CLIPE ou ./f tela {p.nome} CLIPE --versoes nova'
-    ids = [x if '/' in x else x + '/0' for x in a.contra] if isinstance(getattr(a, 'contra', None), list) else []
-    r = integral.consultar(p.pasta, ids)
-    if r['estado'] != 'ok':
-        sys.exit(f'COMPARAÇÃO RECUSADA, catálogo inconclusivo: {r["motivo"]}{previa}')
-    print(f'catálogo: {", ".join(x["id"] for x in r["registros"])}, patch {r["patch"]}, assinatura {r["assinatura"][:16]}', file=sys.stderr)
-    versoes = [x.partition('=')[::2] if '=' in x else (x, x) for x in getattr(a, 'versoes', None) or ()]                    # o mesmo corte de `percepcao.comando`: a pasta pode ter `=`
-    for rotulo, pasta in [*versoes, *((x, x) for x in [getattr(a, 'versao', None)] if x)]:
-        if pasta in ('riot', 'nova'):
-            continue
-        nome, motivo = integral.vincular(p.pasta, pasta, r)
-        if not nome:
-            sys.exit(f'COMPARAÇÃO RECUSADA, versão {rotulo} sem vínculo com o catálogo: {motivo}{previa}')
-        print(f'versão {rotulo}: {nome}', file=sys.stderr)
 
 
 def pacote_velho(p):
@@ -222,12 +186,12 @@ def quebrou(e):
 
 GRUPOS = {                                                                           # `./f --help`: pelo que se quer fazer
     'O caminho de uma skin, nesta ordem': 'iniciar extrair inspecionar ficha ver construir revisar folha empacotar video',
-    'Um pedido do dono, do registro à entrega': 'estado investigar validar',
+    'Um pedido do dono': 'estado',
     'Ver': 'visualizar tela video cena vfx',
     'O movimento, contra o original e a Riot': 'funcional qualidade ritmo movimento arcos pernas dorso trajeto deforma chao colisao rosto',
     'Malha, textura, cor e efeitos': 'estrutura conferir esticamento estilo cor inventario',
-    'Como a Riot faz': 'catalogo referencia decidir base acervo estudo',
-    'A ferramenta': 'diagnostico testar verificacoes blender'}
+    'Como a Riot faz': 'catalogo referencia decidir base estudo',
+    'A ferramenta': 'diagnostico testar blender'}
 
 
 def guia(ajudas):
@@ -257,7 +221,6 @@ def main():
             m = __import__(f'forja.{modulo}', fromlist=[func])
             p = pj.Projeto(a.projeto)
             conferir_pedido(p, a)
-            exigir_catalogo(p, a)
             so_mexidos(p, a)
             if a.comando == 'revisar' and (aviso := pacote_velho(p)):
                 print(aviso, flush=True)
@@ -265,11 +228,7 @@ def main():
                     return getattr(m, func)(p, a)
                 finally:
                     print(aviso, flush=True)                            # de novo no fim: a lista é longa, e quem lê só o final não pode perder isto
-            if a.comando not in OPERAM:
-                return getattr(m, func)(p, a)
-            from . import estado, operacao
-            with operacao.operar(estado, p.pasta, a.comando, getattr(a, 'id', None), sys.argv[3:]):
-                return getattr(m, func)(p, a)
+            return getattr(m, func)(p, a)
         return g
 
     cmd('diagnostico', diagnostico, 'confere dependências, jogo, Blender e disco',
@@ -292,15 +251,6 @@ def main():
     cmd('funcional', tarde('funcional', 'comando'), 'como cada junta funciona no clipe inteiro (eixo, orientação, torção, alcance, fase, contra-giro, esticar), Riot x antes x agora, com as regiões ligadas',
         ('clipes', dict(nargs='*', help='sem clipe: onde cada um mais se afasta do original')), ('--regiao', dict(default='corpo', choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--modelo', dict(default='principal')),
         ('--tudo', dict(action='store_true', help='os dois lados, mesmo iguais ao original')), ('--mostrar', dict(type=int, default=5)))
-    cmd('investigar', tarde('investiga', 'investigar'), 'antes de mexer: fotografa a skin, aponta suspeitas na região do pedido e nas ligadas, e confere a sua conclusão (causa, hipóteses, referências, critérios)',
-        ('id', dict(nargs='?', help='o pedido de ./f estado')), ('--clipes', dict(nargs='*')), ('--regiao', dict(choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--tipo', dict(choices=['mostrar', 'movimento', 'efeito', 'cor', 'forma', 'geral'])),
-        ('--antes', dict(help='outro projeto como ponto de partida (ex.: a skin recebida); sem isto, a skin de agora')), ('--conclui', dict(help='JSON com a sua conclusão')), ('--refaz', dict(action='store_true')),
-        ('--renova', dict(action='store_true', help='a ferramenta mudou: refaz as contas de todos os pedidos abertos, com a conclusão que já estava escrita')),
-        ('--aceita', dict(nargs='+', help='medidas exatas que pioraram de propósito nesta versão, com um motivo só')), ('--porque', dict()),
-        ('--exagero', dict(help='VERIFICACAO:CLIPE que o dono quer exagerada, ex.: giro:run. Pede --ate, --referencia e --fala')), ('--ate', dict(type=float, help='teto do exagero, na unidade da verificação')),
-        ('--referencia', dict(help='personagem/slot do catálogo')), ('--fala', dict(help='trecho literal do dono')))
-    cmd('validar', tarde('investiga', 'validar'), 'depois de mexer: cobertura, critérios, regressões, estrutura, integridade e pacote. Reutiliza medições compatíveis',
-        ('--mostrar', dict(type=int, default=12)))
     cmd('construir', construir, 'executa as etapas do projeto', ('--etapa', dict(nargs='*', help='só estas: 03')), ('--desde', dict(help='desta em diante: 03 roda 03, 04...')),
         ('--acompanhar', dict(action='store_true', help='só em projeto confiável: executa --etapa em cópia local ao iniciar e ao salvar, para prévia no Visor. Ctrl+C retira a prévia')),
         ('--rascunho', dict(action='store_true', help='etapas pesadas em meia resolução, para olhar rápido')),
@@ -387,10 +337,6 @@ def main():
     registrar_referencia(cmd)
     from .catalogo import registrar as registrar_catalogo
     registrar_catalogo(cmd)
-    from .catalogo_integral import registrar as registrar_acervo
-    registrar_acervo(cmd)
-    from .matriz_validacao import registrar as registrar_matriz
-    registrar_matriz(cmd)
     from .visor import registrar as registrar_visor
     registrar_visor(cmd)
     from .base.comandos import registrar
@@ -400,8 +346,8 @@ def main():
     cmd('empacotar', tarde('empacotar', 'empacotar'), 'gera e reabre o .fantome')
     cmd('estado', lambda a: None, 'o que o dono pediu, aprovou e rejeitou, e se já pode mostrar a ele: `./f estado --help`', projeto=False)
     if sys.argv[1:2] == ['estado']:                                                  # tem subcomandos próprios
-        from . import estado, operacao
-        return operacao.no_estado(estado, sys.argv[2:])
+        from . import estado
+        return estado.main(sys.argv[2:])
     P.epilog = guia(ajudas)
     a = P.parse_args(sys.argv[1:] or ['--help'])
     try:

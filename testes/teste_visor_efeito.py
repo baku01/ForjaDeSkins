@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from forja import formatos as fm, previa_vfx as pv, vfx, visor_efeito as v
 from forja.projeto import Projeto
 from testes.teste_deformacoes import animar, humano
-from testes.teste_recorte_acao import _bin, _clipe
+from testes.apoio import bin_ligado as _bin, clipe_de as _clipe
 
 H, C = fm.H, fm.nu.Campo
 SKIN, ANIM, LIGADO = 'data/characters/a/skins/skin0.bin', 'data/characters/a/animations/skin0.bin', 'data/characters/a/a_multi.bin'

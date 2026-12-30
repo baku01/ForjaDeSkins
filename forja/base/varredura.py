@@ -9,7 +9,8 @@ import sqlite3
 from types import SimpleNamespace
 import numpy as np
 from . import banco
-from .. import acervo_movimento as am, contato, formatos as fm, integral, varredura as va
+from .. import acervo_movimento as am, contato, formatos as fm, varredura as va
+from ..assinaturas import trocar
 from ..malha import Malha
 from ..projeto import paralelo
 
@@ -110,7 +111,7 @@ def resumir(L, fora, patch):
                 por['todas'][k].append(v)
     r = dict(patch=patch, campeoes=len({x['ch'] for x in L}), clipes=len(L), faixa=FAIXA, fora=fora,
              categorias={c: {k: [round(float(z), 1) for z in np.percentile(v, FAIXA)] for k, v in sorted(m.items()) if len(v) >= 20} for c, m in sorted(por.items())})
-    integral.trocar(va.REGUA, json.dumps(r, ensure_ascii=False, indent=1))
+    trocar(va.REGUA, json.dumps(r, ensure_ascii=False, indent=1))
     va._regua.cache_clear()
     base = {(x['ch'], x['anm']): x for x in L if not x['skin']}
     pares = [(x, base[x['ch'], x['anm']]) for x in L if x['skin'] and x['comum'] and (x['ch'], x['anm']) in base]
@@ -119,6 +120,6 @@ def resumir(L, fora, patch):
         A = va.julgar(x['medida'], b['medida'], x['cat'])
         acusa.update({('defeito: ' if z['defeito'] else 'conferir: ') + z['chave'] for z in A} | ({'defeito'} if any(z['defeito'] for z in A) else set()) | ({'conferir'} if any(not z['defeito'] for z in A) else set()))
     r['contraprova'] = dict(pares=len(pares), por_cento={k: round(100 * v / max(1, len(pares)), 1) for k, v in acusa.most_common()})
-    integral.trocar(va.REGUA, json.dumps(r, ensure_ascii=False, indent=1))
+    trocar(va.REGUA, json.dumps(r, ensure_ascii=False, indent=1))
     print(f'{r["clipes"]} clipes de {r["campeoes"]} campeões, {len(fora)} de fora. Contraprova em {len(pares)} pares: {r["contraprova"]["por_cento"]}')
     return L

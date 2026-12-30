@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from forja import acervo_proporcoes as ap, catalogo_integral as ci, projeto
+from forja import acervo_proporcoes as ap, projeto
 
 REGIOES = 'cabeca torax braco antebraco mao coxa canela pe'.split()
 CAMPOS = {f'{m}_{r}': dict(regiao=r, lado='', unidade='m', descricao=f'{m} de {r}') for r in REGIOES for m in ('comprimento', 'largura')}

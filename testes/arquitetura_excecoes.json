@@ -28,7 +28,6 @@
   "base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo",
   "catalogo catalogo_investigacao",
   "decisao.fase_visual decisao.local referencias referencias.animacoes referencias.render",
-  "estado portao",
   "inspecao previa_vfx regua_vfx"
  ]
 }

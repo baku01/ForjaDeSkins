@@ -26,36 +26,36 @@ CAMADAS = {
              'catalogo_partes catalogo_visual chao conferir contato decisao.braco decisao.cores decisao.corrida decisao.demonstracao '
              'decisao.diagnostico decisao.exemplo decisao.fase_visual decisao.intervencao decisao.local decisao.movimento '
              'decisao.observacao decisao.previas decisao.prova_local decisao.recortes decisao.referencias decisao.validacao deforma '
-             'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario investiga movimento percepcao pernas '
-             'portao previa_vfx protecao cena_validacao qualidade referencias referencias.angulos referencias.animacoes referencias.busca referencias.render '
+             'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario movimento percepcao pernas '
+             'previa_vfx cena_validacao qualidade referencias referencias.angulos referencias.animacoes referencias.busca referencias.render '
              'regua regua_vfx ritmo rosto trajeto virada',
     'interface': '__main__ cli base.comandos decisao.comandos referencias.comandos',
 }
 
 # Acervo integral. Sem condição de existência: módulo listado que sumir reprova, como qualquer outro.
-CAMADAS['casos'] += ' integral integral_medidas catalogo_integral acervo_forma acervo_vfx acervo_movimento catalogo_ranking catalogo_comparacao'
+CAMADAS['casos'] += ' integral_medidas acervo_forma acervo_vfx acervo_movimento catalogo_ranking catalogo_comparacao'
 
 # Validação temporal: a conta é pura (domínio); quem lê projeto e monta item é caso de uso.
-CAMADAS['dominio'] += ' temporal'
-CAMADAS['casos'] += ' relacoes material_validacao matriz_validacao'
+CAMADAS['dominio'] += ''
+CAMADAS['casos'] += ''
 
 # Deformação: superfície e tempo são conta pura; o resto lê funcional, folhas ou projeto.
 CAMADAS['dominio'] += ' deformacoes deformacoes.superficie deformacoes.tempo deformacoes.bracos'
-CAMADAS['casos'] += ' deformacoes.medir deformacoes.projeto deformacoes.prancha deformacoes.prancha_acervo deformacoes.mapa acervo_deformacao'
+CAMADAS['casos'] += ' deformacoes.medir acervo_deformacao'
 
 # Memória, assinaturas e efeitos: a medida de imagem é conta pura; a cache de assinaturas lê disco; o resto junta projeto e acervo.
 CAMADAS['dominio'] += ' medidas_vfx'
 # Visão 2D: medidas de imagem sobre arrays prontos. Quem desenha e entrega os pixels é `visor_render`.
 CAMADAS['dominio'] += ' visao'
 CAMADAS['adaptadores'] += ' assinaturas visor_cache base.colorimetria'
-CAMADAS['casos'] += ' operacao decisao.retomada linha_vfx recorte_acao'
+CAMADAS['casos'] += ' linha_vfx'
 
 # Varredura: todo quadro de todo clipe que o jogo toca, e a régua dela nas skins da Riot. Proporções: a medida, o acervo e a validação.
-CAMADAS['casos'] += ' varredura impacto base.varredura proporcoes acervo_proporcoes validacao_proporcoes'
+CAMADAS['casos'] += ' varredura impacto base.varredura proporcoes acervo_proporcoes'
 
 # O visor atende HTTP e a CLI. Os casos de uso reúnem acervo, renderização e medidores da Forja.
 CAMADAS['interface'] += ' visor visor_exportacao visor_http'
-CAMADAS['casos'] += ' visor_acervo visor_render visor_metricas visor_pacote visor_modelo visor_vivo visor_efeito catalogo_recursos catalogo_disponibilidade construcao decisao.procedencia visor_mudancas visor_projecao visor_catalogo acompanhamento'
+CAMADAS['casos'] += ' visor_acervo visor_render visor_metricas visor_pacote visor_modelo visor_vivo visor_efeito construcao decisao.procedencia visor_mudancas visor_projecao visor_catalogo acompanhamento'
 
 
 # O ciclo: uma volta por clipe.

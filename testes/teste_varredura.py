@@ -15,15 +15,15 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
-from forja import cli, construcao, contato, formatos as fm, grafo, integral, projeto as pj, varredura as va
+from forja import cli, construcao, contato, formatos as fm, grafo, projeto as pj, varredura as va
 from forja.animacao import Animador
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, mover, para_jogo, rot
 from forja.imagens import Modelo
 from testes import teste_cena_validacao as cena
 from testes.catalogo_sintetico import nomes_da_prova
 from testes.teste_cena_validacao import _bin, _clipe
-from testes.teste_integral import boneco
-from testes.teste_protecao import gente
+from testes.apoio import boneco
+from testes.apoio import gente
 
 C, H = fm.nu.Campo, fm.H
 
@@ -391,22 +391,6 @@ def teste_lingua_que_fura_o_queixo_e_achada_e_a_que_sai_pela_boca_nao():
         assert not va.medir(S, cai(40., slice(0, 30)), np.tile([True, False], (60, 1)))['atravessa'], 'língua escondida não fura nada'
 
 
-def teste_o_que_a_varredura_acusa_serve_de_criterio_do_pedido():
-    """Quem investigava o Q escreveu "a investigação não mede volta do ombro, a varredura mede" e fechou sem número: 5 das 17 queixas de uma skin tinham o número pronto do outro lado."""
-    from forja import investiga as inv
-    with tempfile.TemporaryDirectory() as t:
-        P = cena.projeto(Path(t) / 'x', parado=.9)
-        laudo = dict(achados=[dict(tipo='giro ombro', casos={'queda': 120, 'outro': 30}), dict(tipo='giro ombro', casos={'queda': 323})])
-        nova, riot, sem = (dict(contato={}) for _ in range(3))
-        with patch.object(va, 'varrer', lambda proj: laudo):
-            inv._citadas(nova, P, ['varredura:queda.giro ombro'])
-            inv._citadas(riot, P, ['varredura:queda.giro ombro'], True)
-            inv._citadas(sem, P, ['queda:pernas.joelho_max_l'])
-        assert inv.valor(nova, 'varredura:queda.giro ombro') == 323 and inv.valor(nova, 'varredura:idle1.giro ombro') == inv.valor(riot, 'varredura:queda.giro ombro') == 0
-        assert inv.valor(nova, 'varredura:nao_existe.giro ombro') is None and 'varredura' not in sem, 'sem citação a varredura não roda'
-        assert [inv._clipe_da(x) for x in ('varredura:queda.giro ombro', 'contato:run.braco dentro de tronco', 'principal:run:pernas.joelho_max_l')] == ['queda', 'run', 'run'], 'critério da varredura conta como do clipe do pedido'
-
-
 def teste_golpe_que_abre_tarde_e_menor_que_o_original():
     """O E do simbionte: a lâmina abria tanto quanto a da Riot, mas nos quadros 4 e 5 de 16, e cobria o corpo do 0 ao 2. O máximo e a média do clipe saíam iguais e nada acusava; o dono viu."""
     with pessoa() as E:
@@ -518,7 +502,7 @@ def teste_repete_so_o_que_mudou_e_diz_o_que_e_novo_e_o_que_sumiu():
         novos = {x['chave'] for x in r['achados'] if x['mudou'] == 'novo'}
         assert r['medidos'] == 1 and novos and all(x['clipes'] == ['run'] for x in r['achados']), 'só o clipe que mudou é medido, e o defeito nasce com nome'
         assert {x['mudou'] for x in va.varrer(P)['achados']} == {''}, 'a segunda vez não repete como novidade'
-        with patch.object(va.portao, 'ferramenta', lambda: 'outra regra'):
+        with patch.object(va, 'ferramenta', lambda: 'outra regra'):
             assert not (r := va.varrer(P))['corrigidos'] and {x['mudou'] for x in r['achados']} == {''}, 'regra nova: o que muda no laudo não foi a skin que mudou'
         assert {x['mudou'] for x in va.varrer(P)['achados']} == {''}
         P.saida('anim/run.anm').unlink()
@@ -770,24 +754,6 @@ def teste_de_proposito_so_com_motivo_no_skin_toml():
 
 def _args(p, **k):
     return SimpleNamespace(**(dict(projeto=str(p), desde=None, etapa=None, extra=[], rascunho=False) | k))
-
-
-def teste_construir_avisa_na_hora_e_nao_cai_por_causa_da_varredura():
-    with skin() as (P, E):
-        def roda(estado_do_catalogo='ok', **k):
-            s = io.StringIO()
-            with contextlib.redirect_stdout(s), patch.object(integral, 'consultar', lambda p: dict(estado=estado_do_catalogo, motivo='sem registro')):
-                construcao.construir(_args(P.pasta, **k))
-            return s.getvalue()
-        assert 'varredura: 1 clipes e 20 quadros' in roda()
-        _poe(P, E)
-        s = roda()
-        assert 'DEFEITO novo' in s and '[' in s and len(s.splitlines()) < 12, s
-        assert 'varredura' not in roda(rascunho=True) and 'varredura' not in roda(log=io.StringIO()), 'rascunho e cópia de ensaio não são versão'
-        assert 'inconclusiva, catálogo: sem registro' in roda('inconclusivo'), 'sem registro no catálogo nada é comparado'
-        with patch.object(va, 'varrer', lambda p: 1 / 0):
-            s = roda()
-        assert 'NÃO RODOU' in s and 'ZeroDivisionError' in s and 'próximo:' in s
 
 
 if __name__ == '__main__':

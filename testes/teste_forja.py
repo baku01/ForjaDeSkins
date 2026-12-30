@@ -595,125 +595,6 @@ def teste_coluna_de_duas_vertebras_gira_tudo():
         assert np.allclose(np.degrees(np.arctan2(a.W[:, -1, 1, 0], a.W[:, -1, 0, 0])), 30.)
 
 
-def teste_portao_antes_de_mostrar():
-    """`./f estado`: cada jeito conhecido de passar sem merecer fica barrado, e o caminho certo passa"""
-    import contextlib, io, json, os, tempfile
-    from forja import estado
-    antes = estado.SKINS
-    from PIL import Image
-
-    def png(n):
-        b = io.BytesIO()
-        Image.new('RGB', (4, 4), (n, 0, 90)).save(b, 'PNG')
-        return b.getvalue()
-
-    def roda(*a):
-        s = io.StringIO()
-        with contextlib.redirect_stdout(s):
-            try:
-                estado.main(list(a))
-            except SystemExit as e:
-                return (e.code or 0) if not isinstance(e.code, str) else 1, s.getvalue() + str(e.code)
-        return 0, s.getvalue()
-
-    @contextlib.contextmanager
-    def skin(fala='todo duro'):
-        """Skin de duas etapas, construída, com pedido `andar` e prova registrada. -> (pasta, critica(...), constroi(...), põe(...))"""
-        from unittest.mock import patch
-        # Isola a votação. O cruzamento com o laudo técnico tem testes em teste_validacao.
-        with tempfile.TemporaryDirectory() as t, patch('forja.portao.portao', return_value=([], [])):
-            estado.SKINS = Path(t)
-            p = Path(t) / 'x'; (p / 'trabalho/pacote').mkdir(parents=True)
-            (p / 'skin.toml').write_text('etapas = ["01.py", "03.py"]'); (p / '01.py').write_text('import comum'); (p / '03.py').write_text('import clipes'); (p / 'clipes.py').write_text(''); (p / 'comum.py').write_text('')
-            hora = [(p / 'comum.py').stat().st_mtime]
-
-            def poe(f, dado=None):
-                hora[0] += 1; f.write_bytes(png(0) if dado is None else dado); os.utime(f, (hora[0], hora[0]))
-
-            def constroi(*etapas, inteira=True):
-                poe(p / 'trabalho/pacote/a.anm')
-                for e in etapas or ('01.py', '03.py'):
-                    estado.construiu(p, e, estado.comeca(p, e), inteira)
-                hora[0] += 1; os.utime(p / 'trabalho/pacote/a.anm', (hora[0] - 60, hora[0] - 60))      # a crítica é de agora: o pacote tem de ser mais velho
-
-            def critica(*r, item='andar', cru=None):
-                dados = json.loads(roda('rodada', 'x')[1])
-                if not any(q == 'defeito_do_pedido' for q, _, _ in r) and any(x != 'nao_da_para_ver' for _, x, _ in r):
-                    r = (*r, ('defeito_do_pedido', 'sim', 'visível'))
-                dados.update(quem='teste', respostas=[dict(item=item, pergunta=q, resposta=x, quadros='6', onde=o, imagem='trabalho/i.png') for q, x, o in r])
-                (p / 'trabalho/c.json').write_text(cru or '```json\n' + json.dumps(dados) + '\n```')
-                k = roda('critica', 'x', str(p / 'trabalho/c.json')); (p / 'trabalho/c.json').unlink(); return k
-            constroi(); roda('iniciar', 'x'); roda('pedido', 'x', 'andar', fala)
-            poe(p / 'trabalho/i.png'); assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0]
-            yield p, critica, constroi, poe
-    vi = 'quadro 6: o quadril já virou e o peito ficou para trás; quadro 10: a mão chega por último'
-    pode = lambda: roda('pode', 'x')
-    sim, nao = ('em_partes', 'sim', 'a'), ('em_partes', 'nao', 'b')
-    try:
-        with skin() as (p, critica, constroi, poe):
-            assert 'sem crítica' in pode()[1]
-            assert not critica(sim)[0] and not pode()[0], pode()
-            assert 'já foi registrada' in critica(sim)[1]                                   # a mesma crítica não conta de novo
-            assert not critica(nao)[0] and pode()[0]                                        # um contra um: trava
-            assert roda('contesta', 'x', 'andar', 'em_partes', '--vi', 'está bom')[0] and roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[0]
-            critica(('em_partes', 'sim', 'c')); assert not pode()[0] and 'discordam' in pode()[1]
-            critica(('em_partes', 'nao', 'd')); assert pode()[0] and not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0] and 'quem fez discorda' in pode()[1]
-            assert not roda('veredito', 'x', 'andar', 'rejeitado', 'continua duro')[0] and 'sem prova' in pode()[1] and 'continua duro' in roda('situacao', 'x')[1]
-            for f, txt in (('v.png', 'ficou bom'), ('texto.png', vi)):
-                poe(p / 'trabalho' / f, b'oi' if f == 'texto.png' else png(1)); assert roda('prova', 'x', 'andar', str(p / 'trabalho' / f), '--vi', txt)[0]
-        with skin() as (p, critica, constroi, poe):
-            critica(('em_partes', 'nao_da_para_ver', 'escuro')); assert 'não conseguiu julgar' in pode()[1] and pode()[0]
-            assert 'desconhecida' in critica(('pior_que_anterior', 'sim', ''))[1] and critica(cru='[1]')[0] and critica(cru='{"respostas": ["x"]}')[0]
-            assert not critica(('pior_que_antes', 'sim', 'piorou'))[0] and 'pior_que_antes' in pode()[1]
-        with skin() as (p, critica, constroi, poe):
-            critica(('bracos', 'igual_ao_original', '')); assert not pode()[0] and 'o original faz igual' in pode()[1]
-            poe(p / 'trabalho/i.png', png(2)); assert 'trocada' in pode()[1]
-        with skin('os efeitos parecem a skin original') as (p, critica, constroi, poe):
-            critica(('defeito_do_pedido', 'igual_ao_original', '')); assert pode()[0]        # aqui ser igual é o defeito
-        with skin() as (p, critica, constroi, poe):
-            critica(sim); (p / 'trabalho/pacote/.DS_Store').write_text(''); assert not pode()[0]
-            (p / 'NOTAS.md').write_text('anotação'); assert not pode()[0]                        # anotação não é código
-            (p / 'comum.py').write_text('a=1'); constroi('03.py'); s = pode()[1]
-            assert 'antes da última mudança' in s and '--desde 01.py' in s, s                    # `comum` é da 01
-            constroi('01.py', inteira=False); assert '--desde 01.py' in pode()[1]
-            constroi('01.py'); assert '--desde 03.py' in pode()[1]                               # a 03 usa o que a 01 gravou
-            constroi('03.py'); assert 'pacote não é' not in pode()[1]
-            m = estado.comeca(p, '03.py'); assert '--desde 03.py' in pode()[1]                   # quebrou no meio: sem carimbo
-            (p / 'clipes.py').write_text('c=1'); estado.construiu(p, '03.py', m); assert '--desde 03.py' in pode()[1]      # código mudou enquanto rodava
-            constroi('03.py'); (p / 'trabalho/pacote/a.anm').unlink(); assert 'pacote não é' in pode()[1]
-            constroi(); (p / 'dados').mkdir(); (p / 'dados/x.json').write_text('1'); assert 'pacote não é' in pode()[1]
-            (p / '01.py').write_text('def ('); assert 'sintaxe' in pode()[1]
-        with skin() as (p, critica, constroi, poe):                                             # um crítico, um voto: vale a pior resposta dele
-            critica(nao, ('em_partes', 'sim', 'c'), ('em_partes', 'sim', 'd')); assert pode()[0]
-            assert 'reprovou' in roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[1]
-            assert not roda('contesta', 'x', 'andar', 'em_partes', '--vi', vi)[0] and not pode()[0]
-            critica(('rosto', 'nao', 'e')); assert 'mesmo texto' in roda('contesta', 'x', 'andar', 'rosto', '--vi', vi)[1]
-            for k in range(13):
-                critica(('pes', 'sim', str(k)))
-            assert 'rosto' in pode()[1] and pode()[0]                                            # o `nao` não some com críticas novas
-            assert critica(cru='{"respostas": [{"item": "andar", "pergunta": ["pes"], "resposta": "sim", "quadros": "1"}]}')[0]
-        with skin() as (p, critica, constroi, poe):
-            roda('veredito', 'x', 'andar', 'aprovado', 'gostei')
-            assert pode()[0] and 'aprovado sem laudo' in pode()[1], pode()                      # o voto do dono não supre a validação guardada
-            (p / 'clipes.py').write_text('b=1'); constroi(); assert 'depois da aprovação' in pode()[1]
-        with skin() as (p, critica, constroi, poe):
-            for k in range(3):                                                              # três versões não liberam a queixa central
-                (p / 'clipes.py').write_text(f'k={k}'); constroi(); poe(p / 'trabalho/i.png', png(3 + k))
-                assert not roda('prova', 'x', 'andar', str(p / 'trabalho/i.png'), '--vi', vi)[0] and not critica(nao)[0]
-                assert bool(pode()[0]) == (k < 2), (k, pode())
-            assert not critica(('defeito_do_pedido', 'nao', 'persiste'))[0]
-            roda('contesta', 'x', 'andar', 'defeito_do_pedido', '--vi', vi)
-            assert pode()[0] and 'defeito_do_pedido' in pode()[1]
-        with tempfile.TemporaryDirectory() as t:
-            estado.SKINS = Path(t); assert 'Nenhuma skin' in roda('situacao')[1]
-        assert all(map(estado.diz_pronto, ('Pronto! A skin já pode ser instalada', 'A skin está pronta.', 'Terminei a corrida.')))
-        assert not any(map(estado.diz_pronto, ('A skin não está pronta', 'A corrida da skin ainda não está pronta.', 'Nenhum clipe está pronto.', 'já dá para ver, mas falta a corrida')))
-        assert all(map(estado.SER_IGUAL.search, ('os efeitos parecem a skin original', 'parece o Zed original', 'ainda são os da Riot', 'só pintou')))
-        assert not any(map(estado.SER_IGUAL.search, ('o rosto não está igual à foto', 'todo duro')))
-    finally:
-        estado.SKINS = antes
-
-
 def teste_rosto_imprime_nomes_curtos_e_emenda():
     """O primeiro clipe tem prefixo de skin e os outros não. A transição conserva o nome e encontra o ciclo."""
     from forja import rosto
@@ -762,7 +643,7 @@ def teste_colisao_com_as_partes_prontas_do_corpo():
     from forja import imagens
     from forja.esqueleto import base_jogo, para_jogo
     from testes.teste_cena_validacao import _caixa
-    from testes.teste_integral import boneco as pessoa, grava, joelho
+    from testes.apoio import boneco as pessoa, grava, joelho
     linhas = (pj.RAIZ / 'modelos/skin/skin.toml').read_text(encoding='utf8').splitlines()
     k = linhas.index('# [colisao]')
     exemplo = '\n'.join(l[2:] for l in linhas[k:k + 4])                                   # como o dono faria: tirar o "# "
@@ -811,7 +692,7 @@ def teste_exemplo_de_malha_roda():
     import sys
     from forja.esqueleto import Esqueleto, para_jogo
     from testes.teste_cena_validacao import _caixa
-    from testes.teste_integral import boneco as pessoa
+    from testes.apoio import boneco as pessoa
     with tempfile.TemporaryDirectory() as t:
         P, E = pessoa(Path(t) / 'a')
         d = fm.ler_skn(P.orig('corpo.skn'))

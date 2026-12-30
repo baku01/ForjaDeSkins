@@ -266,6 +266,27 @@ def marca(p):
     return assinar(fontes(p), pacote(p), construido(p)['etapas'])
 
 
+def trocar(f, texto):
+    """Grava num temporário só deste processo, na mesma pasta, e troca de uma vez: quem lê vê o arquivo velho ou o novo, nunca a metade. -> hash do que foi gravado"""
+    f, dados = Path(f), texto.encode()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    n, tmp = tempfile.mkstemp(prefix=f'.{f.name}.{os.getpid()}.', suffix='.tmp', dir=f.parent)
+    try:
+        with os.fdopen(n, 'wb') as saida:
+            saida.write(dados)
+        os.replace(tmp, f)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return hashlib.sha256(dados).hexdigest()[:16]
+
+
+def ferramenta():
+    """Assinatura do que mede. O Visor só mostra: mexer nele não joga fora medida."""
+    raiz = Path(__file__).resolve().parent
+    return assinar([*(f for f in raiz.rglob('*.py') if not f.name.startswith('visor')), *(f for f in raiz.glob('forja_nucleo.*') if f.suffix in ('.so', '.pyd'))])
+
+
 def construido(p):
     f = p / 'trabalho/construido.json'
     d = json.loads(f.read_text()) if f.exists() else {}

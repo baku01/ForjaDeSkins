@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import estado, operacao, projeto as pj
+from . import estado, projeto as pj
 
 
 def construir(a):
@@ -38,18 +38,16 @@ def construir(a):
 
 
 def _etapas(a, p, E):
-    with operacao.operar(estado, p.pasta, 'construir', argumentos=[*E, *(['--rascunho'] if a.rascunho else []), *a.extra]) as op:
-        for e in E:
-            print('==', e, flush=True)
-            antes = estado.comeca(p.pasta, e)
-            r = subprocess.run([sys.executable, str(p.pasta / e), *a.extra], cwd=pj.RAIZ,
-                               stdout=getattr(a, 'log', None),
-                               env={**os.environ, 'PYTHONPATH': str(pj.RAIZ), 'FORJA_PROJETO': str(p.pasta),
-                                    'FORJA_RASCUNHO': '1' if a.rascunho else '', **op.env()})
-            if r.returncode:
-                raise SystemExit(f'etapa {e} falhou ({r.returncode})')
-            estado.construiu(p.pasta, e, antes, not (a.extra or a.rascunho))   # o portão só aceita etapa refeita inteira
-            op.etapa(e)
+    for e in E:
+        print('==', e, flush=True)
+        antes = estado.comeca(p.pasta, e)
+        r = subprocess.run([sys.executable, str(p.pasta / e), *a.extra], cwd=pj.RAIZ,
+                           stdout=getattr(a, 'log', None),
+                           env={**os.environ, 'PYTHONPATH': str(pj.RAIZ), 'FORJA_PROJETO': str(p.pasta),
+                                'FORJA_RASCUNHO': '1' if a.rascunho else ''})
+        if r.returncode:
+            raise SystemExit(f'etapa {e} falhou ({r.returncode})')
+        estado.construiu(p.pasta, e, antes, not (a.extra or a.rascunho))   # o portão só aceita etapa refeita inteira
 
 
 def _mudou(p, antes):
@@ -117,9 +115,8 @@ def _mexidos(p):
 
 def _varrer(p):
     """Depois das etapas: o que o jogo vai mostrar de errado, por causa. Não derruba a construção, que está feita. O que não foi visto fica dito, e a entrega cobra."""
-    from . import integral, varredura
+    from . import varredura
     try:
-        r = integral.consultar(p.pasta)
-        print(*(varredura.dizer(varredura.varrer(p), p.nome, mexidos=_mexidos(p)) if r['estado'] == 'ok' else [f'varredura inconclusiva, catálogo: {r["motivo"]}']), sep='\n')
+        print(*varredura.dizer(varredura.varrer(p), p.nome, mexidos=_mexidos(p)), sep='\n')
     except (Exception, SystemExit) as e:                               # noqa: BLE001  defeito da varredura não pode passar por skin sem defeito
         print(f'varredura NÃO RODOU, e esta versão ficou sem conferência: {type(e).__name__}: {str(e)[:200]}')

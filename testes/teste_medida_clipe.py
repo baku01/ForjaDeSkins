@@ -13,7 +13,7 @@ from forja import formatos as fm, grafo, medida_clipe as mc
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, rot
 from forja.projeto import RAIZ
 from testes.teste_movimento_novo import armado
-from testes.teste_protecao import gente
+from testes.apoio import gente
 
 N = 31
 EIXO = dict(quadril=(0, 0, 1), peito=(.2, 0, 1), cabeca=(1, 0, 0), ombro=(1, .3, 0), cotovelo=(1, 0, .4), mao=(0, 1, 0), coxa=(1, 0, 0), joelho=(1, 0, 0), pe=(1, .2, 0))

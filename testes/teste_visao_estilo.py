@@ -110,12 +110,12 @@ def teste_pose_padrao_e_o_primeiro_parado():
     """Em repouso a arma aberta entra na conta e o número sai errado. Sem `--pose` vale idle1:0; o repouso, só para quem não tem idle1, e dito."""
     from forja import cli
     from forja.projeto import Projeto
-    from testes.teste_protecao import gente
+    from testes.apoio import gente
     with TemporaryDirectory() as d:
         p = Path(d) / 'a'
         gente(p)
         pediu = []
-        with patch.object(cli, 'exigir_catalogo'), patch.object(E, 'estilo', lambda proj, a: pediu.append(E._pose(proj, a))), contextlib.redirect_stderr(io.StringIO()) as s:
+        with patch.object(E, 'estilo', lambda proj, a: pediu.append(E._pose(proj, a))), contextlib.redirect_stderr(io.StringIO()) as s:
             def roda(*mais):
                 with patch('sys.argv', ['f', 'estilo', str(p), *mais]):
                     cli.main()

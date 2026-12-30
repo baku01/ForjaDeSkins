@@ -9,7 +9,7 @@ from forja.animacao import CORPO as NOMES, Animador, corpo_padrao
 from forja.atuacao import Cena
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, mover, rot
 from forja.tecido import balancar
-from testes.teste_protecao import gente
+from testes.apoio import gente
 
 N, DANO = 31, 12
 CORPO = dict(quadril=['Pelvis'], coluna=['Spine1'], dedao='{}_Foot')
