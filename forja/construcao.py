@@ -68,11 +68,12 @@ def _pintura(p):
         Z, seu = colorimetria.padroes()['medidas'], cor.medir_projeto(p)
         fora = [(k, o_que, x) for M in regua_cor.GRUPOS.values() for k, (o_que, *_) in M.items() if seu.get(k) is not None and (z := Z.get(k, {}).get('todas')) and (x := regua_cor._na_regua(seu[k], z))['desvio']]
     except (Exception, SystemExit):                                    # noqa: BLE001  é ajuda, e pede a base e o jogo: sem eles a construção segue
-        return
+        return None
     if lisa := [f'{o_que} ({x["valor"]:.1f}; na Riot, de {x["faixa"][0]:.1f} a {x["faixa"][1]:.1f})' for k, o_que, x in fora if k.startswith('desenho_') and x['desvio'] < 0]:
         print(f'pintura quase sem desenho: {", ".join(lisa)}. Marque músculo, dobra e brilho com borda: skill pintar-textura-e-uv')
     if fora:
         print(f'cor: {len(fora)} medidas fora da faixa das skins da Riot: ' + ', '.join(o for _, o, _ in fora[:4]) + ('…' if len(fora) > 4 else '') + '. O que fazer: skill escolher-cores-estilo-lol')
+    return fora
 
 
 def _trazer(p):

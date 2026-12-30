@@ -20,6 +20,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from forja import acompanhamento, estado, projeto as pj, varredura, ver, ver_folha           # noqa: E402
 from forja.imagens import Modelo                                                               # noqa: E402
+from forja.percepcao import pintar                                                             # noqa: E402
 from forja.decisao import exemplo                                                              # noqa: E402
 
 MODELO = Path(__file__).resolve().parents[1] / 'modelos/skin/03_animacao.py'
@@ -238,6 +239,25 @@ def teste_o_que_o_empacotar_acusa_aparece_no_ver_e_no_construir():
         with contextlib.redirect_stdout(io.StringIO()) as saida:
             construcao._recusa(p)
         assert saida.getvalue().startswith('o empacotar recusaria: run: o ciclo') and saida.getvalue().count('\n') == 1
+
+
+def teste_etapa_de_malha_e_de_pintura_mostra_a_peca_de_varios_lados_e_diz_a_medida():
+    fonte = ("import os\nfrom forja.projeto import Projeto\nP = Projeto(os.environ['FORJA_PROJETO'])\n"
+             "P.saida('pele.tex').write_bytes(P.orig('pele.tex').read_bytes() + b'1')\n")
+    medidas = (patch.object(ver.tamanhos, 'mostrar', lambda *a: print('PROPORÇÕES')),
+               patch.object(ver.construcao, '_pintura', lambda p: print('pintura quase sem desenho: braço')))
+    for etapa, frase in (('01_malha.py', 'PROPORÇÕES'), ('02_textura.py', 'pintura quase sem desenho')):
+        with projeto() as p, medidas[0], medidas[1]:
+            toml = p.pasta / 'skin.toml'
+            toml.write_text(toml.read_text().replace('"02_textura.py"', f'"{etapa}"'))
+            (p.pasta / etapa).write_text(fonte)
+            desenhou = []
+            espia = lambda V, *a, **k: desenhou.append((len(V), a[4], k['inclina'])) or pintar(V, *a, **k)
+            with patch.object(ver_folha, 'pintar', espia):
+                s = rodar(pj.Projeto(p.pasta), etapa=etapa[:2], px=60)
+            assert {x[0] for x in desenhou} == {1} and len(desenhou) == 2 * 6, desenhou      # um quadro, seis vistas, duas linhas
+            assert {(g, i) for _, g, i in desenhou} == {(g, i) for _, g, i, _ in ver_folha.PECA}
+            assert frase in s and 'volta sobrando: corrija' in s and max(Image.open(p.trabalho / 'ver.png').size) <= 2000, s
 
 
 def teste_nada_bloqueia_so_quando_mediu():

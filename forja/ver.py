@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import assinaturas, conferir, estado, ficha, medida_clipe, projeto as pj
+from . import assinaturas, conferir, construcao, estado, ficha, medida_clipe, projeto as pj, tamanhos
 from .estudo import categoria
 from .ver_folha import copia, folha, gravar
 
@@ -122,7 +122,7 @@ def _juiz(p, a, clipe, pasta, L, versao):
     dados, chave = _ficha(p, clipe, a.modelo), []
     for i, ordem in enumerate((quais, quais[::-1]), 1):
         linhas = [(f'versao {k}', _ler(x)) for k, x in enumerate(ordem, 1)]
-        print(f'folha {i}: {folha(p, a.modelo, clipe, linhas, p.trabalho / f"juiz_{i}.png", dados, a.px)}')
+        print(f'folha {i}: {folha(p, a.modelo, clipe, linhas, p.trabalho / f"juiz_{i}.png", dados, a.px, a.etapa in ("01", "02"))}')
         chave.append(f'folha {i}: ' + ', '.join(f'{k}=volta {x.parent.name} {x.name}' for k, x in enumerate(ordem, 1)))
     print('só para você, não mande ao juiz: ' + '; '.join(chave))
 
@@ -213,7 +213,7 @@ def comando(p, a):
     c, b = L[n - 1]['contra'] if em_uso == [n, qual] else em_uso
     linhas = [('Riot', None)] + ([(f'volta {c}{b}', _ler(versao(c, b)))] if c and [c, b] != [n, qual] else [])
     linhas += [(x or (f'volta {n}{qual}' if igual else f'nova (volta {n})'), arquivos) for x, arquivos in saidas.items()]
-    imagem = folha(p, a.modelo, clipe, linhas, p.trabalho / 'ver.png' if igual else pasta / str(n) / 'imagem.png', dados, a.px)
+    imagem = folha(p, a.modelo, clipe, linhas, p.trabalho / 'ver.png' if igual else pasta / str(n) / 'imagem.png', dados, a.px, num < '03')
     if not igual:
         shutil.copy(imagem, p.trabalho / 'ver.png')
     indice.write_text(json.dumps(dict(voltas=L)), encoding='utf8')
@@ -226,6 +226,10 @@ def comando(p, a):
         for linha in filter(None, (texto or (not nao and 'nada bloqueia nem pede nota'), nao and f'não sei medir: {nao}')):
             print((f'{letra}: ' if letra else '') + linha)
     print(f'imagem (de cima para baixo: {", ".join(x for x, _ in linhas)}): {p.trabalho / "ver.png"}')
+    if a.etapa == '01':
+        tamanhos.mostrar(p, a.modelo)
+    if a.etapa == '02' and not (fora := construcao._pintura(p)):         # a mesma medida que o construir diz
+        print('pintura: não deu para medir, julgue na imagem' if fora is None else 'pintura: nenhuma medida fora da faixa da Riot')
     if num == '04':
         print('partícula não aparece nesta folha: julgue o efeito em ./f vfx')
     if not (valem := _congeladas(pasta, L)):
@@ -235,4 +239,5 @@ def comando(p, a):
     de_novo = f'./f ver {p.nome} {clipe}' + (f' --etapa {num}' if a.etapa else '')
     cego = any(x['estado'] == 'nao_sei' for M in medidas.values() for x in M)
     fim = 'O que não sei medir, confira na imagem antes de parar' if cego else 'Passou nos critérios e nada bloqueia: pare'
+    fim += '; critério que não passou e volta sobrando: corrija'
     print('abra a imagem.', f'Ficar com uma: {de_novo} --fica {n}{letras[0]}' if letras else f'Piorou? {de_novo} --fica N. {fim}')

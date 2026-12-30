@@ -8,10 +8,10 @@ INCLINA = 56.               # graus da câmera do LoL para baixo
 APENDICE, ARMA, CORPO = 1, 2, 0
 
 
-def tela(P, alt, rumo):
+def tela(P, alt, rumo, inclina=INCLINA):
     """-> (x, y para baixo em px, fundura) no referencial do chão da pessoa"""
     Q = P @ rot((0, 0, 1), rumo).T
-    a = np.radians(INCLINA)
+    a = np.radians(inclina)
     s = ALTURA_PX / alt
     return Q[..., 0] * s, -(Q[..., 2] * np.cos(a) + Q[..., 1] * np.sin(a)) * s, -Q[..., 1] * np.cos(a) + Q[..., 2] * np.sin(a)
 
@@ -62,7 +62,7 @@ def _raster(x, y, z, F, extra, L):
     return np.frombuffer(A, '<f4').reshape(L, L, extra.shape[1]), np.frombuffer(dono, '<i4').reshape(L, L)
 
 
-def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, largura=3.6, fundo=None):
+def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, largura=3.6, fundo=None, inclina=INCLINA):
     """O personagem no ângulo e no tamanho do jogo, sem Blender: uma imagem por quadro de V (q,v,3). M: submesh de cada triângulo; visivel (q, submeshes); anda: metros já
     andados em cada quadro (o chão corre). Superfície cheia, no dobro do tamanho e reduzida; luz de cima, contraluz fria e sombra redonda no chão. Não são os materiais do jogo."""
     tex = [_menor(np.asarray(t)) for t in tex]
@@ -76,13 +76,13 @@ def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, lar
         if not len(f):                                                                  # tudo escondido: só o chão
             r.append(_chao(larg, alto, s, rumo, 0).reshape(alto, 2, larg, 2, 3).mean((1, 3)).astype(np.uint8))
             continue
-        x, y, z = tela(v, alt, rumo)
+        x, y, z = tela(v, alt, rumo, inclina)
         x, y = x * 2 * px / ALTURA_PX + L / 2, y * 2 * px / ALTURA_PX + 2 * alto * .60
         n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
         N = np.stack([np.bincount(f.ravel(), np.repeat(n[:, k], 3), len(v)) for k in range(3)], -1)
         N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
         N = N @ G.T
-        olho = np.array([0, -np.cos(np.radians(INCLINA)), np.sin(np.radians(INCLINA))])
+        olho = np.array([0, -np.cos(np.radians(inclina)), np.sin(np.radians(inclina))])
         N *= np.where((N @ olho)[:, None] < 0, -1, 1)
         luz = .60 + .50 * np.clip(N @ sol, 0, 1) + .10 * N[:, 2]
         borda = np.clip(1 - np.abs(N @ olho), 0, 1) ** 3
@@ -94,13 +94,14 @@ def pintar(V, F, M, uv, tex, rumo, px=75, alt=1.85, anda=None, visivel=None, lar
             im = _chao(larg, alto, s, rumo, 0 if anda is None else anda[q]).reshape(2 * alto, L, 3).copy()
         else:
             im = np.broadcast_to(np.asarray(fundo,float), (2 * alto,L,3)).copy()
-        w = v[np.unique(f)]
-        pe = w[w[:, 2] < .35]                                                            # sombra embaixo de quem pisa
-        c = (pe if len(pe) else w)[:, :2].mean(0)
-        cx, cy, _ = tela(np.r_[c, 0.], alt, rumo)
-        Y, X = np.mgrid[0:2 * alto, 0:L]
-        d = ((X - cx * 2 * px / ALTURA_PX - L / 2) / (.55 * s)) ** 2 + ((Y - cy * 2 * px / ALTURA_PX - 2 * alto * .60) / (.55 * s * np.sin(np.radians(INCLINA)))) ** 2
-        im *= (1 - .42 * np.exp(-1.6 * d))[..., None]
+        if inclina:                                                                     # de nível não há chão onde a sombra caia
+            w = v[np.unique(f)]
+            pe = w[w[:, 2] < .35]                                                            # sombra embaixo de quem pisa
+            c = (pe if len(pe) else w)[:, :2].mean(0)
+            cx, cy, _ = tela(np.r_[c, 0.], alt, rumo, inclina)
+            Y, X = np.mgrid[0:2 * alto, 0:L]
+            d = ((X - cx * 2 * px / ALTURA_PX - L / 2) / (.55 * s)) ** 2 + ((Y - cy * 2 * px / ALTURA_PX - 2 * alto * .60) / (.55 * s * np.sin(np.radians(inclina)))) ** 2
+            im *= (1 - .42 * np.exp(-1.6 * d))[..., None]
         for k in np.unique(m):
             b, a = np.nonzero((dono >= 0) & (m[dono] == k))
             t, w = tex[k], A[b, a]
