@@ -125,13 +125,12 @@ def teste_regua():
 
 
 def teste_regua_mora_no_dominio_sem_ciclo():
-    """`regua_cor` conta sem ler nem imprimir, `colorimetria` mostra sem carregar `cor`, e os nomes antigos seguem nos dois módulos: são os mesmos objetos."""
+    """`regua_cor` conta sem ler nem imprimir, `colorimetria` mostra sem carregar `cor`, e `cor` usa os mesmos objetos."""
     import subprocess
     import sys
-    from forja.base import colorimetria as co, regua_cor
+    from forja.base import regua_cor
     for nome in ('CORTES', '_faixa', '_na_regua', '_p_sinal'):
-        assert getattr(cor, nome) is getattr(co, nome) is getattr(regua_cor, nome), nome
-    assert co.GRUPOS is regua_cor.GRUPOS and co.paleta is regua_cor.paleta
+        assert getattr(cor, nome) is getattr(regua_cor, nome), nome
     conta = ("import sys; from forja.base import colorimetria as co; z = dict(p10=10., p50=20., p90=30., cortes=[float(x) for x in range(0, 41, 2)]); "
              "assert co.tabela(dict(jogo_L50=40.), dict(medidas=dict(jogo_L50=dict(todas=z)))) == 1; assert 'forja.base.cor' not in sys.modules")
     r = subprocess.run([sys.executable, '-B', '-c', conta], cwd=cor.BASE.parent, capture_output=True, text=True, encoding='utf8')

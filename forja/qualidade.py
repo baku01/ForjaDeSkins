@@ -21,10 +21,9 @@ import re
 from pathlib import Path
 import numpy as np
 from . import formatos as fm
-from .esqueleto import Esqueleto, orto
+from .esqueleto import Esqueleto
 from .movimento import _barras
-from .anatomia import PARTES, partes
-from .medidas import _corr, _liso, qualidade as medir
+from .medidas import qualidade as medir
 
 REGUA = Path(__file__).with_name('regua_qualidade.json')          # só percentis: nenhum dado da Riot
 CAMPOS = ('corpo', 'mando', 'segue', 'liso', 'quebra', 'contraste', 'estalo', 'juntos', 'batida', 'pé')

@@ -220,7 +220,7 @@ def teste_penetra():
 def teste_mistura():
     """SLERP anda ângulo igual por peso; NLERP coincide nas pontas e no meio e erra entre elas; peso por junta e cascata seguem a definição"""
     from forja.base import trocas as t
-    from forja.estudo import entre
+    from forja.medidas import entre
     a, b = np.array([[0, 0, 0, 1.]]), np.array([[np.sin(np.radians(60)), 0, 0, np.cos(np.radians(60))]])      # 120°
     u = np.linspace(0, 1, 13)
     q = t.slerp(np.repeat(a, 13, 0), np.repeat(b, 13, 0), u)

@@ -51,7 +51,7 @@ from . import estudo, formatos as fm, grafo, projeto as pj, visor_mudancas as vm
 from .base import cor
 from .base.catalogo import categoria
 from .visor_catalogo import ACOES
-from .visor_mudancas import GRAFO, MATERIAL, SKIN, TIPOS, VFX           # noqa: F401  nomes que já eram daqui
+from .visor_mudancas import TIPOS
 from .visor_projecao import VISTAS
 
 MB = 1 << 20

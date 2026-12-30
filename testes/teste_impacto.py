@@ -5,15 +5,13 @@ um golpe só sabia que outros quinze clipes tinham mudado se escrevesse um compa
 import contextlib
 import io
 import shutil
-from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import numpy as np
 
-from forja import construcao, formatos as fm, impacto, projeto as pj, varredura as va
+from forja import formatos as fm, impacto, projeto as pj
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, mover, rot
-from testes.teste_varredura import _args, skin
+from testes.teste_varredura import skin
 
 
 def _linhas(f, P, nome, modelo='principal'):

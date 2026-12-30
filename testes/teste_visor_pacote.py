@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from forja import formatos as fm, visor, visor_pacote as v                      # noqa: E402
+from forja import formatos as fm, visor_catalogo, visor_pacote as v                      # noqa: E402
 from forja.decisao import exemplo                                               # noqa: E402
 
 H, C = fm.H, fm.nu.Campo
@@ -304,7 +304,7 @@ def teste_varias_threads():
 
 
 def teste_formas_iguais_as_do_visor():
-    assert v.FORMAS == visor.FORMAS
+    assert v.FORMAS == visor_catalogo.FORMAS
 
 
 def teste_pacote_real():

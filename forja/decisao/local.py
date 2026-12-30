@@ -8,7 +8,7 @@ import sqlite3
 import numpy as np
 
 from .. import assinaturas
-from ..base import banco, relatorio
+from ..base import relatorio
 from ..projeto import Projeto
 from . import corrida, intencao, referencias as ref, sinais
 
@@ -309,7 +309,7 @@ def consultar(nome=None, *, pedido='', acao=None, clipe=None, regiao=None, lado=
     if nome is None and referencia:
         from .fase_visual import consultar_catalogo
         if dominio in ('soltas','troca','virada'):
-            from ..referencias import resolver
+            from ..referencias.busca import resolver
             from . import recortes
             ficha = resolver(referencia)
             c = _catalogo(None,ficha['id'])

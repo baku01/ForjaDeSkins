@@ -5,10 +5,8 @@ Esculpe só a metade esquerda (x >= 0) e espelha: simetria perfeita e o dobro de
 """
 from dataclasses import dataclass
 import tempfile
-from pathlib import Path
 import numpy as np
 from .esqueleto import unit
-from .malha import pesos_vizinhos
 
 
 @dataclass

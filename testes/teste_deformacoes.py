@@ -5,18 +5,13 @@ A amostra `amostra_deformacoes.json` foi anotada a partir da construção, sem d
 Rodar: `.venv/bin/python -B -m testes.teste_deformacoes`.
 """
 import hashlib
-import io
 import json
-import sqlite3
 import sys
 import traceback
-from collections import defaultdict
-from contextlib import closing, contextmanager, redirect_stdout
 from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import numpy as np
 

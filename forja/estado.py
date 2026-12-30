@@ -113,14 +113,6 @@ def da_etapa(p, etapa):
     return _assinatura(arquivos, amb, sys.version)
 
 
-def marca_previa(p):
-    """A troca do renderizador exige nova prova visual, sem apagar o histórico artístico."""
-    codigo = RAIZ / 'forja'
-    return _assinatura([*(codigo / 'blender').glob('*.py'), *_nucleo(),
-                        *(codigo / f'{n}.py' for n in ('imagens', 'folhas', 'previa_vfx', 'percepcao',
-                                                      'esqueleto', 'transformacoes', 'grafo', 'formatos', 'virada'))], marca(p))
-
-
 def comeca(p, etapa):
     """Antes de rodar a etapa: apaga o carimbo dela e devolve a impressão do código que vai rodar."""
     d = _construido(p)
@@ -172,12 +164,6 @@ def desatualizadas(p):
 def hora_do_pacote(p):
     """Hora do arquivo mais novo já construído. 0 se nada foi construído."""
     return max((f.stat().st_mtime for f in (p / 'trabalho/pacote').rglob('*') if f.is_file() and not f.name.startswith('.')), default=0)
-
-
-def geracao(p):
-    """Identidade desta construção: muda quando o pacote é refeito, mesmo que saia byte a byte igual. A `marca` só vê o conteúdo."""
-    d = p / 'trabalho'
-    return _assinatura([], sorted((f.relative_to(d).as_posix(), f.stat().st_mtime_ns) for f in [*_arquivos(d / 'pacote'), d / 'construido.json'] if f.is_file()))
 
 
 def pasta(nome):

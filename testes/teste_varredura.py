@@ -15,7 +15,7 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image
 
-from forja import cli, construcao, contato, formatos as fm, grafo, projeto as pj, varredura as va
+from forja import cli, contato, formatos as fm, grafo, projeto as pj, varredura as va
 from forja.animacao import Animador
 from forja.esqueleto import Esqueleto, base_jogo, em_torno, mover, para_jogo, rot
 from forja.imagens import Modelo
@@ -750,10 +750,6 @@ def teste_de_proposito_so_com_motivo_no_skin_toml():
         a, b = va.agrupar(L, {'malha estica hand': dict(ate=120, clipes=['run'], motivo='é assim')})
         assert (a['aceito'], a['casos'], b['aceito'], b['casos']) == (None, {'run': 400., 'idle1': 90.}, 'é assim', {'run': 100.}), 'vale no clipe e até o valor declarados: pior ou noutro clipe é defeito'
         assert any('não vale sem' in x for x in va.varrer(_com(P, 'malha estica hand', 'só o motivo'))['notas'])
-
-
-def _args(p, **k):
-    return SimpleNamespace(**(dict(projeto=str(p), desde=None, etapa=None, extra=[], rascunho=False) | k))
 
 
 if __name__ == '__main__':

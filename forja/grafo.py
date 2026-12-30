@@ -292,21 +292,6 @@ def soltar_efeito(b, clipe, efeito, osso, inicio=0, nome=None):
     return n
 
 
-def calar_efeitos(proj, b, fim_do_anm, efeitos, modelo='principal'):
-    """Tira de um clipe os eventos de partícula com estas chaves de efeito (ex.: o fogo de um adereço que sumiu). -> eventos tirados"""
-    H, n = fm.H, 0
-    fora = {x if isinstance(x, int) else H(x) for x in efeitos}
-    alvo = {k for k, _, p in clipes(proj, modelo, True) if p and p.endswith(fim_do_anm)}
-    for e in b.entradas:
-        for k, c in fm.valor(e, 'mClipDataMap', []) or []:
-            m = fm.valor(c, 'mEventDataMap') if k in alvo else None
-            if m:
-                antes = len(m)
-                m[:] = [(q, x) for q, x in m if not (x.classe == H('ParticleEventData') and fm.valor(x, 'mEffectKey') in fora)]
-                n += antes - len(m)
-    return n
-
-
 # ---------------------------------------------------------------- suavidade em jogo: física nas curvas e emendas
 
 def seguir_caminho(b, cadeias, mascara='forja_parado', **padrao):
@@ -424,40 +409,6 @@ def emendas(proj, b, salto, tempo=.12, ciclos=(), tempo_ciclo=.2, modelo='princi
                 r.append((curto(a), curto(z), g, c.dado, alvo))
                 c.dado = float(alvo)
     return r
-
-
-def criar_clipe(b, nome, modelo, anm=None):
-    """Clipe novo no grafo, copiado de `modelo` (nome de um que já existe), com as mesmas misturas e eventos.
-
-    Serve quando a ficha vai para outra skin (`tambem_em`): o servidor pede pelo nome clipes que só a skin de destino tem.
-    b: BIN de animação. nome/modelo: texto ou hash. anm: caminho interno de outro .anm (só se `modelo` toca um arquivo). -> hash do clipe
-    """
-    h = lambda x: fm.H(x) if isinstance(x, str) else x
-    k, m = h(nome), h(modelo)
-    for e in b.entradas:
-        mapa = fm.valor(e, 'mClipDataMap')
-        if not mapa or m not in dict(mapa):
-            continue
-        if k in dict(mapa):
-            raise ValueError(f'clipe {nome} já existe')
-        c = dict(mapa)[m].copiar()
-        if anm:
-            f = [x for x in fm.percorrer(c) if isinstance(x, fm.nu.Campo) and x.hash == fm.H('mAnimationFilePath')]
-            if len(f) != 1:
-                raise ValueError(f'{modelo} não toca um arquivo só')
-            f[0].dado = anm if isinstance(f[0].dado, str) else fm.hash_caminho(anm.lower())
-        mapa.append((k, c))
-        mis = fm.valor(e, 'mBlendDataTable') or []
-        ja = {q for q, _ in mis}
-        for q, x in list(mis):
-            a, z = q >> 32, q & 0xffffffff
-            for n in {(k if a == m else a, z), (a, k if z == m else z), (k if a == m else a, k if z == m else z)}:
-                q2 = n[0] << 32 | n[1]
-                if q2 not in ja:
-                    ja.add(q2)
-                    mis.append((q2, x.copiar()))
-        return k
-    raise ValueError(f'clipe {modelo} não existe')
 
 
 def grafo_de(w, ch, skin=0):

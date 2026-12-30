@@ -19,7 +19,8 @@ import numpy as np
 from PIL import Image
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
-from forja import visor as V, visor_modelo as m, visor_render as R                # noqa: E402
+from forja import anatomia, visor as V, visor_modelo as m, visor_render as R                # noqa: E402
+from forja.visor_projecao import _nucleo                                          # noqa: E402
 from teste_visor import cena_boa, offline, pede, servidor                                            # noqa: E402
 from teste_visor_render import com_jogo, medida                                   # noqa: E402
 
@@ -306,11 +307,11 @@ def teste_foco_e_so_do_corpo():
             e = R._enquadrar(z, q, vista, R.PX)
             a, f = np.reshape(e.caixa, (2, 2)), np.reshape(e.foco, (2, 2))
             assert (f[0] >= a[0] - 1e-9).all() and (f[1] <= a[1] + 1e-9).all() and (f[1] > f[0]).all(), (ident, vista)
-            juntas = np.array([e.geometria['juntas'][z.E.nomes[i]] for i in R._nucleo(z.E) if None not in e.geometria['juntas'][z.E.nomes[i]]])
+            juntas = np.array([e.geometria['juntas'][z.E.nomes[i]] for i in _nucleo(z.E) if None not in e.geometria['juntas'][z.E.nomes[i]]])
             assert len(juntas) and (juntas >= f[0]).all() and (juntas <= f[1]).all(), (ident, vista, 'junta do corpo fora do foco')
             if vista == 'lateral':
                 assert (f[1] - f[0]).max() < menor * (a[1] - a[0]).max(), (ident, vista)
-    with patch.object(R.qualidade, 'partes', lambda E: dict(quadril=None, cabeca=3)):
+    with patch.object(anatomia, 'partes', lambda E: dict(quadril=None, cabeca=3)):
         e = R._enquadrar(z, q, 'jogo', R.PX)
         assert e.foco == e.caixa, 'rig sem corpo reconhecido: o foco é a caixa'
 

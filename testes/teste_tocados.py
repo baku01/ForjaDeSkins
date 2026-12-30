@@ -3,12 +3,11 @@
 Caso que motivou: o W do Zed 13 toca `skins/base/animations/zed_spell2.anm`. O arquivo não estava na pasta da skin, então a Forja não o extraía, não o convertia para o
 esqueleto novo e não o media, e o relatório dizia "80 de 80 clipes". Outro: `attack1_to_run` era guardado como `run`, e um clipe era julgado com os números do outro."""
 import contextlib
-import io
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from forja import empacotar, formatos as fm, grafo, projeto as pj
+from forja import formatos as fm, grafo, projeto as pj
 
 from testes.teste_cena_validacao import _clipe, projeto
 

@@ -11,8 +11,6 @@ from .projeto import hashes, pasta_do_jogo
 from .anatomia import tipo_apendice
 from .medidas import _qmul
 from .grafo import arquivo_do, folhas
-from .medidas import _defasa, _giro, entre
-from .grafo import grafo_de
 
 CLASSES = ('hashes.bintypes.txt', 'hashes.binfields.txt', 'hashes.binhashes.txt')
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from . import catalogo_ranking as cr
 from .base import BANCO, RAIZ, banco
 
-from .catalogo_termos import ALIAS, GRUPOS, PADROES, campo_de, _nominais, facetas, normal, termos, traduzir
+from .catalogo_termos import campo_de, _nominais, facetas, normal, termos, traduzir
 
 ACOES = dict(run='corre', idle='parado', attack='ataque', spell='magia', walk='anda', death='morte')
 CAMPOS = 'gomos comp freq_hz dobra amp_ponta ponta_vel atraso_gomo_ms onda segue_ms propria persiste_ms estica torcao'.split()

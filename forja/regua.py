@@ -3,7 +3,6 @@ import json
 from functools import cache
 from pathlib import Path
 import numpy as np
-from .anatomia import PROPRIOS, corpo_amplo as corpo, partes_com_reserva as partes
 
 
 def arquivo(nome):
@@ -45,12 +44,12 @@ def faixa(nome, ps=(10, 50, 90)):
 def clipes(nome, cats=None):
     """Todos os clipes da skin padrão de um campeão instalado, com a categoria da base. -> (Esqueleto, [(categoria, clipe, T, R, S, fps do jogo)])"""
     import tempfile
-    from . import estudo as e, formatos as fm
+    from . import estudo as e, formatos as fm, grafo
     from .esqueleto import Esqueleto
     w = fm.Wad(e.campeoes()[nome])
     b = fm.Bin(w.ler(f'data/characters/{nome}/skins/skin0.bin'))
     p = next(f for x in b.entradas for f in fm.percorrer(x) if f.hash == fm.H('skinMeshProperties'))
-    C, r, cat, visto = e.grafo_de(w, nome)[0], [], {}, set()
+    C, r, cat, visto = grafo.grafo_de(w, nome)[0], [], {}, set()
     with tempfile.TemporaryDirectory(prefix='regua_') as d:
         a = Path(d) / 'a'
 

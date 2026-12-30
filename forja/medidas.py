@@ -66,7 +66,7 @@ def _curva32(x, k=32):
 def _carrega(Rb, dirs, fps, volta):
     """Quanto do giro da base cada trecho da cadeia leva no MUNDO, e com que atraso: 1 = colado, 0 = fica parado no espaço, >1 = amplia. -> [[parte, ms, correlação] raiz, meio, ponta]"""
     n, k = len(Rb), dirs.shape[1]
-    from .esqueleto import giro_entre, orto, unit
+    from .esqueleto import orto
     M = orto(Rb.mean(0)[None])[0]
     S = np.einsum('nij,kj->nik', Rb, M)                                           # giro desde a média
     fi = np.stack([S[:, 2, 1] - S[:, 1, 2], S[:, 0, 2] - S[:, 2, 0], S[:, 1, 0] - S[:, 0, 1]], -1) / 2
@@ -156,7 +156,7 @@ def medir_forma_(X):
 
 
 def _cadeias(E, W, fps, cadeias, alt, fecha, volta, blocos=None):
-    from .esqueleto import giro_entre, orto, unit, quat, unit
+    from .esqueleto import orto, quat, unit
     q95 = lambda x: float(np.percentile(x, 95))
     n, r, sinais, mexe = len(W), [], [], []
     for c, base in cadeias:
@@ -210,17 +210,6 @@ def _cadeias(E, W, fps, cadeias, alt, fecha, volta, blocos=None):
         c = [abs(np.corrcoef(a @ np.linalg.svd(a, full_matrices=False)[2][0], b @ np.linalg.svd(b, full_matrices=False)[2][0])[0, 1]) for i, a in enumerate(mexe) for b in mexe[:i] if a.std() > 1e-3 and b.std() > 1e-3]
         return r, sinais, round(float(np.nanmean(c)), 3) if c else None
     return r, sinais, None
-
-
-def _so_cadeias(E, W, fps, cadeias):
-    """Quem não tem corpo de gente (Vel'Koz, Zac): só os apêndices"""
-    n = len(W)
-    if n < 8 or not cadeias:
-        return None
-    fecha = np.linalg.norm(W[0, :, :3, 3] - W[-1, :, :3, 3], axis=-1).max() < .03 * max(np.ptp(E.bind[:, 2, 3]), .3)
-    r = dict(n=n, fps=round(fps, 2), s=round((n - 1) / fps, 3), ciclo=bool(fecha))
-    r['cadeias'], sinais, r['entre_cadeias'] = _cadeias(E, W, fps, cadeias, max(np.ptp(E.bind[:, 2, 3]), .3), fecha, None)
-    return r, sinais
 
 
 def _corr(a, b):

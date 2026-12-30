@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from . import acervo_forma as af, acervo_movimento as am, catalogo
+from .anatomia import corpo
 from .base import cor, medir as bm
 from .catalogo_termos import normal
 from .malha import Malha
@@ -275,7 +276,7 @@ def _ciclo(E, pose):
     W, R = pose['W'], np.where(np.linalg.norm(pose['R'], axis=-1, keepdims=True) < 1e-6, [0., 0, 0, 1], pose['R'])
     if len(W) < 6 or not len(E.infl) or not np.isfinite(W).all():
         return False
-    return bool(bm._fecha(W[..., :3, 3][:, E.infl] / bm.altura(E, bm.corpo(E)) * 100, entre(R[0], R[-1])[E.infl])[0])
+    return bool(bm._fecha(W[..., :3, 3][:, E.infl] / bm.altura(E, corpo(E)) * 100, entre(R[0], R[-1])[E.infl])[0])
 
 
 _AQUI = Path(__file__)

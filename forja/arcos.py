@@ -3,13 +3,13 @@
 Responde "está suave?" do jeito que a pessoa olha: de perfil e de frente, quanto a parte VARRE, a que velocidade e com que tranco. Nasceu de quatro corridas rejeitadas que passavam nas medidas por osso:
 o tronco varria 59 graus por passo (Riot: 1 a 16), a mão corria num trilho e o joelho nunca esticava. Só ossos, sem malha: a Riot inteira cabe em um minuto.
 """
-import collections, json, re, tempfile
+import collections, json, tempfile
 from pathlib import Path
 import numpy as np
-from . import folhas, formatos as fm
+from . import folhas, formatos as fm, grafo
 from .esqueleto import Esqueleto, suavizar
 from .projeto import CACHE
-from .anatomia import NOMES, achar
+from .anatomia import achar
 
 REGUA = CACHE / 'arcos.json'
 PARTES = ('tronco', 'mao', 'coxa', 'joelho', 'pe', 'quadril')
@@ -98,7 +98,7 @@ def _riot(ch):
             E = Esqueleto(pega(sk))
             if achar(E) is None:
                 return []
-            cl, _ = e.grafo_de(w, ch, 0)
+            cl, _ = grafo.grafo_de(w, ch, 0)
             cat, feito = {}, set()
             for h in cl:
                 f = next((e.arquivo_do(c) for c in e.folhas(cl, h)[:1]), None)

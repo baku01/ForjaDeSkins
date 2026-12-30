@@ -104,26 +104,10 @@ def faixa(h, a, b, suave=12):
     return 1 - degrau(np.abs((h - meio + 180) % 360 - 180), meia - suave / 2, meia + suave / 2)
 
 
-def _hash(i, sem):
-    n = (i[..., 0] * 374761393 + i[..., 1] * 668265263 + i[..., 2] * 2147483647 + sem * 1274126177) & 0xffffffff
-    n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
-    return ((n ^ (n >> 16)) & 0xffffff) / 0xffffff
-
-
 def ruido(p, escala=1., oitavas=4, semente=0, cristas=False):
     """Ruído fractal 3D 0..1 na posição p (metros). `cristas` dá veias/raios."""
     p = np.asarray(p)
     return np.frombuffer(nu.ruido(_b(p), escala, oitavas, semente, cristas), '<f4').reshape(p.shape[:-1]).astype(float)
-
-
-def estrelas(p, celula=.03, densidade=.25, raio=.12, semente=7):
-    """Pontos brilhantes no volume: um sorteio por célula."""
-    q = np.asarray(p, float) / celula
-    i = np.floor(q).astype(np.int64)
-    c = np.stack([_hash(i, semente + k) for k in range(3)], -1) * .6 + .2
-    b = _hash(i, semente + 9)
-    d = np.linalg.norm(q - i - c, axis=-1)
-    return (b < densidade) * np.clip(1 - d / (raio * (.5 + b / densidade)), 0, 1)
 
 
 def tracos(p2, linhas, larguras):
@@ -139,18 +123,6 @@ def tracos(p2, linhas, larguras):
             w = wa + (wb - wa) * (i + t) / n
             m = np.maximum(m, 1 - degrau(d, w * .75, w * 1.15 + 1e-6))
     return m
-
-
-def membro(linha, larguras):
-    """Polígono de um traço com quinas vivas: largura em cada ponto (perna, garra, raio, chifre)."""
-    L, w = np.asarray(linha, float), np.asarray(larguras, float)
-    t = np.diff(L, axis=0)
-    t /= np.linalg.norm(t, axis=1, keepdims=True)
-    n = np.stack([-t[:, 1], t[:, 0]], -1)
-    m = np.concatenate([n[:1], n[:-1] + n[1:], n[-1:]])
-    m /= np.linalg.norm(m, axis=1, keepdims=True)
-    m /= np.maximum(.55, (m * np.concatenate([n[:1], n])).sum(1))[:, None]
-    return np.concatenate([L + m * w[:, None], (L - m * w[:, None])[::-1]])
 
 
 def poligono(p2, pontos, suave=.002):

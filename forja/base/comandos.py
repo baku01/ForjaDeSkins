@@ -2,7 +2,6 @@
 import json
 import shutil
 import sqlite3
-import sys
 import time
 from . import BANCO, BASE
 

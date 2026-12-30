@@ -82,8 +82,8 @@ if __name__=='__main__':
 
 
 def teste_angulos_e_animacoes():
-    from forja.referencias import angulos, por_animacao
-    from forja.referencias.animacoes import preferida
+    from forja.referencias import angulos
+    from forja.referencias.animacoes import por_animacao, preferida
     assert preferida('Run',['Run_Homeguard','Run_Base','Run_Fast'])=='Run_Base'
     assert preferida('Spell1',['Spell1_-90','Spell1_0'])=='Spell1_0'
     assert len(angulos.expandir('volta,frente,perfil,costas'))==8

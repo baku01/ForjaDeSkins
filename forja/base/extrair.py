@@ -12,7 +12,9 @@ import json
 import time
 import numpy as np
 from .. import estudo as es, formatos as fm
+from ..anatomia import corpo
 from ..esqueleto import Esqueleto
+from ..medidas import entre
 from . import LOCAL, banco, medir
 from .catalogo import GALOPES
 
@@ -73,7 +75,7 @@ def regua(ch):
         try:
             w = fm.Wad(str(es.campeoes()[r[0]['wad']]))
             E = Esqueleto(w.ler(int(r[0]['skl'], 16)))
-            _REGUA[ch] = medir.regua(E, medir.corpo(E), _malha(w, ch, 0, E, r[0]['skn'])[0], r[0]['locomocao'] == 'dois pés')
+            _REGUA[ch] = medir.regua(E, corpo(E), _malha(w, ch, 0, E, r[0]['skn'])[0], r[0]['locomocao'] == 'dois pés')
         except (KeyError, ValueError, IndexError, TypeError, AssertionError):
             _REGUA[ch] = None
     return _REGUA[ch]
@@ -82,7 +84,7 @@ def regua(ch):
 def abrir_modelo(w, ch, skin, skl, skn):
     """Esqueleto, partes, massa, cadeias e cápsulas de um modelo do jogo."""
     E = Esqueleto(w.ler(int(skl, 16)))
-    C = medir.corpo(E)
+    C = corpo(E)
     massa, escala = _malha(w, ch, skin, E, skn)
     return dict(E=E, C=C, alt=medir.altura(E, C, massa, regua(ch)), massa=massa, cad=es.correntes(E), caps=medir.raios(E, C, massa) if massa else None, escala=escala)
 
@@ -99,7 +101,7 @@ def ler(w, anm, E, aditivo=None):
         return es._sobre_o_repouso(E, R), R, fps, d, None, tem, True
     erro = None
     if fm.chaves_anm(d) is not None and len(E.infl):
-        erro = float(es.entre(fm.ler_anm(d, E.sk, True)[1], R)[:, E.infl].max())
+        erro = float(entre(fm.ler_anm(d, E.sk, True)[1], R)[:, E.infl].max())
     return E.fk(T, R, S), R, fps, d, erro, tem, False
 
 

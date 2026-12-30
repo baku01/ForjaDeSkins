@@ -9,11 +9,11 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from . import BASE, banco
+from . import BASE
 from .efeitos_censo import RESUMO, Texturas, emissor
 from .efeitos_resumo import abrir_previa, tipo_da_camada
 from .. import formatos as fm
-from ..formatos import nu, valor
+from ..formatos import nu
 from ..previa_vfx import OLHO, _giro
 
 SAIDA = BASE / 'imagens'

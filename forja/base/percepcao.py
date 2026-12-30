@@ -7,7 +7,7 @@ import collections
 import json
 import numpy as np
 from .. import estudo as es, formatos as fm
-from ..esqueleto import Esqueleto
+from ..medidas import _giro, entre
 from . import BASE, banco, estatistica as st, extrair as ex, medir
 from .trocas import slerp
 
@@ -77,9 +77,9 @@ def estragar(m, T, R, S, como, g):
         k[n // 2] = min(n - 1, n // 2 + max(3, n // 6))
         return T[k], R[k], S[k]
     if como == 'sem_atraso':                                                      # tudo no mesmo tempo: as juntas passam a ter a mesma curva de velocidade
-        v = np.linalg.norm(es._giro(R), axis=-1)[:, corpo].mean(1)
+        v = np.linalg.norm(_giro(R), axis=-1)[:, corpo].mean(1)
         u = np.r_[0, np.cumsum(v)] / max(v.sum(), 1e-9)
-        return T, np.stack([slerp(R[0], R[-1], np.full(J, x)) * 1. for x in u]) if es.entre(R[0], R[-1])[corpo].mean() > 8 else None, S
+        return T, np.stack([slerp(R[0], R[-1], np.full(J, x)) * 1. for x in u]) if entre(R[0], R[-1])[corpo].mean() > 8 else None, S
     raise ValueError(como)
 
 

@@ -31,7 +31,7 @@ from .estudo import arquivo_do, campeoes, folhas, nome
 from .projeto import curto
 from .referencias.animacoes import preferida
 from .referencias.busca import resolver
-from .visor_projecao import FOLGA, MARGEM, VIAJA, VISTAS, _coluna, _da_foto, _na_tela, _nucleo, dorso, imagens, qualidade
+from .visor_projecao import VISTAS, _coluna
 
 PX, MAX_QUADROS, FINO = 440, 60, 2                  # lado da imagem, imagens por cena e desenho maior antes de reduzir
 LONGE = 10.                                         # alturas da malha em repouso: mais longe da bacia que isto, a peça foi tirada de cena (a Riot manda o osso a quilômetros) e não entra na câmera
@@ -42,7 +42,7 @@ _CENAS, GUARDA = OrderedDict(), 6
 TODOS = 600                                         # quadros da prévia e da malha: o clipe inteiro, porque o defeito de um quadro só some na amostra. É o teto de modelo.js
 GUARDA_POSE = 16_000_000                            # bytes dos vértices posados que ficam com cada clipe aberto
 HASH = re.compile('[0-9a-f]{8}')                    # clipe cujo nome ninguém conhece
-# categoria -> como se lê, na ordem da lista. A mesma de `visor.ACOES`, que é camada de cima; o teste compara as duas
+# categoria -> como se lê, na ordem da lista. A mesma de `visor_catalogo.ACOES`; o teste compara as duas
 ACOES = dict(corre='corrida', corre_rapido='corrida rápida', anda='andar', ataque='ataque', critico='crítico', magia='habilidade', parado='parado', parado_variante='parado, variação', virada='virada',
              entra_na_corrida='entra na corrida', sai_da_corrida='sai da corrida', sai_do_ataque='sai do ataque', sai_da_magia='sai da habilidade', entra_no_passo='entra no passo', sai_do_passo='sai do passo',
              controle='controle de grupo', morte='morte', renasce='renascimento', aparicao='aparição', recall='recall', emote='emote', outro='outro')
@@ -268,7 +268,7 @@ def _abrir(ident, clipe):
 
 # ------------------------------------------------------------------ os clipes de um pacote
 def _toca(C, nome):
-    """A folha que representa um clipe composto, pela regra de `visor._toca`: assim o mesmo nome abre a mesma ação na skin oficial e no pacote."""
+    """A folha que representa um clipe composto, pela regra de `visor_catalogo.toca`: assim o mesmo nome abre a mesma ação na skin oficial e no pacote."""
     folhas, vistos = [], set()
 
     def desce(n):

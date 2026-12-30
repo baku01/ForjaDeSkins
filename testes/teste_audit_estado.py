@@ -65,9 +65,8 @@ def teste_previa_nucleo_e_dado_externo():
         (Path(raiz) / 'curva.json').write_text('1')
         c = estado.da_etapa(p, '03.py')
         assert c != b
-        previa, aprovada = estado.marca_previa(p), estado.marca(p)
+        aprovada = estado.marca(p)
         (mod / 'imagens.py').write_text('camera = 1')
-        assert estado.marca_previa(p) != previa
         assert estado.marca(p) == aprovada and estado.da_etapa(p, '03.py') == c
 
 

@@ -168,7 +168,7 @@ def teste_todo_episodio_medido_vira_evento():
 
 def teste_giro_do_osso_confere_com_a_pose_do_arquivo():
     """O número que sai é o do ANM: recalculado aqui por outro caminho, com a matriz e não com o quatérnio."""
-    from forja import acervo_deformacao as ad, visor_render
+    from forja import visor_render
     r = _com_jogo()
     z = visor_render._abrir('zed/0', 'RAW_Run')
     assert r['total'] == len(z.T) and abs(r['fps'] - z.fps) < .01

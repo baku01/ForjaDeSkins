@@ -94,11 +94,6 @@ def curva(n, chaves, ciclo=False):
     return r[:, 0] if r.shape[1] == 1 else r
 
 
-def onda(n, voltas=1, fase=0.):
-    """Seno que fecha o ciclo: `voltas` inteiras em n quadros."""
-    return np.sin(2 * np.pi * (voltas * np.arange(n) / max(1, n - 1) + fase))
-
-
 class Animador:
     def __init__(self, E, base, corpo=None):
         """base = (T, R, S) do clipe da Riot: dá a duração, a escala das armas e os ossos não tocados."""

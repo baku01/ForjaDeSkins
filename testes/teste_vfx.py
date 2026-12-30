@@ -1,5 +1,4 @@
 """Provas do censo de efeitos (forja/base/efeitos_*.py): contas contra casos de resposta conhecida. As que leem o banco ou o guia só rodam onde eles existem."""
-import json
 import struct
 import sys
 import tempfile

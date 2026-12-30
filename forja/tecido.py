@@ -8,7 +8,6 @@ import numpy as np
 from . import formatos as fm
 from .anatomia import corpo_amplo
 from .esqueleto import giro_entre, mover, orto, rot, suavizar, unit
-from .medidas import medir_forma
 
 
 @dataclass

@@ -5,7 +5,6 @@ from .esqueleto import rot
 
 ALTURA_PX = 64              # o corpo em pé. Zed em 1080p, zoom de jogo: cerca de 75 px na vertical da tela
 INCLINA = 56.               # graus da câmera do LoL para baixo
-APENDICE, ARMA, CORPO = 1, 2, 0
 
 
 def tela(P, alt, rumo, inclina=INCLINA):
@@ -125,7 +124,3 @@ def _modelo(proj, versao):
     q.trabalho = q.pacote.parent / (q.pacote.name + '_previa')
     q.trabalho.mkdir(exist_ok=True)
     return Modelo(q)
-
-
-# Medido em 41 campeões (golpe) e 29 (corrida) da Riot, 23/12/2026: (p25, p50, p75). A média escondia as duas coisas que a pessoa viu: golpe que não para e corrida sem batida.
-POSE_MS, CONTRASTE = (117, 183, 483), (1.51, 1.69, 1.84)

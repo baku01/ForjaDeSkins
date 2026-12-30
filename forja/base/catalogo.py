@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 from .. import formatos as fm
 from .. import estudo as es
-from ..projeto import CACHE, hashes, pasta_do_jogo
+from ..projeto import hashes, pasta_do_jogo
 from . import banco
 
 H, valor, campo = fm.H, fm.valor, fm.campo
@@ -264,14 +264,14 @@ def locomocao(c):
 
 def _forma(wad, ch, skl):
     """Plano do corpo pelos nomes dos ossos do modelo base. INFERIDO do esqueleto: nome diz a função na maioria, não em todos."""
+    from ..anatomia import corpo
     from ..esqueleto import Esqueleto
-    from . import medir
     try:
         E = Esqueleto(fm.Wad(str(es.campeoes()[wad])).ler(int(skl, 16)))
     except (KeyError, ValueError, TypeError, AssertionError):
         return ch, None, None, None
     n = [x.lower() for x in E.nomes]
-    C = medir.corpo(E)
+    C = corpo(E)
     tem = lambda r: sum(bool(re.search(r, x)) for x in n)
     pes, maos = sum(k in C for k in ('pe_l', 'pe_r')), sum(k in C for k in ('mao_l', 'mao_r'))
     quatro = tem(r'hoof|(front|fore|back|hind|rear).*(leg|foot|paw|knee|hip)|(leg|foot|paw).*(front|fore|back|hind|rear)|^[lr]_(f|b)_?(leg|foot|hip)') >= 4

@@ -25,6 +25,7 @@ import numpy as np
 
 from . import acervo_deformacao as ad, acervo_forma as af, acervo_movimento as am, acervo_vfx as av, catalogo, estudo, formatos as fm, linha_vfx
 from .base import banco, consulta, cor, dicionario, extrair, medir as bm
+from .anatomia import corpo
 from .base.catalogo import categoria
 from .decisao import sinais
 from .estudo import arquivo_do, campeoes
@@ -393,7 +394,7 @@ def _proporcoes(ident, total, avisos, ler_pacote=None):
 # ------------------------------------------------------------------ as contas da base, feitas agora
 def _modelo(E, skn, ch, esconde, escala):
     """O que `extrair.abrir_modelo` monta, com a régua do próprio modelo: a base usa a da skin padrão oficial, e aqui ela seria emprestada."""
-    C = bm.corpo(E)
+    C = corpo(E)
     massa = bm.Massa(E, fm.ler_skn(skn), re.split(r'[,\s]+', esconde or ''))
     r = banco.consultar('SELECT locomocao FROM campeoes WHERE ch=?', ch)    # anda com dois pés? É do campeão, não medida de skin
     return dict(E=E, C=C, massa=massa, alt=bm.altura(E, C, massa, bm.regua(E, C, massa, bool(r) and r[0]['locomocao'] == 'dois pés')), cad=estudo.correntes(E), caps=bm.raios(E, C, massa), escala=float(escala or 1.))

@@ -1,7 +1,7 @@
-"""A tabela de cor da CLI: lê a faixa das skins medidas e imprime. A conta, os grupos e o texto de cada linha são de `regua_cor`; os nomes dela continuam valendo aqui."""
+"""A tabela de cor da CLI: lê a faixa das skins medidas e imprime. A conta, os grupos e o texto de cada linha são de `regua_cor`."""
 import json
 
-from .regua_cor import CORTES, GRUPOS, _faixa, _na_regua, _p_sinal, linhas, paleta
+from .regua_cor import linhas
 
 
 def padroes():

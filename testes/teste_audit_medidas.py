@@ -17,7 +17,7 @@ def teste_normalizador_so_ve_originais_do_treino():
 
 
 def teste_defasa_constante_fraca_periodica_e_conhecida():
-    from forja.estudo import _defasa
+    from forja.medidas import _defasa
     g = np.random.default_rng(7)
     for fps in (30, 60):
         x = g.normal(size=600)
@@ -27,17 +27,6 @@ def teste_defasa_constante_fraca_periodica_e_conhecida():
         assert _defasa(ciclo, ciclo, fps)[0] is None
         ms, c = _defasa(x, np.roll(x, fps // 10), fps)
         assert abs(ms - 100) < 1 and c > .99
-
-
-def teste_virada_exclui_campeao_e_mantem_constante_no_empate():
-    from forja.virada import comparar_forma, FORMA
-    y = np.array(FORMA['peito'])
-    y = np.interp(np.linspace(0, 1, 16), np.linspace(0, 1, len(y)), y / y.max())
-    for curva, escolha in ((y, 'constante'), (np.linspace(1, 0, 16), 'contexto')):
-        linhas = [dict(ch=str(i), curva=curva.tolist()) for i in range(6)]
-        r = comparar_forma(linhas + [linhas[0]], 'peito')
-        assert r['campeoes'] == 6 and r['escolha'] == escolha
-    assert comparar_forma(linhas[:2], 'peito')['escolha'] == 'constante'
 
 
 def teste_fluir_esgotado():

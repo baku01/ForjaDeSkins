@@ -3,7 +3,6 @@
 Caso que motivou: projeto novo do Garen base recebia 3 dos 67 efeitos que a skin mostra, e o da Annie nenhum. A skin saía com as habilidades da Riot. Trazer todos cria o outro
 problema: quem pinta no BIN de 44 skins pinta as 44. Então a etapa edita o arquivo onde ele está, e o pacote leva só para esta o que mudou."""
 import contextlib
-import io
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace

@@ -7,7 +7,7 @@ import json
 from collections import Counter
 import numpy as np
 from . import arcos, formatos as fm
-from .esqueleto import Esqueleto, orto, quat
+from .esqueleto import Esqueleto, orto
 from .malha import Malha, componentes
 
 EIXO = 3.                # graus: menos que isto o osso não usa o eixo
@@ -241,17 +241,6 @@ def riscos(r, de='riot', para='nova'):
         if falta:
             risco(f'sem_{g}', f'{g.replace("_", " ")} a menos que no original', {k: v[0] for k, v in falta.items()}, {k: v[1] for k, v in falta.items()}, efeito)
     return sorted(L, key=lambda x: not x['grave'])
-
-
-def plano(d, pre=''):
-    """Números do raio-X num dicionário raso, para tabela e para os critérios do portão."""
-    r = {}
-    for k, v in d.items():
-        if isinstance(v, dict):
-            r.update(plano(v, f'{pre}{k}.'))
-        elif isinstance(v, (int, float)) and not isinstance(v, bool):
-            r[pre + k] = v
-    return r
 
 
 def escrever(r):

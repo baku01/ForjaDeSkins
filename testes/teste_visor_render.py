@@ -16,7 +16,8 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from forja import visor_render as v                                             # noqa: E402
+from forja import anatomia, visor_render as v                                             # noqa: E402
+from forja.visor_projecao import _na_tela                                         # noqa: E402
 
 CAMPOS = {'id', 'nome', 'clipe', 'fps', 'total', 'vista', 'quadros', 'imagens', 'eixos', 'metricas', 'eventos', 'avisos', 'fonte'}
 
@@ -89,7 +90,7 @@ def teste_vistas_sao_as_da_forja():
     from forja.base import ver
     assert list(v.VISTAS) == ['lateral', 'frente', 'costas', '3q', 'jogo', 'lado', 'topo', 'foto-frente', 'foto-costas', 'foto-lado', 'foto-jogo', 'reta', 'verso', 'direita', 'cima'] == list(visor.VISTAS)
     assert [v.VISTAS[x] for x in ('lateral', 'frente', 'costas', '3q', 'jogo')] == [(90, 0), (0, 8), (180, 8), (35, 20), (0, 56)] and v.VISTAS['lado'] == ver.VISTAS['lado']
-    eixos = lambda vista: v._na_tela(np.eye(3), *v.VISTAS[vista]).T                                # direita e baixo da tela, no espaço do personagem
+    eixos = lambda vista: _na_tela(np.eye(3), *v.VISTAS[vista]).T                                # direita e baixo da tela, no espaço do personagem
     for n, d in imagens.VISTAS.items():                                                            # a conta do Blender: olhar para o alvo com Z para cima
         d = np.array(d) / np.linalg.norm(d)
         direita, baixo = eixos(f'foto-{n}' if f'foto-{n}' in v.VISTAS else n)
@@ -152,7 +153,7 @@ def teste_cada_vista_desenha_o_lado_que_a_camera_ve():
         g = np.radians(giro)
         G = np.array([[np.cos(g), -np.sin(g), 0], [np.sin(g), np.cos(g), 0], [0, 0, 1]])
         D = K.desenhado(K.bind @ G.T, 100, np.radians(inc))
-        direita, baixo = v._na_tela(np.eye(3), giro, inc).T
+        direita, baixo = _na_tela(np.eye(3), giro, inc).T
         assert (N[np.unique(D.ft)] @ np.cross(direita, -baixo) > 0).all(), vista
     P = z.E.inv
     lado = lambda n: np.linalg.inv(P[z.E.id(n)])[0, 3]
@@ -287,7 +288,7 @@ def _clipe_com_adaga():
 
 def teste_projecao_com_adaga_e_viagem():
     z = _clipe_com_adaga()
-    with patch.object(v.qualidade, 'partes', return_value=dict(quadril=0, cabeca=1)):
+    with patch.object(anatomia, 'partes', return_value=dict(quadril=0, cabeca=1)):
         e = v._enquadrar(z, [0, 1, 2], 'lateral', v.PX)
         with patch.object(v, 'MAX_JUNTAS', 2):
             curto = v._enquadrar(z, [0, 1, 2], 'lateral', v.PX)
@@ -363,7 +364,7 @@ def teste_pedido_ruim_diz_o_motivo():
 
 def teste_rig_sem_coluna_nao_inventa_eixo():
     E = types.SimpleNamespace(nomes=['Raiz', 'Roda'], pai=np.array([-1, 0]), bind=np.eye(4)[None].repeat(2, 0))
-    with patch.object(v.qualidade, 'partes', side_effect=KeyError('quadril')):
+    with patch.object(anatomia, 'partes', side_effect=KeyError('quadril')):
         assert v._coluna(E) == []
 
 
@@ -432,8 +433,8 @@ def teste_pacote_sem_nada_diferente_e_pacote_fechado():
 
 @com_jogo
 def teste_lista_do_pacote_segue_a_do_visor():
-    from forja import visor
-    assert v.ACOES == visor.ACOES
+    from forja import visor, visor_catalogo
+    assert v.ACOES == visor_catalogo.ACOES
     for ident in ('zed/0', 'viego/0'):
         ref, wad = v._oficial(ident)
         f = v.cor.DoJogo(wad)

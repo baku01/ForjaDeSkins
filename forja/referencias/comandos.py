@@ -13,7 +13,9 @@ def registrar(cmd):
 
 def executar(a):
     import json
-    from . import buscar, renderizar, animacoes, por_animacao
+    from .animacoes import animacoes, por_animacao
+    from .busca import buscar
+    from .render import renderizar
     if a.operacao=='animacoes':
         if len(a.termos)!=1:
             raise SystemExit('informe apenas um ID')

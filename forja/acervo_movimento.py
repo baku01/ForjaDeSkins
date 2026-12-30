@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from . import catalogo_partes, estudo as es, formatos as fm, medidas as md
-from .anatomia import tipo_apendice
+from .anatomia import corpo, tipo_apendice
 from .base import banco, extrair as ex, medir
 from .catalogo_termos import ALIAS, _nominais, normal
 from .decisao import corrida, fase_visual, local, referencias, sinais
@@ -159,7 +159,7 @@ def _lado(nome):
 
 def _pecas(E):
     """-> ([peça], partes do corpo sem osso reconhecido). base = osso de referência (-1 = mundo). ancorada: o primeiro trecho vai da base ao primeiro osso."""
-    C, r, faltam = medir.corpo(E), [], []
+    C, r, faltam = corpo(E), [], []
 
     def por(nome, tipo, lado, ossos, base, metodo, ancorada=False):
         if any(x['nome'] == nome for x in r):
@@ -321,7 +321,7 @@ def _sinais(rig, pose, fps):
     n = len(W)
     ciclo = repete = False
     if n >= 6 and len(E.infl) and np.isfinite(W).all():
-        X = W[..., :3, 3][:, E.infl] / medir.altura(E, medir.corpo(E)) * 100      # ossos e coluna 3 no mesmo índice trocariam os eixos
+        X = W[..., :3, 3][:, E.infl] / medir.altura(E, corpo(E)) * 100      # ossos e coluna 3 no mesmo índice trocariam os eixos
         ciclo, repete = medir._fecha(X, md.entre(R[0], R[-1])[E.infl])
         if repete:
             W, R = np.concatenate([W, W[:1]]), np.concatenate([R, R[:1]])
@@ -866,13 +866,13 @@ class _Contexto:
         """O modelo de extrair.abrir_modelo, com a régua do campeão lida desta conexão."""
         if self._corpo is None:
             E = self.rig.E
-            C = medir.corpo(E)
+            C = corpo(E)
             massa, escala = ex._malha(self.w, self.slot['ch'], self.slot['skin'], E, self.slot['skn'])
             regua = None
             r = self.db.execute('SELECT s.skl, s.skn, k.locomocao FROM skins s JOIN campeoes k ON k.ch=s.ch WHERE s.ch=? AND s.skin=0', (self.slot['ch'],)).fetchone()
             try:
                 Z = Esqueleto(self.w.ler(int(r['skl'], 16)))
-                regua = medir.regua(Z, medir.corpo(Z), ex._malha(self.w, self.slot['ch'], 0, Z, r['skn'])[0], r['locomocao'] == 'dois pés')
+                regua = medir.regua(Z, corpo(Z), ex._malha(self.w, self.slot['ch'], 0, Z, r['skn'])[0], r['locomocao'] == 'dois pés')
             except FALHAS:
                 pass
             self._corpo = dict(E=E, C=C, massa=massa, escala=escala, alt=medir.altura(E, C, massa, regua))
@@ -951,7 +951,7 @@ def _serie(rig, k, pose, s, f, fps):
 
 def _vinculos(ctx, pose, lado, f, eventos):
     """O que está ligado à mão: ossos, arma por hierarquia, por distância e por encaixe do grafo. Nada disso prova empunhadura no cliente."""
-    E, C, s = ctx.rig.E, medir.corpo(ctx.rig.E), LADOS[lado]
+    E, C, s = ctx.rig.E, corpo(ctx.rig.E), LADOS[lado]
     if 'mao' + s not in C:
         return dict(estado='mão sem osso correspondente')
     mao = C['mao' + s]

@@ -26,7 +26,7 @@ def main():
     casos = {
         teste_audit_medidas: '''
             normalizador_so_ve_originais_do_treino defasa_constante_fraca_periodica_e_conhecida
-            virada_exclui_campeao_e_mantem_constante_no_empate fluir_esgotado serpentear_3m_alvo_4m
+            fluir_esgotado serpentear_3m_alvo_4m
         ''',
         teste_audit_relatorio: 'empates',
         teste_base: """

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from . import dorso, imagens, qualidade
+from . import anatomia, dorso, imagens
 
 
 def _da_foto(x, y, z):
@@ -31,7 +31,7 @@ def _coluna(E):
     except KeyError:
         pass
     try:
-        p = qualidade.partes(E)
+        p = anatomia.partes(E)
         i, fim, L = p.get('cabeca') if p.get('cabeca') is not None else p['peito'], p['quadril'], []
     except (KeyError, IndexError, TypeError, ValueError, StopIteration):
         return []
@@ -115,7 +115,7 @@ def juntas(z, quadros, corpos, leva, limite):
 def _nucleo(E):
     """Os ossos do corpo em si: cabeça, tronco, braços e pernas, até a bacia. Arma, corrente, capa e cabelo solto ficam fora. Vazio se o rig não tem isso."""
     try:
-        p = {k: int(i) for k, i in qualidade.partes(E).items() if i is not None}
+        p = {k: int(i) for k, i in anatomia.partes(E).items() if i is not None}
     except (KeyError, IndexError, TypeError, ValueError, StopIteration):
         return np.zeros(0, int)
     if not {'quadril', 'cabeca'} <= p.keys():

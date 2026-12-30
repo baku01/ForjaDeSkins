@@ -99,7 +99,7 @@ def teste_leitor_so_le():
 
 def teste_nada_do_projeto_muda():
     with projeto() as P:
-        foto = lambda: (estado.marca(P.pasta), estado.marca_previa(P.pasta), estado.geracao(P.pasta), {str(f): (f.read_bytes(), f.stat().st_mtime_ns) for f in P.pasta.rglob('*') if f.is_file() and 'previa-viva' not in f.parts})
+        foto = lambda: (estado.marca(P.pasta), {str(f): (f.read_bytes(), f.stat().st_mtime_ns) for f in P.pasta.rglob('*') if f.is_file() and 'previa-viva' not in f.parts})
         antes = foto()
         with P.previa() as V:
             V.saida(SKN).write_bytes(b'rascunho')

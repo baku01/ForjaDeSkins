@@ -13,6 +13,7 @@ import numpy as np
 from .. import estudo as es, formatos as fm
 from ..esqueleto import orto, quat
 from ..grafo import PARADO
+from ..medidas import entre
 from . import BASE, banco, extrair as ex, medir
 
 PADRAO = 200.
@@ -209,7 +210,7 @@ def _uma(m, G, tipo, a, b, L, etapa='direta', principal=1):
         W, t, peso = simular(m, A[0], B[0], A[1], B[1], ms, saida, entrada, ca, cb, w=pesos(G, E))
         X = W[..., :3, 3] / alt * 100
         RA, RB = _amostra(A[0], [saida], ca), _amostra(B[0], [entrada], cb)
-        d = es.entre(RA[1][0], RB[1][0])
+        d = entre(RA[1][0], RB[1][0])
         WA, WB = E.fk(*RA)[0, :, :3, 3] / alt * 100, E.fk(*RB)[0, :, :3, 3] / alt * 100
         v = np.diff(X[:, pontas or usa], axis=0) * 60
         n0 = int((t < -1e-6).sum())
@@ -226,7 +227,7 @@ def _uma(m, G, tipo, a, b, L, etapa='direta', principal=1):
                  sobra_a=float(max(0, na - 1 - saida) / A[1] * 1000) if not ca else None, sobreposicao=float(min(ms, (na - 1 - saida) / A[1] * 1000) / ms) if ms > 0 and not ca else (1. if ms > 0 else 0.),
                  vel_antes=float(va), vel_meio=float(vn[meio].mean()), vel_pico=float(vn[meio].max()), vel_depois=float(vb), puxao=float(vn[meio].max() / max(va, vb, 5.)),
                  degrau_entra=float(deg[max(n0 - 1, 0):n0 + 1].max()), degrau_sai=float(deg[max(fim - 2, 0):fim + 1].max()) if len(deg) > fim - 2 >= 0 else None, giro_por_s=float(d[usa].mean() / (ms / 1000)) if ms > 0 else None,
-                 nlerp_erro=float(es.entre(slerp(*ab, w_), nlerp(*ab, w_)).max()))
+                 nlerp_erro=float(entre(slerp(*ab, w_), nlerp(*ab, w_)).max()))
         if len(pes) == 2 and ms > 0 and principal and np.ndim(peso) == 1:
             eA, eB = L(a_, 'esteira', m), L(b_, 'esteira', m)
             if eA is not None and eB is not None:
@@ -296,7 +297,7 @@ def _interrompe(m, G, L):
         X = W[..., :3, 3] / m['alt'] * 100
         i = [m['C'][x] for x in medir.PONTAS if x in m['C']] or list(m['E'].infl)
         v = np.linalg.norm(np.diff(X[:, i], axis=0), axis=-1).mean(1) * 60
-        d = es.entre(M[1][0], _amostra(D[0], [0], False)[1][0])
+        d = entre(M[1][0], _amostra(D[0], [0], False)[1][0])
         r.append(medir._curto(dict(ch=G.g, tipo='interrupção', principal=1, etapa='direta', de=f'{c[0]}>{c[1]}', para=c[2], quando=f'{corte:.0%} da mistura', ms=float(t2), quadros=t2 * .03, origem=G.tempo(c[1], c[2])[1], dif_media=float(d[m['E'].infl].mean()), dif_p95=float(np.percentile(d[m['E'].infl], 95)), vel_pico=float(v.max()), vel_depois=float(v[-3:].mean()))))
     return r
 
@@ -335,14 +336,14 @@ def progresso(R, tolera=6.):
     eixo: quanto já girou em torno do eixo que liga a primeira à última pose. Não vê o desvio para os lados; passa de 1 em quem vai além. Quem chega dando a volta pelo outro lado não termina em 1: aí esta conta não vale."""
     q0, q1 = R[0], R[-1]
     inv = q0 * [-1, -1, -1, 1]
-    tot = es.entre(q0, q1)
+    tot = entre(q0, q1)
     vezes = lambda a, b: np.concatenate([a[..., 3:] * b[..., :3] + b[..., 3:] * a[..., :3] + np.cross(a[..., :3], b[..., :3]), a[..., 3:] * b[..., 3:] - (a[..., :3] * b[..., :3]).sum(-1, keepdims=True)], -1)
     d, D = vezes(np.broadcast_to(inv, R.shape), R), vezes(inv, q1)
     D = np.where(D[..., 3:] < 0, -D, D)
     e = D[..., :3] / np.maximum(np.linalg.norm(D[..., :3], axis=-1, keepdims=True), 1e-9)
     giro = np.degrees(np.unwrap(2 * np.arctan2((d[..., :3] * e).sum(-1), d[..., 3]), axis=0))
     giro -= 360 * np.round(giro[:1] / 360)
-    p = np.stack([1 - es.entre(R, q1[None]) / np.maximum(tot, 1e-6), giro / np.maximum(tot, 1e-6)])
+    p = np.stack([1 - entre(R, q1[None]) / np.maximum(tot, 1e-6), giro / np.maximum(tot, 1e-6)])
     p[:, :, tot < tolera] = np.nan
     return p[0].T, p[1].T
 
@@ -354,7 +355,7 @@ def _passagem(m, k, anm, cat, w, fps):
         return []
     G = quat(orto(W[..., :3, :3]))
     (P, Q), r = progresso(G), []
-    anda = es.entre(G[1:], G[:-1]).sum(0) / np.maximum(es.entre(G[0], G[-1]), 1e-6)
+    anda = entre(G[1:], G[:-1]).sum(0) / np.maximum(entre(G[0], G[-1]), 1e-6)
     t = np.arange(n) / (n - 1)
     for parte in PARTES:
         J = [j for x, j in m['C'].items() if x.startswith(parte) and np.isfinite(P[j]).all()]
@@ -366,7 +367,7 @@ def _passagem(m, k, anm, cat, w, fps):
         fica = lambda v: float(t[min(np.flatnonzero(p < v - 1e-9)[-1] + 1, n - 1)]) if (p < v - 1e-9).any() else 0.      # e a partir de quando não sai mais
         erro = {c: float(np.sqrt(((f(t) - p) ** 2).mean())) for c, f in CURVAS.items()}
         melhor = min(erro, key=erro.get)
-        r.append(medir._curto(dict(conteudo=k, categoria=cat, parte=parte, s=(n - 1) / fps, t10=em(.1), t50=em(.5), t90=em(.9), fica50=fica(.5), fica90=fica(.9), eixo50=None if volta else em(.5, e), passeia=float(np.mean(anda[J])), alem=None if volta else float(max(e.max() - 1, 0)), volta=float(-min(p.min(), 0)), curva=melhor, erro=erro[melhor], erro_reta=erro['reta'], graus=float(np.mean(es.entre(G[0, J], G[-1, J]))),
+        r.append(medir._curto(dict(conteudo=k, categoria=cat, parte=parte, s=(n - 1) / fps, t10=em(.1), t50=em(.5), t90=em(.9), fica50=fica(.5), fica90=fica(.9), eixo50=None if volta else em(.5, e), passeia=float(np.mean(anda[J])), alem=None if volta else float(max(e.max() - 1, 0)), volta=float(-min(p.min(), 0)), curva=melhor, erro=erro[melhor], erro_reta=erro['reta'], graus=float(np.mean(entre(G[0, J], G[-1, J]))),
                                    forma=json.dumps([round(float(x), 3) for x in np.interp(np.linspace(0, 1, 11), t, p)]))))
     return r
 

@@ -508,7 +508,7 @@ def _h(x):
 # ------------------------------------------------------------------ malha posta em pose e desenhada
 def regioes(E):
     """Região do corpo de cada osso: a do ancestral conhecido mais próximo. Cabelo e chapéu contam como cabeça; cauda, asa e saia soltas do tronco são 'solta'."""
-    from ..qualidade import partes
+    from ..anatomia import partes
     p = {k: i for k, i in partes(E).items() if i is not None}
     dono = {i: {'cabeca': 0, 'quadril': 1, 'peito': 1, 'cotE': 2, 'maoE': 2, 'cotD': 2, 'maoD': 2}.get(k, 3) for k, i in p.items()}
     for a, m in (('cotE', 2), ('cotD', 2), ('joeE', 3), ('joeD', 3)):              # braço e coxa: o osso logo acima da junta
@@ -533,7 +533,7 @@ def parado(f, a, C):
     O nome não basta: o Idle1 da Ahri começa numa pirueta. Vale o primeiro quadro em que a cabeça está acima da bacia como no repouso e o peito não olha para o chão, para o céu nem para trás.
     """
     from ..estudo import arquivo_do, folhas
-    from ..qualidade import partes
+    from ..anatomia import partes
     k = str(a['skl']), id(C)
     if k in f.poses:
         return f.poses[k]

@@ -109,7 +109,6 @@ def teste_textura_sem_alfa_e_opaca():
 def teste_pose_padrao_e_o_primeiro_parado():
     """Em repouso a arma aberta entra na conta e o número sai errado. Sem `--pose` vale idle1:0; o repouso, só para quem não tem idle1, e dito."""
     from forja import cli
-    from forja.projeto import Projeto
     from testes.apoio import gente
     with TemporaryDirectory() as d:
         p = Path(d) / 'a'

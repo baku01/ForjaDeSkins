@@ -4,7 +4,6 @@ Cada mutação tem um controle ao lado: o controle não acusa nada, e a mutaçã
 """
 import json
 import sys
-from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
@@ -13,8 +12,6 @@ from forja import medidas_vfx as m
 
 L = 96
 Y, X = np.mgrid[0:L, 0:L]
-T = np.arange(6) * 100.
-REGISTRO = dict(fonte='fixture', registro='sintetico', versao='1', hash='x', compatibilidade='compativel')
 
 
 def disco(x, y, r):
@@ -23,23 +20,6 @@ def disco(x, y, r):
 
 def anel(fora=30, dentro=20, x=48, y=48):
     return disco(x, y, fora) & ~disco(x, y, dentro)
-
-
-def cena(mascara, cor=(1, .85, .2), corpo=None, vivos=range(1, 5), **contexto):
-    """mascara: (h, w), ou uma por quadro em {quadro: máscara}; o resto dos quadros de `vivos` usa a chave None."""
-    M = mascara if isinstance(mascara, dict) else {None: mascara}
-    S = np.full((L, L, 3), .3)
-    I = np.broadcast_to(S, (len(T), L, L, 3)).copy()
-    for q in vivos:
-        I[q][M.get(q, M[None])] = cor
-    return m.Cena(T, I, S, {f'corpo:{k}': x for k, x in (corpo or {}).items()}, contexto=contexto)
-
-
-def compara(a, b, registro=REGISTRO, variavel='forma', janela=(0, 500)):
-    a.contexto[variavel], b.contexto[variavel] = 'a', 'b'
-    r = m.comparar(a, b, variavel=variavel, janela_ms=janela, registro=registro)
-    json.dumps(r, allow_nan=False)
-    return r
 
 
 def perto(a, b, folga=1.):
@@ -80,13 +60,6 @@ def teste_componente_fora_da_lista_continua_somado():
     r = m.localizar(pontos | disco(80, 80, 9), disco(80, 80, 9))['divergencias']['sobra']
     assert r['quantos'] == 20 and len(r['componentes']) == m.LISTADOS and r['resto']['quantos'] == 20 - m.LISTADOS
     assert sum(x['area_px'] for x in r['componentes']) + r['resto']['area_px'] == r['area_px'] == pontos.sum()
-
-
-def teste_o_lugar_soma_o_mesmo_que_a_medida():
-    alvo, visto, enfeite = anel(), anel(x=52) | disco(10, 10, 5), disco(10, 10, 5) | disco(48, 20, 4)
-    g, r = m.geometria(visto, alvo, enfeite), m.localizar(visto, alvo, enfeite)['divergencias']
-    assert abs(r['falta']['area_px'] / alvo.sum() - g['omissao']['valor']) < 1e-9 and abs(r['sobra']['area_px'] / alvo.sum() - g['excedente']['valor']) < 1e-9
-    assert not any(perto(x['centro_px'], (10.5, 10.5), 3) for x in r['sobra']['componentes']), 'enfeite declarado não é sobra'
 
 
 # ------------------------------------------------------------------ contornos de aviso
@@ -150,100 +123,15 @@ def teste_so_um_componente_andou():
     assert r['quantos'] == dict(a=2, b=1) and r['sem_par'] == dict(a=1, b=0), r
 
 
-# ------------------------------------------------------------------ corpo
-def teste_sobreposicao_por_parte():
-    braco, perna = (X < 40) & (abs(Y - 48) <= 5), (Y > 85) & (X > 80)
-    c = cena(disco(30, 48, 10), corpo=dict(braco=braco, perna=perna))
-    r = m.medir(c)
-    json.dumps(r, allow_nan=False)
-    x, = r['tela']['efeito']['componentes']
-    comum = (disco(30, 48, 10) & braco).sum()
-    assert set(x['sobre']) == {'braco', 'personagem'} and abs(x['sobre']['braco']['fracao_da_parte'] - comum / braco.sum()) < 1e-9
-    assert r['tela']['corpo']['braco']['area_px'] == comum and r['tela']['corpo']['perna']['quantos'] == 0
-    assert abs(r['tela']['corpo']['braco']['area_px'] / braco.sum() - r['medidas']['corpo_coberto:braco']['valor']) < 1e-9
-    assert '3D' in r['tela']['limite'] and 'não aprova' in r['tela']['limite']
-
-
-def teste_sem_mascara_ou_sem_area_vira_lacuna():
-    r = m.medir(cena(disco(30, 48, 10)))['tela']
-    assert any('sem máscara de corpo' in x for x in r['lacunas']) and any('sem área esperada' in x for x in r['lacunas']) and r['geometria'] is None
-    r = m.medir(cena(disco(30, 48, 10), corpo=dict(mao=np.zeros((L, L), bool))))['tela']
-    assert any('mao: fora da imagem' in x for x in r['lacunas']) and r['corpo']['mao']['estado'] == 'ausente'
-
-
-def teste_no_plano_do_golpe_o_corpo_nao_entra():
-    p, matriz = m.plano(L, 1.), [[L, 0, L / 2], [0, -L, L / 2], [0, 0, 1]]
-    r = m.medir(cena(disco(48, 48, 20), corpo=dict(braco=disco(64, 48, 9))), esperado=m.forma('circulo', p, raio=14 / L), matriz=matriz, no_plano=p)['tela']['geometria']
-    sobra = r['divergencias']['sobra']['componentes']
-    assert sobra and not any('sobre' in x for x in sobra), sobra
-    assert r['espaco'] == 'plano do golpe' and any('altura' in x for x in r['lacunas'])
+# ------------------------------------------------------------------ contrato
+def teste_corpo_sob_a_sobra():
     r = m.localizar(disco(48, 48, 25), disco(48, 48, 20), corpo=dict(braco=disco(70, 48, 3)))
     assert 'braco' in r['divergencias']['sobra']['componentes'][0]['sobre']
 
 
-# ------------------------------------------------------------------ janela e comparação
-def teste_o_lugar_respeita_a_janela():
-    c = cena({None: disco(30, 30, 8), 4: disco(70, 70, 20)})
-    curta, inteira = m.medir(c, janela_ms=(100, 300))['tela'], m.medir(c)['tela']
-    assert perto(curta['efeito']['componentes'][0]['centro_px'], (30.5, 30.5)) and curta['janela_ms'] == [100, 300] and curta['instante_ms'] <= 300
-    assert perto(inteira['efeito']['componentes'][0]['centro_px'], (70.5, 70.5)) and inteira['quadro'] == 4
-    assert m.medir(c, janela_ms=(0, 50))['tela']['estado'] == 'ausente'
-
-
-def teste_comparacao_localiza_a_mutacao_e_o_controle_fica_limpo():
-    base = anel()
-    r = compara(cena(base), cena(base))['tela']
-    assert r['estado'] == 'comparavel' and r['trechos_ms'] == [] and all(x['quantos'] == 0 for x in r['divergencias'].values())
-    r = compara(cena(base), cena({None: base, 3: base | disco(12, 12, 5)}))['tela']
-    x, = r['divergencias']['so_b']['componentes']
-    assert r['trechos_ms'] == [[300, 300]] and r['instante_ms'] == 300 and perto(x['centro_px'], (12.5, 12.5)) and x['firme'] and r['divergencias']['so_a']['quantos'] == 0
-    fora = compara(cena(base), cena({None: base, 3: base | disco(12, 12, 5)}), janela=(0, 200))['tela']
-    assert fora['trechos_ms'] == [] and fora['quadros_pareados'] == 3
-
-
-def teste_mudar_a_cor_nao_vira_mudanca_de_lugar():
-    r = compara(cena(anel()), cena(anel(), cor=(.2, .5, 1)), variavel='cor')['tela']
-    assert r['divergencias']['aparencia']['area_px'] == anel().sum() and r['divergencias']['so_a']['quantos'] == r['divergencias']['so_b']['quantos'] == 0
-    assert r['deslocamento']['conjunto']['valor_px'] == [0, 0]
-
-
-def teste_comparacao_desloca_por_componente():
-    r = compara(cena(disco(30, 48, 9)), cena(disco(38, 48, 9)), variavel='posicao')
-    assert perto(r['tela']['deslocamento']['conjunto']['valor_px'], (8, 0), .01) and r['tela']['divergencias']['so_a']['quantos'] == 1
-
-
-def teste_sem_registro_localiza_mas_nao_conclui_e_dois_fatores_nao_localizam():
-    a, b = cena(anel()), cena(anel(x=52))
-    r = compara(a, b, registro=None)
-    assert r['estado'] == r['tela']['estado'] == 'inconclusivo' and r['tela']['motivo'] and r['tela']['divergencias']['so_b']['quantos']
-    r = compara(cena(anel(), cor_do_mapa=1), cena(anel(x=52), cor_do_mapa=2))
-    assert r['estado'] == r['tela']['estado'] == 'invalido' and 'divergencias' not in r['tela']
-
-
-def teste_quadro_sem_par_e_lacuna():
-    a, b = cena(anel()), cena(anel())
-    b.t = b.t + np.array([0, 0, 0, 0, 40, 40])
-    r = compara(a, b)['tela']
-    assert r['quadros_sem_par'] == dict(a=2, b=1) and any('sem par' in x for x in r['lacunas']), r
-
-
-# ------------------------------------------------------------------ contrato
-def teste_sem_opencv_as_medidas_sao_as_mesmas():
-    a, b = cena(anel(), corpo=dict(braco=disco(20, 48, 8))), cena(anel(x=52), corpo=dict(braco=disco(20, 48, 8)))
-    com, par = m.medir(a, esperado=anel()), compara(a, b)
+def teste_sem_opencv_sai_inconclusivo():
     with patch.dict(sys.modules, cv2=None):
-        sem, par_sem = m.medir(a, esperado=anel()), compara(a, b)
         assert m.localizar(anel(), anel())['estado'] == 'inconclusivo'
-    assert com['medidas'] == sem['medidas'] and par['medidas'] == par_sem['medidas'] and par['estado'] == par_sem['estado'] == 'comparavel'
-    for x in (sem['tela'], par_sem['tela']):
-        assert x['estado'] == 'inconclusivo' and 'OpenCV' in x['motivo'] and x['metodo'] is None and 'divergencias' not in x
-    assert com['tela']['metodo'].startswith('OpenCV ') and com['tela']['origem'] and com['tela']['geometria']['quadro'] == com['medidas']['iou']['quadro']
-
-
-def teste_nao_ha_medida_nova_nem_veredito():
-    r = m.medir(cena(anel()), esperado=anel())
-    assert {n.split(':')[0] for n in r['medidas']} <= set(m.MEDIDAS) and 'tela' not in m.FAMILIAS
-    assert not {'aprovado', 'passou', 'ok'} & set(json.dumps(r['tela']).replace('"', ' ').split())
 
 
 if __name__ == '__main__':

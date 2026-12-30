@@ -201,7 +201,6 @@ def folha(proj, a):
 
 def tempo_da_mistura(proj, modelo, original, de, para):
     """Segundos que o jogo leva de um clipe a outro (arquivos), lidos do grafo. 0 = troca seca. Par sem entrada na tabela leva 0,2 s (padrão do motor, segundo a lol-meta-wiki)."""
-    from . import estudo as es
     b = fm.ler_bin((proj.orig if original else proj.novo)(proj.rel(modelo, 'bin_anim')))
     e, C = next((e, dict(m)) for e in b.entradas if (m := fm.valor(e, 'mClipDataMap')))
     h = lambda x: x if isinstance(x, int) else fm.hash_caminho(x.lower())

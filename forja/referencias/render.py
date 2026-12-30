@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .. import formatos as fm, qualidade, visao
+from .. import formatos as fm, anatomia, visao
 from ..base import RAIZ, banco, cor, ver
 from ..estilo import pintura_do_atlas
 from ..estudo import arquivo_do, campeoes, folhas, nome
@@ -67,7 +67,7 @@ def _recorte(im,K,X,E,foco):
         if not caixa:
             raise ValueError('material sem pixels visíveis')
         return im.crop(caixa),caixa[:2]
-    p = qualidade.partes(E)
+    p = anatomia.partes(E)
     def ombro(l):
         i = p['cot'+l]
         return int(E.pai[i]) if i is not None and E.pai[i]>=0 else None
@@ -218,7 +218,7 @@ def _modelo(ref,wad,op):
 
 
 def _versao():
-    fontes = [Path(m.__file__) for m in (ver,cor,fm,prancha,qualidade,angulos,visao)] + [Path(__file__)]
+    fontes = [Path(m.__file__) for m in (ver,cor,fm,prancha,anatomia,angulos,visao)] + [Path(__file__)]
     fontes.append(Path(__file__).with_name('animacoes.py'))
     fontes += list((RAIZ/'forja').glob('forja_nucleo.*'))
     fontes += [RAIZ/'forja'/n for n in ('estilo.py','esqueleto.py','transformacoes.py','anatomia.py','medidas.py','estudo.py','grafo.py','nomes.py','decisao/fase_visual.py',

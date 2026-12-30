@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 from forja import formatos as fm, malha as ml, projeto as pj, tecido as tc
 from forja.esqueleto import em_torno, giro_entre, mover, quat, rot, trs
+from forja.medidas import medir_forma
 
 
 def boneco(aneis_ou_curva=None, novos=()):
@@ -366,24 +367,6 @@ def teste_entre_quadros():
         assert (d[:, 2].max() < 1e-3) == bom
 
 
-def teste_calar_efeitos():
-    """Tirar partículas de um clipe: só as chaves pedidas, só naquele .anm; o resto dos eventos fica."""
-    from forja import grafo
-    particula = fm.H('ParticleEventData')
-    for k in originais_do_jogo():
-        P = pj.Projeto(k.parent.name)
-        b = fm.ler_bin(P.orig(P.rel('principal', 'bin_anim')))
-        eventos = lambda: [x for e in b.entradas for _, c in fm.valor(e, 'mClipDataMap', []) or [] for _, x in fm.valor(c, 'mEventDataMap', []) or []]
-        achados = [(a, fm.valor(x, 'mEffectKey')) for _, c, a in grafo.clipes(P, 'principal', True) if a
-                   for _, x in fm.valor(c, 'mEventDataMap', []) or [] if x.classe == particula]
-        if not achados:
-            continue
-        anm, chave = achados[0]
-        antes = len(eventos())
-        n = grafo.calar_efeitos(P, b, anm, (chave,))
-        assert n >= 1 and len(eventos()) == antes - n and grafo.calar_efeitos(P, b, anm, ('nao_existe',)) == 0
-
-
 def teste_noutro_lugar():
     """A ficha da skin N levada à padrão: nomes trocados, o resto do BIN idêntico, e o jogo acha a ficha e a tabela de efeitos."""
     from forja.empacotar import noutro_lugar
@@ -478,11 +461,11 @@ def teste_previa_da_tela_sem_buracos():
 
 def teste_regua_de_efeito():
     """Bloco cheio sobrevive à erosão; feixe de fios, não."""
-    from forja.regua_vfx import _erode
+    from forja.medidas_vfx import erode
     cheio, fios = np.zeros((60, 60), bool), np.zeros((60, 60), bool)
     cheio[15:45, 15:45] = True
     fios[15:45, 15:45:4] = True
-    assert _erode(cheio, 2).sum() / cheio.sum() > .7 and _erode(fios, 2).sum() == 0
+    assert erode(cheio, 2).sum() / cheio.sum() > .7 and erode(fios, 2).sum() == 0
 
 
 def no_jogo():
@@ -638,7 +621,7 @@ def teste_serpentear_acerta_o_alvo_sem_esticar():
     X = np.concatenate([V[:, :, :3, 3], ponta[:, None]], 1)
     assert np.abs(ponta[10:20] - T[0]).max() < .02
     assert np.allclose(np.linalg.norm(np.diff(X, axis=1), axis=-1), .5) and np.allclose(X[:, 0], [0, 0, 1])
-    assert tc.medir_forma(X)['forma'] > 2
+    assert medir_forma(X)['forma'] > 2
 
 
 def teste_qualidade_do_movimento():

@@ -13,7 +13,7 @@ import numpy as np
 from .. import estudo as es, formatos as fm
 from ..esqueleto import orto
 from . import BASE, banco, extrair as ex, medir
-from .trocas import Graf, _amostra, _pc
+from .trocas import Graf, _pc
 
 VIRA = ('TurnAngle', 'TotalTurnAngle', 'TurnAngleRemaining', 'IsTurning')
 RUMO = ('FacingAndMovementAngle', 'MovementDirection')
@@ -86,7 +86,6 @@ def _clipe(m, w, G, nome, c, cache):
     soma = all(x[2] for x in L.values())
     v0, v1, p = vizinhos(L, 0.)
     r = []
-    from ..estudo import categoria  # noqa: F401
     alt, q = m['alt'], m['C'].get('quadril')
     for v, (W, fps, _, anm) in L.items():
         if abs(v) < 5 or len(W) < 4:

@@ -23,7 +23,8 @@
  ],
  "ciclos": [
   "base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo",
-  "decisao.fase_visual decisao.local referencias referencias.animacoes referencias.render",
-  "inspecao previa_vfx regua_vfx"
+  "decisao.fase_visual decisao.local",
+  "inspecao previa_vfx regua_vfx",
+  "referencias.animacoes referencias.render"
  ]
 }

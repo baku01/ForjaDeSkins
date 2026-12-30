@@ -42,8 +42,7 @@ from .base import banco
 from .estudo import campeoes
 from .referencias.busca import _locais
 from .visor_cache import em_json, limpo as _limpo
-from .visor_catalogo import ACOES, FORMAS, HASH, cobertura as _cobertura, em_ordem as _em_ordem, grafos_herdados as _grafos_herdados, toca as _toca      # noqa: F401  há nomes que só outros usam
-from .visor_exportacao import REPARTE                                  # noqa: F401  nome antigo, que outros usam
+from .visor_catalogo import HASH, cobertura as _cobertura, em_ordem as _em_ordem, grafos_herdados as _grafos_herdados
 from .visor_http import Erro, Memoria, parametros as _parametros
 
 WEB = Path(__file__).with_name('visor_web')

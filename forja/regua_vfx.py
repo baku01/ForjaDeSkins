@@ -7,7 +7,7 @@ parados do 0,2 ao 0,5 s. Aqui cada instante vira números, os mesmos em qualquer
   muda     quanto do desenho troca a cada 1/30 s enquanto ele está inteiro (0 = parado)
   escuro   parte mais escura que o chão (matéria) contra luz
   pico     em que ponto da vida a área é a maior;  cai: quanto resta de área a 60 % da vida
-A conta das sete, e as outras medidas de efeito, moram em `medidas_vfx`. Aqui ficam a prévia, a régua da Riot e a passagem de uma para a outra (`cena`, `chao_na_tela`).
+A conta das sete mora em `medidas_vfx`. Aqui ficam a prévia e a régua da Riot.
 """
 import re
 import shutil
@@ -16,8 +16,8 @@ from pathlib import Path
 import numpy as np
 from . import efeitos as ef, formatos as fm, inventario as iv, medidas_vfx as mv
 from .formatos import H, valor
-from .medidas_vfx import SETE as MEDIDAS, erode as _erode  # noqa: F401 - `_erode` é usado por testes
-from .previa_vfx import OLHO, Previa
+from .medidas_vfx import SETE as MEDIDAS
+from .previa_vfx import Previa
 
 
 def riot():
@@ -86,18 +86,6 @@ def medir(v, nome, px=150):
     except (KeyError, ValueError, IndexError, TypeError, AttributeError):
         return None
     return mv.sete(ts, I, chao, px)
-
-
-def chao_na_tela(px, larg, centro=(0, 90, 0)):
-    """3x3, (x, y) do chão visto de cima, em unidades do jogo e com +y para o fundo da tela -> (coluna, linha) do quadro da prévia: a `matriz` de `medidas_vfx.retificar`."""
-    ex, ey, o = (np.array(v, float) @ OLHO.T for v in ((1, 0, 0), (0, 0, -1), -np.array(centro, float)))
-    return np.array([[ex[0], ey[0], o[0] + larg / 2], [-ex[1], -ey[1], larg / 2 - o[1]], [0, 0, larg / px]]) * px / larg
-
-
-def cena(v, nome, px=150, passo=1 / 30, largura=None, ancora=None, contexto=None):
-    """O efeito da prévia, sozinho no chão, como `medidas_vfx.Cena`. Sem corpo não há mão nem parte dele a medir: a âncora vem de quem chama."""
-    ts, I, chao = quadros(v, nome, px, passo, largura)
-    return mv.Cena(ts * 1000, np.stack(I), chao, ancora=ancora, contexto=dict(efeito=nome, fonte='previa_vfx', camera='jogo, 56 graus', passo_ms=passo * 1000) | dict(contexto or {}))
 
 
 def do_campeao(nome, skin=0, w=None, extra=(), quantos=None):

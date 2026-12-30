@@ -14,7 +14,6 @@ from .formatos import Campo, H, campo, valor
 F32, V2, V3, V4, TEXTO, LISTA, PONTEIRO, EMBUTIDO, OPCAO, SINAL = 10, 11, 12, 13, 16, 128, 130, 131, 133, 135
 _ANIM = {F32: 'VfxAnimatedFloatVariableData', V2: 'VfxAnimatedVector2fVariableData', V3: 'VfxAnimatedVector3fVariableData', V4: 'VfxAnimatedColorVariableData'}
 _VAL = {F32: 'ValueFloat', V2: 'ValueVector2', V3: 'ValueVector3', V4: 'ValueColor'}
-_COMP = {F32: 1, V2: 2, V3: 3, V4: 4}
 
 
 def _num(v, t):
@@ -228,25 +227,4 @@ def em_volta(f, n, sem=1, solto=.35):
         a = 2 * np.pi * (i + g.uniform(-solto, solto)) / n
         V, F, U = f(i, g)
         r.append((V @ np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]]), F, U))
-    return juntar(*r)
-
-
-def garras(V, F, UV, n=3, raio=9., aneis=14, abre=1.):
-    """Arco de golpe da Riot -> n garras que rasgam no MESMO arco, sentido e tempo. Lê a faixa (u = ao longo, v = através) e corre garras dentro dela."""
-    u, v, p = UV.reshape(-1, 2)[:, 0], UV.reshape(-1, 2)[:, 1], V[F].reshape(-1, 3)
-    if len(np.unique(np.round(u, 2))) < len(np.unique(np.round(v, 2))):
-        u, v = v, u
-    k = np.linspace(u.min(), u.max(), 12)
-    borda = []
-    for x in k:                                                        # nesta altura do arco, a borda de dentro e a de fora
-        q = np.abs(u - x) < (k[1] - k[0]) * .75
-        a, b = q & (v <= np.quantile(v[q], .25)), q & (v >= np.quantile(v[q], .75))
-        borda.append((p[a].mean(0), p[b].mean(0)))
-    A, B = np.array(borda).swapaxes(0, 1)
-    r = []
-    for i in range(n):
-        m = .5 + abre * ((i + .5) / n - .5)
-        ini = .10 * abs(i - (n - 1) / 2)
-        c = (A * (1 - m) + B * m)[int(ini * 12):12 - int(ini * 12)]
-        r.append(tubo(c, [(0, .4), (.25, raio * .7), (.65, raio), (.88, raio * .55), (1, .3)], aneis, 6, .55))
     return juntar(*r)

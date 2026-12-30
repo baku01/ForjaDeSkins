@@ -13,7 +13,7 @@ import warnings
 import numpy as np
 from PIL import Image
 from . import BASE, banco
-from .efeitos_censo import CINZA, FAIXAS, ORDEM, RESUMO, VERSAO, compor, escopo, histo, quantis, sv
+from .efeitos_censo import FAIXAS, ORDEM, RESUMO, VERSAO, escopo, histo, quantis, sv
 from .estatistica import bh
 
 REF = BASE / 'pesquisa/referencias'

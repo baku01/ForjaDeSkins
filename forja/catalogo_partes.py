@@ -6,18 +6,19 @@ import re
 
 import numpy as np
 
-from . import estudo, formatos as fm, grafo
+from . import anatomia, estudo, formatos as fm, grafo
 from .base import BANCO, banco, medir
 from .base import cor as cores
 from .esqueleto import Esqueleto, orto
 from .estrutura import _log, _vezes_inversa
 from .malha import Malha, componentes
+from .medidas import entre
 from .projeto import Projeto
 
 
 def _grupos(e):
     """Completa as cadeias da base com grupos seriados, inclusive os de nomes técnicos de efeito."""
-    from .qualidade import partes
+    from .anatomia import partes
     corpo = {i for i in partes(e).values() if i is not None} or {
         next((i for i,n in enumerate(e.nomes) if re.fullmatch('(?i)(c_)?(root|pelvis)(_skn)?', n)), 0)}
     nomes = {n.lower(): i for i, n in enumerate(e.nomes)}
@@ -51,7 +52,7 @@ def _grupos(e):
             yield c, b, 'correntes'
 
     # Uma extensão sem nome útil ainda deixa um caminho de influências no SKL.
-    candidatos = set(e.infl) - usados - set(medir.corpo(e).values())
+    candidatos = set(e.infl) - usados - set(anatomia.corpo(e).values())
     filhos = defaultdict(list)
     for i in sorted(candidatos):
         if not re.search(estudo.NAO_E_APENDICE, e.nomes[i]):
@@ -166,7 +167,7 @@ def _movimento(e, anim, grupos, altura):
         return {e.nomes[c[0]]: f'clipe com {len(t)} quadros' for c, _, _ in grupos}
     w = e.fk(t, q, s)
     x = w[..., :3, 3] * (100 / altura)
-    ciclo, repetir = medir._fecha(x[:, e.infl], estudo.entre(q[0], q[-1])[e.infl])
+    ciclo, repetir = medir._fecha(x[:, e.infl], entre(q[0], q[-1])[e.infl])
     if repetir:
         w, x = (np.concatenate([a, a[:1]]) for a in (w, x))
     cad = [(c, b) for c, b, _ in grupos]
@@ -179,7 +180,7 @@ def _movimento(e, anim, grupos, altura):
     linhas, _ = medir._cadeias(e, w, x, {}, fps, cad, altura, ciclo, None, blocos=blocos)
     por_nome = {d['cadeia']: d for d in linhas}
     saida = {}
-    corpo = medir.corpo(e)
+    corpo = anatomia.corpo(e)
     if {'peito', 'quadril'} <= corpo.keys():
         from .funcional import _queda
         peito, bacia = corpo['peito'], corpo['quadril']
@@ -246,9 +247,9 @@ def _movimento(e, anim, grupos, altura):
 def _partes(skl, skn, arquivos, altura=None, anim=None, acao=None, textura=None):
     e = Esqueleto(skl)
     m = Malha(skn, e)
-    altura = altura or medir.altura(e, medir.corpo(e))
+    altura = altura or medir.altura(e, anatomia.corpo(e))
     grupos = list(_grupos(e))
-    corpo = medir.corpo(e)
+    corpo = anatomia.corpo(e)
     dorsal = None
     if {'ombro_l','ombro_r','quadril','peito'} <= corpo.keys():
         pos = lambda k: e.bind[corpo[k], :3, 3]

@@ -2,11 +2,9 @@
 
 O olho lê o membro que estica no golpe como velocidade e peso; o que nunca muda de comprimento lê como boneco. Medido em comprimento (de junta a junta) e em grossura (escala do osso).
 """
-import json
-from pathlib import Path
 import numpy as np
 from .arcos import achar
-from .medidas import MEMBROS, PONTA, esticamento as medir, fator
+from .medidas import esticamento as medir, fator
 
 def comando(proj, a):
     """Fator de distorção por clipe e membro, Riot e nosso lado a lado. Só mostra membro que passa de --minimo em um dos dois."""

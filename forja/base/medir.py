@@ -4,10 +4,9 @@ Unidades: % da altura do personagem (pé -> cabeça, em repouso), graus e segund
 Toda derivada sai do sinal alisado por uma gaussiana de 33 ms (um quadro a 30 fps): sem isso, a terceira e a quarta derivadas medem o arredondamento do arquivo, não o movimento.
 O que cada número quer dizer está em `dicionario.py`; número sem verbete lá não entra no banco (`./f testar`).
 """
-import re
 import numpy as np
 from .. import medidas as es
-from ..anatomia import corpo, tipo_apendice
+from ..anatomia import tipo_apendice
 from ..deformacoes import tempo
 from ..esqueleto import orto, quat, para_interno
 from ..medidas import _liso

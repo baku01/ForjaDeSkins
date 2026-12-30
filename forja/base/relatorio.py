@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 import numpy as np
 from .. import catalogo_comparacao, estudo as es, formatos as fm
+from ..medidas import _giro, entre
 from ..projeto import SKINS, Projeto
 from . import BASE, banco, dicionario, direcao, extrair as ex, medir, trocas
 
@@ -231,9 +232,9 @@ def _curvas(F, c, ossos=None):
     E, C, alt, W = F.m['E'], F.m['C'], F.m['alt'], c['W']
     X = W[..., :3, 3] / alt * 100
     n = len(X)
-    ciclo = medir._fecha(X[:, E.infl], es.entre(c['R'][0], c['R'][-1])[E.infl])[0]
+    ciclo = medir._fecha(X[:, E.infl], entre(c['R'][0], c['R'][-1])[E.infl])[0]
     v = np.linalg.norm(medir.derivadas(X, c['fps'], ciclo, 1)[1], axis=-1)
-    w = np.degrees(np.linalg.norm(es._giro(c['R']), axis=-1)) * c['fps']
+    w = np.degrees(np.linalg.norm(_giro(c['R']), axis=-1)) * c['fps']
     w = np.r_[w, w[-1:]] if len(w) else np.zeros((n, X.shape[1]))
     partes = {k: C[k] for k in PARTES if k in C}
     for k, (cad, _) in enumerate(F.m['cad'][:4]):
@@ -335,10 +336,10 @@ def mistura(F, a, b, etapa='', saida=None):
     v = np.linalg.norm(np.diff(P, axis=0), axis=-1) * 60
     partes = {k: C[k] for k in PARTES if k in C}
     qa, qb = trocas._amostra(X, [saida], ca)[1][0], trocas._amostra(Y, [entrada], cb)[1][0]
-    d = es.entre(qa, qb)
+    d = entre(qa, qb)
     alvo = trocas._amostra(Y, entrada + np.maximum(t, 0) / 1000 * B['fps'], cb)[1]
     R = trocas.misturar(trocas._amostra(X, saida + t / 1000 * A['fps'], ca), trocas._amostra(Y, entrada + np.maximum(t, 0) / 1000 * B['fps'], cb), peso)[1]
-    falta = es.entre(R, alvo)
+    falta = entre(R, alvo)
     return dict(de=a, para=b, toca=[A['nome'], B['nome']], etapa=etapa, ms=ms, origem=origem, mesma_fase=bool(fase), saida=round(float(saida), 2), entrada=round(float(entrada), 2), t=np.round(t, 1).tolist(), peso_do_novo=np.round(peso if peso.ndim == 1 else peso[:, E.infl].mean(1), 3).tolist(),
                 peso_por_osso=({E.nomes[i]: np.round(peso[:, i], 2).tolist() for i in E.infl} if wj else None), pesos=f'cascata {G.cascata:g}: da raiz para as pontas (forma inferida)' if wj else f'o clipe novo usa a máscara {masc}: só vale se outra trilha estiver tocando junto' if masc else 'iguais para todos os ossos',
                 giro_entre_as_poses={E.nomes[i]: round(float(d[i]), 1) for i in np.argsort(-d) if d[i] > 3 and i in set(E.infl.tolist())},

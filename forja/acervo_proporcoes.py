@@ -18,7 +18,7 @@ import math
 import re
 import shutil
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 

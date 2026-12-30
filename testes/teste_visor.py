@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, quote, urlsplit
 
-from forja import visor as V, visor_cache
+from forja import visor as V, visor_cache, visor_catalogo
 
 FICHAS = {'zed/0': dict(id='zed/0', campeao='Zed', nome='Zed', slot=0, croma=False, forma=False, grafo='zed/0')}
 CLIPES = {'Run': dict(nome='Run', acao='corrida', toca='RAW_Run'), 'Spell1': dict(nome='Spell1', acao='habilidade', toca='Spell1')}
@@ -654,7 +654,7 @@ def teste_o_run_e_a_corrida_de_frente():
     zed = grafo(('Run', 'corre', None, ['Run_Haste', 'N']), ('N', 'corre', None, ['RAW_Run_Leadin', 'RAW_Run']), ('Run_Haste', 'corre_rapido', 'run_haste', []), ('RAW_Run_Leadin', 'corre', 'run_leadin', []), ('RAW_Run', 'corre', 'run', []))
     mundo = grafo(('Run', 'corre', None, ['Run_Homeguard', 'Run_-90', '50d288ad', 'Run_90', 'Run']), ('Run_Homeguard', 'corre_rapido', 'run_homeguard', []), ('Run_-90', 'corre', 'run_-90', []), ('50d288ad', 'corre', 'run', []), ('Run_90', 'corre', 'run_90', []))
     jinx = grafo(('Run', 'corre', None, ['Runin_BASE', 'Run_Base']), ('Runin_BASE', 'corre', 'minigun_run_in', []), ('Run_Base', 'corre', 'minigun_run', []))
-    assert [V._toca(C, 'Run') for C in (zed, mundo, jinx)] == ['RAW_Run', '50d288ad', 'Run_Base'] and V._toca(grafo(('A', 'corre', None, ['sumiu'])), 'A') is None
+    assert [visor_catalogo.toca(C, 'Run') for C in (zed, mundo, jinx)] == ['RAW_Run', '50d288ad', 'Run_Base'] and visor_catalogo.toca(grafo(('A', 'corre', None, ['sumiu'])), 'A') is None
 
 
 if __name__ == '__main__':

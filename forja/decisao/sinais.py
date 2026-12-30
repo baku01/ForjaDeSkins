@@ -103,7 +103,7 @@ def _ligado(a, b, fps, ciclo, volta=None):
 
 def resumo(Y, fps, ciclo):
     """{medida de TEMPO: valor} de um clipe"""
-    from ..estudo import _defasa
+    from ..medidas import _defasa
     r, n = {}, len(Y)
     tem = [np.isfinite(Y[:, [IDX[c] for c in REGIOES[k]]]).all() for k in SETE]
     v = _mexe(Y, fps, ciclo)
