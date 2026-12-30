@@ -78,7 +78,7 @@ class Recursos(unittest.TestCase):
         with ausente():
             self.assertEqual(sinais.disponibilidade()['estado'], 'banco_ausente')
             self.assertIsNone(sinais.por_id('x'))
-            with self.assertRaisesRegex(banco.SemBanco, 'base curvas'):
+            with self.assertRaisesRegex(banco.SemBanco, '(?i)curvas'):
                 sinais._abrir()
             self.assertFalse(sinais.ARQ.exists())
             self.assertFalse(banco.BANCO.exists())
@@ -115,12 +115,3 @@ class Recursos(unittest.TestCase):
             self.assertEqual(sinais.disponibilidade(True)['estado'], 'bases_incompativeis')
             self.assertIsNone(sinais.por_id(k))
 
-    def test_despacho_e_retomada(self):
-        from types import SimpleNamespace
-        from contextlib import redirect_stdout
-        from io import StringIO
-        self.assertIn('curvas', comandos.COMPLETA)
-        self.assertNotIn('curvas', comandos.ETAPAS)
-        with minima(), redirect_stdout(StringIO()) as saida:
-            comandos.base(SimpleNamespace(acao='curvas', completa=False, quem=[], processos=1))
-            self.assertIn('Nenhuma animação pendente', saida.getvalue())

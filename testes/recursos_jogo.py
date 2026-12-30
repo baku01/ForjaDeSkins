@@ -1,8 +1,7 @@
 """Integração opcional. Reextrai um Run de Vayne em pasta descartável usando o jogo e o catálogo locais."""
 from contextlib import closing
-from types import SimpleNamespace
 
-from forja.base import banco, comandos
+from forja.base import banco
 from forja.decisao import sinais
 from .teste_recursos import minima
 
@@ -26,7 +25,7 @@ def main():
             c.execute("UPDATE campeoes SET wad=? WHERE ch='vayne'", (m.pop('wad'),))
             banco.gravar(c, 'skins', [dict(ch='vayne', skin=0, skn=m.pop('skn'))], ['ch', 'skin'])
             banco.gravar(c, 'medidas', [m], ['conteudo'])
-        comandos.base(SimpleNamespace(acao='curvas', completa=False, quem=[], processos=1))
+        sinais.extrair(1)
         assert sinais.disponibilidade(True)['cobertura']['compativeis'] == 1
         ciclo, fps, y = sinais.por_id(m['conteudo'])
         assert fps == m['fps'] and ciclo == bool(m['ciclo']) and y.shape[1] == len(sinais.CANAIS)

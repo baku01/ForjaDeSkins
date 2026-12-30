@@ -9,13 +9,13 @@ from . import BANCO, BASE
 ETAPAS = ('catalogo', 'extrair', 'trocas', 'direcao', 'estatistica', 'percepcao', 'dicionario')
 
 
-COMPLETA = ETAPAS + ('curvas', 'cor', 'vfx', 'varredura')
-OUTRAS = ('restaurar', 'recursos', 'estado', 'tudo', 'relatorio', 'quadros', 'ver', 'medida', 'sql')
+COMPLETA = ETAPAS + ('cor', 'vfx', 'varredura')
+OUTRAS = ('restaurar', 'estado', 'tudo', 'ver', 'medida', 'sql')
 
 
 def _ajuda():
     from .consulta import ACOES
-    return 'Consultas prontas:\n' + '\n'.join(f'  ./f base {k} {v[1]}' for k, v in ACOES.items()) + '\n  ./f base medida NOME: o que é e a faixa em cada categoria\n  ./f base ver QUEM CLIPE:0,4,8: imagem   |   ./f base relatorio PROJETO --contra riot:PROJETO   |   ./f base sql "SELECT ..."'
+    return 'Consultas prontas:\n' + '\n'.join(f'  ./f base {k} {v[1]}' for k, v in ACOES.items()) + '\n  ./f base medida NOME: o que é e a faixa em cada categoria\n  ./f base ver QUEM CLIPE:0,4,8: imagem   |   ./f base sql "SELECT ..."'
 
 
 def _roda(etapa, a):
@@ -27,11 +27,6 @@ def _roda(etapa, a):
         from . import extrair as m
         m.extrair(a.quem or None, n, a.prioridade)
         return m.erro_da_reta()
-    if etapa == 'curvas':
-        from ..decisao import sinais
-        if a.quem:
-            raise SystemExit('use ./f base curvas sem limitar campeões')
-        return sinais.extrair(n)
     if etapa == 'trocas':
         from . import trocas as m
         return m.rodar(a.quem or None, n)
@@ -73,9 +68,6 @@ def base(a):
             return restaurar()
         except (OSError, EOFError, sqlite3.Error) as e:
             raise SystemExit(f'Falha ao restaurar as métricas do repositório: {e}') from e
-    if a.acao == 'recursos':
-        from ..decisao import sinais
-        return print(json.dumps(sinais.disponibilidade(cobertura=True), ensure_ascii=False))
     if a.acao in consulta.ACOES:
         return consulta.responder(a.acao, a.quem)
     if a.acao not in (*COMPLETA, *OUTRAS):
@@ -91,34 +83,6 @@ def base(a):
             _roda(e, a)
             procedencia.registrar(e, parcial=bool(a.quem))
             print(f'   {time.time() - t:.0f} s', flush=True)
-        return
-    if a.acao == 'relatorio':
-        from . import relatorio
-        if not a.quem:
-            raise SystemExit('diga quem: ./f base relatorio NOME --contra riot:NOME')
-        p, d = relatorio.gravar(a.quem[0], a.quem[1:], a.contra, a.saida, slot=a.slot, slot_contra=a.slot_contra)
-        print(p, '\n' + str(p.with_suffix('.json')))
-        for aviso in d['avisos']:
-            print('Atenção:', aviso)
-        for k, resumo in d['cobertura'].items():
-            for item in resumo['ignorados']:
-                print(f"{k}: {item['pedido']} ignorado ({item['motivo']})")
-        for c in d['clipes']:
-            constantes = [k for k, m in c['medidas'].items() if m['posicao'] and not m['posicao']['discrimina']]
-            if constantes:
-                print(c['pedido'], 'faixa constante, sem discriminação:', ', '.join(constantes))
-            fora = sorted(((abs(m['posto'] - 50), k, m['posto']) for k, m in c['medidas'].items() if m['posicao'] and m['posicao']['discrimina'] and (m['posicao']['intervalo'][1] < 10 or m['posicao']['intervalo'][0] > 90) and k not in ('chaves', 'juntas')), reverse=True)[:6]
-            print(f"{c['pedido']:16s}{c['categoria']:14s} mais longe do meio da Riot: " + ', '.join(f'{k} ≈{p:g}' for _, k, p in fora))
-        return
-    if a.acao == 'quadros':
-        from . import relatorio
-        from . import ver
-        if len(a.quem) == 1 and ver.eh_hash(a.quem[0]):                            # o hash da animação basta: acha quem a toca
-            a.quem = list(ver.achar(a.quem[0])[0][:2])
-        if len(a.quem) != 2:
-            raise SystemExit('./f base quadros QUEM CLIPE | HASH [--saida x.csv]')
-        s = a.saida or str(BASE / 'exemplos' / f"{a.quem[0].replace('/', '_').replace(':', '_')}_{a.quem[1]}.csv")
-        print(relatorio.quadros(*a.quem, s), 'linhas em', s)
         return
     if a.acao == 'ver':
         from . import ver
@@ -165,7 +129,7 @@ def base(a):
     from .banco import consultar
     print(_ajuda())
     if not BANCO.exists():
-        return print('sem banco local. Veja ./f base recursos')
+        return print('sem banco local. Veja ./f base restaurar')
     print(BANCO, f'{BANCO.stat().st_size / 1e6:.0f} MB')
     for t in ('campeoes', 'skins', 'grafos', 'clipes', 'misturas', 'anms', 'medidas', 'cadeias', 'leis', 'trocas', 'passagens', 'viradas', 'olhar', 'cores', 'vfx_sistemas', 'vfx_emissores'):
         try:
@@ -178,9 +142,7 @@ def base(a):
 
 
 def registrar(cmd):
-    cmd('base', base, 'métricas originais da Riot (173 campeões, todas as skins): restaurar, recursos, curvas, campeao, clipe, faixa, exemplos, parecidos, trocas_de, efeitos, esquema, medida, ver, relatorio, sql',
-        ('acao', dict(nargs='?', default='estado')), ('quem', dict(nargs='*', help='relatorio: QUEM [clipes]; quadros: QUEM CLIPE ou HASH; ver: QUEM CLIPE:0,4,8 ou HASH; medida: nome; sql: consulta; extrair/trocas: campeões')),
-        ('--slot', dict(help='relatorio: CAMPEAO/ID dentro de um .fantome')),
-        ('--slot-contra', dict(help='relatorio: CAMPEAO/ID no pacote de comparação')),
-        ('--completa', dict(action='store_true', help='tudo: inclui curvas, cor, VFX e a régua da varredura (horas, requer o jogo)')),
-        ('--contra', dict(help='relatorio: com quem comparar (riot:PROJETO, campeão/skin, .fantome)')), ('--saida', dict()), ('--vistas', dict(default='jogo,lado', help='ver: jogo, frente, lado, costas, diagonal')), ('--processos', dict(type=int, default=4)), ('--prioridade', dict(default='baixa', choices=('baixa', 'normal'))), projeto=False)
+    cmd('base', base, 'métricas originais da Riot (173 campeões, todas as skins): restaurar, campeao, clipe, faixa, exemplos, parecidos, trocas_de, efeitos, esquema, medida, ver, sql',
+        ('acao', dict(nargs='?', default='estado')), ('quem', dict(nargs='*', help='ver: QUEM CLIPE:0,4,8 ou HASH; medida: nome; sql: consulta; extrair/trocas: campeões')),
+        ('--completa', dict(action='store_true', help='tudo: inclui cor, VFX e a régua da varredura (horas, requer o jogo)')),
+        ('--saida', dict()), ('--vistas', dict(default='jogo,lado', help='ver: jogo, frente, lado, costas, diagonal')), ('--processos', dict(type=int, default=4)), ('--prioridade', dict(default='baixa', choices=('baixa', 'normal'))), projeto=False)

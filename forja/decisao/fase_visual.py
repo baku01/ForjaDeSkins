@@ -39,7 +39,7 @@ def _medir(quem, e, detalhe, perfil=None):
     if not re.fullmatch(r'[a-z0-9_]+/[0-9]+',quem):
         raise ValueError('informe uma referência do catálogo no formato campeao/skin')
     if not banco.BANCO.is_file():
-        raise ValueError('catálogo ausente, confira ./f base recursos')
+        raise ValueError('catálogo ausente, confira ./f base estado')
     F = relatorio.Fonte(quem,catalogo=True)
     if F.w.sobre or f'{F.ch}/{F.skin}' != quem:
         raise ValueError('a origem do clipe não é a referência do catálogo')
@@ -107,7 +107,7 @@ def anexar(r, vistos, curva):
 def _da_base(ficha, e, detalhe, perfil):
     """Apenas conteúdo medido no mesmo slot, sem inferir um rig compartilhado."""
     if sinais.disponibilidade()['estado'] != 'ok':
-        raise ValueError('Confira ./f base recursos e restaure as bases ausentes com ./f base restaurar')
+        raise ValueError('Confira ./f base estado e restaure as bases ausentes com ./f base restaurar')
     linhas = banco.consultar("""SELECT DISTINCT m.categoria, m.conteudo, m.skl, c.clipe
         FROM skins s JOIN clipes c ON c.grafo=s.grafo
         JOIN medidas m ON m.anm=c.anm AND m.ch=s.ch AND m.skin=s.skin
@@ -124,7 +124,7 @@ def _da_base(ficha, e, detalhe, perfil):
     local.validar_fase(e, cat)
     serie = sinais.por_id(x['conteudo'])
     if serie is None:
-        raise ValueError('Curva ausente ou incompatível. Confira ./f base recursos')
+        raise ValueError('Curva ausente ou incompatível. Confira ./f base estado')
     local.ref.quadro.cache_clear()
     linhas, matriz = local.ref.quadro(cat)
     for i, linha in enumerate(linhas):

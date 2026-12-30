@@ -5,7 +5,7 @@ As médias de `forja/base/medir.py` dizem quanto; dois clipes com a mesma média
   braço: mão contra o ombro, no referencial do peito (1 = um braço esticado) e dobra do cotovelo | perna: tornozelo contra a coxa, no referencial da bacia, e dobra do joelho
 Giros: inclina + = para a frente; tomba + = para a esquerda dele; gira + = para a esquerda dele. `fora` + = para longe do corpo, dos dois lados.
 
-Guardados em `base/dados/curvas.sqlite` na taxa do arquivo, sem reamostrar nem arredondar além de float32: `./f base curvas`.
+Guardados em `base/dados/curvas.sqlite` na taxa do arquivo, sem reamostrar nem arredondar além de float32: `extrair()`.
 """
 import json
 import os
@@ -234,7 +234,7 @@ def extrair(processos=4):
             with closing(_abrir()) as c:
                 meta = _metadados(c)
                 if not _canais_validos(meta) or (meta.get('patch') and meta['patch'] != patch):
-                    raise banco.SemBanco('Curvas incompatíveis. Guarde curvas.sqlite à parte antes de repetir ./f base curvas.')
+                    raise banco.SemBanco('Curvas incompatíveis. Guarde curvas.sqlite à parte antes de gerar de novo.')
                 feito = {(k, skl, ch, skin, cat, fps, ci) for k, skl, ch, skin, cat, fps, ci, n in c.execute(
                     'SELECT conteudo,skl,ch,skin,categoria,fps,ciclo,n FROM curvas WHERE versao=?', (VERSAO,))
                     if (n < 6 or k in tempos) and (skl, ch, skin) in corpos}
@@ -286,7 +286,7 @@ def extrair(processos=4):
 
 
 # ------------------------------------------------------------------ leitura
-_PREPARAR = 'Para bases ausentes, rode ./f base restaurar. Com o jogo instalado, rode ./f base tudo e depois ./f base curvas. Faixas gerais não descrevem o trecho.'
+_PREPARAR = 'Para bases ausentes, rode ./f base restaurar. Com o jogo instalado, rode ./f base tudo. As curvas não vêm no repositório. Faixas gerais não descrevem o trecho.'
 _ESQUEMA = {
     'medidas': 'conteudo ch skin skl categoria aditivo corpo_ok n fps ciclo anm',
     'campeoes': 'ch locomocao classe papel',
@@ -308,7 +308,7 @@ def _canais_validos(meta):
 
 
 def disponibilidade(cobertura=False):
-    """Só leitura, mesmo online. A contagem completa é optativa, para ./f base recursos."""
+    """Só leitura, mesmo online. A contagem completa é optativa."""
     r = dict(versao_canais=VERSAO, banco=banco.BANCO.is_file(), curvas=ARQ.is_file(), avisos=[])
 
     def falha(estado, detalhe):
@@ -329,7 +329,7 @@ def disponibilidade(cobertura=False):
                     continue
                 c.execute(f"SELECT {','.join(cols.split())} FROM {tabela} LIMIT 0")
             if not r['curvas']:
-                return falha('curvas_ausentes', 'Falta curvas.sqlite. Se as medidas já existem, rode ./f base curvas.')
+                return falha('curvas_ausentes', 'Falta curvas.sqlite. As curvas não vêm no repositório.')
             serie = _metadados(c, 'serie.')
             r['patch_curvas'] = serie.get('patch')
             if not _canais_validos(serie):

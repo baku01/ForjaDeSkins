@@ -487,27 +487,14 @@ def teste_sem_repetir():
         assert foto() == a and len(a['medidas']) == 5
     return _com_banco_de_prova(f, 'ahri')
 
-def teste_relatorio():
-    """Posição entre campeões é monótona e fecha nas pontas; pesos somam a mistura inteira; a página carrega os dados"""
-    import tempfile
-    from forja.base import BANCO, BASE, relatorio as r
+
+def teste_posto():
+    """Posição entre campeões é monótona e fecha nas pontas."""
+    from forja.base import relatorio as r
     p = [1, 2, 3, 5, 8, 13, 21]
     v = [r._posto(x, p) for x in (-50, 1, 2, 5, 6, 21, 500)]
     assert v == sorted(v) and v[1] == 5 and v[3] == 50 and v[5] == 95 and 0 <= v[0] < 5 and 95 < v[-1] <= 100, v
-    if not BANCO.exists():
-        return 'sem catálogo'
-    from forja.projeto import hashes
-    if not hashes(baixar=False).is_file():
-        return 'sem dicionário hashes.game.txt'
-    with tempfile.TemporaryDirectory() as d:
-        q, x = r.gravar('annie', ['Run', 'Idle1'], saida=Path(d) / 'a.html', pares=[('Idle1', 'Run')])
-        assert [c['categoria'] for c in x['clipes']] == ['corre', 'parado']
-        for t in x['trocas']:
-            assert t['peso_do_novo'][0] == 0 and t['peso_do_novo'][-1] == 1 and all(y[-1] < 1 for y in t['falta_para_a_pose'].values())
-        n = len(x['clipes'][0]['curvas']['ms'])
-        assert all(len(y) == n for y in (*x['clipes'][0]['curvas']['velocidade'].values(), *x['clipes'][0]['curvas']['calor']['graus_por_s']))
-        h = q.read_text()
-        assert '/*DADOS*/null' not in h and json.loads(q.with_suffix('.json').read_text())['campeao'] == 'annie' and BASE.exists()
+
 
 def teste_alinhamento():
     """DTW: só o ritmo conta como ritmo. Pose deslocada, gesto maior e o mesmo clipe mais lento não são desencontro"""

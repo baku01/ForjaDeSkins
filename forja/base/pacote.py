@@ -1,4 +1,4 @@
-"""Distribuição offline das duas bases derivadas, sem arquivos do cliente."""
+"""Distribuição offline da base derivada, sem arquivos do cliente."""
 from contextlib import closing
 import gzip
 import hashlib
@@ -11,7 +11,7 @@ from pathlib import Path
 from . import BASE
 
 PASTA = BASE / 'metricas'
-NOMES = ('lol.sqlite', 'curvas.sqlite')
+NOMES = ('lol.sqlite',)
 BLOCO = 40 * 1024**2
 
 

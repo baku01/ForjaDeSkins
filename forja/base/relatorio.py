@@ -1,4 +1,4 @@
-"""Relatório de animação (`./f base relatorio QUEM [clipes]`): uma página HTML que abre sozinha e o mesmo conteúdo em JSON.
+"""Relatório de animação de um campeão ou projeto, em dicionário.
 
 QUEM: projeto (`minha_skin`), projeto original (`riot:minha_skin`), campeão ou skin do jogo (`ahri`, `zed/13`) ou um .fantome. Cada clipe é medido pelo MESMO código da extração e posto na faixa da Riot
 da categoria (posição entre os campeões, não nota). Estar fora da faixa é um convite a olhar, não um erro.
@@ -435,30 +435,3 @@ def dados(quem, clipes=(), contra=None, pares=None, *, slot=None, slot_contra=No
     U = {k: d for k, d in dicionario.MEDIDAS.items() if any(k in l['medidas'] for l in L)}
     return dict(catalogo=catalogo, cobertura=cobertura, conjuntos=fontes, avisos=avisos, quem=quem, contra=contra, campeao=F.ch, skin=F.skin, altura_m=round(F.m['alt'], 3), ossos=len(F.m['E']), clipes=L, trocas=T, viradas=[dict(v, curva=json.loads(v['curva'])) for v in V if v['mexe']], temas=TEMAS, dicionario=U,
                 notas=[catalogo_comparacao.resumo(catalogo), 'Posição aproximada, centro do intervalo em empates. Faixa constante não discrimina. 50 = o campeão do meio da Riot na mesma categoria. Não é nota de qualidade.', 'Origem de cada medida (extraída, calculada, estimada) no dicionário.', 'Mistura simulada: peso linear, giro pelo caminho curto, 0,2 s quando a tabela não diz (comunidade; o jogo não foi instrumentado).', 'Física em tempo real (molas, pano, olhar procedural) não aparece aqui.'])
-
-
-def quadros(quem, clipe, destino):
-    """Por quadro e por osso, sem resumo: posição (% da altura), giro local, escala, velocidade, aceleração, tranco, giro por segundo -> CSV"""
-    F = Fonte(quem)
-    c = F.clipe(clipe)
-    E, X = F.m['E'], c['W'][..., :3, 3] / F.m['alt'] * 100
-    ciclo = medir._fecha(X[:, E.infl], es.entre(c['R'][0], c['R'][-1])[E.infl])[0]
-    _, v, a, j, s = (list(medir.derivadas(X, c['fps'], ciclo)) + [None] * 5)[:5]
-    w = np.r_[es._giro(c['R']), np.zeros((1, len(E), 3))] * c['fps']
-    m = lambda y: np.linalg.norm(y, axis=-1)
-    with open(destino, 'w') as f:
-        f.write('quadro,ms,osso,pai,x,y,z,qx,qy,qz,qw,escala_x,escala_y,escala_z,vel,acel,tranco,estalido,giro_graus_s\n')
-        for i in range(len(X)):
-            for k in range(len(E)):
-                f.write(f"{i},{1000 * i / c['fps']:.1f},{E.nomes[k]},{E.nomes[E.pai[k]] if E.pai[k] >= 0 else ''}," + ','.join(f'{y:.4g}' for y in (*X[i, k], *c['R'][i, k], *c['S'][i, k], m(v[i, k]), m(a[i, k]), m(j[i, k]), m(s[i, k]), np.degrees(m(w[i, k])))) + '\n')
-    return len(X) * len(E)
-
-
-def gravar(quem, clipes=(), contra=None, saida=None, pares=None, *, slot=None, slot_contra=None):
-    d = dados(quem, clipes, contra, pares, slot=slot, slot_contra=slot_contra)
-    p = Path(saida) if saida else BASE / 'exemplos' / (quem.replace(':', '_').replace('/', '_').removesuffix('.fantome').split('/')[-1] + '.html')
-    p.parent.mkdir(parents=True, exist_ok=True)
-    t = json.dumps(d, ensure_ascii=False, separators=(',', ':'), default=float)
-    p.with_suffix('.json').write_text(t)
-    p.write_text((Path(__file__).parent / 'relatorio.html').read_text().replace('/*DADOS*/null', t.replace('</', '<\\/')))
-    return p, d

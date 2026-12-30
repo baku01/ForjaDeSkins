@@ -102,9 +102,6 @@ jobs:
       - name: Provas sem a extensão Rust
         if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
         run: .venv/bin/python -m testes.puros
-      - name: Curvas da base restaurada
-        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
-        run: .venv/bin/python -m testes.curvas_offline
       - name: Paridade sintética do render com o WASM via visor_paridade.cjs
         if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
         run: .venv/bin/python -B -m testes.teste_visor_paridade
