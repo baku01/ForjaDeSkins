@@ -248,6 +248,18 @@ def emendar(m, proj, pedidos):
     return np.concatenate(P), np.concatenate(V), nomes
 
 
+def lado_a_lado(vista, P):
+    """Original e nova separados no eixo horizontal da câmera de `vista`, original à esquerda. No eixo X do mundo, de lado um tapava o outro.
+    P: [(quadros, vértices, 3)] dos dois -> (deslocamento de cada um, largura do quadro em metros)."""
+    x, y, _ = VISTAS[vista]
+    u = np.array([-y, x, 0.]) / np.hypot(x, y)
+    alvo = np.median(P[1], 1) * [0, 1, 0]                          # o que `render.py` segue quando há dois
+    H = [(p - alvo[np.minimum(np.arange(len(p)), len(alvo) - 1), None]) @ u for p in P]
+    larg = [(x.min(), x.max()) for x in (h[abs(h) < 4 * np.percentile(abs(h), 95)] for h in H)]       # ponta de espada conta; peça guardada longe, não
+    sep = max(1.35, (larg[0][1] - larg[1][0] + .15) / 2)           # peça larga não invade o modelo vizinho
+    return [(-sep * u).tolist(), (sep * u).tolist()], float(2 * max(sep - larg[0][0], sep + larg[1][1]) + .2)
+
+
 def video(proj, a):
     if not shutil.which('ffmpeg'):
         raise SystemExit('instale o ffmpeg para gerar vídeo')
@@ -261,7 +273,7 @@ def video(proj, a):
         ImageDraw.Draw(im).text((8, im.height - 24), f'quadro {i} do mp4, {i / 30 * 1000:.0f} ms', fill=(235, 235, 235), font=ImageFont.load_default(size=15))
         return im.resize((folhas.LADO // 2, round(im.height * folhas.LADO / 2 / im.width)), Image.LANCZOS)
     for k, (c, _) in enumerate([('sequencia', None)] if a.emenda else [x.partition(':')[::2] for x in a.clipes or ['idle1', 'run', 'attack1']]):
-        obj, larg, nomes = [], [], None
+        obj, corpos, nomes = [], [], None
         for m, lado in ((A, 'original'), (N, 'nova')):
             if a.emenda:
                 P, V, nomes = emendar(m, proj, a.clipes)
@@ -273,13 +285,9 @@ def video(proj, a):
             if n < 60 and n < a.ate and not a.emenda:
                 P, V = (np.concatenate([x[:-1], x[:-1], x[:1]]) for x in (P, V))
             obj.append(m.salvar(d / f'{k}_{lado}.npz', P[:a.ate], V[:a.ate]))
-            x = np.load(obj[-1]['npz'])['P'][..., 0]
-            larg.append((np.percentile(x, .5), np.percentile(x, 99.5)))
-        sep = max(1.35, (larg[0][1] - larg[1][0] + .15) / 2)       # peça larga não invade o modelo vizinho
-        cabe = 2 * max(sep - larg[0][0], sep + larg[1][1]) + .2
+            corpos.append(np.load(obj[-1]['npz'])['P'])
         for v in vistas:
-            esq = 1 if VISTAS[v][1] < 0 else -1      # original sempre à esquerda do vídeo
-            obj[0]['dx'], obj[1]['dx'] = float(-sep * esq), float(sep * esq)
+            (obj[0]['desloca'], obj[1]['desloca']), cabe = lado_a_lado(v, corpos)
             q = d / f'{k}_{v}'
             rodar_blender('render.py', dict(objetos=obj, vistas={v: VISTAS[v]}, px=[1200, 700], escala=float(a.escala or max(2.7 * altura(proj, a.modelo), cabe)),
                                             saida=str(q), seguir=True, formato='JPEG'), d)

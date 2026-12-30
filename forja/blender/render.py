@@ -1,6 +1,6 @@
 """Roda DENTRO do Blender (sem pyritofile). Lê um trabalho JSON e grava imagens.
 
-{objetos:[{npz, texturas:[png|null], dx}], vistas:{nome:[x,y,z]}, px:[w,h], escala, saida,
+{objetos:[{npz, texturas:[png|null], desloca:[x,y,z]}], vistas:{nome:[x,y,z]}, px:[w,h], escala, saida,
  formato:'PNG'|'JPEG', seguir:bool, fundo:[r,g,b], rotulos:[...]}  npz: P(F,N,3) tris uv mat
 """
 import json
@@ -39,7 +39,7 @@ for o in J['objetos']:
     me = bpy.data.meshes.new('m')
     me.from_pydata(P[0].tolist(), [], T.tolist())
     ob = bpy.data.objects.new('m', me)
-    ob.location = (o.get('dx', 0), 0, 0)
+    ob.location = o.get('desloca', (0, 0, 0))
     s.collection.objects.link(ob)
     me.uv_layers.new().data.foreach_set('uv', (d['uv'][T.ravel()] * [1, -1] + [0, 1]).astype(np.float32).ravel())
     for t in o['texturas']:
