@@ -201,6 +201,8 @@ class Projeto:
         from .formatos import hash_caminho
         return next(self.pacote.glob(f'{hash_caminho(str(rel)):016x}.*'), p)
 
+    DA_RIOT = True                                                     # `anims` e os nomes saem do grafo original
+
     def anims(self, modelo='principal'):
         """{nome: caminho} de todo .anm que o jogo pode tocar nesta skin: os da pasta dela e os que o grafo busca fora, quase sempre na skin base.
 
@@ -237,16 +239,27 @@ class Projeto:
         return [n for n, rel in A.items() if not igual(rel)] if igual(self.rel(modelo, 'skl')) else list(A)
 
     def nome_anim(self, curto, modelo='principal'):
-        """Aceita 'run' ou o nome completo."""
-        a = self.anims(modelo)
+        """O nome em `anims` de 'run', do nome completo ou do nome no grafo. Nesta ordem: exato, grafo, sem sublinhado nem caixa, fim do nome. Dois candidatos param com a lista:
+        'attack1' no Jax devolvia calado `spell3_attack1`, e o ataque básico é `attack_1`."""
+        from . import grafo
+        a, curtos_ = self.anims(modelo), self.curtos(modelo)
         if curto in a:
             return curto
-        if rel := self.curtos(modelo).get(curto):
-            return next(k for k, v in a.items() if v == rel)
-        c = [k for k in a if k.endswith('_' + curto)]
+        dono = {v.lower(): k for k, v in a.items()}
+        if curto in curtos_:
+            return dono[curtos_[curto].lower()]
+        G = [dono[r] for r in grafo.do_nome(self, curto, modelo, self.DA_RIOT) if r in dono]
+        if len(G) == 1:
+            return G[0]
+        quer = grafo.liso(curto)
+        c = {k for k in a if grafo.liso(k) == quer} | {dono[v.lower()] for n, v in curtos_.items() if grafo.liso(n) == quer}
+        fim = {k for k in a if k.lower().endswith('_' + curto.lower())}
+        c = sorted(c or fim & {*G} or G or fim)                         # clipe do grafo que escolhe entre arquivos: vale o que também termina no nome pedido
+        if len(c) > 1:
+            raise SystemExit(f'animação {curto[:60]!r}: há {len(c)}, escreva qual: ' + ', '.join(c))
         if not c:
-            raise SystemExit(f'animação {curto[:60]!r} não existe. Parecidas: ' + ', '.join([k for k in a if curto[:4] in k][:12] or list(a)[:12]))
-        return min(c, key=len)
+            raise SystemExit(f'animação {curto[:60]!r} não existe. Parecidas: ' + ', '.join([k for k in a if curto[:4].lower() in k.lower()][:12] or list(a)[:12]))
+        return c[0]
 
     # A prévia viva: o que o editor quer mostrar antes de gravar. Só o visor a lê. Ela não entra em `novo`, no pacote, no estado, no portão nem na entrega.
     # Em `trabalho/previa-viva`, `atual.json` aponta para a pasta do lote. O lote nunca muda depois de pronto.
@@ -351,6 +364,8 @@ class Projeto:
 
 class ProjetoExportado(Projeto):
     """Tudo o que o jogo toca com o pacote de agora, inclusive o que a skin criou ou desviou para arquivo próprio. As etapas continuam lendo o catálogo original."""
+    DA_RIOT = False
+
     def anims(self, modelo='principal'):
         from . import grafo
         L = self._da_pasta(modelo)

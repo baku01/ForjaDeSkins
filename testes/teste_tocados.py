@@ -48,6 +48,45 @@ def teste_numero_de_um_clipe_nao_vai_para_o_outro():
     assert set(r['clipes']) == {'principal:run', 'principal:attack1_to_run', 'sombra:idle_in_sh'}
 
 
+def _condicao(falsa, *outras):
+    """Clipe que escolhe: no estado comum toca `falsa`."""
+    C, H = fm.nu.Campo, fm.H
+    pares = [C(0, 130, [C(H('mClipName'), 17, H(x))], H('ConditionFloatPairData')) for x in outras]
+    return C(0, 130, [C(H('mFalseConditionClipName'), 17, H(falsa)), C(H('mConditionFloatPairDataList'), 128, pares, item=130)], H('ConditionFloatClipData'))
+
+
+def _nomes(P, *nomes):
+    r = []
+    for n in nomes:
+        try:
+            r.append(P.nome_anim(n))
+        except SystemExit as e:
+            r.append(str(e))
+    return r
+
+
+def teste_o_nome_do_clipe_nunca_e_escolha_calada():
+    """O caso do Jax: 'attack1' virava `spell3_attack1` porque ele termina em '_attack1', e o ataque básico é `attack_1`."""
+    arq = lambda n: f'anim/{n}.anm'
+    C = {'Queda': _clipe(), 'Spell3_Attack1': _clipe(arq('spell3_attack1')), 'Basico': _clipe(arq('attack_1')), 'Rapido': _clipe(arq('attack_1_fast')),
+         'Attack1': _condicao('Basico', 'Rapido'), 'Spell2': _clipe(arq('crit')), 'Voa': _clipe(arq('voa_solto')), 'Pousa': _clipe(arq('pousa_solto')),
+         'Sorte': _clipe(filhos=('Voa', 'Pousa')), 'Troca': _condicao('Voa', 'Pousa'), 'Gira': _clipe(filhos=('Pousa', 'Giro')), 'Giro': _clipe(arq('gira_01')),
+         'Parado': _clipe(filhos=('Voa', 'Fica')), 'Fica': _clipe(arq('x_2013_parado')), 'Outro': _clipe(arq('y_2013_parado')),
+         'Parecido': _clipe(arq('spell_2')), 'Salto': _clipe(arq('crit')), 'Pulo': _clipe(arq('t_base_salto'))}
+    with tempfile.TemporaryDirectory() as t:
+        P = projeto(Path(t) / 'x', clipes=C)
+        for n in ('spell3_attack1', 'attack_1', 'attack_1_fast', 'crit', 'voa_solto', 'pousa_solto', 'gira_01', 'x_2013_parado', 'y_2013_parado', 'spell_2', 't_base_salto'):
+            _guarda(P, arq(n))
+        assert _nomes(P, 'attack1', 'Attack1', 'attack_1', 'spell3_attack1') == ['attack_1', 'attack_1', 'attack_1', 'spell3_attack1']
+        assert _nomes(P, 'spell2', 'SPELL3ATTACK1', 'gira1', 'fast', 'queda') == ['crit', 'spell3_attack1', 'gira_01', 'attack_1_fast', 't_base_queda']
+        assert _nomes(P, 'salto', 'Salto', 'T_Base_Salto') == ['t_base_salto', 'crit', 't_base_salto'], 'exato, grafo, sem caixa: nesta ordem'
+        assert _nomes(P, 'parado') == ['x_2013_parado'], 'o grafo sorteia entre dois, e só um termina no nome pedido'
+        for n in ('solto', 'sorte', 'troca'):                                # fim do nome, sorteio e estado comum de outro nome: dois candidatos
+            e, = _nomes(P, n)
+            assert 'escreva qual: pousa_solto, voa_solto' in e, e
+        assert 'não existe' in _nomes(P, 'nada')[0]
+
+
 def teste_clipe_de_outra_pasta_entra_em_tudo():
     with com_base() as P:
         assert W in grafo.tocados(P) and 'teste_spell2' not in P.anims(), 'sem os bytes não há o que medir'

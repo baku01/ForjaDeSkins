@@ -13,6 +13,7 @@ from .base import banco, catalogo, cor, medir, ver
 from .base.cor import H
 from .esqueleto import Esqueleto, orto
 from .estudo import arquivo_do, folhas, nome
+from .grafo import comum
 from .projeto import curto
 
 CASA, LONGE = 2.5, 300    # quadros em que o castFrame e o pico se confirmam; alcance (unidades do jogo) em que o ataque básico é disparo
@@ -53,16 +54,9 @@ class Modelo:
             raise SystemExit(f'o grafo desta skin não toca {rel}')
         return *K[i := melhor_nome(L)], L[i][0]
 
-    def padrao(self, h, fundo=0):
-        """O clipe do estado comum: condição falsa ou menor valor. A primeira folha do grafo pode ser a variante."""
-        c, v = self.C.get(h), fm.valor
-        if c is None or fundo > 8 or arquivo_do(c):
-            return c
-        pares = sorted(v(c, 'mConditionFloatPairDataList') or v(c, 'mParametricPairDataList') or [], key=lambda x: abs(v(x, 'mValue') or 0))
-        for x in [v(c, 'mFalseConditionClipName'), *(v(x, 'mClipName') for x in pares)]:
-            if x and (r := self.padrao(x, fundo + 1)) is not None:
-                return r
-        return next(iter(folhas(self.C, h)), None)
+    def padrao(self, h):
+        """O clipe do estado comum: a primeira folha do grafo pode ser a variante."""
+        return comum(self.C, h)
 
     def abrir(self, c):                                          # -> (matrizes de mundo por quadro, quadros por segundo)
         T, R, S, _, _ = fm.ler_anm(self.f.arq(arquivo_do(c)), self.E.sk)

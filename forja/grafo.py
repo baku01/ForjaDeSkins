@@ -2,6 +2,7 @@
 import collections
 import csv
 import functools
+import re
 from . import formatos as fm
 
 PARADO = 'Idle1', 'Idle', 'Idle1_Base', 'Idle_Base'                        # o clipe a que o motor volta quando um golpe acaba e ninguém pediu outro
@@ -475,6 +476,45 @@ def grafo_de(w, ch, skin=0):
 def arquivo_do(c):
     a = fm.campo(c, 'mAnimationResourceData')
     return fm.valor(a, 'mAnimationFilePath') if a is not None else None
+
+
+def comum(clipes, h, sorteio=True, fundo=0):
+    """O clipe atômico que toca no estado comum: condição falsa ou menor valor. Sorteio e sequência não têm estado comum: vale a primeira folha, ou None sem `sorteio`."""
+    c, v = clipes.get(h), fm.valor
+    if c is None or fundo > 8 or arquivo_do(c):
+        return c
+    pares = sorted(v(c, 'mConditionFloatPairDataList') or v(c, 'mParametricPairDataList') or [], key=lambda x: abs(v(x, 'mValue') or 0))
+    for x in [v(c, 'mFalseConditionClipName'), *(v(x, 'mClipName') for x in pares)]:
+        if x and (r := comum(clipes, x, sorteio, fundo + 1)) is not None:
+            return r
+    L = folhas(clipes, h)
+    return L[0] if L and (sorteio or len({arquivo_do(x) for x in L}) == 1) else None
+
+
+@functools.lru_cache(8)
+def _mapa(f, _hora):
+    return {k: c for e in fm.ler_bin(f).entradas for k, c in fm.valor(e, 'mClipDataMap', []) or []}
+
+
+def liso(nome):
+    """'attack_01' e 'Attack1' -> 'attack1'."""
+    return re.sub(r'(?<!\d)0+(?=\d)', '', nome).replace('_', '').lower()
+
+
+def do_nome(proj, nome, modelo='principal', original=False):
+    """[.anm] que o clipe `nome` do grafo toca. O nome do arquivo não diz isso: o Attack1 do Jax toca `attack_1.anm`, e o Spell2, `crit.anm`.
+    O clipe que escolhe entre arquivos responde com o do estado comum, se ele leva o nome pedido; senão com todos, porque o estado comum às vezes é outro (o Run da Kayle é o da base)."""
+    if 'bin_anim' not in proj.modelos()[modelo]:
+        return []
+    f = proj.rel(modelo, 'bin_anim')
+    f = proj.orig(f) if original else proj.novo(f)
+    if not f.is_file():
+        return []
+    C = _mapa(f, f.stat().st_mtime_ns)
+    onde = {fm.hash_caminho(r): r for r in tocados(proj, modelo, original)}
+    rel = lambda c: p.lower() if isinstance(p := arquivo_do(c), str) else onde.get(p, f'{p:016x}.anm')
+    L, c = list(dict.fromkeys(rel(x) for x in folhas(C, fm.H(nome)))), comum(C, fm.H(nome), False)
+    return [rel(c)] if c is not None and liso(nome) in liso(rel(c).rsplit('/', 1)[-1]) else L
 
 
 def folhas(clipes, h, fundo=0):
