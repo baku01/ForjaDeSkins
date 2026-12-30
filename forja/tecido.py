@@ -6,6 +6,7 @@ fora do jogo, e gravado osso a osso. Leia `.agents/skills/animar-tentaculo-pano-
 from dataclasses import dataclass, field
 import numpy as np
 from . import formatos as fm
+from .anatomia import corpo_amplo
 from .esqueleto import giro_entre, mover, orto, rot, suavizar, unit
 from .medidas import medir_forma
 
@@ -103,6 +104,20 @@ def simular(E, W, cadeias, corpo, capsulas=(), ciclo=False, fps=30., passos=4, o
             W[:, o, :3, :3] = G @ W[:, o, :3, :3]
             W[:, o, :3, 3] = s[:, i + j]
     return W
+
+
+def balancar(E, clipe, base, soltas, corpo=None):
+    """Pano, cabelo e cauda num clipe novo: partem da forma da Riot e balançam com o corpo de agora. -> (T, R, S)
+
+    clipe, base: (T, R, S) novo e da Riot; soltas: [[ossos da base à ponta]], de `qualidade.soltas`; corpo: o osso que arrasta tudo, o peito se não disser."""
+    if not soltas:
+        return clipe
+    (T, R, S), todos = clipe, sum(soltas, [])
+    T, R = T.copy(), R.copy()
+    T[:, todos], R[:, todos] = base[0][:, todos], base[1][:, todos]
+    cadeias = [Cadeia(o, 2 * E.bind[o[-1], :3, 3] - E.bind[o[-2], :3, 3]) for o in soltas]
+    W = simular(E, E.fk(T, R, S), cadeias, corpo_amplo(E)['peito'] if corpo is None else corpo)
+    return E.para_local(W, (T, R, S), todos)
 
 
 def viver(E, W, cadeias, ciclo=True, forca=1., semente=0, voltas=None, sempre=False):

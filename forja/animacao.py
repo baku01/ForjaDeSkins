@@ -6,12 +6,65 @@ Três jeitos de usar, do mais barato ao mais trabalhoso:
   3. física por cima: `forja.tecido.simular` no resultado.
 Convenção: metros, Z cima, frente -Y, esquerda +X. Ângulos em graus.
 """
+import re
+from functools import cached_property
+
 import numpy as np
+from .anatomia import corpo_amplo
 from .esqueleto import em_torno, mover, orto, quat, rot, trs, unit, suavizar
 
 CORPO = dict(quadril=['RootUpper', 'Root_lower'], coluna=['Spine1', 'Spine2', 'Spine3'], pescoco='Neck', cabeca='Head', mandibula='Jaw',
              clavicula='{}_Clavicle', braco=['{}_Shoulder', '{}_Elbow', '{}_Hand'], perna=['{}_Hip', '{}_KneeLower', '{}_Foot'], dedao='{}_Toe',
              dedos=r'^{}_(Index|Middle|Ring|Pinky)\d', polegar=r'^{}_Thumb\d')
+OPCIONAL = 'mandibula', 'clavicula', 'dedao'         # há esqueleto sem: o corpo se move igual, e fica None
+
+
+COMO = dict(quadril="['OSSO que leva o corpo todo']", coluna="['OSSO', ...] da bacia ao peito", pescoco="'OSSO'", cabeca="'OSSO'",
+            braco="['{}_ombro', '{}_cotovelo', '{}_mão']", perna="['{}_coxa', '{}_joelho', '{}_pé']")
+
+
+class Corpo(dict):
+    """{parte: osso ou ossos}. Parte que falta só dá erro quando alguém precisa dela."""
+
+    def __missing__(self, k):
+        outras, E = [x for x in COMO if x not in self and x != k], self.E
+        ossos = [E.nomes[i] for i in E.ordem if i in set(map(int, E.pai))][:40]          # os que levam outro: ponta de dedo e de pano não ajuda
+        raise ValueError(f'não reconheci {k} neste esqueleto. Passe corpo=dict({k}={COMO.get(k, "...")})' + ', com {} no lugar do L e do R' * ('{}' in COMO.get(k, ''))
+                         + (f'. Se for usar, também não achei {", ".join(outras)}' if outras else '') + f'. Ossos daqui: {", ".join(ossos)}')
+
+
+def corpo_padrao(E, corpo=None):
+    """As partes deste esqueleto: o que veio em `corpo`, os nomes de `CORPO` que existem todos, e o resto pela anatomia."""
+    N, C = {n.lower() for n in E.nomes}, corpo_amplo(E)
+
+    def sobe(i):
+        r = [i]
+        while E.pai[r[-1]] >= 0:
+            r.append(int(E.pai[r[-1]]))
+        return r
+
+    def comum(*partes):
+        """Ossos de que todas as partes pendem, do mais baixo à raiz."""
+        L = [sobe(C[p]) for p in partes] if set(partes) <= set(C) else [[]]
+        return [i for i in L[0] if all(i in x for x in L)]
+    par = lambda *partes: [f'{{}}{E.nomes[C[p + "_l"]][1:]}' for p in partes] if all(p + l in C for p in partes for l in ('_l', '_r')) else None
+    alto, pernas = comum('cabeca', 'ombro_l', 'ombro_r'), comum('coxa_l', 'coxa_r')
+    tudo = [i for i in alto if i in pernas]                    # a bacia que move o corpo é o osso de que tudo pende (`Root`), não o `Pelvis`: dele em geral só saem as pernas
+    sem = 'coxa_l' not in C and 'coxa_r' not in C              # cauda, fumaça ou perna de nome próprio: o topo leva tudo, e quem quiser pé passa `perna`
+    r = dict(quadril=tudo[:1] or (alto[-1:] + pernas[:1] if alto and pernas else alto[-1:] if sem else None), braco=par('ombro', 'cotovelo', 'mao'), perna=par('coxa', 'joelho', 'pe'))
+    r['coluna'] = [i for i in alto if i not in (r['quadril'] or ()) and i not in tudo and i != C.get('pescoco')][2::-1] or None
+    r = {k: v and [x if isinstance(x, str) else E.nomes[x] for x in v] for k, v in r.items()}
+    r.update({k: E.nomes[C[k]] for k in ('pescoco', 'cabeca') if k in C}, dedao=(par('dedo') or [None])[0])
+    r['mandibula'] = next((E.nomes[i] for i in (E.descendentes(C['cabeca']) if 'cabeca' in C else ()) if re.fullmatch(r'(c_)?(lower_?)?jaw', E.nomes[i], re.I)), None)
+    cl = int(E.pai[C['ombro_l']]) if 'ombro_l' in C else -1
+    r['clavicula'] = f'{{}}{E.nomes[cl][1:]}' if cl >= 0 and cl not in alto and E.nomes[cl][:2].lower() == 'l_' else None
+    for k, v in CORPO.items():
+        if all(x.format(l).lower() in N for x in ([v] if isinstance(v, str) else v) for l in 'LR') or k in ('dedos', 'polegar'):
+            r[k] = v
+    r.update(corpo or {})
+    r = Corpo({k: v for k, v in r.items() if v or k in OPCIONAL})
+    r.E = E
+    return r
 
 
 def curva(n, chaves, ciclo=False):
@@ -50,10 +103,15 @@ class Animador:
     def __init__(self, E, base, corpo=None):
         """base = (T, R, S) do clipe da Riot: dá a duração, a escala das armas e os ossos não tocados."""
         self.E, self.base, self.n = E, base, len(base[0])
-        self.c = {**CORPO, **(corpo or {})}
+        self.corpo = corpo
         self.W = E.fk(*base)
         self.mexidos = set()
-        self._desc = {}
+        self._desc, self.presos = {}, {}
+
+    @cached_property
+    def c(self):
+        """As partes do corpo. Só se procuram quando alguém as pede."""
+        return corpo_padrao(self.E, self.corpo)
 
     # ---------------------------------------------------------------- básico
     def id(self, x, lado=None):
@@ -61,8 +119,20 @@ class Animador:
 
     def desc(self, i):
         if i not in self._desc:
-            self._desc[i] = self.E.descendentes(i)
+            d = set(self.E.descendentes(i))
+            for osso, mao in self.presos.items():               # a peça presa anda com a mão, e não com o pai dela
+                s = set(self.E.descendentes(osso))
+                d = d if i in s else d | s if mao in d else d - s
+            self._desc[i] = sorted(d)
         return self._desc[i]
+
+    def prender(self, osso, mao, junto):
+        """Daqui em diante `osso` e o que pende dele andam com `mao`. junto: matrizes (4,4) de cada um deles vistas da mão, na ordem de `E.descendentes`."""
+        i, j = self.id(osso), self.id(mao)
+        self.W[:, self.E.descendentes(i)] = self.W[:, j][:, None] @ junto
+        self.mexidos |= set(self.E.descendentes(i))
+        self.presos[i], self._desc = j, {}
+        return self
 
     def _aplicar(self, i, G):
         """Multiplica o osso i e tudo que pende dele por G (n,4,4)."""
@@ -75,7 +145,6 @@ class Animador:
 
     def neutro(self, manter=r'Weapon|Shuriken|Blob|Crit|blade|Buffbone|_World'):
         """Zera o corpo para o repouso, guardando escala e os ossos que casam com `manter`."""
-        import re
         T, R, S = (np.array(x, float) for x in self.base)
         t, r, _ = self.E.sk.locais()
         m = [i for i, n in enumerate(self.E.nomes) if not re.search(manter, n, re.I)]
@@ -157,10 +226,12 @@ class Animador:
 
     def mandibula(self, graus):
         """> 0 abre a boca."""
-        return self.girar_local(self.c['mandibula'], (1, 0, 0), graus)
+        return self.girar_local(self.c['mandibula'], (1, 0, 0), graus) if self.c['mandibula'] else self
 
     def clavicula(self, lado, sobe=0., avanca=0.):
         s = 1 if lado == 'L' else -1
+        if not self.c['clavicula']:
+            return self
         self.girar(self.c['clavicula'], (0, -1, 0), np.asarray(sobe) * s, lado)
         return self.girar(self.c['clavicula'], (0, 0, -1), np.asarray(avanca) * s, lado)
 
@@ -233,7 +304,7 @@ class Animador:
         M[:, :3, :3] = R @ orto(self.E.bind[i])
         M[:, :3, 3] = self.W[:, i, :3, 3]
         self._aplicar(i, M @ np.linalg.inv(self.W[:, i]))
-        if np.any(dedao):
+        if np.any(dedao) and self.c['dedao']:
             self.girar_local(self.c['dedao'], (1, 0, 0), dedao, lado)
         return self
 
