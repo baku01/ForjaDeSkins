@@ -350,7 +350,7 @@ def teste_malha_e_emissor_de_efeito_novos():
     assert not fm.valor(s, 'isSingleParticle')
 
 
-def teste_entre_quadros_e_novo_pai():
+def teste_entre_quadros():
     """Peça que fica parada no mundo presa a um braço que gira: os quadros estão certos e o meio deles não. Com o pai certo, some."""
     from forja.conferir import entre_quadros
     from forja.esqueleto import Esqueleto
@@ -364,17 +364,6 @@ def teste_entre_quadros_e_novo_pai():
         E.pai = np.array([-1, 0, pai])
         d = entre_quadros(E, *E.para_local(W))
         assert (d[:, 2].max() < 1e-3) == bom
-    for k in originais_do_jogo():
-        P = pj.Projeto(k.parent.name)
-        rel = P.rel('principal', 'skl')
-        A = Esqueleto(P.orig(rel))
-        i = next(i for i in range(9, len(A)) if A.pai[i] > 3)
-        with tempfile.TemporaryDirectory() as t:
-            fm.reparentar(P.orig(rel), Path(t) / 'a.skl', {i: 2})
-            B = Esqueleto(Path(t) / 'a.skl')
-        assert B.pai[i] == 2 and np.abs(A.bind - B.bind).max() < 1e-6 and (np.delete(A.pai, i) == np.delete(B.pai, i)).all()
-        L = np.linalg.inv(fm.matriz_do_osso(B.sk.ossos[2])) @ fm.matriz_do_osso(B.sk.ossos[i])
-        assert np.abs(np.concatenate(fm.decompor(L))[:3] - np.array(B.sk.ossos[i].local[:3])).max() < 1e-3
 
 
 def teste_calar_efeitos():

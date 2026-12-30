@@ -188,8 +188,8 @@ GRUPOS = {                                                                      
     'O caminho de uma skin, nesta ordem': 'iniciar extrair inspecionar ficha ver construir revisar folha empacotar video',
     'Um pedido do dono': 'estado',
     'Ver': 'visualizar tela video cena vfx',
-    'O movimento, contra o original e a Riot': 'funcional qualidade ritmo movimento arcos pernas dorso trajeto deforma chao colisao rosto',
-    'Malha, textura, cor e efeitos': 'estrutura conferir esticamento estilo cor inventario',
+    'O movimento, contra o original e a Riot': 'colisao rosto',
+    'Malha, textura, cor e efeitos': 'conferir esticamento estilo cor inventario',
     'Como a Riot faz': 'referencia base estudo',
     'A ferramenta': 'diagnostico testar blender'}
 
@@ -246,11 +246,6 @@ def main():
         ('--eventos', dict(action='store_true')), ('--uv', dict(action='store_true', help='desenha a UV sobre a textura')),
         ('--proporcoes', dict(action='store_true', help='tamanho de cada parte do corpo, nova contra original')),
         ('--impacto', dict(nargs='+', metavar='ALVO', help='antes de editar um osso, uma submalha ou um clipe: o que ele alcança')))
-    cmd('estrutura', tarde('estrutura', 'comando'), 'raio-X comparado com a Riot: ossos, cadeias, malha, topologia, proporções, pesos, graus de liberdade e mecanismos do jogo',
-        ('clipes', dict(nargs='*', help='só estes na conta dos graus de liberdade')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se houver diferença grave')))
-    cmd('funcional', tarde('funcional', 'comando'), 'como cada junta funciona no clipe inteiro (eixo, orientação, torção, alcance, fase, contra-giro, esticar), Riot x antes x agora, com as regiões ligadas',
-        ('clipes', dict(nargs='*', help='sem clipe: onde cada um mais se afasta do original')), ('--regiao', dict(default='corpo', choices=['pernas', 'tronco', 'bracos', 'cabeca', 'soltas', 'corpo'])), ('--modelo', dict(default='principal')),
-        ('--tudo', dict(action='store_true', help='os dois lados, mesmo iguais ao original')), ('--mostrar', dict(type=int, default=5)))
     cmd('construir', construir, 'executa as etapas do projeto', ('--etapa', dict(nargs='*', help='só estas: 03')), ('--desde', dict(help='desta em diante: 03 roda 03, 04...')),
         ('--acompanhar', dict(action='store_true', help='só em projeto confiável: executa --etapa em cópia local ao iniciar e ao salvar, para prévia no Visor. Ctrl+C retira a prévia')),
         ('--rascunho', dict(action='store_true', help='etapas pesadas em meia resolução, para olhar rápido')),
@@ -275,20 +270,6 @@ def main():
         ('--rumos', dict(default='0,90,180,315', help='graus: 0 = de frente para a câmera')), ('--px', dict(type=int, default=75, help='altura do corpo; 75 = tamanho em 1080p')), ('--largura', dict(type=float, default=2.6, help='quadro em alturas do corpo')),
         ('--video', dict(action='store_true')), ('--emenda', dict(action='store_true')), ('--lento', dict(type=float, default=1)), ('--zoom', dict(type=int, default=1)), ('--voltas', dict(type=int, default=3)),
         ('--medir', dict(action='store_true', help='tabela contra a régua de todos os campeões')), ('--saida', dict()))
-    cmd('arcos', tarde('arcos', 'comando'), 'tronco, mãos, coxas, joelhos e pés: quanto varrem, velocidade e tranco, contra todos os campeões da Riot na mesma categoria de clipe',
-        ('clipes', dict(nargs='*')), ('--versao', dict(default='nova', help='nova, riot ou a pasta de um pacote')), ('--original', dict(action='store_true', help='põe o clipe original ao lado')),
-        ('--prefixo', dict(default=None)), ('--mostrar', dict(type=int, default=40)), ('--tudo', dict(action='store_true')), ('--refazer', dict(action='store_true', help='mede a Riot de novo')),
-        ('--pes', dict(help='desenha neste PNG o caminho, a altura e o ângulo da sola de cada pé, Riot x nosso (os clipes tocam em sequência)')))
-    cmd('deforma', tarde('deforma', 'comando'), 'esticar e achatar: quanto cada membro muda de tamanho por clipe, contra o repouso e contra a Riot',
-        ('clipes', dict(nargs='*')), ('--versao', dict(default='nova')), ('--minimo', dict(type=float, default=4., help='só mostra quem varia mais que isto, em pontos')), ('--quadros', dict(action='store_true')))
-    cmd('pernas', tarde('pernas', 'comando'), 'pernas contra o corpo e o chão: passada, abertura, joelho, altura e apoio, clipe a clipe contra o original',
-        ('clipes', dict(nargs='*')), ('--versao', dict(default='nova')), ('--prefixo', dict(default=None)), ('--quadros', dict(action='store_true')))
-    cmd('trajeto', tarde('trajeto', 'comando'), 'rastreia quadril, cabeça, mãos, joelhos, pés e pontas: onde começam, onde terminam, caminho e pico, contra o original',
-        ('clipes', dict(nargs='*')), ('--versao', dict(default='nova')), ('--prefixo', dict(default=None)), ('--quadros', dict(action='store_true')))
-    cmd('chao', tarde('chao', 'comando'), 'quanto mão, pé e tentáculo passam do chão, por quadro, contra o original',
-        ('clipes', dict(nargs='*')), ('--versao', dict(default='nova')), ('--prefixo', dict(default=None)), ('--limite', dict(type=float, default=8.)))
-    cmd('dorso', tarde('dorso', 'comando'), 'a curva das costas por quadro: bacia, peito, arco, torção e comprimento, contra o original',
-        ('clipes', dict(nargs='*')), ('--versao', dict(default='nova')), ('--prefixo', dict(default=None)), ('--quadros', dict(action='store_true')))
     cmd('conferir', tarde('conferir', 'conferir'), 'valida malha, pesos, ossos, animações, texturas e referências',
         ('--clipes', dict(nargs='*')))
     cmd('esticamento', tarde('conferir', 'esticamento'), 'mede textura esticada: pela UV e pela pose',
@@ -299,15 +280,6 @@ def main():
     cmd('revisar', tarde('varredura', 'comando'), 'todo quadro de todo clipe que o jogo toca, contra o original: malha esticada, corpo que se abre, membro dentro do corpo, giro, salto, chão; com fotos',
         ('clipes', dict(nargs='*', help='só o que aparece nestes')), ('--fotos', dict(type=int, default=0, help='fotografa os N piores e, sem clipe, cada estado das peças')),
         ('--exigir', dict(action='store_true', help='falha se sobrar defeito ou clipe não visto')))
-    cmd('ritmo', tarde('ritmo', 'ritmo'), 'os golpes se leem como os da Riot? antecipação, batida, pose segurada, sobreposição',
-        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--contra', dict(action='store_true', help='mostra a régua: a faixa de todos os campeões da Riot')), ('--regua', dict(action='store_true', help='mede de novo todos os campeões no jogo instalado')),
-        ('--exigir', dict(action='store_true', help='falha se algum clipe ficar fora')))
-    cmd('movimento', tarde('movimento', 'movimento'), 'quanto o corpo se mexe e quantas poses diferentes cada clipe tem, contra o da Riot',
-        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algum clipe variar bem menos que o da Riot')),
-        ('--quadros', dict(action='store_true', help='cm que a pele anda em cada quadro e quanto a velocidade muda de um para o outro: agitado, pico, tranco, áspero')))
-    cmd('qualidade', tarde('qualidade', 'qualidade'), 'o movimento é bom, e não só muito? corpo x partes soltas, suavidade, arcos, contraste, sobreposição, batida; nota contra a Riot',
-        ('clipes', dict(nargs='*')), ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algum clipe ficar abaixo de 60')),
-        ('--regua', dict(action='store_true', help='refaz a régua com campeões do jogo instalado')), ('--provar', dict(action='store_true', help='estraga clipes da Riot de propósito e confere que a nota cai')))
     cmd('estudo', estudo, 'mede as animações da Riot no jogo instalado e compara um projeto com os padrões', ('parte', dict(help='sistema, extrair, viradas, transicoes, padroes, medir, comparar, fora')),
         ('alvo', dict(nargs='*', help='conjuntos (evelynn, zed/skin13) ou o projeto')), ('--md', dict(help='grava a tabela neste arquivo')), ('--saida', dict(help='nome do retrato (medir) ou qual retrato julgar')), ('--original', dict(action='store_true', help='mede a animação da Riot em vez da nossa')), ('--limite', dict(type=int, default=0, help='quantos conjuntos nesta rodada')), projeto=False)
     cmd('rosto', tarde('rosto', 'rosto'), 'a boca atua? parada, estalo, emenda, queixo no peito; com fotos do rosto',

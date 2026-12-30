@@ -26,9 +26,9 @@ CAMADAS = {
              'catalogo_partes chao conferir contato decisao.cores decisao.corrida '
              'decisao.exemplo decisao.fase_visual decisao.local '
              'decisao.recortes decisao.referencias deforma '
-             'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario movimento percepcao pernas '
+             'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario movimento percepcao '
              'previa_vfx cena_validacao qualidade referencias referencias.angulos referencias.animacoes referencias.busca referencias.render '
-             'regua regua_vfx ritmo rosto trajeto virada',
+             'regua regua_vfx rosto virada',
     'interface': '__main__ cli base.comandos referencias.comandos',
 }
 
