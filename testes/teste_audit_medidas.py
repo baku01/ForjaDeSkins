@@ -79,19 +79,3 @@ def teste_tornozelos_sem_malha_preservam_eixo_do_tempo():
     W[:, 1, 0, 3] = np.arange(11) * .01
     p = pontos_do_pe(dict(C=dict(pe_l=0, pe_r=1), massa=None, alt=1.), W)
     assert p.shape == (11, 2, 1, 3) and np.allclose(p[:, 1, 0, 0], np.arange(11))
-
-
-def teste_sequencias_viradas_e_fases():
-    import json
-    from forja.decisao.sequencias import demonstrar
-    r = demonstrar()
-    json.dumps(r, allow_nan=False)
-    a, b, c, d = r['viradas']
-    assert a['raiz_100ms_graus'] == b['raiz_inicial_graus']
-    assert a['peito_rel_raiz_graus'] > 0 > b['peito_rel_raiz_graus']
-    assert np.isclose(a['cabeca_rel_peito_graus'], -a['peito_rel_raiz_graus'])
-    assert abs(b['ponta_anterior_graus']) > 10 and abs(d['ponta_anterior_graus']) < 1e-5
-    assert len(r['transicoes']) == 12
-    assert r['melhor']['mistura_ms'] == 100 and r['melhor']['primeiro_salto'] is None
-    assert all(x['primeiro_salto'] for x in r['transicoes'] if not x['mistura_ms'])
-    assert r['melhor']['escorrega_extra_pct_altura'] < max(x['escorrega_extra_pct_altura'] for x in r['transicoes'])

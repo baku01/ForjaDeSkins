@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 
 from forja.decisao import fase_visual as fase, local
-from testes.teste_controle_local import criar
+from testes.apoio import criar
 from testes.teste_local import catalogada, provado, registrar
 from testes.teste_recursos import minima
 

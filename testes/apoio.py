@@ -1,8 +1,9 @@
 """Skins sintéticas que mais de uma prova usa."""
+import json
 import numpy as np
 from forja import formatos as fm
 from forja.decisao import exemplo
-from forja.esqueleto import Esqueleto, base_jogo, mover, para_jogo, rot
+from forja.esqueleto import Esqueleto, base_jogo, mover, para_jogo, rot, quat
 from forja.projeto import Projeto
 from testes.teste_cena_validacao import _bin, _caixa, _tex
 
@@ -113,3 +114,27 @@ def joelho(abre=0., pico=0., corpo=True):
     giro = np.zeros(N)
     giro[PICO.start:PICO.stop] = pico
     return lambda E: pose(E, abre=abre + giro, tronco=tronco(corpo))
+
+
+def criar(p):
+    """Arraia com braços e pernas, corrida própria e o `decisao.json` que a consulta lê."""
+    p = exemplo.criar(p)
+    cfg = json.loads((p/'decisao.json').read_text())
+    sk = p/'original/corpo.skl'
+    ossos = []
+    for s,x in [('_l',.22),('_r',-.22)]:
+        for nomes,alturas,pai in [(('ombro','cotovelo','mao'),(.92,.68,.43),1),
+                                   (('coxa','joelho','pe'),(.8,.4,0.),0)]:
+            for nome,z in zip(nomes,alturas):
+                cfg['corpo'][nome+s] = nome+s
+                ossos.append((nome+s, pai, base_jogo(mover(np.array([x,0.,z])))))
+                pai = len(ossos)+8
+    esq = fm.acrescentar_ossos(sk, sk, ossos)
+    t = np.arange(61)/30
+    T,R,S = (np.tile(a,(len(t),1,1)) for a in esq.locais())
+    for i,sign in [(12,-1),(18,1)]:
+        R[:,i] = quat(rot((1,0,0), 28*np.maximum(0,sign*np.cos(np.pi*t))**2))
+    fm.gravar_anm(p/'original/anim/run.anm',T,R,S,esq,30)
+    cfg.update(mao_l='livre', eixo_cotovelo_l=[1,0,0], ciclo=True)
+    (p/'decisao.json').write_text(json.dumps(cfg))
+    return p

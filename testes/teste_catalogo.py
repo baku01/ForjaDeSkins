@@ -88,27 +88,13 @@ def teste_catalogo_tempo():
         assert r['dtw']==r['rms']==0 and abs(r['deslocamento_fase']-((-i/12+.5)%1-.5))<1e-5
 
 
-def teste_eixos_decisao():
+def teste_fases_pelo_tornozelo():
     import numpy as np
     from types import SimpleNamespace
-    from forja.decisao import ajuste, corrida
+    from forja.decisao import corrida
     w = np.tile(np.eye(4),(31,8,1,1))
     e = SimpleNamespace(inv=w[0].copy(),infl=list(range(8)),fk=lambda *args:w,
                         para_local=lambda mundo,base,mexidos:base)
-    w[:,1,0,3] = np.tanh((np.arange(31)-19)/2)
-    for corpo in (dict(quadril=0,mao_l=1),dict(quadril=0,mao_l=1,mao_r=2)):
-        assert ajuste.batida(e,w,corpo,30)==19
-    w[:,7,2,3] = 1
-    w[:,1,0,3] = np.sin(np.linspace(0,2*np.pi,31))
-    t = w[...,:3,3].copy()
-    r = np.tile([0.,0.,0.,1.],(31,8,1))
-    # O ajuste de preparo só distorce o tempo de clipes abertos.
-    def preparar():
-        return ajuste.ajustar(e,(t,r,np.ones_like(t)),30,{'tempo.preparo':.3},
-                              C=corpo,cad=[],alt=1)[0]
-    assert np.allclose(preparar(),t)
-    w[-1,1,0,3] = 2
-    assert not np.allclose(preparar(),t)
     u = (np.arange(31)[:,None]+[0,15])%30
     w[:,1:3,0,3] = 0
     w[:,1:3,1,3] = np.minimum(u,30-u)*.05

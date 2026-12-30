@@ -121,16 +121,6 @@ def marca_previa(p):
                                                       'esqueleto', 'transformacoes', 'grafo', 'formatos', 'virada'))], marca(p))
 
 
-def marca_diagnostico(p, dados=()):
-    """O chamador fornece os caminhos dos resumos/bancos realmente consultados."""
-    codigo = RAIZ / 'forja'
-    return _assinatura([*(codigo / 'base').glob('*.py'), *(codigo / 'decisao').glob('*.py'),
-                        *codigo.glob('regua*.json'), *_nucleo(), *map(Path, dados),
-                        *(codigo / f'{n}.py' for n in ('qualidade', 'arcos', 'estudo', 'deforma', 'esqueleto', 'transformacoes',
-                                                      'percepcao', 'ritmo', 'chao', 'dorso', 'trajeto', 'pernas'))],
-                       marca(p))
-
-
 def comeca(p, etapa):
     """Antes de rodar a etapa: apaga o carimbo dela e devolve a impressão do código que vai rodar."""
     d = _construido(p)

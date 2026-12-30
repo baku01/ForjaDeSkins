@@ -7,11 +7,11 @@ import numpy as np
 
 from forja import catalogo_comparacao, formatos as fm
 from forja.base import banco
-from forja.decisao import consultar, local, sinais, memoria
+from forja.decisao import consultar, local, sinais
 from forja.esqueleto import Esqueleto, quat, rot
 from forja.projeto import Projeto
 from testes.teste_recursos import minima, ausente
-from testes.teste_controle_local import criar
+from testes.apoio import criar
 
 
 @contextmanager
@@ -203,4 +203,4 @@ if __name__=='__main__':
     teste_recortes()
     teste_aditivo_e_aprovacao()
     teste_catalogo_vem_antes_de_comparar_e_inconclusivo_nao_julga()
-    print(memoria.serializar(teste_minima_local()))
+    teste_minima_local()

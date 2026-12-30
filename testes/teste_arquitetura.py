@@ -18,18 +18,18 @@ EXCECOES = Path(__file__).with_name('arquitetura_excecoes.json')
 CAMADAS = {
     'nucleo': 'formatos transformacoes',
     'dominio': '__init__ esqueleto anatomia medidas animacao atuacao malha escultura formas pintura tecido vfx efeitos catalogo_termos base base.medir base.regua_cor '
-               'base.dicionario decisao decisao.ajuste decisao.sinais decisao.sequencias decisao.intencao',
+               'base.dicionario decisao decisao.sinais decisao.intencao',
     'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar blender.colisao blender.ponte '
-                   'blender.render decisao.memoria referencias.prancha',
+                   'blender.render referencias.prancha',
     'casos': 'arcos base.catalogo base.consulta base.cor base.direcao base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo '
              'base.estatistica base.extrair base.percepcao base.relatorio base.trocas base.ver catalogo catalogo_investigacao '
-             'catalogo_partes catalogo_visual chao conferir contato decisao.braco decisao.cores decisao.corrida decisao.demonstracao '
-             'decisao.diagnostico decisao.exemplo decisao.fase_visual decisao.intervencao decisao.local decisao.movimento '
-             'decisao.observacao decisao.previas decisao.prova_local decisao.recortes decisao.referencias decisao.validacao deforma '
+             'catalogo_partes catalogo_visual chao conferir contato decisao.cores decisao.corrida '
+             'decisao.exemplo decisao.fase_visual decisao.local '
+             'decisao.recortes decisao.referencias deforma '
              'dorso empacotar estado estilo estrutura estudo funcional imagens inspecao inventario movimento percepcao pernas '
              'previa_vfx cena_validacao qualidade referencias referencias.angulos referencias.animacoes referencias.busca referencias.render '
              'regua regua_vfx ritmo rosto trajeto virada',
-    'interface': '__main__ cli base.comandos decisao.comandos referencias.comandos',
+    'interface': '__main__ cli base.comandos referencias.comandos',
 }
 
 # Acervo integral. Sem condição de existência: módulo listado que sumir reprova, como qualquer outro.
@@ -55,7 +55,7 @@ CAMADAS['casos'] += ' varredura impacto base.varredura proporcoes acervo_proporc
 
 # O visor atende HTTP e a CLI. Os casos de uso reúnem acervo, renderização e medidores da Forja.
 CAMADAS['interface'] += ' visor visor_exportacao visor_http'
-CAMADAS['casos'] += ' visor_acervo visor_render visor_metricas visor_pacote visor_modelo visor_vivo visor_efeito construcao decisao.procedencia visor_mudancas visor_projecao visor_catalogo acompanhamento'
+CAMADAS['casos'] += ' visor_acervo visor_render visor_metricas visor_pacote visor_modelo visor_vivo visor_efeito construcao visor_mudancas visor_projecao visor_catalogo acompanhamento'
 
 
 # O ciclo: uma volta por clipe.

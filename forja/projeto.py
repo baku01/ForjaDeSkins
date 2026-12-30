@@ -98,7 +98,7 @@ def hashes(nome='hashes.game.txt', baixar=True):
     if p.exists() or not baixar:
         return p
     if os.environ.get('FORJA_SEM_REDE'):
-        raise SystemExit(f'Falta o dicionário local {nome}. Para curvas de uma referência sem cliente, use ./f decidir consultar --referencia ID --somente-base com clipe e lado.')
+        raise SystemExit(f'Falta o dicionário local {nome}.')
     p.parent.mkdir(parents=True, exist_ok=True)
     print('baixando', URL_HASHES + nome, flush=True)
     tmp = p.with_suffix('.parcial')

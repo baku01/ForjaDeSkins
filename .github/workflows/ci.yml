@@ -108,15 +108,6 @@ jobs:
       - name: Paridade sintética do render com o WASM via visor_paridade.cjs
         if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
         run: .venv/bin/python -B -m testes.teste_visor_paridade
-      - name: Sequências sintéticas
-        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
-        run: ./f decidir sequencias --json
-      - name: Experimento de decisão
-        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
-        run: .venv/bin/python -m testes.experimento_decisao
-      - name: Fluxo local de consulta, edição e reversão
-        if: ${{ !cancelled() && steps.preparar.outputs.instalado == 'sim' }}
-        run: .venv/bin/python -m testes.fluxo_local
 
   nucleo-e-visor:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

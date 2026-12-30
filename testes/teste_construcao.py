@@ -15,7 +15,6 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from forja import cli, construcao, estado, projeto as pj                          # noqa: E402
-from forja.decisao import intervencao                                           # noqa: E402
 
 ETAPAS = '01_malha.py', '02_textura.py', '03_animacao.py'
 ETAPA = '''import json, os, sys
@@ -160,60 +159,6 @@ def teste_pela_linha_de_comando():
         assert (r.returncode, r.stdout) == (0, f'== {ETAPAS[2]}\ndentro de {ETAPAS[2]}\n' + FIM), (r.stdout, r.stderr[-300:])
         r = roda('--etapa', '09')
         assert r.returncode == 1 and r.stderr.strip() == 'nenhuma etapa com 09. Há: ' + ', '.join(ETAPAS), r.stderr
-
-
-def teste_copia_da_decisao_reconstroi_sem_tocar_na_origem():
-    with projeto() as p:
-        construir(p)
-        antes = {f: f.read_bytes() for f in p.rglob('*') if f.is_file()}
-        plano, destino = dict(etapa='02', arquivo='a.tex', entrada='x'), p.parent / 'copia'
-        with contextlib.redirect_stdout(io.StringIO()) as fora:
-            try:
-                intervencao.construir(pj.Projeto(p), plano, {'rosto.L': .1}, destino)
-            except SystemExit as x:
-                erro = x.code
-            else:
-                raise AssertionError('sem decisao.json a operação acrescentada não pode passar')
-        assert erro == 'etapa 02_textura.py falhou (1)' and fora.getvalue() == '', 'o que a construção diz vai para o log da cópia'
-        log = (destino / 'trabalho/construcao.log').read_text()
-        assert '== 02_textura.py\n' in log and 'dentro de 02_textura.py\n' in log and ETAPAS[0] not in log and FIM not in log, log
-        (destino / ETAPAS[1]).write_text(ETAPA)
-        assert {f: f.read_bytes() for f in p.rglob('*') if f.is_file()} == antes
-        assert "aplicar(Projeto(os.environ['FORJA_PROJETO']), 'a.tex', {'rosto.L': 0.1}, 'x')" not in (p / ETAPAS[1]).read_text()
-
-
-def teste_copia_da_decisao_ate_o_fim():
-    with projeto() as p, tempfile.TemporaryDirectory() as t:
-        falso = Path(t) / 'sitecustomize.py'                            # no processo da etapa, `aplicar` só anota com que foi chamada
-        falso.write_text('import forja.decisao.intervencao as i\ni.aplicar = lambda P, *a: print("aplicar", P.pasta.name, *a, flush=True)\n')
-        original = subprocess.run
-
-        def roda(cmd, **k):
-            return original([cmd[0], '-c', f'import sys, runpy\nsys.path.insert(0, {str(pj.RAIZ)!r})\nexec(open({str(falso)!r}).read())\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name="__main__")', *cmd[1:]], **k)
-        with patch.object(subprocess, 'run', roda), contextlib.redirect_stdout(io.StringIO()) as fora:
-            Q = intervencao.construir(pj.Projeto(p), dict(etapa='02', arquivo='a.tex', entrada='x'), {'rosto.L': .1}, p.parent / 'copia')
-        log = (Q.pasta / 'trabalho/construcao.log').read_text()
-        assert fora.getvalue() == '' and [x['etapa'] for x in map(json.loads, (Q.trabalho / 'vistas.jsonl').read_text().splitlines())] == list(ETAPAS[1:])
-        assert "aplicar copia a.tex {'rosto.L': 0.1} x\n" in log and FIM.replace(' um ', ' copia ') in log, log
-
-
-def teste_decisao_nao_carrega_a_linha_de_comando():
-    codigo = 'import sys, forja.decisao.intervencao, forja.decisao.validacao, forja.decisao.braco; sys.exit("forja.cli" in sys.modules)'
-    assert subprocess.run([sys.executable, '-B', '-c', codigo], cwd=pj.RAIZ, timeout=60).returncode == 0, 'caso de uso voltou a importar a interface'
-
-
-def teste_nomes_antigos_da_procedencia_valem():
-    from forja.decisao import braco, diagnostico, procedencia, validacao
-    assert intervencao.sha is validacao.sha is braco.sha is procedencia.sha and diagnostico.versao is braco.versao is procedencia.versao
-    with projeto() as p, patch.object(estado, 'marca_diagnostico', lambda pasta, dados: (pasta, dados)):
-        f = p / 'original/anim/run.anm'
-        f.parent.mkdir(parents=True)
-        f.write_bytes(b'abc')
-        assert procedencia.sha(f) == 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
-        P = pj.Projeto(p)
-        geral, clipe = (procedencia.versao(P, x) for x in (None, 'anim/run.anm'))
-        assert geral[0] == p and [x.name for x in geral[1][:3]] == ['intencoes.json', 'cor_padroes.json', 'estatistica.json'] and geral[1][5:] == [p / 'estado.json', f], geral
-        assert clipe[1] == [*geral[1][:6], P.orig('anim/run.anm'), P.novo('anim/run.anm'), f], 'com arquivo, entram o original e o construído dele'
 
 
 if __name__ == '__main__':

@@ -1,8 +1,5 @@
 {
  "sobe_de_camada": [
-  "decisao.ajuste -> estudo",
-  "decisao.sequencias -> base.trocas",
-  "decisao.sequencias -> virada",
   "decisao.sinais -> base.banco",
   "decisao.sinais -> base.extrair",
   "decisao.sinais -> estudo",

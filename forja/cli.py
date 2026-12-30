@@ -190,7 +190,7 @@ GRUPOS = {                                                                      
     'Ver': 'visualizar tela video cena vfx',
     'O movimento, contra o original e a Riot': 'funcional qualidade ritmo movimento arcos pernas dorso trajeto deforma chao colisao rosto',
     'Malha, textura, cor e efeitos': 'estrutura conferir esticamento estilo cor inventario',
-    'Como a Riot faz': 'catalogo referencia decidir base estudo',
+    'Como a Riot faz': 'catalogo referencia base estudo',
     'A ferramenta': 'diagnostico testar blender'}
 
 
@@ -331,8 +331,6 @@ def main():
         ('--modelo', dict(default='principal')), ('--exigir', dict(action='store_true', help='falha se algo ficar fora da faixa')))
     cmd('cor', tarde('base.cor', 'comando'), 'colorimetria da sua skin contra 413 da Riot: paleta, claridade, croma, contraste, três tons, foco, distância do chão e leitura de longe',
         ('--contra', dict(default='todas', help='todas, raridade:base, raridade:legendary, classe:mage...')), ('--tudo', dict(action='store_true', help='mostra também o que está dentro da faixa')))
-    from .decisao.comandos import registrar as registrar_decisao
-    registrar_decisao(cmd)
     from .referencias.comandos import registrar as registrar_referencia
     registrar_referencia(cmd)
     from .catalogo import registrar as registrar_catalogo
