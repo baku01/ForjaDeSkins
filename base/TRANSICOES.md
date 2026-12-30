@@ -133,7 +133,7 @@ O motor sabe trocar osso por osso, da raiz para as pontas. Só Vel'Koz e Aurelio
 
 ## Para as nossas skins
 
-1. Rode `./f base relatorio SKIN --contra riot:SKIN` e veja a seção de trocas: tempo, tranco e pé.
+1. Veja a troca com `./f video NOME --emenda run:0-20 idle1:0-20`: tempo, tranco e pé.
 2. Tranco alto numa troca direta: primeiro aproxime as poses; só depois aumente o tempo. Tempo maior atrasa a resposta ao comando.
 3. Vale desenhar passagem para corre → parado e na saída da magia antes de qualquer outra: é onde a Riot mais desenha.
 4. Nome novo de clipe só toca se o grafo apontar para ele. A troca precisa existir na tabela de misturas.

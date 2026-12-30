@@ -22,17 +22,13 @@ Foco de skins: Lendárias, Ultimate, Exaltadas, Transcendentes e Variantes Míti
 |---|---|
 | O que o motor faz por conta própria? | [MOTOR.md](MOTOR.md) |
 | Quanto dura uma troca, e quando desenhar uma passagem? | [TRANSICOES.md](TRANSICOES.md) |
-| A cabeça vai primeiro? | [OLHAR.md](OLHAR.md) |
 | Como o corpo reage a uma virada? | [VIRADAS.md](VIRADAS.md) |
-| Os 12 princípios existem nos dados? | [PRINCIPIOS.md](PRINCIPIOS.md) |
-| A Riot estica o corpo? | [DEFORMACAO.md](DEFORMACAO.md) |
 | Cabelo e capa são física? | [SECUNDARIOS.md](SECUNDARIOS.md) |
-| O que muda com classe, corpo e raridade? | [ESTATISTICA.md](ESTATISTICA.md) |
 | As medidas dizem se está bom? | [PERCEPCAO.md](PERCEPCAO.md) |
 | O que o jogo mostra que o arquivo não tem? | [VIDEO.md](VIDEO.md) |
 | Cores, valor e leitura | [COR.md](COR.md) |
 | Como um efeito é montado | [VFX.md](VFX.md) |
-| Ciência e fontes | [pesquisa/](pesquisa) |
+| De onde veio o que não foi medido aqui | [pesquisa/](pesquisa) |
 
 ## Dez achados
 

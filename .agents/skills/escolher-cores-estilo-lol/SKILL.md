@@ -5,14 +5,7 @@ description: "Define paleta, valor, saturação, contraste e foco para a skin pa
 
 # Parecer do League
 
-**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
-
-Para uma referência independente, use `./f referencia render ID --foco ombros --vistas frente,costas,3q --json`. Abra a imagem com Read. A paleta vem de pixels visíveis na primeira vista. Para textura, use --material com o nome da submalha. Proteja o rosto e as máscaras aprovadas. Veja `docs/REFERENCIAS.md`. Os procedimentos de edição abaixo são independentes da pesquisa.
-
-**Investigação** — `./f decidir consultar NOME` com `--json`. Use `--dominio cor --material MATERIAL --mascara caminho.png`. Compare a mesma máscara em UV. Paleta global não mede a região. Pare na leitura até haver pedido de edição. Aprofunde por ID e reutilize a consulta em cópia conforme `docs/CONSULTA.md`.
-
-**Opções para investigar uma edição** — Consulte `./f cor NOME` e `./f decidir diagnosticar NOME --regiao rosto --pedido-id ID --json` com máscara mapeada. Compare área de destaque, fundos e materiais. Preserve a intenção e os pixels protegidos. Fluxo comum em `docs/DECISAO.md`.
-
+Para uma referência independente, use `./f referencia render ID --foco ombros --vistas frente,costas,3q --json`. Abra a imagem com Read. A paleta vem de pixels visíveis na primeira vista. Para textura, use --material com o nome da submalha. Proteja o rosto e as máscaras aprovadas. Veja `docs/REFERENCIAS.md`.
 
 **Analise antes de mudar.** Rode `./f estilo NOME`, que mede no primeiro quadro do `idle1`, abra `trabalho/estilo.png` e escreva o que destoa. Só então pinte.
 
@@ -63,5 +56,4 @@ Medidas fora da faixa: de 7 para 2 em 11. Ruído de 15,0 para 6,6 (a Riot fica e
 - [Defining the Rift's Visual Style](https://www.mobafire.com/league-of-legends/forum/news/dev-blog-defining-the-rifts-visual-style-32415)
 - [High Noon Senna](https://sketchfab.com/blogs/community/art-spotlight-high-noon-senna), [Riot ArtEd](https://www.riotgames.com/en/artedu/about)
 
-## Contra 413 skins da Riot
-`./f cor NOME` põe paleta, valor, saturação, contraste, foco, leitura a 40 px e distância entre corpo e efeito nas faixas da Riot. `--contra raridade:legendary` ou `classe:mage` estreita a comparação. O que elas querem dizer está em `base/COR.md`. A prévia não tem o shader nem a luz do jogo.
+As faixas de 413 skins da Riot, e o que cada número quer dizer, estão em `base/COR.md`.

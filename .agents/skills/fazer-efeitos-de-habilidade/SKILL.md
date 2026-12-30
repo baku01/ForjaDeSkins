@@ -5,15 +5,8 @@ description: "Cria e corrige efeitos visuais: partículas de Q, W, E, R, ataque,
 
 # Efeitos
 
-**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
-
-**Consulta antes da edição** — Se mudar cor, compare paleta do corpo e VFX em `./f cor NOME` e na cena do clipe. Verifique o momento de impacto e não confunda cor de emissor com iluminação renderizada. Fluxo comum em `docs/DECISAO.md`.
-
-
 Recolorir não é efeito novo. Vestir as camadas da Riot com forma nova (`fo.vestir`, mesma massa e mesmo histograma) **ainda parece a Riot**. Habilidade, ataque, passiva, clone e morte se escrevem **do zero** (`references/construcao.md`).
 `vestir` fica só para camada miúda de apoio (clarão, faísca, erosão). **Toda** textura de efeito ganha desenho da skin: habilidade, ataque, passiva, clone, morte, chamado, emotes.
-
-**Retomada obrigatória** ([guia](../../../docs/RETOMADA.md)). No início, ao retomar e antes de editar, validar ou entregar, rode `./f estado retomar NOME --pedido ID --acao E --regiao braco --json` com a ação e a região do pedido. Use `--regiao emissor`. Antes de criar efeito, veja rejeições, restrições e referências a reusar, e consulte `./f acervo deformacao --guia-vfx TERMO --json` (orienta, não aprova). Registre parâmetros, provas com `depende` em `emissor`, `textura` e `rig`, restrições e, à parte, a hipótese. A Forja confere as assinaturas sozinha, sem hash manual. A/B não aprova. As medidas de `forja/medidas_vfx.py` só comparam com um fator trocado e registro de catálogo.
 
 ## Ordem de trabalho
 1. `./f inventario NOME` -> `trabalho/inventario.md`: skin e efeitos **camada por camada** (ordem, mistura, tempo, taxa, tamanho, pico, recursos, do que é feita). Leia antes de desenhar.
@@ -74,8 +67,9 @@ Sem o campo vale o de fábrica (0), que nunca aparece escrito e **se comporta co
 ## O que a prévia não mostra
 Ela já aproxima rastro (voo reto), malha presa ao personagem (idle), filhos e distorção. Não mostra bloom, material, chão cortando a malha nem a câmera em movimento. O comando lista as camadas de fora. O teste final é no jogo.
 
+**Volta:** `INTENCAO` e `CRITERIOS` no topo da etapa e `./f ver NOME CLIPE --etapa 04`, com até 3 voltas por fala do dono. `--fica N` repõe a melhor. A forma e a leitura do efeito se julgam em `vfx` e `cena`.
+
 ## Só acaba quando
 1. Você abriu `./f vfx` (original em cima) e `./f cena ... --contra` das habilidades mudadas.
 2. `./f inventario NOME --exigir` e `./f vfx NOME Prefixo_ --exigir` passaram.
 3. Respondeu: cobrindo o personagem, este efeito só poderia ser desta skin? Alcance e tempo são os do original?
-4. Registrou a prova e passou pela skill `criticar-antes-de-mostrar`.

@@ -102,7 +102,7 @@ Todas as metas abaixo são [suposição] até calibradas contra campeões da Rio
 8. **Hierarquia dos efeitos**: valor, croma, área e opacidade de idle < ataque básico < magias < ultimate; nenhum idle
    acima do básico. Área visível do efeito de chão igual à hitbox.
 9. **Silhueta**: comparar máscara da skin com a da base nas poses de idle e corrida; o elemento primário precisa continuar.
-10. **Contra 170 campeões** (`./f tela --medir`, `./f estilo`): reportar a posição da skin na distribuição em vez de um sim
+10. **Contra 170 campeões** (`./f estilo`): reportar a posição da skin na distribuição em vez de um sim
     ou não.
 
 ## 7. Ordem de revisão sugerida

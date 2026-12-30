@@ -59,7 +59,7 @@ maior; assim nunca se atravessam. Só crie ossos novos se ela deve se mover sepa
 | pisca num quadro | osso girou perto de 180° | `limite` 45 a 80 |
 | salta entre clipes | poses não se encostam | skill `animar-corpo`, emendas |
 
-Meça com `./f colisao` e `tecido.tranco` contra o original.
+Meça com `tecido.tranco` contra o original; o atravessamento sai na varredura do `./f construir`.
 
 ## Virar em jogo
 O ANM não sabe que o campeão girou. `grafo.seguir_caminho(bin, [('Capa_2', 'Capa_5', dict(maximo=60))])` liga a física do motor: a Riot usa

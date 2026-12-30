@@ -20,4 +20,3 @@ Outro exemplo, corrida lisa de campeão pesado com dois pés:
     ./f base ver HASH                               8 quadros, câmera do jogo e lado; diz também quem mais toca esse arquivo
     ./f base ver ivern/0 Attack1:0,4,8 --vistas jogo,frente,lado,costas,diagonal
     ./f base ver HASH --saida skins/NOME/trabalho/ref.png    sem --saida, grava em base/exemplos/
-    ./f base quadros HASH                           cada quadro e osso em CSV

@@ -14,15 +14,15 @@ Saída que é ação nova (Q, E e passiva para a corrida): escreva o fim do golp
 Quem gira o modelo é o motor, quase de estalo. Sem ajuda, o campeão "vira duro". São três peças:
 1. **Clipe `Turn`** (`forja/virada.py`): paramétrico (−180/−90/0/90/180) numa trilha ADITIVA (`mBlendMode` 2). O motor toca sozinho ao virar e interpola os vizinhos: 15° toca 1/6 do de 90°.
    O `.anm` guarda só a diferença (T=0, R=identidade, S=1 em quem não mexe). Valor negativo = curva para a ESQUERDA dele; a soma é `osso @ diferença`.
-   `./f estudo viradas NOME` compara a nossa em 15, 30, 45, 60, 90, 135 e 180°. A forma: **os pés já saem no rumo novo**; peito, raiz, meio e ponta do apêndice ficam cada vez mais para trás. O tronco **não** deita para dentro da curva (`base/VIRADAS.md`); quer esse estilo, peça pouco: `inclina=6`;
+   A forma: **os pés já saem no rumo novo**; peito, raiz, meio e ponta do apêndice ficam cada vez mais para trás. O tronco **não** deita para dentro da curva (`base/VIRADAS.md`); quer esse estilo, peça pouco: `inclina=6`;
    o atraso nasce logo e some em cerca de meio segundo; 180° atrasa só um pouco mais que 90°. Os números usados pelo código estão em `virada.MEDIDO` e `virada.FORMA`.
    `virada.criar(P, b, E, raiz='Root', corpo=[('RootUpper', .28), ('Spine1', .22), ...], cabeca=[('Neck', .45), ('Head', .55)], pendentes=[[ossos da raiz à ponta], {'ossos': [...], 'ponta': 75}])`,
    depois das emendas. Sem `corpo`, o corpo inteiro gira como um bloco: é o "vira duro". Ver: `./f folha NOME run@-90:3,4,6,8,12 --vistas jogo` (o modelo vira no quadro 4; `run@45`, `run@180`...).
 2. `grafo.seguir_caminho` em tudo que pende (ver `animar-tentaculo-pano-asa-cabelo`). 3. Mistura entre corridas (`grafo.emendas`).
 
-## Troca de clipe: o que é seu e o que é do motor (`./f estudo sistema`, `transicoes`)
+## Troca de clipe: o que é seu e o que é do motor
 O arquivo guarda só o TEMPO da mistura (`mBlendDataTable`); a curva, o peso por quadro e a fase são do motor. Par fora da tabela vale **0,2 s**, não corte seco (`base/MOTOR.md`). A Riot resolve muito com **clipe de passagem**
-(quanto, por tipo de troca: `base/TRANSICOES.md`). Como inertialization não existe no arquivo, asse o efeito no clipe: ele começa na pose de onde se sai e a DIFERENÇA some.
+(quanto, por tipo de troca: `base/TRANSICOES.md`). O clipe de passagem começa na pose de onde se sai (`pose_final`).
 - **Passagem acaba no quadro 0 da corrida, na fase certa:** `animacao.entrar_no_ciclo(T, R, S, ciclo, q0, q1, pernas)`. As pernas trocam em 5 quadros, o tronco no resto. Tentáculo junto: `tecido.puxar`.
 - **Começa no quadro central do golpe, não no fim:** o jogador sai em qualquer quadro depois da batida; escolha o que dá o menor salto quadrático médio (compare a orientação dos ossos do tronco, braços e pernas entre os quadros) e deixe o golpe
   continuar por baixo ~10 quadros (`animacao.fundir`). O pior salto caiu de 61° para 29° num quadro (mediana da Riot: 31°).

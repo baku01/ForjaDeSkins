@@ -15,7 +15,7 @@ que enrola, giro do corpo que chega atrasado, alvo sem esticar. `dobra_max` e `p
 quase parada, e só da saída em diante vale o movimento do clipe. Para recolher, encurte pelo mesmo caminho: dobrada, a ponta fura o lábio ao entrar e ao sair. A varredura diz `apêndice atravessa` e em que % do clipe.
 
 **Presos ao corpo no TEMPO, não a pontos do mundo.** É a queixa "alheios ao corpo". Nas caudas, asas e tentáculos da Riot a raiz acompanha o peito quase na hora, a ponta gira mais e chega depois,
-e a dobra desce gomo a gomo: depressa no golpe, devagar no parado (números: `base/SECUNDARIOS.md` e `./f estudo`). `corpo = tecido.mando_do_corpo(R_do_peito, posição, lados, ...)` e `serpentear(..., corpo=corpo)`: a história recente do corpo
+e a dobra desce gomo a gomo: depressa no golpe, devagar no parado (números: `base/SECUNDARIOS.md`). `corpo = tecido.mando_do_corpo(R_do_peito, posição, lados, ...)` e `serpentear(..., corpo=corpo)`: a história recente do corpo
 fica escrita ao longo da cadeia, no lugar do seno. `vontade` é a parte própria (.4; na corrida .22, senão um puxa para cada lado). Contato (alvo em osso ou chão) continua cravado; alvo no AR é levado pelo peito.
 Mola ou Verlet não vai no gesto principal: aqui leu como madeira. (Se a Riot simula ou desenha as dela, os arquivos não dizem: `base/SECUNDARIOS.md`.) `simular` fica para fio e língua.
 
@@ -23,13 +23,13 @@ Mola ou Verlet não vai no gesto principal: aqui leu como madeira. (Se a Riot si
 A pele em volta da raiz também cede: na Riot a raiz do apêndice desliza de 2,6 a 5,3 % do comprimento na corrida. Desloque os primeiros gomos alguns centímetros, atrasados em relação ao peito.
 
 **A base sai DE PÉ do corpo.** Deitar a peça para trás, para ela não tapar o corpo, faz a base correr encostada no lombo: a pessoa viu "grudado nas costas" mesmo com a raiz girando 30°. Use `serpentear(..., nasce=)`:
-a base aponta para fora das costas e para o lado, a força some até a ponta, e só a ponta é do vento. Confira sempre por trás e de lado (`./f tela NOME run --rumos 180,100`): de frente o defeito não aparece.
+a base aponta para fora das costas e para o lado, a força some até a ponta, e só a ponta é do vento. Confira sempre por trás e de lado (`./f folha NOME run --contra --vistas costas,lado`): de frente o defeito não aparece.
 
 **Nenhum atravessa outro.** `tecido.cruzamento` mede e `tecido.separar` resolve, por último, com o lado de saída fixo pela raiz (o "lado mais perto" troca de quadro em quadro e a peça estala).
 Ligue no `skin.toml`: `[colisao] apendices = '^Tent_'`; o `revisar` passa a acusar apêndice dentro de apêndice, medindo o tubo (a profundidade por normal mente em tubo fino).
 
 **Recolher é parte da atuação.** Quatro tentáculos inteiros o tempo todo ocupavam 74 % da silhueta e tapavam o corpo; na Riot o apêndice ocupa 12 a 55 % (metade: 29 %). Curtos e recolhidos parado e correndo,
-inteiros só no golpe forte: aí crescem e contam. Confira com `./f tela NOME run --medir`.
+inteiros só no golpe forte: aí crescem e contam. Confira na imagem do `ver`.
 
 **Papel em cada cena.** Escreva por clipe quem finca, quem bate, quem reage e quem descansa, numa tabela só da skin. Alvo pode ser ponto no ar, no chão, preso à mão ou à cabeça, ou acompanhar um pé.
 Na garra que bate, os do mesmo lado saem do caminho. Referências para o conceito, sem copiar: Illaoi, Viktor, Vel'Koz.

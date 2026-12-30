@@ -5,16 +5,16 @@ description: "Valida a skin e gera o pacote .fantome para testar no jogo. Use qu
 
 # Conferir e empacotar
 
-**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
-
 **Um comando pesado por vez.** A máquina trava com vários.
 
-1. Confira a investigação e a reconstrução em `docs/VALIDACAO.md`.
-2. `./f conferir N`, `./f colisao N run idle1 attack1 --passo 5`, `./f esticamento N --passo 12`, `./f folha …`.
-3. `./f revisar N --fotos 12`, sem `DEFEITO` nem `NÃO VISTO`, que travam o `validar`. `./f ritmo N`, `./f estilo N --pose idle1:0` (skills `achar-defeitos-nos-clipes`, `animar-corpo`, `escolher-cores-estilo-lol`).
-4. `./f empacotar N` e `./f validar N`. Registre as provas, a passagem cega (`./f estado cega N`) e a informada (`rodada` e `critica`). Finalize com `./f estado pode N`. O que já vinha da partida e o inconclusivo bloqueiam, conforme `docs/VALIDACAO.md`.
+1. `./f construir NOME`, inteiro. No fim ele diz os defeitos dos clipes que você mexeu.
+2. Conserte só o que bloqueia (lista no `AGENTS.md`), numa rodada.
+3. `./f empacotar NOME` e `./f video NOME CLIPE`, em velocidade real.
 
-- `conferir` e `empacotar` param sem registro de catálogo. Plano de versão anterior do registro pede nova investigação.
+"Está pronto?" quer dizer pronto para testar. Quem aprova é o dono, no jogo: registre a fala com `./f estado veredito`.
+
+## Quando algo pede medida
+- `conferir` e `empacotar` param sem registro de catálogo. O banco volta com `./f base restaurar`.
 - **conferir:** 0 erros é obrigatório. Aviso de giro: abra os quadros vizinhos e decida; golpe rápido é legítimo.
 - **colisao:** leia "média de pares". Menos de ~10 é roçar; dezenas em muitos quadros é defeito. Configure os pares em `[colisao]`.
 - **folha:** todas as famílias de clipe, a sombra ou clone, e `--vistas jogo`.
@@ -29,5 +29,3 @@ Antes, confira se a tabela de efeitos (`…/Resources`) da skin usada tem todas 
 (partículas, materiais, física nas curvas).
 
 No jogo, na ferramenta de treino: parado 20 s, correr em círculos e zigue-zague, cada habilidade nos 4 lados, sombra, morte, recall, risada e dança.
-
-**Retomada obrigatória** ([guia](../../../docs/RETOMADA.md)). No início, ao retomar e antes de editar, validar ou entregar, rode `./f estado retomar NOME --pedido ID --acao E --regiao braco --json` com a ação e a região do pedido. Evidência vencida se refaz antes de validar. A Forja confere as assinaturas sozinha, sem hash manual. A/B não aprova.

@@ -2,14 +2,14 @@
 
 Abra para "todo duro", "nada suave", "deslizando", "mãos para trás".
 
-> Números desta página vieram de réguas antigas (`./f ritmo --contra`, `./f estudo`, `./f qualidade`). Servem de pista. O valor atual está em `base/` (índice em `base/README.md`); se discordar, vale a base.
+> Números de pista. Se a `ficha` do clipe ou `base/README.md` discordarem, valem eles.
 
 ## Corrida com batida e com vontade
-- **Batida:** `contraste` em `./f tela --medir` (pico ÷ mediana). Riot 1,5 a 1,8; abaixo de 1,4 a pessoa lê "deslizando". Consiga com a troca rápida, **nunca** segurando a mesma pose: rejeitado ("todo duro").
-- **Costas de lado (o que a pessoa chama de "suave"):** `./f tela NOME run --medir` dá inclinação, arco, velocidade e aceleração do tronco. Campeões da altura do Zed variam 1 a 16° por volta (Zed 10) a até ~93°/s. O tronco
+- **Batida:** o pico de velocidade contra a mediana do clipe. Riot 1,5 a 1,8; abaixo de 1,4 a pessoa lê "deslizando". Consiga com a troca rápida, **nunca** segurando a mesma pose: rejeitado ("todo duro").
+- **Costas de lado (o que a pessoa chama de "suave"):** Campeões da altura do Zed variam 1 a 16° por volta (Zed 10) a até ~93°/s. O tronco
   MANTÉM a inclinação e respira: uma curva só, uma vez por passo. `giro[0]` e `coluna[0]` ficam CONSTANTES nas poses da corrida; quem balança é uma função única, aplicada em `c.depois(...)`. Poses + frase + onda somadas deram 59° a 346°/s, uma reverência por passo.
   Antes de mexer, ponha de lado (rumo 90, câmera baixa) com 4 campeões da mesma altura: medidas de amplitude por osso não mostravam o defeito.
-- **Braço, perna e pé (`./f arcos NOME [clipes] --versao PASTA`):** quanto cada parte varre, a que velocidade e com que tranco, contra todos os campeões na mesma categoria. Mostra só o que está fora. O que ele achou:
+- **Braço, perna e pé,** defeitos já vistos:
   - joelho que NUNCA estica (52 a 60°; Riot 7 a 15) em todos os clipes: lê como "sentado". Remédio: `perna(macio=(.93, .06))`, `Cena.ergue`;
   - tronco que faz reverência no golpe (97°; Zed 42, Viego 43, Sett 28): `dosar(k, ate)` depois de `exagerar`;
   - braço da corrida é um pêndulo só, pendurado no ombro e descontada a inclinação do tronco: a mão fecha para o centro e sobe à frente, abre e quase estica atrás; vai de −7 a +19 % da altura, em arco de 45 a 91°. Compare com campeões de braço LIVRE (Sett, Sylas, Ryze, Yorick), não com quem segura arma;

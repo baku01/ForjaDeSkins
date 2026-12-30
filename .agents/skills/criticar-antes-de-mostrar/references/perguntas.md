@@ -1,6 +1,6 @@
 # Perguntas do crítico
 
-Este modelo é o da segunda passagem. A primeira é cega, não usa estas perguntas e tem [formato próprio](../../../../docs/VALIDACAO.md#revisão-cega-em-duas-passagens). As perguntas orientam o olhar e não são norma artística. Use as que cabem à ação e à direção pedida. Em `pior`, inclua também o defeito mais visível que já existia antes.
+Este modelo é o da segunda passagem. A primeira é cega, não usa estas perguntas e tem formato próprio. As perguntas orientam o olhar e não são norma artística. Use as que cabem à ação e à direção pedida. Em `pior`, inclua também o defeito mais visível que já existia antes.
 
 Para cada pedido, responda `defeito_do_pedido` e as perguntas aplicáveis. Copie a rodada recebida.
 Toda resposta cita o caminho exato da imagem, quadros numerados e o que é visível. Se a comparação for insuficiente, diga qual vista ou sequência falta.

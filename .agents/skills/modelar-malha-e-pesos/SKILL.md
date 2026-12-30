@@ -5,11 +5,6 @@ description: "Esculpe, troca, corta ou acrescenta peças da malha: corpo novo, m
 
 # Malha
 
-**Toda comparação consulta o catálogo antes** e registra fonte, registro, versão, hash, compatibilidade e incertezas. Sem registro necessário ou compatível, o resultado é inconclusivo. [Regra](../../../docs/VALIDACAO.md#catálogo-em-toda-comparação).
-
-**Consulta antes da edição** — Se mudar UV ou pesos, refaça o diagnóstico das regiões afetadas, a visibilidade, as colisões e a leitura da paleta na câmera. Fluxo comum em `docs/DECISAO.md`.
-
-
 Quatro caminhos, do mais seguro ao mais livre:
 
 | Quando | Use |
@@ -48,14 +43,14 @@ Muitas skins trocam o traje pelo hospedeiro por evento (risada, dança, recall, 
 **Limite de ossos:** 255 no total. Peça pequena vive com 2 ossos. Sem vaga, use um osso da Riot que nenhuma peça visível usa, mas veja antes: (1) o pai: `fm.reparentar(skl, skl, {osso: pai})`, com pai de índice menor, e todo clipe que o jogo toca regravado; (2) quem mais usa os mesmos clipes (sombra, clone); (3) a escala que a Riot lhe dá em cada clipe.
 
 ## Proporção antes e depois
-Antes de esculpir, meça a partida e o original por parte, com mãos, pés e envergadura, e repita na versão nova (`./f acervo proporcoes avaliar NOME --versao partida` e depois sem `--versao`). Além da faixa de todos os campeões, que vai da fada ao gigante, ela diz quanto a parte mudou contra o original e quanto a Riot muda entre skins do mesmo campeão: um pé 48 % mais largo cabia na primeira e estoura a segunda. O esqueleto não muda quando só a malha muda: não use número de osso como prova de volume ou alcance. `corpos.ombros` mede cotovelos, não ombros. Sem número comparável, é inconclusivo. Regra em `docs/VALIDACAO.md`, "Proporções por parte".
+Mexeu em comprimento ou volume? `./f inspecionar NOME --proporcoes` põe a versão nova contra o original da skin, por parte: mão, pé, braço, perna, cabeça, ombro e envergadura. Rode antes e depois. A parte que você não mexeu também conta: é ela que mostra a proporção que se perdeu. Número diferente não é defeito quando o pedido é esse; olhe a folha. Mais em `docs/VARREDURA.md`, "Proporções por parte".
 
 ## Peso da malha (quantidade de vértices)
 Medido em 24 skins da Riot: 4,4 mil / 8 mil / 14,5 mil vértices (10 % / metade / 90 %). Superfície derretida ou esculpida nasce muito acima disso.
 - `M.simplificar(submesh, erro)` antes de `M.gravar`. `erro` = metros que a superfície pode mudar: .002 é cauteloso; .0035 a .0045 para casca e arma.
 - Só junta um vértice a outro que já existe, então UV e pesos continuam exatos. Borda e costura não se mexem: peça com muita costura emagrece pouco.
 - `peso` e `uv` são o preço de mudar de osso ou de textura. Junta que dobra feio depois: aumente `peso`.
-- Depois: `./f folha`, `./f esticamento` e `./f revisar`. Menos vértices na junta muda a dobra em movimento.
+- Depois: `./f construir` e a folha. Menos vértices na junta muda a dobra em movimento.
 
 ## Peças com dois donos
 Antes de mudar peso ou forma: `./f inspecionar NOME --impacto OSSO SUBMALHA` mostra as costuras com pesos diferentes, a divisa e as peças que dividem a textura. Depois, `construir` lista os vértices que mudaram, o osso que ganhou peso, os furos e as faces do avesso que apareceram, e que parte do corpo cada textura repintou.
@@ -65,5 +60,7 @@ Antes de mudar peso ou forma: `./f inspecionar NOME --impacto OSSO SUBMALHA` mos
 - **Escama, espinho ou placa que voa longe do membro** (`a peça se afasta`): o osso dela tem outro pai. Compare o esquerdo com o direito: num esqueleto da Riot a placa de um antebraço era filha da clavícula e a do outro, do cotovelo. Passe o peso para o osso do membro.
 - **Pele que fura a roupa por cima** não vira achado: veja `trabalho/aparencias.png`. `malha.recolher(p, dentro, fora)` põe a camada de baixo pelo menos `folga` metros por dentro da de cima.
 - **Peso em osso de adereço:** o pulso da Riot pode seguir um suporte de arma preso ao tronco. Se o braço ganha pose nova, a mão rasga. Passe esse peso para o cotovelo.
+
+**Volta:** `INTENCAO` e `CRITERIOS` no topo da etapa e `./f ver NOME CLIPE --etapa 01`, com até 3 voltas por fala do dono. `--fica N` repõe a melhor. Escolha um clipe em que a peça mexida apareça e dobre.
 
 **Só acaba quando** você abriu `./f folha NOME idle1:0 --contra --vistas todas` e rodou de novo as etapas que dependem da malha (01 a 03).

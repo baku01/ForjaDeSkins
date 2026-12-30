@@ -32,12 +32,12 @@ Um modelo de IA sabe programar, mas não sabe ler um arquivo da Riot, não vê o
 |---|---|
 | **Você** | pede a skin, manda referências, julga o resultado e testa no jogo |
 | **O modelo** | escreve as quatro etapas em Python, roda os comandos, abre as imagens e corrige |
-| **A Forja** | lê e grava os formatos do jogo, desenha a prévia ao lado do original, mede defeitos e barra o "pronto" sem prova |
+| **A Forja** | lê e grava os formatos do jogo, desenha a prévia ao lado do original, mede defeitos e conta as voltas |
 
 - **Instruções prontas:** `AGENTS.md` e 13 skills, uma para cada tipo de pedido ou queixa.
 - **Olhos:** folhas de quadros, vídeos e efeitos na câmera do jogo, sempre contra o original.
 - **Varredura:** todo quadro de todo clipe que o jogo toca é medido, sem amostra. O defeito sai com nome, quadro e número.
-- **Portão:** o modelo só pode mostrar uma versão depois de comparar, criticar e reconstruir.
+- **Poucas voltas:** até 3 rascunhos e 2 correções por clipe, guardando a melhor. Depois quem decide é você, no jogo.
 - **Base de conhecimento:** 28.133 animações e 33.516 efeitos da Riot medidos, para ele consultar em vez de adivinhar.
 - **Parte da skin da Riot:** malha, ossos, pintura e clipes mudados por partes, sem gerar um personagem do zero.
 
@@ -52,18 +52,16 @@ Tempo de máquina, medido com uma skin do Zed de 86 clipes num Mac de 8 núcleos
 | construir tudo, com a varredura de 7.517 quadros | 1 a 2 min |
 | refazer só a etapa que mudou | cerca de 30 s |
 | empacotar o `.fantome` | 8 s |
-| investigar e validar um pedido | 1 a 2 min |
-| medir o jogo inteiro para o [acervo](#base-de-conhecimento), opcional e uma vez só | cerca de 1 h |
 
-Para testar no jogo bastam construir e empacotar. Investigar, validar e a crítica são da entrega: uma vez, quando a skin já está como você quer.
+Para testar no jogo bastam construir e empacotar.
 
 ## Capturas
 
-O que o modelo vê enquanto trabalha. Saída real, com a skin de exemplo. Na do meio, o golpe foi estragado de propósito.
+O que o modelo vê enquanto trabalha. Saída real, com a skin de exemplo. Na segunda, o golpe foi estragado de propósito.
 
-| Ler o campeão | Conferir contra o original | O portão antes de mostrar |
-|---|---|---|
-| <img src="docs/img/ossos.png" alt="A árvore de ossos da Annie no terminal" width="290"> | <img src="docs/img/conferir.png" alt="A construção diz que clipe mudou, onde e quanto, e a varredura acusa o braço dentro do tronco: 11 cm, contra 0 no original" width="290"> | <img src="docs/img/portao.png" alt="O portão recusa a versão e diz o que falta" width="290"> |
+| Ler o campeão | Conferir contra o original |
+|---|---|
+| <img src="docs/img/ossos.png" alt="A árvore de ossos da Annie no terminal" width="290"> | <img src="docs/img/conferir.png" alt="A construção diz que clipe mudou, onde e quanto, e a varredura acusa o braço dentro do tronco: 11 cm, contra 0 no original" width="290"> |
 
 ### O que ele consulta
 
@@ -133,7 +131,7 @@ Para começar à mão, troque o nome, o campeão e o número da skin:
 ```
 
 O [passo a passo](docs/PASSO_A_PASSO.md) vai dali até o pacote, e o [exemplo da Annie](modelos/exemplo/README.md) já roda inteiro.
-Para continuar um pedido em outra sessão, veja [Retomada](docs/RETOMADA.md).
+Para continuar em outra sessão, basta pedir: o modelo lê `./f estado situacao`, que guarda o que você pediu, aprovou e rejeitou.
 
 ## Visualizador
 
@@ -163,11 +161,11 @@ flowchart LR
     JOGO["Jogo instalado<br>(só leitura)"] -->|"./f extrair"| ORIG["original/"]
     subgraph Etapas["O que o modelo escreve"]
         direction TB
-        E1["01_malha.py"] --> E2["02_textura.py"] --> E3["03_animacao.py"] --> E4["04_efeitos.py"]
+        E1["01_malha.py"] --> E2["02_textura.py"] --> E3["clipes/*.py"] --> E4["04_efeitos.py"]
     end
     ORIG --> E1
     E4 -->|"./f construir"| PAC["trabalho/pacote"]
-    PAC --> VER["folha · tela · video<br>revisar · ritmo · conferir"]
+    PAC --> VER["varredura<br>ver · folha · video"]
     VER -->|"ainda não"| E1
     VER -->|"./f empacotar"| FAN["entrega/*.fantome"]
 ```
@@ -176,9 +174,9 @@ flowchart LR
 2. **`construir`** roda as etapas em ordem. Cada uma lê o original, muda e grava em `trabalho/pacote`.
    Uma etapa refeita envelhece as seguintes: use `--desde 03` para refazer dali em diante. No fim, diz o que a
    edição mudou de fato e faz a [varredura](#a-varredura).
-3. **`folha`, `tela` e `video`** desenham a versão nova e a da Riot, nos mesmos quadros e na câmera do jogo.
-4. **`revisar`, `ritmo` e `conferir`** procuram defeito. Elas não dão nota: estar na faixa da Riot não
-   quer dizer que ficou bom.
+3. **`folha` e `video`** desenham a versão nova e a da Riot, nos mesmos quadros e na câmera do jogo.
+4. **`ficha` e `ver`** fazem o ciclo de um clipe: os números a respeitar, e depois só ele, desenhado e medido ao lado do
+   original. Estar na faixa da Riot não quer dizer que ficou bom.
 5. **`empacotar`** põe no `.fantome` só o que mudou, reabre o arquivo e compara byte a byte.
 
 ## O que o modelo recebe
@@ -193,7 +191,7 @@ Todo comando explica as próprias opções com `./f COMANDO --help`. A lista com
 | Quero ver | Comando |
 |---|---|
 | a versão nova e a original, em todos os ângulos | `./f folha NOME run:0,8 --contra --vistas todas` |
-| o que aparece na câmera do jogo | `./f tela NOME run:0,4,8` |
+| o que aparece na câmera do jogo | `./f folha NOME run:0,4,8 --contra --vistas jogo` |
 | vídeo lado a lado, em câmera lenta | `./f video NOME run --lento 3` |
 | a troca entre dois clipes | `./f video NOME --emenda idle1:0-20 run:0-40` |
 | um efeito, original em cima e novo embaixo | `./f vfx NOME Q_tar` (os das habilidades pedem `ligados` no `skin.toml`) |
@@ -205,22 +203,19 @@ Todo comando explica as próprias opções com `./f COMANDO --help`. A lista com
 |---|---|
 | defeito em qualquer quadro (malha rasgada, mão dentro do corpo, língua que fura o queixo, giro, salto), com fotos | `./f revisar NOME --fotos 12` |
 | o que uma peça ou um osso arrasta, antes de mexer nele | `./f inspecionar NOME --impacto ALVO` |
-| se o golpe prepara, bate e segura | `./f ritmo NOME` |
-| se o movimento é suave | `./f arcos NOME run` |
-| se alguma peça atravessa outra, ou a textura estica | `./f colisao NOME` · `./f esticamento NOME` |
-| onde a pele estica ou torce, quadro a quadro | `./f acervo deformacao NOME --acao Q` ([guia](docs/DEFORMACOES.md)) |
+| se a textura estica | `./f esticamento NOME` |
 | se a cor se lê no mapa | `./f estilo NOME --pose idle1:0` |
 | do que cada efeito é feito | `./f inventario NOME` |
 
 ### A varredura
 
-`construir`, `revisar` e `validar` medem todo quadro de todo clipe que o jogo toca, inclusive os que a skin pega emprestados da skin base. Cada achado traz o número do original e até
+`construir` e `revisar` medem todo quadro de todo clipe que o jogo toca, inclusive os que a skin pega emprestados da skin base. Cada achado traz o número do original e até
 onde vão os clipes da Riot, numa amostra de 4.771 clipes de 173 campeões.
 
 | A linha diz | Quer dizer |
 |---|---|
-| `DEFEITO` | demonstrado e além do original. Trava a entrega |
-| `NÃO VISTO` | faltou arquivo ou não deu para medir. Trava também |
+| `DEFEITO` | demonstrado e além do original. Conserte |
+| `NÃO VISTO` | faltou arquivo ou não deu para medir. Resolva também |
 | `conferir` | fora do comum. Decide quem edita, com o número ao lado |
 
 <img src="docs/img/varredura.png" alt="A Annie em dois ângulos com o braço dentro do tronco, e a original nos mesmos dois ângulos com o braço estendido" width="900">
@@ -229,7 +224,7 @@ onde vão os clipes da Riot, numa amostra de 4.771 clipes de 173 campeões.
 
 **Quanto confiar.** Pusemos de propósito 1.353 defeitos em ataques de 158 campeões, e ela acusou cerca de 97%. O ponto fraco é a mão que salta num quadro só no meio do golpe: metade passa.
 No outro sentido, a animação da skin base em outra malha da própria Riot sai como `DEFEITO` em 1 de cada 15 clipes, quase sempre por saia larga, chapéu ou arma que estica. Abra a imagem antes
-de corrigir. Ela não vê textura, efeito, nem o que acontece entre dois quadros. [Regras e limites](docs/VALIDACAO.md#varredura).
+de corrigir. Ela não vê textura, efeito, nem o que acontece entre dois quadros. [Regras e limites](docs/VARREDURA.md#varredura).
 
 ### Skills
 
@@ -246,41 +241,18 @@ Ficam em `.agents/skills/`.
 | julgar | `achar-defeitos-nos-clipes` · `criticar-antes-de-mostrar` · `comparar-com-a-riot` |
 | entregar | `conferir-e-empacotar` |
 
-O [fluxo de validação](docs/VALIDACAO.md) liga cada pedido à versão inicial, aos critérios de comparação,
-à crítica das imagens e ao pacote conferido. O comando `./f estado pode NOME` aponta o que ainda falta.
-Passar por tudo não prova que a animação ficou boa: isso se julga olhando, e no jogo.
-
-A validação separa três provas, do pedido, da qualidade do todo e das regressões. A crítica tem uma passagem cega,
-sem a sua queixa, e outra informada, pelo mesmo revisor. Toda comparação consulta antes o catálogo local e é
-recusada sem registro. Uma queixa vira critério com número sempre que a varredura ou as proporções a medem. Nas provas
-automáticas o caminho vai até o fim; o julgamento dentro do jogo é seu. O [manual de decisão](docs/DECISAO.md) mostra como
-ensaiar uma mudança em cópia antes de aceitá-la.
+O ciclo tem poucas voltas: uma ficha com os números do clipe original, até 3 rascunhos, a escolha feita por um agente que
+não viu o trabalho, até 2 correções e o pacote. Quem julga é você, no jogo. De onde veio cada regra está em
+[Fundamentos](docs/FUNDAMENTOS.md).
 
 ### Base de conhecimento
 
-O [catálogo de componentes](docs/CATALOGO.md) encontra referências sem exigir nome de campeão. Comece pela peça
-e acrescente onde ela fica, a ação ou o comportamento.
+Para ver qualquer skin do jogo instalado, sem criar projeto ([opções](docs/REFERENCIAS.md)):
 
 ```sh
-./f catalogo buscar "tentáculos"
-./f catalogo buscar "tentáculos nas costas durante a corrida" --pecas --json
-./f catalogo semelhantes NOME --componente tentaculo
+./f referencia buscar "Dizimador de Galáxia"
+./f referencia render zed/13 --vistas frente,costas,jogo
 ```
-
-`--pecas` mostra também as alternativas de cada ID, as recusas e as posições no ranking. A
-[lista completa de termos](docs/VOCABULARIO_CATALOGO.md) traz as formas aceitas, as negações e os limites. Uma
-busca sem resultado não prova que a peça não exista no jogo.
-
-`./f acervo` inventaria os slots e responde pedidos como um braço mais longo, com evidências e lacunas. Num clone novo, as
-medidas do jogo inteiro ainda não existem. São opcionais: `./f catalogo indexar --todos` e `./f acervo indexar --todos` as fazem uma vez, num núcleo só e com
-5 GB livres. O segundo para se você abrir uma partida, e os dois retomam com o mesmo comando.
-
-A busca do catálogo tem um ranking por perspectiva, ligado com `--ranking novo`. O lote local de 24/12 alcançou 392
-entidades e 15.329 slots, mas várias propriedades seguem incompletas ou sem suporte, como efeitos, materiais, contato entre
-superfícies e inspeção no cliente. [Resultados e limites](docs/CATALOGO.md#rodada-real-de-24122026).
-
-A busca serve para descobrir referências e não valida nenhuma edição. Para conferir uma skin alterada, siga a
-[investigação e validação](docs/VALIDACAO.md).
 
 **Como a Riot anima e faz efeitos** · [Ler o PDF](docs/pesquisa/FORJA_ANIMACAO_E_VFX.pdf) · [Abrir os slides](docs/pesquisa/FORJA_ANIMACAO_E_VFX.pptx)
 
@@ -293,17 +265,16 @@ As faixas descrevem as amostras estudadas e não estabelecem regras oficiais da 
 |---|---|
 | visão geral e índice | [base/README.md](base/README.md) |
 | o que o motor faz com um clipe | [MOTOR.md](base/MOTOR.md) · [TRANSICOES.md](base/TRANSICOES.md) |
-| como o corpo se move | [PRINCIPIOS.md](base/PRINCIPIOS.md) · [VIRADAS.md](base/VIRADAS.md) · [DEFORMACAO.md](base/DEFORMACAO.md) |
+| como o corpo se move | [VIRADAS.md](base/VIRADAS.md) |
 | cabelo, capa, cauda e asa | [SECUNDARIOS.md](base/SECUNDARIOS.md) |
 | como um efeito é montado | [VFX.md](base/VFX.md) |
 | cor e contraste com o mapa | [COR.md](base/COR.md) |
 | quanto confiar nos números | [PERCEPCAO.md](base/PERCEPCAO.md) |
 
-O catálogo, as medidas e as curvas por quadro vêm compactados em [base/metricas](base/metricas).
-O preparo restaura os dois bancos ausentes. Para fazer isso separadamente, use
-`./f base restaurar` e confira com `./f base recursos`. Reserve 1 GB livre.
-As [consultas](docs/CONSULTA.md) funcionam offline com os dados disponíveis.
-Renderizar modelos ainda requer os arquivos locais do jogo. Veja a [procedência](docs/RECURSOS.md).
+O catálogo e as medidas vêm compactados em [base/metricas](base/metricas).
+O preparo restaura o banco ausente. Para fazer isso separadamente, use
+`./f base restaurar` e confira com `./f base estado`. Reserve 1 GB livre.
+Renderizar modelos ainda requer os arquivos locais do jogo.
 
 ### Exemplo
 
@@ -379,8 +350,6 @@ imagens e o que guarda as suas falas palavra por palavra, como o `estado.json`. 
 - **A prévia não é o jogo.** Faltam a luz do mapa, o bloom, os materiais especiais e a física em tempo
   real de capas e caudas.
 - **As medidas não julgam qualidade.** Elas acham defeito.
-- `arcos`, `qualidade`, `ritmo` e `movimento` usam a velocidade gravada no arquivo. Em clipe com ritmo
-  próprio no grafo, o tempo que mostram é outro; `tela` e `video` seguem o ritmo do jogo.
 - 255 ossos no total, 256 influências e 65.535 vértices por malha.
 - Um patch do jogo pode quebrar uma skin: extraia e construa de novo.
 - O pacote de exemplo não foi testado dentro do jogo.

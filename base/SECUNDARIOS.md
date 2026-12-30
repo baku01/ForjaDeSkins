@@ -78,7 +78,7 @@ Numa mistura simples a parte solta recebe o mesmo peso do corpo: não atrasa nem
 
 Em 23 dos 65 campeões com clipe de virada, **só** a parte solta se mexe; o corpo fica quieto. É o lugar mais barato para dar vida a uma skin (ver `VIRADAS.md`).
 
-Para ver os nossos números ao lado dos da Riot: seção "Partes soltas" de `./f base relatorio NOME --contra riot:NOME`, ou `./f base sql "SELECT ch, cadeia, tipo, dobra, propria FROM cadeias WHERE categoria='corre' AND tipo='cabelo' ORDER BY dobra DESC LIMIT 10"`.
+Para ver os números de outros campeões: `./f base sql "SELECT ch, cadeia, tipo, dobra, propria FROM cadeias WHERE categoria='corre' AND tipo='cabelo' ORDER BY dobra DESC LIMIT 10"`.
 
 ## Limites
 

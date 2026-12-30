@@ -80,9 +80,7 @@ Na página, `app.js` junta as partes, cada uma no seu arquivo:
 | `modelo.js`, `modelo.wasm` | desenhar a malha |
 | `ligacoes.js`, `distorcao.js`, `comparar.js`, `vivo.js` | ligações, distorção, comparação e `Ao vivo` |
 
-**Prévia antes de construir.** `acompanhamento` publica um lote por `Projeto.publicar_previa`. `limpar_previa` o retira e `arquivos_previa` o entrega a quem só lê. O lote fica em `trabalho/previa-viva`, aparece por cima do pacote só no visor e não entra em estado, portão nem entrega. Código de etapa roda apenas nesse processo, nunca no servidor. Ele não é isolado do sistema, e a falta de rede é uma convenção (`FORJA_SEM_REDE`), não um bloqueio.
-
-**Caminho dos dados de proporção.** Hoje há duas fontes, as duas tiradas do esqueleto. O índice de forma (`acervo_forma`) guarda, por skin, as distâncias entre marcos em cm no repouso, sem `skinScale`, com lacunas. A tabela `corpos` da base, escrita por `decisao.sinais`, guarda um corpo por campeão em fração da altura. Nela `ombros` é a distância entre cotovelos. O acervo também lê a caixa e a silhueta da malha visível, mas não mede mão, pé nem envergadura. A validação universal por parte fica em três módulos: `proporcoes` mede SKL e SKN em bytes, `acervo_proporcoes` indexa as skins e compara, e `validacao_proporcoes` leva o projeto a essa comparação. As análises e o vínculo com cada skin ficam em `idx.prop_analises` e `idx.prop_slots`, no SQLite de índice que o acervo já usa. `lol.sqlite` continua somente leitura, não há um banco separado, e as consultas só leem. A regra está em [Validação](VALIDACAO.md#proporções-por-parte).
+**Prévia antes de construir.** `acompanhamento` publica um lote por `Projeto.publicar_previa`. `limpar_previa` o retira e `arquivos_previa` o entrega a quem só lê. O lote fica em `trabalho/previa-viva`, aparece por cima do pacote só no visor e não entra em estado nem entrega. Código de etapa roda apenas nesse processo, nunca no servidor. Ele não é isolado do sistema, e a falta de rede é uma convenção (`FORJA_SEM_REDE`), não um bloqueio.
 
 **Referências de arquitetura consultadas.** São inspiração de organização. Nenhum código nem dependência delas entrou.
 

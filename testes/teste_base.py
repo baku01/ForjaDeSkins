@@ -12,7 +12,6 @@ from forja.base import banco, dicionario, medir                                 
 
 perto = lambda a, b, tol: abs(a - b) <= tol
 
-
 def _exemplo(comprimido=True):
     """Um .anm real de skins/*/original, comprimido ou denso, com o esqueleto dele"""
     from forja import projeto as pj
@@ -23,7 +22,6 @@ def _exemplo(comprimido=True):
             if (d[:8] == b'r3d2canm') == comprimido:
                 return Esqueleto(skl), d
     return None
-
 
 def teste_anm_catmull():
     """O núcleo contra uma Catmull-Rom escrita à parte, nas chaves de translação e giro de um clipe real"""
@@ -50,7 +48,6 @@ def teste_anm_catmull():
                 conta += 1
     assert conta > 50
 
-
 def teste_anm_chaves():
     x = _exemplo()
     if x is None:
@@ -60,7 +57,6 @@ def teste_anm_chaves():
     assert k['osso'].max() < len(k['hashes'])
     y = _exemplo(False)
     assert y is None or fm.chaves_anm(y[1]) is None
-
 
 def _pes(fps=30, T=.7, V=230., apoio=.35, largo=8., sobe=20., voltas=2):
     """Dois pés numa esteira: apoio reto para trás (+Y) à velocidade V, volta suave pelo ar"""
@@ -77,7 +73,6 @@ def _pes(fps=30, T=.7, V=230., apoio=.35, largo=8., sobe=20., voltas=2):
         r[:, k, 0] = largo / 2 * (1 - 2 * k)
     return r
 
-
 def teste_marcha():
     for ap, V in ((.35, 230.), (.6, 120.)):
         m = medir.marcha(_pes(V=V, apoio=ap, T=.8 if ap > .5 else .7), 30., 1.6)
@@ -89,7 +84,6 @@ def teste_marcha():
         assert (m['voo'] > .1) == (ap < .5) and (m['duplo_apoio'] > .05) == (ap > .5), m
     assert medir.marcha(np.repeat(_pes()[:1], 30, 0), 30.) is None                # parado não é marcha
 
-
 def teste_derivadas():
     """Seno de 1 Hz: velocidade, aceleração, tranco e snap têm amplitude (2πf)^k, dentro do que o alisamento tira"""
     t = np.arange(61) / 30
@@ -99,7 +93,6 @@ def teste_derivadas():
         for k in range(1, 5):
             y = d[k][12:-12]
             assert perto(np.abs(y).max() / (10 * (2 * np.pi) ** k), 1, .09), (ciclo, k, np.abs(y).max() / (10 * (2 * np.pi) ** k))
-
 
 def teste_ciclo():
     """O mesmo passo gravado com e sem o quadro repetido é ciclo; meio passo, uma ida sem volta e a pose parada que salta no fim não são"""
@@ -114,7 +107,6 @@ def teste_ciclo():
     a, b = medir.marcha(X, 30., 1.6), medir.marcha(np.concatenate([X[:-1], X[:1]]), 30., 1.6)
     assert perto(a['esteira'], b['esteira'], .01) and perto(a['passada'], b['passada'], .01)
 
-
 def teste_formas_de_velocidade():
     """Reta, smoothstep e tranco mínimo têm assinaturas conhecidas (1; 1,5; 1,875) e pico no meio"""
     u = np.linspace(0, 1, 31)
@@ -123,17 +115,14 @@ def teste_formas_de_velocidade():
         a, p, b = medir._seg(np.r_[np.zeros(4), v, np.zeros(4)], 30, 5.)[0]
         assert perto(v.max() / v.mean(), alvo, .08) and perto((p - a) / (b - a), .5, .06), (v.max() / v.mean(), a, p, b)
 
-
 def _vai(a, b, n):
     u = np.linspace(0, 1, n, endpoint=False)
     return a + (b - a) * (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5)
-
 
 def _bate(*trechos):
     y = np.concatenate(trechos)
     lx, lv, *_ = medir.derivadas(np.stack([y, 0 * y, 0 * y], 1), 30, False)
     return medir._golpe(lx, lv, np.abs(lv[:, 0]), 30)
-
 
 def teste_golpe():
     """Recuo de 10 em 400 ms, golpe de 60 em 200 ms, passa 5 do descanso; quem volta ao repouso sem passar do ponto dá zero; pausa de 333 ms é vista antes e depois da batida, cada uma no seu lugar"""
@@ -145,7 +134,6 @@ def teste_golpe():
     antes, depois = _bate(_vai(0, -10, 6), np.full(10, -10.), _vai(-10, 50, 6), _vai(50, 0, 20)), _bate(_vai(0, -10, 6), _vai(-10, 50, 6), np.full(10, 50.), _vai(50, 0, 10))
     assert antes['segura_ms'] > 250 > 150 > antes['segura_depois_ms'], antes
     assert depois['segura_depois_ms'] > 250 > 150 > depois['segura_ms'], depois
-
 
 def teste_marcha_de_gente():
     """Caminhada humana: 62 % do ciclo no chão, 24 % com os dois pés, nunca no ar. O calcanhar sobe aos 40 %, a ponta sai aos 62 %: só com o tornozelo a conta erra; com a sola, não"""
@@ -171,14 +159,12 @@ def teste_marcha_de_gente():
     assert perto(m['apoio'], ap, .06) and perto(m['duplo_apoio'], .24, .1) and m['voo'] < .03 and perto(m['esteira'], V, .05 * V), m
     assert medir.marcha(r[:, :, 2], 30.)['duplo_apoio'] < .1                       # a conta antiga, para lembrar por que mudou
 
-
 def teste_sola_alta_sem_sola():
     """Vayne 11 corre com o pé no chão, mas a malha não deixa achar a sola: o tornozelo não pode passar por voo. Um voo de verdade (mesma skin) continua sem passada"""
     from forja.base import banco
     v = {r['anm']: r for r in banco.consultar("SELECT anm,sola_alta,passada,pe_por FROM medidas WHERE anm IN ('2c14fc125aad37d4','d006ca36f97d026b','7acc58276a9706c3')")}
     assert all(r['pe_por'] == 0 for r in v.values()) and all(v[k]['sola_alta'] < 5 and v[k]['passada'] > 100 for k in ('2c14fc125aad37d4', 'd006ca36f97d026b')), v
     assert v['7acc58276a9706c3']['sola_alta'] > 10 and v['7acc58276a9706c3']['passada'] is None, v
-
 
 def teste_mistura_consigo():
     """Corrida misturada com ela mesma: o pé não escorrega nada a mais"""
@@ -188,7 +174,6 @@ def teste_mistura_consigo():
     assert t.escorrega(P, P, P, np.linspace(0, 1, 13), e, e) < 1e-6
     Q = P + np.linspace(0, 12, 13)[:, None, None] * [1, 0, 0]                       # a mistura arrasta o pé 12 para o lado
     assert t.escorrega(Q, P, P, np.linspace(0, 1, 13), e, e) > 1
-
 
 def teste_volume_do_tronco():
     """Tronco esticado 1,36 vez afastando o osso ganha 1,36 vez de volume, e a escala dos ossos não vê"""
@@ -206,12 +191,10 @@ def teste_volume_do_tronco():
     V = np.sqrt(np.linalg.det(np.einsum('nqa,nqb->nab', Q, Q) / 300))
     assert perto(V[1] / V[0], 1.36, .02), V
 
-
 def teste_espectro():
     t = np.arange(121) / 30
     f, f95 = medir._espectro(np.sin(2 * np.pi * 2 * t)[:, None, None] * [[[5., 0, 0]]], 30, True)
     assert perto(f, 2, .01) and f95 <= 2.3
-
 
 def teste_massa():
     """Casca de um cubo presa a um osso: o centro de massa é o centro do cubo e anda com o osso"""
@@ -230,11 +213,9 @@ def teste_massa():
     c = m.centro(W)
     assert np.allclose(c[0], [-.5, -.5, .5]) and np.allclose(c[1] - c[0], [0, 0, 2]), c
 
-
 def teste_penetra():
     f = medir._fundo(np.array([[0, .1, .5], [0, 1, .5], [0, 0, 1.3]]), np.zeros(3), np.array([0, 0, 1.]), .25)
     assert np.allclose(f, [.15, -.75, -.05])
-
 
 def teste_mistura():
     """SLERP anda ângulo igual por peso; NLERP coincide nas pontas e no meio e erra entre elas; peso por junta e cascata seguem a definição"""
@@ -255,7 +236,6 @@ def teste_mistura():
     R = np.stack([t.slerp(a, b, np.array([x])) for x in t.CURVAS['smoothstep'](np.linspace(0, 1, 21))])
     assert np.allclose(np.array(t.progresso(R))[:, 0], t.CURVAS['smoothstep'](np.linspace(0, 1, 21)), atol=1e-3)
 
-
 def teste_progresso_para_o_lado_errado():
     """Junta que vai 40° para o lado errado e termina em +10°: desvio não conta como chegada, por nenhuma das duas contas; e quem passa do ponto passa só no eixo"""
     from forja.base import trocas as t
@@ -268,14 +248,12 @@ def teste_progresso_para_o_lado_errado():
     f, e = t.progresso(q(np.linspace(0, -260, 25)))                                # chega a +100° dando a volta: não termina em 1, e `_passagem` deixa "no eixo" vazio
     assert abs(f[0, -1] - 1) < 1e-6 and abs(e[0, -1] - 1) > 1
 
-
 def teste_locomocao():
     """A lista escrita à mão só tem campeão que existe, cada um uma vez, e está no banco"""
     from forja.base import banco, catalogo
     L = [x for v in catalogo.LOCOMOCAO.values() for x in v.split()]
     tem = {r['ch']: r['locomocao'] for r in banco.consultar("SELECT ch, locomocao FROM campeoes WHERE papel='campeao'")}
     assert len(L) == len(set(L)) and set(L) <= set(tem) and all(tem.values()) and sum(v != 'dois pés' for v in tem.values()) == len(L)
-
 
 def _boneco(agacha=0., topo=1.6):
     """perna de 40 + 40 cm, coluna de 50, pescoço de 20; `agacha` dobra o joelho e a coluna sem mudar osso nenhum"""
@@ -285,7 +263,6 @@ def _boneco(agacha=0., topo=1.6):
     b = np.tile(np.eye(4), (6, 1, 1))
     b[:, :3, 3] = p
     return N(bind=b, pai=np.array([-1, 0, 1, 0, 3, 4])), dict(quadril=0, peito=1, cabeca=2, coxa_l=3, joelho_l=4, pe_l=5), N(P=np.c_[np.zeros((100, 2)), np.linspace(0, topo, 100)], area=np.ones(100), dono=np.full(100, 2))
-
 
 def teste_altura_nao_muda_com_chapeu():
     """Mesmo esqueleto, malha com chapéu enorme: sem a régua do campeão a altura pula; com ela, não"""
@@ -300,14 +277,12 @@ def teste_altura_nao_muda_com_chapeu():
     arma.dono[50:], arma.P[50:, 2] = 6, 4
     assert medir.regua(E, C, arma, True)[1] == 1
 
-
 def teste_altura_nao_depende_do_nome_da_bacia():
     """Esqueleto antigo em que o osso achado como "quadril" é a cintura, acima de onde as coxas nascem"""
     from forja.base import medir
     E, C, m = _boneco()
     C['quadril'] = 1
     assert abs(medir.ossos(E, C) - 1.5) < 1e-9
-
 
 def teste_altura_nao_muda_com_a_pose():
     """Os mesmos ossos agachados em repouso: a altura em pé encolhe, a régua de quem anda com dois pés não, seja qual for a skin padrão"""
@@ -318,7 +293,6 @@ def teste_altura_nao_muda_com_a_pose():
     for x, y in ((E, m), (A, ma)):
         g = medir.regua(x, C, y, True)
         assert abs(medir.altura(E, C, m, g) - medir.altura(A, C, ma, g)) < 1e-9 and abs(medir.altura(E, C, m, g) - 1.5) < 1e-9
-
 
 def teste_delta_theta():
     from forja.base import direcao as d
@@ -341,7 +315,6 @@ def teste_delta_theta():
     W[:, 0, :3, :3] = rot((1, 0, 0), np.array([0, 5., 10, 15, 20]))                # topo para -Y: para a frente
     assert np.allclose(d.resposta(m, W, G)['cabeca'][2], [0, 5, 10, 15, 20])
 
-
 def _sem_cliente():
     from forja import projeto
     from forja.base import BANCO
@@ -351,7 +324,6 @@ def _sem_cliente():
         projeto.pasta_do_jogo()
     except SystemExit:
         return 'sem os WAD do jogo instalado'
-
 
 def teste_viradas_dos_dois_lados():
     """O clipe central também gira. Os dois lados precisam descontar esse movimento."""
@@ -398,7 +370,6 @@ def teste_viradas_dos_dois_lados():
         arco = 2 * np.degrees(np.arccos(abs(a @ b) / (np.linalg.norm(a) * np.linalg.norm(b))))
         assert x['ref'] == 0 and round(arco, 1) == 90 and perto(x['pico'], arco, .001), (x, arco)
 
-
 def teste_viradas_de_camille():
     """A Camille grava -90, 0 e 90: os dois lados têm de aparecer, cada um contra o clipe do zero"""
     if motivo := _sem_cliente():
@@ -416,7 +387,6 @@ def teste_viradas_de_camille():
     gravados = {float(v) for v, _ in json.loads(G.C[g[0]['clipe']]['pares']) if 5 <= abs(v)}
     assert {x['valor'] for x in r} == gravados, ({x['valor'] for x in r}, gravados)
 
-
 def teste_categorias_no_resumo():
     """Nenhuma categoria com 20 clipes ou mais some do resumo (o ataque já sumiu: `HAVING n` lia a coluna de quadros)"""
     p = Path(__file__).resolve().parents[1] / 'base/dados/estatistica.json'
@@ -424,7 +394,6 @@ def teste_categorias_no_resumo():
         return 'sem estatística'
     c = {r['categoria'] for r in banco.consultar("SELECT m.categoria FROM medidas m JOIN campeoes k ON k.ch=m.ch WHERE m.aditivo=0 AND m.n>=6 AND m.corpo_ok=1 AND k.papel='campeao' GROUP BY 1 HAVING COUNT(*)>=20")}
     assert c <= set(json.loads(p.read_text())['categorias']), c - set(json.loads(p.read_text())['categorias'])
-
 
 def teste_dicionario():
     """Toda coluna gravada tem verbete, e nenhum verbete ficou órfão"""
@@ -436,7 +405,6 @@ def teste_dicionario():
             cols = [r['name'] for r in banco.consultar(f"SELECT name FROM pragma_table_info('{t}')")]
             assert not dicionario.falta(cols, onde), dicionario.falta(cols, onde)
 
-
 def _banco_de_prova(ch, pasta):
     """Cópia pequena do banco, só com um campeão, para mexer sem tocar no de verdade"""
     from forja.base import BANCO
@@ -447,7 +415,6 @@ def _banco_de_prova(ch, pasta):
     c.commit()
     c.close()
     return pasta / 'p.sqlite'
-
 
 def _wad_de_prova(pasta):
     """Doze ANMs distintos, com o SKL e a malha da arraia. A extração lê um WAD de verdade."""
@@ -479,7 +446,6 @@ def _wad_de_prova(pasta):
     wad.write_bytes(fm.montar_wad(arquivos))
     return wad
 
-
 def _com_banco_de_prova(f, ch='annie'):
     import tempfile
     from unittest.mock import patch
@@ -493,7 +459,6 @@ def _com_banco_de_prova(f, ch='annie'):
                 with patch.object(ex.es, 'campeoes', return_value={'arraia': _wad_de_prova(raiz)}):
                     return f(banco, ex)
             return f(banco, ex)
-
 
 def teste_retoma():
     """Parou no meio: a volta só pede o que falta, e o total fecha"""
@@ -511,7 +476,6 @@ def teste_retoma():
         assert len(z['clipes']) == len(z['dados']) == 8 and not list(ex.PASTA.glob('*.parcial'))
     return _com_banco_de_prova(f)
 
-
 def teste_sem_repetir():
     """Rodar duas vezes dá o mesmo banco, linha por linha"""
     def f(banco, ex):
@@ -522,7 +486,6 @@ def teste_sem_repetir():
         ex._grupo(*g[:-1], g[-1][:5])
         assert foto() == a and len(a['medidas']) == 5
     return _com_banco_de_prova(f, 'ahri')
-
 
 def teste_relatorio():
     """Posição entre campeões é monótona e fecha nas pontas; pesos somam a mistura inteira; a página carrega os dados"""
@@ -546,7 +509,6 @@ def teste_relatorio():
         h = q.read_text()
         assert '/*DADOS*/null' not in h and json.loads(q.with_suffix('.json').read_text())['campeao'] == 'annie' and BASE.exists()
 
-
 def teste_alinhamento():
     """DTW: só o ritmo conta como ritmo. Pose deslocada, gesto maior e o mesmo clipe mais lento não são desencontro"""
     from forja.base import relatorio as r
@@ -560,7 +522,6 @@ def teste_alinhamento():
     y = r.alinhar(faz(t, s=1.5), faz(t))
     assert y['duracao_ms'] == [1500, 1000] and y['e_tempo_pct'] <= 3
 
-
 def teste_grupos_naturais():
     """Separa duas nuvens que existem, não inventa grupo numa nuvem só, e o Rand ajustado dá 1 na mesma divisão e perto de 0 no acaso"""
     from forja.base import estatistica as e
@@ -569,7 +530,6 @@ def teste_grupos_naturais():
     r, certo = e._kmeans(A, 2, g), np.repeat([0, 1], 50)
     assert e.rand_ajustado(r, certo) == 1 and e.silhueta(A, r) > .7
     assert e.silhueta(B, e._kmeans(B, 3, g)) < .25 and abs(e.rand_ajustado(g.integers(0, 2, 2000), g.integers(0, 2, 2000))) < .02
-
 
 def teste_malha_por_submesh():
     """SKN 4.1 com índices locais e duas paletas diferentes para os mesmos índices de osso."""
@@ -603,7 +563,6 @@ def teste_malha_por_submesh():
                 fm.gravar_skn(arq, subs, d['idx'], d['v'], flags)
                 assert fm.nu.skn_ler(arq.read_bytes())[4] == indices
 
-
 def teste_malha_por_submesh_real():
     """SKN novo: triângulo contado a partir da submesh e paleta de ossos por submesh (56 malhas da Riot saíam embaralhadas); grava de volta igual"""
     import tempfile
@@ -629,7 +588,6 @@ def teste_malha_por_submesh_real():
                 r = fm.ler_skn(p)
                 assert (r['idx'] == d['idx']).all() and r['v'].tobytes() == d['v'].tobytes()
 
-
 def teste_mola_reconhecida():
     """Controle positivo da lei da mola: uma mola de verdade (2 Hz), partindo do repouso, é reconhecida; ruído sem relação com o corpo, não. O caso é favorável de propósito: em cadeia 3D que já começa em movimento a auditoria mostrou que a conta quase nunca reconhece."""
     from forja.estudo import Lei
@@ -651,7 +609,6 @@ def teste_mola_reconhecida():
     a, b = lei(True), lei(False)
     assert a['explica'] > .85 and 1.3 <= a['hz'] <= 2.5, a
     assert b['explica'] < .15, b
-
 
 def teste_instrucoes_apontam_para_o_que_existe():
     """AGENTS.md e skills: cabeçalho que os agentes leem, tabela igual às pastas, comandos e caminhos citados existem"""
@@ -677,23 +634,25 @@ def teste_instrucoes_apontam_para_o_que_existe():
     critico = tomllib.loads((raiz / '.codex/agents/critico_de_skin.toml').read_text())['developer_instructions'].strip()
     assert critico == (raiz / '.claude/agents/critico-de-skin.md').read_text().split('---\n', 2)[2].strip(), 'o crítico do Codex e o do Claude divergem'
 
-
-def teste_passo_a_passo_leva_ate_o_portao():
-    """O guia parava em empacotar: quem o seguia descobria investigar, validar, prova, cega e pode pela recusa de cada comando. A ordem é a que funciona, e nenhum texto nega comando que existe."""
+def teste_guias_na_ordem_que_funciona():
+    """O passo a passo é o ciclo, na ordem. O AGENTS cabe numa página. Nenhum texto manda para investigar, validar, provas e portão, que não acharam defeito e comiam a sessão."""
     import re
     raiz = Path(__file__).resolve().parents[1]
-    t = (raiz / 'docs/PASSO_A_PASSO.md').read_text(encoding='utf8')
-    assert len(t.splitlines()) <= 45
-    ditos = re.findall(r'\./f ((?:estado )?[a-z]+)(?: NOME)?(?: ID)?( --conclui)?', t)
-    ordem = ['iniciar', 'estado pedido', 'extrair', 'inspecionar', 'tela', 'folha', 'estilo', 'investigar', 'investigar --conclui', 'construir', 'ritmo', 'revisar', 'inventario', 'vfx', 'conferir', 'colisao',
-             'empacotar', 'validar', 'estado prova', 'estado cega', 'estado rodada', 'estado critica', 'estado pode']
-    primeira = list(dict.fromkeys(a + b for a, b in ditos))
-    assert primeira == ordem, primeira
+    ler = lambda f: (raiz / f).read_text(encoding='utf8')
+    ditos = lambda t: list(dict.fromkeys(a + b for a, b in re.findall(r'\./f ((?:estado )?[a-z]+)(?: NOME)?(?: ID)?( --conclui)?', t)))
+    formais = {'investigar', 'validar', 'estado retomar', 'estado prova', 'estado cega', 'estado rodada', 'estado critica', 'estado pode'}
+    passo = ler('docs/PASSO_A_PASSO.md')
+    assert len(passo.splitlines()) <= 45
+    ordem = ['iniciar', 'estado pedido', 'extrair', 'inspecionar', 'folha', 'estilo', 'ver', 'ficha', 'inventario', 'vfx', 'construir', 'empacotar', 'video']
+    assert ditos(passo) == ordem, ditos(passo)
+    guia = ler('AGENTS.md')
+    assert len(guia.split()) <= 650
+    for f in [raiz / 'AGENTS.md', raiz / 'README.md', *(raiz / 'docs').glob('*.md'), *(raiz / '.agents/skills').glob('*/SKILL.md')]:
+        assert not formais & set(ditos(f.read_text(encoding='utf8'))), f'{f} manda para a entrega formal, que saiu'
     cli = set(re.findall(r"cmd\('([a-z_]+)'", (raiz / 'forja/cli.py').read_text(encoding='utf8')))
     for f in [*(raiz / '.agents/skills').rglob('*.md'), *(raiz / 'docs').glob('*.md'), *(raiz / 'modelos').rglob('*.md')]:
         for x in re.findall(r'-m forja\.(?:base\.)?(\w+)', f.read_text(encoding='utf8')):
             assert x not in cli, f'{f.name} manda rodar o módulo {x}, e existe ./f {x}'
-
 
 def teste_sem_a_base_o_erro_traz_o_comando():
     """Sem o banco, a leitura tentava baixar 455 MB de um endereço que não existe mais, e mandava medir o jogo inteiro. Ele está em base/metricas."""
@@ -705,7 +664,6 @@ def teste_sem_a_base_o_erro_traz_o_comando():
             assert './f base restaurar' in str(e)
         else:
             raise AssertionError('abriu um banco que não existe')
-
 
 def teste_diagnostico_da_instalacao():
     """Instalar antes do jogo é possível. O diagnóstico normal continua exigindo LoL e Blender."""
@@ -729,7 +687,6 @@ def teste_diagnostico_da_instalacao():
         with patch.dict(sys.modules, {'forja.forja_nucleo': None}):
             assert roda(True)[0] == 1
 
-
 def teste_testar_so_o_pedido():
     """`./f testar MODULO:trecho`: pedido que não acha prova nenhuma não pode sair verde, e prova pulada não conta como certa."""
     import contextlib, io
@@ -750,7 +707,6 @@ def teste_testar_so_o_pedido():
     with contextlib.redirect_stdout(io.StringIO()):
         assert uma('x', sem_jogo) == uma('x', lambda: 'sem o jogo') == 'pulado: sem o jogo' and uma('x', lambda: None) == 'ok'
 
-
 def uma(n, f):
     """Roda uma prova e escreve a linha. Uma prova reprovada não esconde as outras."""
     try:
@@ -765,10 +721,8 @@ def uma(n, f):
     print(f"{r.split(':')[0]:9s}", n.replace('_', ' '), '' if r == 'ok' else r.split(': ', 1)[1])
     return r
 
-
 def main(so=()):
     return sum(uma(n[6:], f).startswith('REPROVADO') for n, f in list(globals().items()) if n.startswith('teste_') and (not so or any(x in n for x in so)))
-
 
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
