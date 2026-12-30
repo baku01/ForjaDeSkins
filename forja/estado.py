@@ -229,10 +229,6 @@ def iniciar(a):
     print('criado', p / 'estado.json')
 
 
-if __name__ == '__main__':
-    main()
-
-
 @_um_por_vez
 def pedido(a):
     if not re.fullmatch(r'[\w.-]+', a.id):
