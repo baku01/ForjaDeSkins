@@ -22,7 +22,7 @@ CAMADAS = {
     'adaptadores': 'projeto grafo nomes folhas base.banco base.pacote base.procedencia blender.acabar blender.colisao blender.ponte '
                    'blender.render decisao.memoria referencias.prancha',
     'casos': 'arcos base.catalogo base.consulta base.cor base.direcao base.efeitos_censo base.efeitos_pranchas base.efeitos_resumo '
-             'base.estatistica base.extrair base.percepcao base.relatorio base.trocas base.ver base.video catalogo catalogo_investigacao '
+             'base.estatistica base.extrair base.percepcao base.relatorio base.trocas base.ver catalogo catalogo_investigacao '
              'catalogo_partes catalogo_visual chao conferir contato decisao.braco decisao.cores decisao.corrida decisao.demonstracao '
              'decisao.diagnostico decisao.exemplo decisao.fase_visual decisao.intervencao decisao.local decisao.movimento '
              'decisao.observacao decisao.previas decisao.prova_local decisao.recortes decisao.referencias decisao.validacao deforma '
@@ -48,7 +48,7 @@ CAMADAS['dominio'] += ' medidas_vfx'
 # Visão 2D: medidas de imagem sobre arrays prontos. Quem desenha e entrega os pixels é `visor_render`.
 CAMADAS['dominio'] += ' visao'
 CAMADAS['adaptadores'] += ' assinaturas visor_cache base.colorimetria'
-CAMADAS['casos'] += ' operacao decisao.retomada ensaio_vfx linha_vfx recorte_acao'
+CAMADAS['casos'] += ' operacao decisao.retomada linha_vfx recorte_acao'
 
 # Varredura: todo quadro de todo clipe que o jogo toca, e a régua dela nas skins da Riot. Proporções: a medida, o acervo e a validação.
 CAMADAS['casos'] += ' varredura impacto base.varredura proporcoes acervo_proporcoes validacao_proporcoes'

@@ -2,13 +2,9 @@
 
 Cada mutação tem um controle ao lado: o controle não acusa nada, e a mutação é achada no lugar onde foi posta.
 """
-import contextlib
 import json
 import sys
-import tempfile
-from functools import cache
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -248,84 +244,6 @@ def teste_nao_ha_medida_nova_nem_veredito():
     r = m.medir(cena(anel()), esperado=anel())
     assert {n.split(':')[0] for n in r['medidas']} <= set(m.MEDIDAS) and 'tela' not in m.FAMILIAS
     assert not {'aprovado', 'passou', 'ok'} & set(json.dumps(r['tela']).replace('"', ' ').split())
-
-
-# ------------------------------------------------------------------ o ensaio guarda o lugar, por semente
-def ensaio(b=True, registro=REGISTRO, modulo=None, **mais):
-    """`ensaiar` inteiro sobre uma captura sintética: em `b`, a semente s ganha uma mancha em x = 12 + 20 s no terceiro quadro. -> (retorno, JSON gravado, tamanho)"""
-    from forja import ensaio_vfx
-    e = modulo or ensaio_vfx
-    lado = lambda nome: dict(projeto='sintetico', clipe='spell1', **(dict(desligadas=['x']) if nome == 'b' else {}))
-
-    @contextlib.contextmanager
-    def abrir(x):
-        muta = bool(x['desligadas'])
-        yield SimpleNamespace(P=SimpleNamespace(fps=10., muta=muta), v=None, toca=[dict(efeito='e', osso='o', quadro=0, voo=None, fonte='grafo')], fora=[], lado=x, camadas=[])
-
-    def capturar(P, v, toca, quadros, cameras, fundos, px=(L,), sementes=(0,), **_):
-        for q in quadros:
-            for s in sementes:
-                for f, cor in fundos.items():
-                    n = px[0]
-                    y, x = np.mgrid[0:n, 0:n] * L / n
-                    corpo = np.broadcast_to(np.asarray(cor, float), (n, n, 3)).copy()
-                    onde = (x - 48) ** 2 + (y - 48) ** 2 <= 20 ** 2
-                    if P.muta and q == 12:
-                        onde = onde | ((x - 12 - 20 * s) ** 2 + (y - 12) ** 2 <= 25)
-                    com = corpo.copy()
-                    com[onde] = (1, .85, .2)
-                    yield dict(condicao=dict(fundo=f, semente=s), passes=dict(composicao=com, corpo=corpo), mascaras=dict(corpo=x < 48), relogio=dict(ms=q * 100.), confere=dict(mascara_refaz_o_corpo=True, profundidade_igual_nos_fundos=True))
-
-    trocas = [patch.object(e, 'abrir', abrir), patch.object(e, '_registro', lambda _: registro), patch.object(e, 'ProjetoExportado', lambda *_, **__: SimpleNamespace(pasta=Path('sintetico'))), patch.object(e, '_marca', lambda _: {}),
-              patch.object(e, 'ancora', lambda *_: dict(origem='osso da fixture', centro_px=(48, 48))), patch.object(e, '_linha', lambda *_: None), patch.object(e.folhas, 'gravar', lambda *_: []),
-              patch.object(e.cv, 'capturar', capturar), patch.object(e.cv, '_camera', lambda *_: (100., (0, 0, 0))), patch.object(e.cv, 'medir_passes', lambda _: dict(x=1.))]
-    with contextlib.ExitStack() as p, tempfile.TemporaryDirectory() as t:
-        for x in trocas:
-            p.enter_context(x)
-        r = e.ensaiar(lado('a'), lado('b') if b else None, px=L, quadros=[10., 11., 12., 13.], fundos=dict(escuro=(.1, .1, .1), medio=(.4, .4, .4)), saida=Path(t) / 'x.png', **mais)
-        texto = (Path(t) / 'x.json').read_text(encoding='utf8')
-    return r, json.loads(texto), len(texto)
-
-
-completo = cache(ensaio)                                                # dois testes leem o mesmo ensaio, e nenhum o altera
-
-
-def teste_ensaio_guarda_o_lugar_por_semente():
-    r, gravado, _ = completo()
-    json.dumps(r['tela'], allow_nan=False)
-    assert gravado['tela'] == json.loads(json.dumps(r['tela']))
-    tela = gravado['tela']
-    assert set(tela['pares']) == set(tela['lados']) == {'escuro', 'medio'} and tela['procedencia']['registro'] == REGISTRO and 'não é o jogo' in tela['procedencia']['simulado']
-    for f in tela['pares']:
-        assert [x['semente'] for x in tela['pares'][f]] == [x['semente'] for x in tela['lados'][f]['a']] == [x['semente'] for x in tela['lados'][f]['b']] == [0, 1, 2]
-        for s, x in enumerate(tela['pares'][f]):
-            so_b, = x['divergencias']['so_b']['componentes']
-            assert perto(so_b['centro_px'], (12.5 + 20 * s, 12.5), .1), 'o lugar de cada sorteio é o dele, sem média'
-            assert x['fundo'] == f and x['variavel'] == 'desligadas' and x['estado'] == 'comparavel' and x['quadro'] == dict(a=2, b=2) and x['quadro_do_clipe'] == dict(a=12., b=12.) and x['instante_ms'] == 1200
-            assert x['metodo'].startswith('OpenCV ') and x['origem'] and x['janela_ms'] == [1000, 1300] and '3D' in x['limite']
-        assert all(x['lado'] == k and x['efeito']['quantos'] == 1 + (k == 'b') for k in 'ab' for x in tela['lados'][f][k])
-
-
-def teste_ensaio_nao_muda_a_dispersao_nem_guarda_pixels():
-    r, gravado, tamanho = completo()
-    for f in r['sequencia']:
-        assert all('tela' not in x for y in r['sequencia'][f].values() for x in (y, *y.values())) and set(r['comparacao'][f]) == {'estado', 'motivos', 'mudou_fora', 'medidas'}
-        assert {n.split(':')[0] for y in r['sequencia'][f].values() for n in y} <= set(m.MEDIDAS)
-
-    def maior(x):
-        filhos = list(x.values()) if isinstance(x, dict) else x if isinstance(x, list) else []
-        return max([len(x) if isinstance(x, list) else 0, *map(maior, filhos)])
-    assert maior(gravado['tela']) <= m.LISTADOS and tamanho < 400_000, (maior(gravado['tela']), tamanho)
-
-
-def teste_ensaio_de_um_lado_e_sem_conclusao():
-    r, gravado, _ = ensaio(b=False, sementes=(0,))
-    assert 'comparacao' not in r and gravado['tela']['pares'] == dict(escuro=[], medio=[]) and list(gravado['tela']['lados']['escuro']) == ['a'] and gravado['tela']['procedencia']['registro'] is None
-    x = ensaio(registro={}, sementes=(1,))[1]
-    assert x['comparacao']['escuro']['estado'] == x['tela']['pares']['escuro'][0]['estado'] == 'inconclusivo' and x['tela']['pares']['escuro'][0]['semente'] == 1
-    with patch.dict(sys.modules, cv2=None):
-        x, = ensaio(sementes=(0,))[1]['tela']['pares']['escuro']
-    assert x['estado'] == 'inconclusivo' and 'OpenCV' in x['motivo'] and x['quadro_do_clipe'] is None
 
 
 if __name__ == '__main__':

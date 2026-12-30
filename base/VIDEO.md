@@ -1,6 +1,6 @@
 # O que o motor faz e não está nos arquivos
 
-Medido em vídeo público de jogo real, sem abrir o jogo. Números em `dados/video.json` (todos com origem *estimado*); código em `forja/base/video.py`.
+Medido em vídeo público de jogo real, sem abrir o jogo. Números em `dados/video.json` (todos com origem *estimado*). O código da análise saiu da Forja e está no histórico do Git.
 
 ## Resposta curta
 
@@ -82,9 +82,3 @@ O primeiro boneco era feito de pontos, com furos e texturas trocadas (Zed preto,
 - **Clique.** O vídeo não mostra o mouse: não se sabe o atraso entre a ordem e o começo do giro.
 - **Não medido:** física de tempo real (capas e caudas), K'Sante, Kayle, Gwen e Irelia. As tentativas que falharam e o motivo estão em `tentativas_sem_sucesso`.
 - Os vídeos foram publicados em épocas diferentes; mudança entre versões do jogo não foi testada.
-
-## Refazer
-
-    python -m forja.base.video --ajuda      (no ambiente separado; ver o topo do arquivo)
-
-`tudo VIDEO` baixa o trecho e refaz cada passo como na tabela RECEITA; `medir` junta os números. Testado do endereço ao fim no vídeo oficial: 140 quadros idênticos. Os vídeos foram apagados; as trilhas em números ficaram em `.cache/base/video/trilhas`, e `medir` funciona só com elas.

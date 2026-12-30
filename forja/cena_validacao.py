@@ -5,7 +5,6 @@ Grava uma prancha: sequência de quadros vizinhos, linha do tempo e as poses pri
 em `pendencias`; nunca um "passou" por falta de medida. `ok` diz que a medição fechou. Não diz que a queda é boa nem que o jogo mostra igual.
 
 `capturar` é a captura controlada: a mesma cena em passes de fundo, corpo, efeito e composição, com fundo, câmera, resolução, exposição, relógio, sorteio e camadas escolhidos um a um.
-`ensaio_vfx` a roda isolada, com duas versões nas mesmas condições.
 
 `fonte` de cada efeito: grafo_original (a Riot dispara igual), grafo_da_skin (evento posto ou mudado pela skin), manual (só existe em `mais`; o disparo real não foi achado).
 """

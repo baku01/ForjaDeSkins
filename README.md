@@ -288,8 +288,7 @@ Annie que rodam do começo ao fim, e o que deu errado ao fazê-los.
   neste README são desenhos feitos pela Forja, para estudo; os personagens são da Riot Games. O `.gitignore` barra malhas,
   texturas, animações, os bancos de trabalho e os pacotes prontos.
 - **A Forja roda na sua máquina.** A rede só é usada para instalar as dependências, para baixar o
-  dicionário de nomes do [CommunityDragon](https://raw.communitydragon.org/data/hashes/lol/) e, se você
-  pedir, no estudo de vídeos públicos (`forja/base/video.py`).
+  dicionário de nomes do [CommunityDragon](https://raw.communitydragon.org/data/hashes/lol/).
 - **Fotos de referência** ficam em `skins/NOME/referencias/`, que o git ignora. O que o
   modelo abrir, porém, vai para o serviço dele.
 
